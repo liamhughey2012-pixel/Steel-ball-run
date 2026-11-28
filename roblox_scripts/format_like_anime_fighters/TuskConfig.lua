@@ -108,6 +108,9 @@ TuskConfig.Ultimate = {
 	-- Studio testing helpers (OFF by default; turn on to test every Act quickly):
 	StudioStartFull = false, -- start with a full meter
 	StudioRefill = false, -- refill after each ultimate
+	-- An ultimate's own hits (and anything else for this long after using
+	-- it) give NO meter back, so one ultimate can't pay for the next.
+	NoGainAfterUse = 10,
 }
 
 ---------------------------------------------------------------------------
@@ -2197,8 +2200,25 @@ TuskConfig.Race = {
 	StageRest = 6, -- seconds between stages (results, then line up again)
 	StageTimeLimit = 150, -- a stage ends after this long no matter what...
 	StageGrace = 25, -- ...or this long after its winner crosses the line
-	GateWidth = 34, -- studs between a gate's posts (wide enough to stand outside the track's fences)
-	PassRadius = 20, -- get this close to the next gate to pass it
+	GateWidth = 34, -- studs between the finish arch's posts
+	-- NO CHECKPOINTS: each stage is just its start line and its FINISH line.
+	-- Ride any way you like (take the shortcuts); you finish by crossing the
+	-- finish line once you've ridden at least FinishNeeds of the stage.
+	FinishRadius = 24, FinishNeeds = 0.8,
+	-- OBSTACLES on the road (every stage, never on its first stretch):
+	-- BOULDERS, a FALLEN TREE or a BROKEN WAGON over part of the road (ride
+	-- round; hit one and your horse stumbles), and CREEKS right across it (a
+	-- little ramp before each: jump it, or splash through slowly).
+	-- SHORTCUTS cut across the bends: a narrow track with a sign, and a GAP
+	-- to jump off a ramp (fall short into the quicksand and you're slowed).
+	Obstacles = {
+		Seed = 77, Spacing = 160, -- about one obstacle per this many studs of a long stretch (up to 3)
+		CreekWidth = 44, CreekDepth = 12, CreekSlow = 0.45,
+		ShortcutBend = 22, -- a bend sharper than this (degrees) gets a shortcut, if the way across is clear
+		ShortcutGap = 16, ShortcutHeight = 5, QuicksandSlow = 0.3,
+		OnRoute = 70, -- how far off the road you can be and still count as on it (for positions)
+		JockeyMiss = 0.12, -- NPC jockeys misjudge a creek jump this often
+	},
 	-- Horses
 	HorseSpeed = 3.2, -- walk speed multiplier while racing
 	Coats = { -- NPC jockeys' horses (players ride the horse they set up in the shop)
@@ -2252,13 +2272,16 @@ TuskConfig.Race = {
 		CatchUpBehind = 250, CatchUp = 1.0, -- (no catch-up speed: they race fair)
 		Lane = 4, -- each jockey keeps to its own lane (studs either side of the road's middle) so they don't bunch up
 		CornerCut = 12, -- near a gate they already aim on towards the next one
-		-- FIGHTING (from FightFromStage on): Brawlers (that share of the
-		-- jockeys) ride at rivals close by and lash them with a whip in
-		-- passing: other jockeys, and you (PlayerChance of the time).
-		-- Fighting is OFF (Brawlers = 0, FightPlayers = false): jockeys just race.
-		-- To turn it back on: Brawlers = 0.6, FightPlayers = true.
-		FightFromStage = 2, Brawlers = 0, SeekRange = 18, FightRange = 9, FightEvery = { 2.5, 4.5 },
-		FightPlayers = false, PlayerChance = 0.5,
+		-- FIGHTING: none in the first stage (no one can hurt anyone, players or
+		-- jockeys). From FightFromStage on it's open:
+		--  * DEFENDERS (the first Defenders jockeys) never start a fight, but
+		--    whoever hits them (you, or another jockey) gets whipped back for
+		--    GrudgeTime seconds
+		--  * BRAWLERS (Brawlers share of the rest) pick fights with other
+		--    JOCKEYS close by, never with players (unless a player hits them)
+		FightFromStage = 2, Defenders = 3, Brawlers = 0.5,
+		GrudgeTime = 25, GrudgeRange = 40,
+		SeekRange = 18, FightRange = 9, FightEvery = { 2.5, 4.5 },
 		Damage = 6, Stun = 0.45, Knockback = 26,
 	},
 	-- RECORDS: your best total time (all 9 stages) and your wins are saved (DataService).

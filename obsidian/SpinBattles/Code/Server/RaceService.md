@@ -12,7 +12,7 @@ updated: 2026-11-22
 | **Put it in** | `ServerScriptService › SpinServer` |
 | **Exact name** | `RaceService` (capitals matter) |
 
-**What it does:** THE STEEL BALL RUN: a horse race round the map, every 10 minutes, and your own horse (M) to ride anywhere the rest of the time. ENTRY: every Race.Every seconds entry opens for EntryTime seconds. Everyone gets a banner with a JOIN button (or press E at the starting grid). The numbered gates go up round the course. START: riders line up 4 abreast inside the map's fenced race track, behind its START arch, on their own horse (coat and blanket from the STABLE) with its hooves on the ground, held for the countdown. NPC JOCKEYS (Race.NPCRacers) line up with them. THE RACE MAP (RaceMap, TuskConfig.Race.Map): a whole separate giant world for the race, built when the server starts. When the race starts everyone is taken there; afterwards they're brought back to the main map's spawn. You still JOIN on the main map (button, or E at the start of the main map's race track). THE RACE is run in STAGES like the real Steel Ball Run (TuskConfig. Race.Stages): 1 San Diego Beach, 2 Arizona Desert, 3 Rocky Mountains, 4 Great Plains, 5 Mississippi River, 6 Lake Michigan, 7 Philadelphia, 8 New Jersey, 9 New York. Each stage is its own race: everyone lines up where the last stage ended, 3-2-1-GO, ride its gates in order to its finish. Placings score points (StagePoints); after the last stage the most points wins (ties: less total time). Between stages there's a short rest with the stage results and the overall points. You can fight, dash, block and use your Stand on horseback. Going down puts you out. Jockeys find their way with pathfinding (and hop free if they get stuck). GALLOP (hold Shift): faster, but it uses your horse's stamina; run it dry and the horse is WINDED for a while. CARROT crates on each leg refill stamina (with a burst of speed). LOG HURDLES across the course: jump them or stumble. Lost? H takes you back to your last gate (held a few seconds). Every rider shows on a progress strip. RECORDS: split times at each gate; your best time and wins are saved (player attributes RaceBest / RaceWins, saved by DataService) PRIZES: Cash for the top 3 players (and a little for every finisher); a Saint's Corpse part appears at the finish for a winning player. Finishers keep their horse to ride on. YOUR HORSE (M): call it, ride it anywhere, press M again to get off (not during a race you're in; the race gives you yours). The rider sits exactly on the saddle: the horse is welded under their root with its hooves on the ground, and every client lifts the rider's body up onto the saddle (RideLift). HipHeight is never changed (that let Roblox's own HipHeight resets send horses floating off). Clients: RaceClient (HUD, beacon, gallop, M key). ReplicatedStorage attributes: SpinRacePhase, SpinRaceNext, SpinRaceEntryEnds, SpinRaceGoAt, SpinRaceStart. Remote: Net "Race" (client: "Join" / "Leave" / "Horse"). Numbers: TuskConfig.Race and TuskConfig.Horses.
+**What it does:** THE STEEL BALL RUN: a horse race round the map, every 10 minutes, and your own horse (M) to ride anywhere the rest of the time. ENTRY: every Race.Every seconds entry opens for EntryTime seconds. Everyone gets a banner with a JOIN button (or press E at the starting grid). The numbered gates go up round the course. START: riders line up 4 abreast inside the map's fenced race track, behind its START arch, on their own horse (coat and blanket from the STABLE) with its hooves on the ground, held for the countdown. NPC JOCKEYS (Race.NPCRacers) line up with them. THE RACE MAP (RaceMap, TuskConfig.Race.Map): a whole separate giant world for the race, built when the server starts. When the race starts everyone is taken there; afterwards they're brought back to the main map's spawn. You still JOIN on the main map (button, or E at the start of the main map's race track). THE RACE is run in STAGES like the real Steel Ball Run (TuskConfig. Race.Stages): 1 San Diego Beach, 2 Arizona Desert, 3 Rocky Mountains, 4 Great Plains, 5 Mississippi River, 6 Lake Michigan, 7 Philadelphia, 8 New Jersey, 9 New York. Each stage is its own race: everyone lines up where the last stage ended, 3-2-1-GO, then ride to its FINISH line (NO checkpoints: ride any way you like; positions are measured along the road, so a SHORTCUT really gains you ground). Placings score points (StagePoints); after the last stage the most points wins (ties: less total time). Between stages there's a short rest with the stage results and the overall points. FIGHTING: none in the first stage (RacePeace on every racer: no one can hurt anyone). From the second stage on you can fight, dash, block and use your Stand on horseback. Going down puts you out. NPC jockeys: 3 DEFENDERS never start a fight but whip back whoever hits them (players included); BRAWLERS pick fights with other jockeys (never with players unless a player hits them first). OBSTACLES on every stage: boulders, fallen trees and broken wagons over part of the road (ride round; hit one and you stumble), CREEKS across it (jump off the little ramp, or splash through slowly), log hurdles, and SHORTCUTS across the bends: a narrow track with a gap to jump off a ramp (fall short into the quicksand and you're slowed). Jockeys ride round the obstacles and jump the creeks (now and then they misjudge one). GALLOP (hold Shift): faster, but it uses your horse's stamina; run it dry and the horse is WINDED for a while. CARROT crates on each leg refill stamina (with a burst of speed). LOG HURDLES across the course: jump them or stumble. Lost? H puts you back on the road where you'd got to (held a few seconds). Every rider shows on a progress strip. RECORDS: split times at each gate; your best time and wins are saved (player attributes RaceBest / RaceWins, saved by DataService) PRIZES: Cash for the top 3 players (and a little for every finisher); a Saint's Corpse part appears at the finish for a winning player. Finishers keep their horse to ride on. YOUR HORSE (M): call it, ride it anywhere, press M again to get off (not during a race you're in; the race gives you yours). The rider sits exactly on the saddle: the horse is welded under their root with its hooves on the ground, and every client lifts the rider's body up onto the saddle (RideLift). HipHeight is never changed (that let Roblox's own HipHeight resets send horses floating off). Clients: RaceClient (HUD, beacon, gallop, M key). ReplicatedStorage attributes: SpinRacePhase, SpinRaceNext, SpinRaceEntryEnds, SpinRaceGoAt, SpinRaceStart. Remote: Net "Race" (client: "Join" / "Leave" / "Horse"). Numbers: TuskConfig.Race and TuskConfig.Horses.
 
 ## How to add it
 1. In Studio's Explorer, find **SpinServer** (ServerScriptService › SpinServer).
@@ -45,17 +45,30 @@ Back to [[Where To Put Code]]
 	    Race.Stages): 1 San Diego Beach, 2 Arizona Desert, 3 Rocky Mountains,
 	    4 Great Plains, 5 Mississippi River, 6 Lake Michigan, 7 Philadelphia,
 	    8 New Jersey, 9 New York. Each stage is its own race: everyone lines
-	    up where the last stage ended, 3-2-1-GO, ride its gates in order to
-	    its finish. Placings score points (StagePoints); after the last stage
-	    the most points wins (ties: less total time). Between stages there's
-	    a short rest with the stage results and the overall points. You can fight, dash, block and use your Stand on horseback.
-	    Going down puts you out. Jockeys find their way with pathfinding (and
-	    hop free if they get stuck).
+	    up where the last stage ended, 3-2-1-GO, then ride to its FINISH line
+	    (NO checkpoints: ride any way you like; positions are measured
+	    along the road, so a SHORTCUT really gains you ground). Placings
+	    score points (StagePoints); after the last stage the most points
+	    wins (ties: less total time). Between stages there's a short rest
+	    with the stage results and the overall points.
+	  * FIGHTING: none in the first stage (RacePeace on every racer: no one
+	    can hurt anyone). From the second stage on you can fight, dash,
+	    block and use your Stand on horseback. Going down puts you out.
+	    NPC jockeys: 3 DEFENDERS never start a fight but whip back whoever
+	    hits them (players included); BRAWLERS pick fights with other
+	    jockeys (never with players unless a player hits them first).
+	  * OBSTACLES on every stage: boulders, fallen trees and broken wagons
+	    over part of the road (ride round; hit one and you stumble), CREEKS
+	    across it (jump off the little ramp, or splash through slowly), log
+	    hurdles, and SHORTCUTS across the bends: a narrow track with a gap
+	    to jump off a ramp (fall short into the quicksand and you're slowed).
+	    Jockeys ride round the obstacles and jump the creeks (now and then
+	    they misjudge one).
 	  * GALLOP (hold Shift): faster, but it uses your horse's stamina; run
 	    it dry and the horse is WINDED for a while. CARROT crates on each
 	    leg refill stamina (with a burst of speed). LOG HURDLES across the
-	    course: jump them or stumble. Lost? H takes you back to your last
-	    gate (held a few seconds). Every rider shows on a progress strip.
+	    course: jump them or stumble. Lost? H puts you back on the road where
+	    you'd got to (held a few seconds). Every rider shows on a progress strip.
 	  * RECORDS: split times at each gate; your best time and wins are
 	    saved (player attributes RaceBest / RaceWins, saved by DataService)
 	  * PRIZES: Cash for the top 3 players (and a little for every
@@ -238,6 +251,7 @@ local function buildGate(parent, position, facing, text, kind)
 	-- The line on the ground.
 	block(gate, "Line", Vector3.new(width, 0.2, 1.2), cf * CFrame.new(0, 0.1, 0), kind == "Finish" and Color3.new(1, 1, 1) or CREAM, Enum.Material.SmoothPlastic)
 	gate:SetAttribute("GateIndex", tonumber(text) or 0)
+	gate:SetAttribute("Finish", kind == "Finish" or nil)
 	gate.Parent = parent
 	return gate, ground
 end
@@ -317,10 +331,11 @@ local function buildCourse(stage)
 		table.insert(points, groundAt(o + offset))
 	end
 	local lastStage = stage >= stageCount()
-	for i = 2, #points do
-		local isFinish = i == #points
-		local finishText = lastStage and "FINISH" or ("STAGE " .. stage)
-		local _, ground = buildGate(courseFolder, points[i], points[i] - points[i - 1], isFinish and finishText or tostring(i - 1), isFinish and "Finish" or "Gate")
+	-- No checkpoints: only the FINISH line. (The points in between are an
+	-- invisible route the jockeys follow and positions are measured along.)
+	if #points >= 2 then
+		local finishText = lastStage and "FINISH" or ("STAGE " .. stage .. " FINISH")
+		local _, ground = buildGate(courseFolder, points[#points], points[#points] - points[#points - 1], finishText, "Finish")
 		table.insert(gates, ground)
 	end
 	-- The starting grid: a painted line across the start.
@@ -328,7 +343,7 @@ local function buildCourse(stage)
 	local lineCf = CFrame.lookAt(start, start + facing)
 	block(courseFolder, "StartLine", Vector3.new(24, 0.2, 0.8), lineCf * CFrame.new(0, 0.1, 0), CREAM, Enum.Material.SmoothPlastic)
 	RaceService.makeEntryPrompt()
-	course = { Start = start, StartFacing = facing, Right = right, Gates = gates, Stage = stage, StageName = st and st.Name or "THE STEEL BALL RUN", Tagline = st and st.Tagline }
+	course = { Start = start, StartFacing = facing, Right = right, Gates = gates, Route = points, Stage = stage, StageName = st and st.Name or "THE STEEL BALL RUN", Tagline = st and st.Tagline }
 	RaceService.buildExtras(points)
 	return course
 end
@@ -612,6 +627,7 @@ local HAY = Color3.fromRGB(214, 184, 100)
 local function flat(v)
 	return Vector3.new(v.X, 0, v.Z)
 end
+local obcfg = cfg.Obstacles or {}
 
 -- A crate of carrots: a hay bale with carrots sticking out.
 local function buildCarrots(parent, at)
@@ -660,13 +676,189 @@ local function buildHurdle(parent, at, dir)
 	return m, right
 end
 
+---------------------------------------------------------------------------
+-- The route (invisible), how far along it someone is, and the obstacles
+---------------------------------------------------------------------------
+-- Where a rider is along the stage: the route leg they're on (they can skip
+-- legs by taking a shortcut) and how far along the whole stage (0 to 1).
+local function routeProgress(r, pos)
+	local pts = course.Route or {}
+	if #pts < 2 then
+		return 0
+	end
+	local seg = r.Seg or 1
+	local best, bestT
+	for i = math.max(1, seg - 1), math.min(#pts - 1, seg + 6) do
+		local a, b = flat(pts[i]), flat(pts[i + 1])
+		local ab = b - a
+		local len2 = math.max(ab:Dot(ab), 1)
+		local tt = math.clamp((flat(pos) - a):Dot(ab) / len2, 0, 1)
+		local d = (flat(pos) - (a + ab * tt)).Magnitude
+		if d <= (obcfg.OnRoute or 70) then
+			best, bestT = i, tt
+		end
+	end
+	if best then
+		r.Seg, r.SegT = best, bestT
+	end
+	seg = r.Seg or 1
+	local done = course.Cumulative and course.Cumulative[seg] or 0
+	local legLen = course.LegLength and course.LegLength[seg] or 1
+	return math.clamp((done + (r.SegT or 0) * legLen) / math.max(course.StageLength or 1, 1), 0, 1)
+end
+
+-- The next route point a rider should head for (the finish at the end).
+local function nextPoint(r)
+	local pts = course.Route or {}
+	return pts[math.min(#pts, (r.Seg or 1) + 1)] or course.Gates[1]
+end
+
+local function obstacleRng()
+	return Random.new((obcfg.Seed or 77) + (course.Stage or 1) * 101)
+end
+
+-- A cluster of boulders over one side of the road: ride round it.
+local function buildBoulders(parent, at, right, side)
+	local m = Instance.new("Model")
+	m.Name = "Boulders"
+	local c = at + right * side * 5
+	for k = 1, 4 do
+		local off = Vector3.new((k - 2.5) * 2.4, 0, (k % 2) * 2.2 - 1)
+		local s = 5 + (k % 3) * 1.6
+		local rock = block(m, "Boulder", Vector3.new(s, s * 0.8, s), CFrame.new(c + off + Vector3.new(0, s * 0.35, 0)) * CFrame.Angles(k, k * 2, 0), Color3.fromRGB(120 + k * 6, 108 + k * 4, 96), Enum.Material.Slate)
+		rock.CanCollide = true
+	end
+	m.Parent = parent
+	return m, c, 8
+end
+
+-- A fallen tree across most of the road: go round its top end.
+local function buildFallenTree(parent, at, dir, right, side)
+	local m = Instance.new("Model")
+	m.Name = "FallenTree"
+	local c = at + right * side * 5
+	local trunk = block(m, "Trunk", Vector3.new(2.2, 2.2, 18), CFrame.lookAt(c + Vector3.new(0, 1.1, 0), c + Vector3.new(0, 1.1, 0) + right) , Color3.fromRGB(96, 66, 40), Enum.Material.Wood)
+	trunk.CanCollide = true
+	for k = -2, 2 do
+		block(m, "Branch", Vector3.new(0.5, 0.5, 4), CFrame.lookAt(c + right * k * 3 + Vector3.new(0, 2.4, 0), c + right * k * 3 + Vector3.new(0, 4, 0) + dir * 2), Color3.fromRGB(96, 66, 40), Enum.Material.Wood)
+	end
+	block(m, "Roots", Vector3.new(4, 4, 1.5), CFrame.lookAt(c + right * side * 9 + Vector3.new(0, 1.8, 0), c + right * side * 10 + Vector3.new(0, 1.8, 0)), Color3.fromRGB(80, 56, 36), Enum.Material.Wood).CanCollide = true
+	m.Parent = parent
+	return m, c, 10
+end
+
+-- A broken-down wagon on one side of the road.
+local function buildWagon(parent, at, dir, side)
+	local m = Instance.new("Model")
+	m.Name = "BrokenWagon"
+	local right = dir:Cross(Vector3.new(0, 1, 0)).Unit
+	local c = at + right * side * 6
+	local cf = CFrame.lookAt(c, c + dir) * CFrame.Angles(0, 0, side * 0.25)
+	block(m, "Bed", Vector3.new(6, 1, 11), cf * CFrame.new(0, 2, 0), WOOD, Enum.Material.Wood).CanCollide = true
+	block(m, "Cover", Vector3.new(6.4, 4, 8), cf * CFrame.new(0, 4.4, 0), CREAM, Enum.Material.Fabric).CanCollide = true
+	for _, z in ipairs({ -4, 4 }) do
+		local w = block(m, "Wheel", Vector3.new(0.6, 4, 4), cf * CFrame.new(-side * 3.2, 2, z) * CFrame.Angles(0, 0, math.pi / 2), WOOD, Enum.Material.Wood)
+		w.Shape = Enum.PartType.Cylinder
+	end
+	m.Parent = parent
+	return m, c, 7
+end
+
+-- A creek across the road, a little ramp before it: jump it, or splash
+-- through slowly.
+local function buildCreek(parent, at, dir, width, depth)
+	local m = Instance.new("Model")
+	m.Name = "Creek"
+	local cf = CFrame.lookAt(at, at + dir)
+	local water = block(m, "Water", Vector3.new(width, 0.3, depth), cf * CFrame.new(0, 0.15, 0), Color3.fromRGB(60, 130, 196), Enum.Material.Glass)
+	water.Transparency = 0.25
+	water.CanCollide = false
+	block(m, "Bed", Vector3.new(width, 0.2, depth), cf * CFrame.new(0, 0.05, 0), Color3.fromRGB(80, 66, 50), Enum.Material.Mud)
+	for _, side in ipairs({ -1, 1 }) do
+		block(m, "Bank", Vector3.new(width, 0.6, 1.4), cf * CFrame.new(0, 0.3, side * (depth / 2 + 0.7)), Color3.fromRGB(120, 96, 70), Enum.Material.Ground)
+	end
+	local ramp = Instance.new("WedgePart")
+	ramp.Name = "Ramp"
+	ramp.Anchored = true
+	ramp.Size = Vector3.new(16, 1.6, 7)
+	ramp.CFrame = cf * CFrame.new(0, 0.8, depth / 2 + 5) * CFrame.Angles(0, math.pi, 0)
+	ramp.Color = Color3.fromRGB(150, 116, 80)
+	ramp.Material = Enum.Material.Ground
+	ramp.Parent = m
+	m.Parent = parent
+	return m
+end
+
+-- A SHORTCUT across a bend: a narrow track with a gap to jump (fall short
+-- and you're in the quicksand at the bottom). Built only where the way is clear.
+local function buildShortcut(parent, a, b, index)
+	local dir = flat(b - a)
+	local len = dir.Magnitude
+	if len < 80 then
+		return nil
+	end
+	dir = dir.Unit
+	local mid = (a + b) / 2
+	-- Anything solid in the way? Then no shortcut here.
+	local params = OverlapParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	local ignore = { courseFolder }
+	local map = workspace:FindFirstChild("SteelBallRunMap")
+	if map and map:FindFirstChild("Ground") then
+		table.insert(ignore, map.Ground)
+	end
+	params.FilterDescendantsInstances = ignore
+	local box = CFrame.lookAt(mid + Vector3.new(0, 6, 0), mid + Vector3.new(0, 6, 0) + dir)
+	for _, part in ipairs(workspace:GetPartBoundsInBox(box, Vector3.new(18, 10, len), params)) do
+		if part.CanCollide and part.Transparency < 1 then
+			return nil
+		end
+	end
+	local m = Instance.new("Model")
+	m.Name = "Shortcut"
+	local trackCf = CFrame.lookAt(mid + Vector3.new(0, 0.12, 0), mid + Vector3.new(0, 0.12, 0) + dir)
+	block(m, "Track", Vector3.new(10, 0.2, len), trackCf, Color3.fromRGB(130, 98, 66), Enum.Material.Ground)
+	-- The sign at the entrance.
+	local signAt = a + dir * 8 + dir:Cross(Vector3.new(0, 1, 0)) * 7
+	block(m, "SignPost", Vector3.new(0.5, 6, 0.5), CFrame.new(signAt + Vector3.new(0, 3, 0)), WOOD, Enum.Material.Wood)
+	local sign = block(m, "Sign", Vector3.new(7, 2, 0.3), CFrame.lookAt(signAt + Vector3.new(0, 5.5, 0), signAt + Vector3.new(0, 5.5, 0) - dir), CREAM, Enum.Material.Wood)
+	bannerText(sign, "SHORTCUT!", RED, CREAM)
+	-- The jump: up a ramp, a gap with quicksand below, land on the far ramp.
+	local gapAt = mid
+	local gap = obcfg.ShortcutGap or 16
+	local h = obcfg.ShortcutHeight or 5
+	for _, side in ipairs({ -1, 1 }) do
+		local deck = block(m, "Ledge", Vector3.new(10, h, 10), CFrame.lookAt(gapAt + dir * side * (gap / 2 + 5) + Vector3.new(0, h / 2, 0), gapAt + dir * side * (gap / 2 + 5) + Vector3.new(0, h / 2, 0) + dir), Color3.fromRGB(150, 110, 76), Enum.Material.Sandstone)
+		deck.CanCollide = true
+		local ramp = Instance.new("WedgePart")
+		ramp.Name = "Ramp"
+		ramp.Anchored = true
+		ramp.Size = Vector3.new(10, h, 14)
+		-- (rising toward the gap on the near side, falling away on the far side)
+		local rampAt = gapAt + dir * side * (gap / 2 + 10 + 7)
+		ramp.CFrame = CFrame.lookAt(rampAt + Vector3.new(0, h / 2, 0), rampAt + Vector3.new(0, h / 2, 0) + dir * side)
+		ramp.Color = Color3.fromRGB(150, 110, 76)
+		ramp.Material = Enum.Material.Sandstone
+		ramp.Parent = m
+	end
+	local sand = block(m, "Quicksand", Vector3.new(10, 0.3, gap), CFrame.lookAt(gapAt + Vector3.new(0, 0.2, 0), gapAt + Vector3.new(0, 0.2, 0) + dir), Color3.fromRGB(196, 170, 110), Enum.Material.Sand)
+	sand.CanCollide = false
+	m.Parent = parent
+	return { Model = m, Pos = gapAt, Dir = dir, Right = dir:Cross(Vector3.new(0, 1, 0)).Unit, Half = 5, Depth = gap / 2, Slow = obcfg.QuicksandSlow or 0.3, Kind = "Quicksand", From = a, To = b, Index = index }
+end
+
 function RaceService.buildExtras(points)
 	course.Points = points
 	course.LegLength = {}
 	course.Carrots = {}
 	course.Hurdles = {}
 	course.StageLength = 0
+	course.Cumulative = {}
+	course.Obstacles = {}
+	course.Ditches = {}
+	course.Shortcuts = {}
 	for i = 2, #points do
+		course.Cumulative[i - 1] = course.StageLength
 		course.StageLength = course.StageLength + flat(points[i] - points[i - 1]).Magnitude
 		local a, b = points[i - 1], points[i]
 		local len = flat(b - a).Magnitude
@@ -681,13 +873,55 @@ function RaceService.buildExtras(points)
 			local model, parts = buildCarrots(courseFolder, at)
 			table.insert(course.Carrots, { Pos = at, Model = model, Parts = parts, ReadyAt = 0 })
 		end
-		-- A hurdle on every other long leg (never on the first: the start's crowded).
+		-- Obstacles on the road (never on the first leg: the start's crowded):
+		-- boulders, a fallen tree or a broken wagon to ride round, a creek to jump.
+		if i > 2 and len >= 120 then
+			local orng = course.ObRng or obstacleRng()
+			course.ObRng = orng
+			local kinds = { "Boulders", "Tree", "Wagon", "Creek" }
+			local count = math.clamp(math.floor(len / (obcfg.Spacing or 160)), 1, 3)
+			for k = 1, count do
+				local kind = kinds[orng:NextInteger(1, #kinds)]
+				local at = groundAt(a + (b - a) * ((k - 0.5) / count * 0.7 + 0.2))
+				local side = orng:NextNumber() < 0.5 and -1 or 1
+				if kind == "Creek" then
+					local width, depth = obcfg.CreekWidth or 44, obcfg.CreekDepth or 12
+					buildCreek(courseFolder, at, dir, width, depth)
+					table.insert(course.Ditches, { Pos = at, Dir = dir, Right = right, Half = width / 2, Depth = depth / 2, Slow = obcfg.CreekSlow or 0.45, Kind = "Creek" })
+				else
+					local model, c, half
+					if kind == "Boulders" then
+						model, c, half = buildBoulders(courseFolder, at, right, side)
+					elseif kind == "Tree" then
+						model, c, half = buildFallenTree(courseFolder, at, dir, right, side)
+					else
+						model, c, half = buildWagon(courseFolder, at, dir, side)
+					end
+					table.insert(course.Obstacles, { Pos = c, Half = half, Side = side, Kind = kind, Model = model, Dir = dir, Right = right })
+				end
+			end
+		end
+		-- A log hurdle on some long legs (never on the first: the start's crowded).
 		if (i > 2 or (course.Stage or 1) > 1) and (i % (hucfg.Every or 2) == 0) and len >= (hucfg.MinLeg or 70) then
 			local count = math.max(1, math.floor(len / (hucfg.Spacing or 220)))
 			for k = 1, count do
 				local at = groundAt(a + (b - a) * (k / (count + 1)))
 				local model = buildHurdle(courseFolder, at, dir)
 				table.insert(course.Hurdles, { Pos = at, Dir = dir, Right = right, Half = (hucfg.Width or 30) / 2, Model = model, Leg = i - 1 })
+			end
+		end
+	end
+	-- SHORTCUTS across the bends of the route (where the way is clear).
+	for i = 2, #points - 1 do
+		local d1 = flat(points[i] - points[i - 1])
+		local d2 = flat(points[i + 1] - points[i])
+		if d1.Magnitude > 1 and d2.Magnitude > 1 and d1.Unit:Dot(d2.Unit) < math.cos(math.rad(obcfg.ShortcutBend or 22)) then
+			local a = groundAt(points[i - 1]:Lerp(points[i], 0.45))
+			local b = groundAt(points[i]:Lerp(points[i + 1], 0.55))
+			local sc = buildShortcut(courseFolder, a, b, i)
+			if sc then
+				table.insert(course.Shortcuts, sc)
+				table.insert(course.Ditches, sc)
 			end
 		end
 	end
@@ -712,9 +946,12 @@ local function clearExtras(r)
 	setMod(r, "Carrot", nil)
 	setMod(r, "CatchUp", nil)
 	setMod(r, "Water", nil)
+	setMod(r, "Ditch", nil)
 	r.Wet = nil
+	r.DitchSlow = nil
 	local c = charOf(r)
 	if c then
+		c:SetAttribute("RacePeace", nil)
 		c:SetAttribute("HorseStamina", nil)
 		c:SetAttribute("HorseWinded", nil)
 		c:SetAttribute("Galloping", nil)
@@ -732,6 +969,8 @@ local function initRacer(r)
 	r.LastPos = nil
 	r.JumpPlan = {}
 	r.NextReturn = 0
+	r.Seg, r.SegT, r.ProgressNow = 1, 0, 0
+	r.ObHit = {}
 end
 
 -- Hold / let go of gallop (players: from the client; jockeys: their AI).
@@ -754,9 +993,12 @@ function RaceService.returnToGate(player)
 		return
 	end
 	r.NextReturn = now() + (cfg.ReturnCooldown or 8)
-	local lastIndex = r.Next - 1
-	local from = lastIndex >= 1 and course.Gates[lastIndex] or course.Start
-	local to = course.Gates[r.Next] or from
+	local lastIndex = 0
+	local pts = course.Route or {}
+	local seg = r.Seg or 1
+	local from = pts[seg] and pts[seg]:Lerp(pts[seg + 1] or pts[seg], r.SegT or 0) or course.Start
+	from = groundAt(from)
+	local to = pts[seg + 1] or course.Gates[1] or from
 	local facing = flat(to - from)
 	facing = facing.Magnitude > 0.1 and facing.Unit or course.StartFacing
 	standAt(character, from + facing * 4, facing)
@@ -774,14 +1016,11 @@ function RaceService.returnToGate(player)
 end
 
 -- How far round the course a rider is (0 at the start, 1 at the finish).
-local function progressOf(r, dist)
-	local total = #course.Gates
+local function progressOf(r)
 	if r.Finished then
 		return 1
 	end
-	local legLen = course.LegLength and course.LegLength[r.Next] or 1
-	local frac = math.clamp(1 - dist / legLen, 0, 1)
-	return math.clamp(((r.Next - 1) + frac) / math.max(total, 1), 0, 1)
+	return r.ProgressNow or 0
 end
 
 -- Stamina, gallop, carrots and hurdles for one rider (every tick, dt seconds).
@@ -797,8 +1036,7 @@ local function stepRider(key, r, dt, t)
 	-- they've fallen far behind.
 	if r.Jockey then
 		local jc = cfg.Jockey or {}
-		local total = math.max(#course.Gates, 1)
-		local stretch = (r.Next - 1) / total
+		local stretch = r.ProgressNow or 0
 		if stretch >= (jc.SprintFrom or 0.85) and (r.Sprinting or r.Stamina >= (jc.SprintAbove or 40)) and not r.Winded then
 			-- The final sprint: started only with the breath for it, ridden till spent.
 			r.Sprinting = r.Stamina > 3
@@ -811,7 +1049,7 @@ local function stepRider(key, r, dt, t)
 		-- Tired? A carrot crate close by and roughly on the way.
 		r.CarrotTarget = nil
 		if r.Stamina < (jc.CarrotBelow or 55) then
-			local gate = course.Gates[r.Next]
+			local gate = nextPoint(r)
 			local ahead = gate and flat(gate - root.Position)
 			local best, bestD
 			for _, carrot in ipairs(course.Carrots or {}) do
@@ -837,37 +1075,41 @@ local function stepRider(key, r, dt, t)
 		local behind = (lead - (r.ProgressNow or 0)) * (course.StageLength or 600)
 		r.CatchUpOn = behind > (jc.CatchUpBehind or 110)
 		setMod(r, "CatchUp", r.CatchUpOn and (jc.CatchUp or 1.08) or nil)
-		-- Fighting: from the 2nd stage on, brawlers go for whoever's close.
+		-- FIGHTING (from FightFromStage on; the first stage is peaceful):
+		--  * DEFENDERS (a few jockeys) never start it, but whoever hits them
+		--    (a player or another jockey) gets hit back for a while
+		--  * BRAWLERS go for other JOCKEYS close by (never players, unless
+		--    a player started it with them)
 		r.FightTarget = nil
-		if r.Brawler and stageIndex >= (jc.FightFromStage or 2) and not character:GetAttribute("RaceAnchored") then
+		if stageIndex >= (jc.FightFromStage or 2) and not character:GetAttribute("RaceAnchored") then
 			local best, bestD, bestRoot
-			local pBest, pD, pRoot
-			for _, other in pairs(racers) do
-				if other ~= r and not other.Finished and (not other.Player or jc.FightPlayers ~= false) then
-					local oc = charOf(other)
-					local orr = oc and oc:FindFirstChild("HumanoidRootPart")
-					local oh = oc and oc:FindFirstChildOfClass("Humanoid")
-					if orr and oh and oh.Health > 0 then
-						local d = (orr.Position - root.Position).Magnitude
-						if d <= (jc.SeekRange or 18) then
-							if not bestD or d < bestD then
-								best, bestD, bestRoot = other, d, orr
-							end
-							if other.Player and (not pD or d < pD) then
-								pBest, pD, pRoot = other, d, orr
+			-- A grudge first.
+			local g = r.Grudge
+			if g and t < g.Until and g.Char and g.Char.Parent then
+				local gr = g.Char:FindFirstChild("HumanoidRootPart")
+				local gh = g.Char:FindFirstChildOfClass("Humanoid")
+				if gr and gh and gh.Health > 0 then
+					local d = (gr.Position - root.Position).Magnitude
+					if d <= (jc.GrudgeRange or 40) then
+						best, bestD, bestRoot = g.Char, d, gr
+					end
+				end
+			elseif g then
+				r.Grudge = nil
+			end
+			if not best and r.Brawler then
+				for _, other in pairs(racers) do
+					if other ~= r and other.Jockey and not other.Finished then
+						local oc = charOf(other)
+						local orr = oc and oc:FindFirstChild("HumanoidRootPart")
+						local oh = oc and oc:FindFirstChildOfClass("Humanoid")
+						if orr and oh and oh.Health > 0 then
+							local d = (orr.Position - root.Position).Magnitude
+							if d <= (jc.SeekRange or 18) and (not bestD or d < bestD) then
+								best, bestD, bestRoot = oc, d, orr
 							end
 						end
 					end
-				end
-			end
-			-- A player close by? This jockey has it in for them (some of the time).
-			if pBest and best ~= pBest then
-				if r.PicksPlayer == nil or t >= (r.PickUntil or 0) then
-					r.PicksPlayer = rng:NextNumber() < (jc.PlayerChance or 0.5)
-					r.PickUntil = t + 4
-				end
-				if r.PicksPlayer then
-					best, bestD, bestRoot = pBest, pD, pRoot
 				end
 			end
 			if best then
@@ -875,12 +1117,12 @@ local function stepRider(key, r, dt, t)
 				if bestD <= (jc.FightRange or 9) and t >= (r.NextFight or 0) then
 					local fe = jc.FightEvery or { 2.5, 4.5 }
 					r.NextFight = t + rng:NextNumber(fe[1], fe[2])
-					do
-						local away = flat(bestRoot.Position - root.Position)
-						away = away.Magnitude > 0.1 and away.Unit or root.CFrame.RightVector
-						Adapter.dealHit(r.BotPlayer, charOf(best), { Damage = jc.Damage or 6, Stun = jc.Stun or 0.45, Knockback = jc.Knockback or 26, Direction = away, Position = bestRoot.Position, Source = "JockeyWhip" })
-						broadcast("JockeyWhip", { From = root.Position, To = bestRoot.Position, Name = r.Name, Target = best.Name, TargetUserId = best.UserId })
-					end
+					local away = flat(bestRoot.Position - root.Position)
+					away = away.Magnitude > 0.1 and away.Unit or root.CFrame.RightVector
+					local targetName = best.Name
+					local tp = PlayersService:GetPlayerFromCharacter(best)
+					Adapter.dealHit(r.BotPlayer, best, { Damage = jc.Damage or 6, Stun = jc.Stun or 0.45, Knockback = jc.Knockback or 26, Direction = away, Position = bestRoot.Position, Source = "JockeyWhip" })
+					broadcast("JockeyWhip", { From = root.Position, To = bestRoot.Position, Name = r.Name, Target = tp and tp.DisplayName or targetName, TargetUserId = tp and tp.UserId or nil })
 				end
 			end
 		end
@@ -933,6 +1175,9 @@ local function stepRider(key, r, dt, t)
 		end
 		if r.Wet then
 			mult = mult * ((cfg.Map and cfg.Map.WaterSlow) or 0.45)
+		end
+		if r.DitchSlow then
+			mult = mult * r.DitchSlow
 		end
 		if Adapter.isStunned and Adapter.isStunned(character) then
 			mult = mult * ((Adapter.Settings and Adapter.Settings.StunWalkSpeedMultiplier) or 0.15)
@@ -1030,11 +1275,52 @@ local function stepRider(key, r, dt, t)
 			end
 		end
 	end
-	r.LastPos = pos
-	local gate = course.Gates[r.Next]
-	if gate then
-		r.ProgressNow = progressOf(r, flat(gate - pos).Magnitude)
+	-- Creeks and the shortcuts' quicksand: splash through slowly, or jump it.
+	local inDitch
+	for di, d in ipairs(course.Ditches or {}) do
+		local rel = pos - d.Pos
+		local along = rel:Dot(d.Dir)
+		local side = math.abs(rel:Dot(d.Right))
+		if r.Jockey and along < -2 and along > -(d.Depth + 14) and side <= d.Half and not r.JumpPlan["d" .. di] then
+			r.JumpPlan["d" .. di] = rng:NextNumber() < (obcfg.JockeyMiss or 0.12) and "Miss" or "Jump"
+			if r.JumpPlan["d" .. di] == "Jump" then
+				hum.Jump = true
+			end
+		end
+		if math.abs(along) <= d.Depth and side <= d.Half and pos.Y - d.Pos.Y < 4.5 then
+			inDitch = d
+		end
 	end
+	if (inDitch and inDitch.Slow) ~= r.DitchSlow then
+		r.DitchSlow = inDitch and inDitch.Slow or nil
+		setMod(r, "Ditch", r.DitchSlow)
+		if inDitch and r.Player then
+			send(r.Player, inDitch.Kind == "Quicksand" and "Quicksand" or "Splash", {})
+		end
+	end
+	-- Ran into an obstacle? The horse stumbles.
+	for oi, o in ipairs(course.Obstacles or {}) do
+		if flat(pos - o.Pos).Magnitude <= o.Half - 1 and t >= (r.ObHit and r.ObHit[oi] or 0) then
+			r.ObHit = r.ObHit or {}
+			r.ObHit[oi] = t + 3
+			local token = {}
+			r.StumbleToken = token
+			setMod(r, "Stumble", hucfg.StumbleSlow or 0.4)
+			r.StumbleUntil = t + (hucfg.StumbleTime or 1.2)
+			r.Stamina = math.max(0, r.Stamina - (hucfg.StumbleStamina or 20))
+			task.delay(hucfg.StumbleTime or 1.2, function()
+				if r.StumbleToken == token then
+					setMod(r, "Stumble", nil)
+				end
+			end)
+			broadcast("Stumble", { Position = pos, Name = r.Name })
+			if r.Player then
+				send(r.Player, "StumbleYou", {})
+			end
+		end
+	end
+	r.LastPos = pos
+	r.ProgressNow = routeProgress(r, pos)
 end
 
 -- Records: best time and wins, saved by DataService.
@@ -1147,7 +1433,8 @@ local function spawnJockey(index)
 	local jc = cfg.Jockey or {}
 	-- Its own lane on the road, and maybe a brawler.
 	r.Lane = (((index - 1) % 5) - 2) * (jc.Lane or 4) / 2
-	r.Brawler = rng:NextNumber() < (jc.Brawlers or 0.6)
+	r.Defender = index <= (jc.Defenders or 3) -- never starts a fight, but hits back
+	r.Brawler = not r.Defender and rng:NextNumber() < (jc.Brawlers or 0.5) -- picks fights with other jockeys
 	-- A stand-in "player" so its whip goes through the normal combat rules
 	-- (blocking, dodging, i-frames, stuns, hit effects).
 	local attrs = {}
@@ -1188,12 +1475,12 @@ local function runJockey(key, r)
 		if phase ~= "Racing" or racers[key] ~= r or r.Finished or humanoid.Health <= 0 or not model.Parent then
 			return
 		end
-		local gate = course.Gates[r.Next]
+		local gate = nextPoint(r)
 		if not gate then
 			return
 		end
-		if forGate ~= r.Next then
-			forGate = r.Next
+		if forGate ~= (r.Seg or 1) then
+			forGate = r.Seg or 1
 			waypoints, wi = nil, 1
 			-- On the race map the road is clear by design: no pathfinding needed.
 			if path and not useMap() then
@@ -1225,11 +1512,33 @@ local function runJockey(key, r)
 			local toGate = flat(gate - root.Position)
 			local dir = toGate.Magnitude > 0.1 and toGate.Unit or course.StartFacing
 			target = gate + dir:Cross(Vector3.new(0, 1, 0)) * (r.Lane or 0)
-			local nextG = course.Gates[r.Next + 1]
+			local nextG = (course.Route or {})[(r.Seg or 1) + 2]
 			if nextG and toGate.Magnitude < 35 then
 				local on = flat(nextG - gate)
 				if on.Magnitude > 0.1 then
 					target = gate + on.Unit * (jc.CornerCut or 12)
+				end
+			end
+		end
+		-- Something in the way? Ride round it (on the side with the room).
+		do
+			local toT = flat(target - root.Position)
+			local len = toT.Magnitude
+			if len > 0.1 then
+				local dir = toT / len
+				for _, o in ipairs(course.Obstacles or {}) do
+					local rel = flat(o.Pos - root.Position)
+					local along = rel:Dot(dir)
+					if along > 0 and along < math.min(len, 45) then
+						local sideways = rel - dir * along
+						if sideways.Magnitude < o.Half + 3 then
+							local right = dir:Cross(Vector3.new(0, 1, 0))
+							local away = -(o.Side or 1)
+							target = o.Pos + o.Right * away * (o.Half + 6) + dir * 6
+							local _ = right
+							break
+						end
+					end
 				end
 			end
 		end
@@ -1445,8 +1754,16 @@ startStage = function(index)
 	local goAt = now() + (cfg.Countdown or 4)
 	setAttr("SpinRaceGoAt", goAt)
 	local riders = lineUp()
+	-- No fighting until FightFromStage (the first stage is a clean race).
+	local peace = index < ((cfg.Jockey or {}).FightFromStage or 2)
+	for _, r in pairs(racers) do
+		local character = charOf(r)
+		if character then
+			character:SetAttribute("RacePeace", peace or nil)
+		end
+	end
 	broadcast("Countdown", { GoAt = goAt, Riders = riders, Total = #course.Gates })
-	broadcast("Stage", { Index = index, Count = stageCount(), Name = course.StageName, Tagline = course.Tagline, Gates = #course.Gates })
+	broadcast("Stage", { Index = index, Count = stageCount(), Name = course.StageName, Tagline = course.Tagline, Gates = #course.Gates, Peace = peace, Length = math.floor(course.StageLength or 0), Shortcuts = #(course.Shortcuts or {}) })
 	task.delay(cfg.Countdown or 4, function()
 		if phase ~= "Countdown" or stageIndex ~= index then
 			return
@@ -1612,18 +1929,15 @@ local function standings()
 	for _, r in pairs(racers) do
 		local character = charOf(r)
 		local root = character and character:FindFirstChild("HumanoidRootPart")
-		local gate = course.Gates[r.Next]
-		local dist = (root and gate) and (Vector3.new(gate.X, 0, gate.Z) - Vector3.new(root.Position.X, 0, root.Position.Z)).Magnitude or 1e6
-		table.insert(list, { Name = r.Name, UserId = r.UserId, Next = r.Next, Place = r.Place, Dist = dist, Jockey = r.Jockey, Progress = progressOf(r, dist), Points = r.Points or 0 })
+		local progress = progressOf(r)
+		local dist = root and (1 - progress) * (course.StageLength or 0) or 1e6
+		table.insert(list, { Name = r.Name, UserId = r.UserId, Next = r.Next, Place = r.Place, Dist = dist, Jockey = r.Jockey, Progress = progress, Points = r.Points or 0 })
 	end
 	table.sort(list, function(a, b)
 		if a.Place or b.Place then
 			return (a.Place or 1e6) < (b.Place or 1e6)
 		end
-		if a.Next ~= b.Next then
-			return a.Next > b.Next
-		end
-		return a.Dist < b.Dist
+		return a.Progress > b.Progress
 	end)
 	local rows = {}
 	for i, e in ipairs(list) do
@@ -1674,14 +1988,11 @@ local function tick()
 					jumped = r.GatePos ~= nil and (root.Position - r.GatePos).Magnitude > 40
 					r.GatePos = root.Position
 				end
-				if not jumped and d <= (cfg.PassRadius or 20) and math.abs(root.Position.Y - gate.Y) < 40 then
+				-- (only the finish line counts; you can't get there without riding the stage)
+				if not jumped and d <= (cfg.FinishRadius or 24) and math.abs(root.Position.Y - gate.Y) < 40 and (r.ProgressNow or 0) >= (cfg.FinishNeeds or 0.8) then
 					r.Next = r.Next + 1
 					if r.Next > total then
 						finish(r)
-					elseif r.Player then
-						local split = t - raceStart
-						r.Splits[r.Next - 1] = split
-						send(r.Player, "Gate", { Index = r.Next - 1, Total = total, Split = split })
 					end
 				end
 			end
@@ -1707,7 +2018,31 @@ local function tick()
 	end
 end
 
+-- A jockey that's hit holds a grudge: defenders (and brawlers) hit back.
+local grudgeHooked = false
+local function hookGrudges()
+	if grudgeHooked or not Adapter.on then
+		return
+	end
+	grudgeHooked = true
+	Adapter.on("Hit", function(attackerPlayer, target)
+		if phase ~= "Racing" or not target or not target:GetAttribute("RaceJockey") then
+			return
+		end
+		local attackerChar = attackerPlayer and attackerPlayer.Character
+		if not attackerChar or attackerChar == target then
+			return
+		end
+		for _, r in pairs(racers) do
+			if r.Jockey and r.Model == target and (r.Defender or r.Brawler) then
+				r.Grudge = { Char = attackerChar, Until = now() + ((cfg.Jockey or {}).GrudgeTime or 25) }
+			end
+		end
+	end)
+end
+
 function RaceService.init()
+	hookGrudges()
 	if cfg.Enabled == false and hcfg.Enabled == false then
 		return
 	end

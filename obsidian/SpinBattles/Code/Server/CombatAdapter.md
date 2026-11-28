@@ -141,6 +141,11 @@ function Adapter.canBeHit(attackerPlayer, targetCharacter)
 			return false
 		end
 	end
+	-- THE STEEL BALL RUN: no fighting during the first stage (RacePeace on
+	-- every racer, players and NPC jockeys alike).
+	if targetCharacter:GetAttribute("RacePeace") or (attackerPlayer and attackerPlayer.Character and attackerPlayer.Character:GetAttribute("RacePeace")) then
+		return false
+	end
 	if Adapter.Hooks.CanBeHit and not Adapter.Hooks.CanBeHit(attackerPlayer, targetCharacter) then
 		return false
 	end

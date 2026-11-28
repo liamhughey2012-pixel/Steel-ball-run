@@ -154,3 +154,10 @@ updated: 2026-11-22
 - Gravity Flip now asks for a direction in a menu rather than reading the aim. Your own body follows that gravity, using a small client-side gravity controller. A full custom character controller was out of scope; PlatformStand plus constraints is enough to stand and walk on walls and ceilings for 10 s.
 - The screen turn restores the camera script's CFrame before it runs each frame, so the default camera's mouse-look state never sees the rotated frame (otherwise it would feed back and spin).
 - Made in Heaven was rebuilt as the rider-on-a-horse from the reference art: gauges, green wire, feathers, gold bridle, red reins and a gold tail.
+
+## 2026-11-28: Ultimates don't refund the meter; race reworked
+- Ultimate hits used to feed `addUlt` (0.9 per damage), so a big ultimate could refill a good part of the next. Now a 10 s no-gain window starts when the meter is spent.
+- Race: checkpoints removed. Progress is measured by projecting each rider onto the stage route (searching a few legs ahead, within 70 studs of the road), which makes shortcuts count. The finish needs 80% progress, so you can't skip a stage.
+- Combat is off in stage 1 (an attribute check in `canBeHit`, so it covers every character's moves and the jockeys' whips alike).
+- Jockeys: 3 defenders with grudges, plus brawlers who only fight other jockeys, so NPCs fight each other and only fight players who started it.
+- Obstacles and shortcuts are built per stage in `RaceService.buildExtras` (the course folder), not in RaceMap, so they work on both the race map and the main-map course.

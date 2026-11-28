@@ -7859,7 +7859,7 @@ local function fillStandings()
 				UITheme.stroke(line, C.BURNT, 1.5, 0.2)
 			end
 			label(line, { Position = UDim2.fromOffset(4, 1), Size = UDim2.new(0.7, -4, 1, -2), Text = i .. ". " .. string.upper(row.Name or "?"), Font = i <= 3 and UITheme.Font.Heavy or UITheme.Font.Body, TextColor3 = i == 1 and C.RED or INK, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 4 })
-			label(line, { Position = UDim2.new(0.7, 0, 0, 1), Size = UDim2.new(0.3, -4, 1, -2), Text = row.Finished and "DONE" or ("GATE " .. math.min(row.Next or 1, totalGates)), Font = UITheme.Font.Body, TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = row.Finished and GREEN or INK, ZIndex = 4 })
+			label(line, { Position = UDim2.new(0.7, 0, 0, 1), Size = UDim2.new(0.3, -4, 1, -2), Text = row.Finished and "DONE" or (math.floor((row.Progress or 0) * 100 + 0.5) .. "%"), Font = UITheme.Font.Body, TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = row.Finished and GREEN or INK, ZIndex = 4 })
 		end
 	end
 	if mine then
@@ -7876,7 +7876,7 @@ local function gatePosition(index)
 		return nil
 	end
 	for _, gate in ipairs(course:GetChildren()) do
-		local isFinish = gate.Name == "Gate_FINISH"
+		local isFinish = gate:GetAttribute("Finish") == true or gate.Name == "Gate_FINISH"
 		if (isFinish and index == totalGates) or (not isFinish and gate:GetAttribute("GateIndex") == index) then
 			local line = gate:FindFirstChild("Line")
 			return line and line.Position
@@ -8376,9 +8376,15 @@ local function stepUI()
 			local at = ReplicatedStorage:GetAttribute("SpinRaceNextStageAt")
 			hint.Text = (at and at > t) and ("NEXT STAGE IN " .. mmss(at - t) .. "  ·  " .. myPoints .. " PTS") or ("TOTAL: " .. myPoints .. " PTS")
 		else
-			hint.Text = "POINTS: " .. myPoints .. "  ·  SHIFT GALLOP  ·  H LAST GATE"
+			hint.Text = "POINTS: " .. myPoints .. "  ·  SHIFT GALLOP  ·  H BACK ON THE ROAD"
 		end
-		card:FindFirstChild("Gate").Text = (nextGate > totalGates or phase == "Rest") and "STAGE DONE" or ("GATE " .. nextGate .. " / " .. totalGates)
+		local mine
+		for _, row in ipairs(standings or {}) do
+			if row.UserId == player.UserId then
+				mine = row
+			end
+		end
+		card:FindFirstChild("Gate").Text = (nextGate > totalGates or phase == "Rest") and "STAGE DONE" or (mine and mine.Dist and mine.Dist < 1e5 and ("FINISH " .. math.floor(mine.Dist) .. "m") or "TO THE FINISH")
 		local start = ReplicatedStorage:GetAttribute("SpinRaceStart")
 		card:FindFirstChild("Time").Text = start and mmss(t - start) or "0:00"
 	end
@@ -8430,6 +8436,11 @@ function RaceClient.init()
 			end
 			if entered then
 				showBanner("STAGE " .. stageIndex .. ": " .. stageName .. (data.Tagline and ("  ·  " .. string.upper(data.Tagline)) or ""), GOLD, 3.5)
+				task.delay(3.6, function()
+					if entered then
+						showBanner(data.Peace and "NO FIGHTING THIS STAGE: JUST RIDE" or "FIGHTING IS ON!  JUMP THE CREEKS, DODGE THE ROCKS, FIND THE SHORTCUTS", data.Peace and PAPER or RED, 3)
+					end
+				end)
 			end
 		elseif kind == "StageResults" then
 			for _, row in ipairs(data.Overall or {}) do
@@ -8501,10 +8512,14 @@ function RaceClient.init()
 			CameraFX.shake(0.6, 0.3)
 		elseif kind == "Stumble" and data.Position then
 			VFXLib.burst(data.Position + Vector3.new(0, 1, 0), { Count = 20, Color = Color3.fromRGB(190, 170, 140), Speed = 14, Lifetime = 0.6 })
+		elseif kind == "Splash" then
+			showBanner("SPLASH! JUMP THE CREEKS", Color3.fromRGB(150, 200, 255), 1)
+		elseif kind == "Quicksand" then
+			showBanner("QUICKSAND! YOU FELL SHORT OF THE JUMP", Color3.fromRGB(240, 210, 140), 1.4)
 		elseif kind == "Cleared" then
 			showBanner("NICE JUMP!", Color3.fromRGB(150, 235, 150), 0.9)
 		elseif kind == "Returned" then
-			showBanner("BACK AT " .. ((data.Gate or 0) >= 1 and ("GATE " .. data.Gate) or "THE START") .. "  (-" .. tostring(data.Penalty or 3) .. "s)", PAPER, 2)
+			showBanner("BACK ON THE ROAD  (-" .. tostring(data.Penalty or 3) .. "s)", PAPER, 2)
 		elseif kind == "Record" then
 			task.delay(4.5, function()
 				local line = "OVERALL " .. ordinal(data.Place or 0) .. "  ·  " .. tostring(data.Points or 0) .. " PTS" .. ((data.Prize or 0) > 0 and ("  ·  +$" .. data.Prize) or "") .. (data.Part and ("  ·  " .. data.Part) or "")

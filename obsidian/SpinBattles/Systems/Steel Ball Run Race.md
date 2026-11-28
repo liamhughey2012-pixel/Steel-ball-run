@@ -1,9 +1,24 @@
 ---
 tags: [system, race]
 status: built
-updated: 2026-11-24
+updated: 2026-11-28
 ---
 # The Steel Ball Run (horse race)
+
+> **Current rules (2026-11-28)**, these override older notes below:
+> - **No checkpoints.** Each stage is its start line and its **FINISH** line. Ride any way you like. Positions are measured along the road, so a shortcut really gains ground. You finish by crossing the finish line once you've ridden at least 80% of the stage (`FinishNeeds`).
+> - **No fighting in the first stage.** Every racer gets `RacePeace`, which `CombatAdapter.canBeHit` refuses for both attacker and target. From stage 2 on, it's open.
+> - **NPC jockeys:**
+>   - **3 defenders** never start a fight, but whip back whoever hits them (players included) for 25 s.
+>   - **Brawlers** (about half the rest) pick fights with **other jockeys** only, never players unless a player hits them first.
+>   - The rest just race. Hit grudges come from `CombatAdapter`'s "Hit" event.
+> - **Obstacles on every stage** (`TuskConfig.Race.Obstacles`), never on a stage's first stretch:
+>   - boulders, fallen trees and broken wagons over part of the road (ride round; hit one and your horse stumbles);
+>   - **creeks** right across the road with a little ramp before each (jump, or splash through at 45% speed);
+>   - the log hurdles.
+> - **Shortcuts** cut across the bends: a narrow track with a SHORTCUT sign and a **gap to jump** off a ramp. Fall short and you land in quicksand (30% speed). They're only built where the way across is clear of scenery.
+> - Jockeys ride round obstacles and jump creeks (misjudging 12% of the time). They don't take shortcuts.
+> - **The race card** shows "FINISH 1234m" instead of gate numbers, and the top five show % of the stage. The beacon points at the finish. **H** puts you back on the road where you'd got to.
 A horse race round the map **every 10 minutes**.
 - Server: `RaceService`. Horse: `HorseModel`. Client: `RaceClient`.
 - Numbers: `TuskConfig.Race`. Remote: Net `Race`.

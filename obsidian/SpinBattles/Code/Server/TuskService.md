@@ -170,6 +170,9 @@ end
 
 function TuskService.addUlt(player, amount)
 	local max = TuskConfig.Ultimate.MaxMeter
+	if typeof(player) == "Instance" and (player:GetAttribute("TuskUltNoGainUntil") or 0) > workspace:GetServerTimeNow() then
+		return
+	end
 	local state = states[player]
 	local byAct = TuskConfig.Ultimate.GainByAct
 	if state and state.Act and byAct and byAct[state.Act] then
@@ -204,6 +207,8 @@ function TuskService.spendUlt(player)
 		return false
 	end
 	player:SetAttribute("TuskUlt", 0)
+	-- Its own hits don't charge the next one.
+	player:SetAttribute("TuskUltNoGainUntil", workspace:GetServerTimeNow() + (TuskConfig.Ultimate.NoGainAfterUse or 10))
 	return true
 end
 
