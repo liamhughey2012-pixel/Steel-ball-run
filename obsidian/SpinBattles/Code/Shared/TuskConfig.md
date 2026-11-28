@@ -182,7 +182,7 @@ TuskConfig.Cutscenes = {
 	GER = true, -- Giorno taking the Requiem Arrow: Gold Experience is pierced and becomes Gold Experience Requiem
 	MadeInHeaven = true, -- C-Moon after the fourteen words: the new moon rises, gravity spirals, MADE IN HEAVEN gallops out of the light
 	MadeInHeavenUlt = true, -- Made in Heaven's ultimate: time races to the end of the universe (the sun streaking across the sky), then the reset
-	CMoon = true, -- Pucci taking in the GREEN BABY: it melts into him, Whitesnake turns green, C-MOON
+	CMoon = true, -- Pucci taking in the GREEN BABY (10 s): it crawls to him, melts into green DNA that winds into his chest, Whitesnake sheds its skin of letters, C-MOON emerges, rocks fall into the sky under a green crescent moon
 	CMoonUlt = true, -- C-Moon's ultimate: a short close-up, "NEW MOON"
 	Whitesnake = true, -- Pucci's ultimate: Whitesnake close up with the two discs it just pulled out, "DISC EXTRACTION"
 	HeavyWeather = true, -- Weather Report's ultimate: the sky darkens, the rainbow arcs over him, "HEAVY WEATHER"
@@ -1706,7 +1706,7 @@ TuskConfig.GreenBaby = {
 	Radius = 340, -- how far from the map's middle it can turn up
 	MaxHeight = 10, -- never up on the mountains
 	TakeTime = 1.2, -- hold E this long
-	CutsceneTime = 6.5, -- he's untouchable this long while it plays; then he's C-Moon
+	CutsceneTime = 10, -- he's untouchable this long while it plays; then he's C-Moon
 }
 
 ---------------------------------------------------------------------------

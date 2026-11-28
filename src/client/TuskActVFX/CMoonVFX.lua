@@ -297,6 +297,87 @@ end
 ---------------------------------------------------------------------------
 -- THE CUTSCENE: Pucci takes in the green baby, Whitesnake becomes C-Moon
 ---------------------------------------------------------------------------
+-- A huge green crescent moon in the sky (for everyone near the ultimate).
+local function crescent(center, time)
+	local at = center + Vector3.new(0, 160, 0) + Vector3.new(60, 0, -120)
+	local camera = workspace.CurrentCamera
+	local towards = camera and (camera.CFrame.Position - at).Unit or Vector3.new(0, 0, 1)
+	local moon = VFXLib.part({ Shape = Enum.PartType.Ball, Size = Vector3.new(60, 60, 60), CFrame = CFrame.new(at), Color = Color3.fromRGB(190, 255, 160), Material = Enum.Material.Neon, Transparency = 1 })
+	moon.Shape = Enum.PartType.Ball
+	local bite = VFXLib.part({ Shape = Enum.PartType.Ball, Size = Vector3.new(56, 56, 56), CFrame = CFrame.new(at + towards * 18 + Vector3.new(14, 6, 0)), Color = Color3.fromRGB(20, 30, 40), Transparency = 1 })
+	bite.Shape = Enum.PartType.Ball
+	VFXLib.animate(time, function(a)
+		local k = a < 0.2 and a / 0.2 or (a > 0.85 and (1 - a) / 0.15 or 1)
+		moon.Transparency = 1 - 0.85 * k
+		bite.Transparency = 1 - 1 * k
+	end, function()
+		moon:Destroy()
+		bite:Destroy()
+	end)
+end
+
+-- Billboarded DNA letters flying off like shed skin.
+local function shedLetters(at, count, time)
+	local letters = { "G", "A", "T", "C" }
+	for k = 1, count do
+		local anchor = VFXLib.part({ Size = Vector3.new(0.2, 0.2, 0.2), CFrame = CFrame.new(at + Vector3.new((math.random() - 0.5) * 3, math.random() * 5 - 1, (math.random() - 0.5) * 2)), Transparency = 1 })
+		local bb = Instance.new("BillboardGui")
+		bb.Size = UDim2.fromOffset(46, 46)
+		bb.AlwaysOnTop = false
+		bb.Adornee = anchor
+		local tl = Instance.new("TextLabel")
+		tl.BackgroundTransparency = 1
+		tl.Size = UDim2.fromScale(1, 1)
+		tl.Font = Enum.Font.Arcade
+		tl.TextScaled = true
+		tl.Text = letters[(k % 4) + 1]
+		tl.TextColor3 = k % 3 == 0 and GREEN_LIGHT or Color3.fromRGB(220, 214, 240)
+		tl.TextStrokeTransparency = 0.3
+		tl.Parent = bb
+		bb.Parent = anchor
+		local start = anchor.Position
+		local vel = Vector3.new((math.random() - 0.5) * 14, 6 + math.random() * 8, (math.random() - 0.5) * 14)
+		VFXLib.animate(time, function(a)
+			anchor.CFrame = CFrame.new(start + vel * a + Vector3.new(0, -4 * a * a, 0))
+			tl.TextTransparency = a
+			tl.TextStrokeTransparency = 0.3 + 0.7 * a
+		end, function()
+			anchor:Destroy()
+		end)
+	end
+end
+
+-- Two strands of green beads winding round each other from `from` into `to`.
+local function dnaHelix(from, to, time)
+	local beads = {}
+	for k = 1, 28 do
+		local b = VFXLib.part({ Shape = Enum.PartType.Ball, Size = Vector3.new(0.35, 0.35, 0.35), Color = k % 2 == 0 and GREEN or GREEN_LIGHT, Material = Enum.Material.Neon, Transparency = 1 })
+		b.Shape = Enum.PartType.Ball
+		beads[k] = b
+	end
+	local axis = (to - from)
+	local len = axis.Magnitude
+	local dir = len > 0.01 and axis / len or Vector3.new(0, 1, 0)
+	local side = dir:Cross(Vector3.new(0, 1, 0))
+	side = side.Magnitude > 0.01 and side.Unit or Vector3.new(1, 0, 0)
+	local up = side:Cross(dir)
+	VFXLib.animate(time, function(a)
+		for k, b in ipairs(beads) do
+			local strand = k % 2
+			local tpos = ((k / #beads) + a * 1.2) % 1
+			local ang = tpos * math.pi * 6 + strand * math.pi + a * 10
+			local radius = 0.6 * (1 - tpos * 0.6)
+			local p = from + dir * (tpos * len) + (side * math.cos(ang) + up * math.sin(ang)) * radius
+			b.CFrame = CFrame.new(p)
+			b.Transparency = math.min(1, 0.1 + (a > 0.85 and (a - 0.85) / 0.15 or 0))
+		end
+	end, function()
+		for _, b in ipairs(beads) do
+			b:Destroy()
+		end
+	end)
+end
+
 local function babyCutscene(data)
 	local cc = TuskConfig.Cutscenes or {}
 	if cc.Enabled == false or cc.CMoon == false then
@@ -307,131 +388,190 @@ local function babyCutscene(data)
 	if not root then
 		return false
 	end
-	local total = data.Time or 6.5
-	local T = { total * 0.24, total * 0.24, total * 0.25, total * 0.27 }
+	local total = data.Time or 10
+	-- Six beats, as shares of the whole.
+	local share = { 0.13, 0.13, 0.16, 0.17, 0.13, 0.28 }
+	local T = {}
+	for k, s in ipairs(share) do
+		T[k] = total * s
+	end
+	local function at(k) -- when beat k starts
+		local s = 0
+		for i = 1, k - 1 do
+			s = s + T[i]
+		end
+		return s
+	end
 	local rcf = root.CFrame
 	local fwd = Vector3.new(rcf.LookVector.X, 0, rcf.LookVector.Z).Unit
 	local right = Vector3.new(rcf.RightVector.X, 0, rcf.RightVector.Z).Unit
 	local feet = root.Position - Vector3.new(0, 2.9, 0)
-	local babyStart = feet + fwd * 5
-	local baby = localBaby(CFrame.lookAt(babyStart + Vector3.new(0, 0.6, 0), babyStart + Vector3.new(0, 0.6, 0) - fwd) * CFrame.Angles(0, 0, 0))
-	local holdAt = root.Position + fwd * 1.4 + Vector3.new(0, 1.0, 0)
+	local chest = root.Position + Vector3.new(0, 0.8, 0)
+	local babyStart = feet + fwd * 7
+	local holdAt = root.Position + fwd * 1.5 + Vector3.new(0, 0.6, 0)
 	local stand = TuskStand.get(character)
 	local look = Instance.new("ColorCorrectionEffect")
 	look.Name = "CMoonCutscene"
 	look.Parent = game:GetService("Lighting")
-	local cmoon -- the local C-Moon rising in shot 4
-	local function cleanup()
-		baby.Model:Destroy()
-		look:Destroy()
-		if cmoon then
-			cmoon:Destroy()
-		end
+	local baby = localBaby(CFrame.lookAt(babyStart + Vector3.new(0, 0.6, 0), babyStart + Vector3.new(0, 0.6, 0) - fwd))
+	local props = {}
+	local function standVisible(on)
 		if stand and stand.Model then
 			for _, d in ipairs(stand.Model:GetDescendants()) do
 				if d:IsA("BasePart") then
-					d.LocalTransparencyModifier = 0
+					d.LocalTransparencyModifier = on and 0 or 1
 				end
 			end
 		end
 	end
+	local function cleanup()
+		baby.Model:Destroy()
+		look:Destroy()
+		for _, m in ipairs(props) do
+			if m.Parent then
+				m:Destroy()
+			end
+		end
+		standVisible(true)
+	end
+	local standPos = (rcf * CFrame.new(1.6, 1.2, 2.6)).Position
 	local ok = Cutscenes.play({
-		-- 1. Low by the baby, crawling toward him.
-		{ From = CFrame.lookAt(babyStart - fwd * 2.2 + right * 1.6 + Vector3.new(0, 0.4, 0), babyStart + Vector3.new(0, 0.9, 0) + fwd * 2), To = CFrame.lookAt(babyStart - fwd * 2.6 + right * 1.2 + Vector3.new(0, 0.5, 0), babyStart + Vector3.new(0, 1.6, 0) + fwd * 3), Time = T[1], FOV = { 50, 44 } },
-		-- 2. He lifts it up; it stares at him.
-		{ From = CFrame.lookAt(holdAt + fwd * 3.2 - right * 1.4 - Vector3.new(0, 1.2, 0), holdAt + Vector3.new(0, 0.4, 0)), To = CFrame.lookAt(holdAt + fwd * 2.6 - right * 1.0 - Vector3.new(0, 1.0, 0), holdAt + Vector3.new(0, 0.6, 0)), Time = T[2], FOV = { 46, 40 } },
-		-- 3. It melts into green light and sinks into his chest.
-		{ From = CFrame.lookAt(root.Position + fwd * 4 + right * 1.5 + Vector3.new(0, 1, 0), root.Position + Vector3.new(0, 1, 0)), To = CFrame.lookAt(root.Position + fwd * 3 + right * 1.1 + Vector3.new(0, 1.2, 0), root.Position + Vector3.new(0, 1.3, 0)), Time = T[3], FOV = { 48, 40 } },
-		-- 4. Wide and low: C-Moon rises behind him.
-		{ From = CFrame.lookAt(root.Position + fwd * 9 - Vector3.new(0, 2, 0), root.Position + Vector3.new(0, 3, 0)), To = CFrame.lookAt(root.Position + fwd * 11 - Vector3.new(0, 2.4, 0), root.Position + Vector3.new(0, 4.5, 0)), Time = T[4], FOV = { 55, 62 }, Title = "C-MOON", Subtitle = "ENRICO PUCCI", Color = GREEN },
+		-- 1. On the ground, the baby crawls toward us: red eyes, green motes.
+		{ From = CFrame.lookAt(babyStart - fwd * 2.4 + right * 0.8 + Vector3.new(0, 0.3, 0), babyStart + Vector3.new(0, 0.9, 0)), To = CFrame.lookAt(babyStart - fwd * 4.2 + right * 0.5 + Vector3.new(0, 0.35, 0), babyStart - fwd * 2 + Vector3.new(0, 0.9, 0)), Time = T[1], FOV = { 48, 42 } },
+		-- 2. Over his shoulder: he reaches down; it reaches up.
+		{ From = CFrame.lookAt(root.Position - fwd * 3 + right * 1.6 + Vector3.new(0, 1.6, 0), feet + fwd * 2.6 + Vector3.new(0, 0.8, 0)), To = CFrame.lookAt(root.Position - fwd * 2.4 + right * 1.3 + Vector3.new(0, 1.4, 0), feet + fwd * 2.2 + Vector3.new(0, 1.2, 0)), Time = T[2], FOV = { 50, 44 } },
+		-- 3. Close: it melts into green DNA that winds into his chest; his head tips back.
+		{ From = CFrame.lookAt(chest + fwd * 3.4 - right * 1.2 + Vector3.new(0, 0.2, 0), chest + Vector3.new(0, 0.4, 0)), To = CFrame.lookAt(chest + fwd * 2.4 - right * 0.8 + Vector3.new(0, 0.5, 0), chest + Vector3.new(0, 0.8, 0)), Time = T[3], FOV = { 46, 38 } },
+		-- 4. Whitesnake behind him cracks; its skin of letters peels away.
+		{ From = CFrame.lookAt(standPos + fwd * 6 - right * 2 + Vector3.new(0, 0.5, 0), standPos), To = CFrame.lookAt(standPos + fwd * 4.5 - right * 1.4 + Vector3.new(0, 0.8, 0), standPos + Vector3.new(0, 0.6, 0)), Time = T[4], FOV = { 52, 44 } },
+		-- 5. A flash: the husk falls apart; C-MOON underneath, turning.
+		{ From = CFrame.lookAt(standPos + fwd * 5 + right * 2.2 + Vector3.new(0, 1, 0), standPos + Vector3.new(0, 0.8, 0)), To = CFrame.lookAt(standPos + fwd * 4 + right * 1.8 + Vector3.new(0, 1.4, 0), standPos + Vector3.new(0, 1.2, 0)), Time = T[5], FOV = { 46, 40 } },
+		-- 6. Wide and low: gravity turns over; rocks fall into the sky; the green moon.
+		{ From = CFrame.lookAt(root.Position + fwd * 12 - right * 4 - Vector3.new(0, 2.2, 0), root.Position + Vector3.new(0, 4, 0)), To = CFrame.lookAt(root.Position + fwd * 16 - right * 6 - Vector3.new(0, 2.6, 0), root.Position + Vector3.new(0, 9, 0)), Time = T[6], FOV = { 58, 70 }, Title = "C-MOON", Subtitle = "THE NEW MOON RISES", Color = GREEN },
 	}, { Priority = 3, Skippable = true, OnEnd = cleanup })
 	if not ok then
 		cleanup()
 		return false
 	end
-	local t0 = 0
-	-- 1: it crawls to him.
-	VFXLib.animate(T[1], function(a)
-		local p = babyStart:Lerp(feet + fwd * 2.4, a)
-		local bob = math.abs(math.sin(a * 14)) * 0.08
+	-- 1: the sky dims; it crawls; green motes drift up off it.
+	VFXLib.animate(T[1] + T[2], function(a)
+		look.Brightness = -0.1 * math.min(1, a * 2)
+		look.TintColor = Color3.new(1, 1, 1):Lerp(Color3.fromRGB(200, 230, 200), math.min(1, a * 2))
+	end)
+	VFXLib.animate(T[1] + T[2] * 0.6, function(a)
+		local p = babyStart:Lerp(feet + fwd * 2.4, math.min(1, a * 1.15))
+		local bob = math.abs(math.sin(a * 22)) * 0.08
 		baby.Move(CFrame.lookAt(p + Vector3.new(0, 0.6 + bob, 0), p + Vector3.new(0, 0.6 + bob, 0) - fwd), 1)
 	end)
-	t0 = t0 + T[1]
-	-- 2: lifted up to his chest, facing him.
-	task.delay(t0, function()
-		TuskAnimation.play(character, "PUPray")
-		VFXLib.animate(T[2], function(a)
-			local from = feet + fwd * 2.4 + Vector3.new(0, 0.6, 0)
-			local p = from:Lerp(holdAt, math.min(1, a * 1.6))
-			baby.Move(CFrame.lookAt(p, p + fwd), 0.75)
+	for k = 1, 8 do
+		task.delay(k * 0.25, function()
+			VFXLib.burst(feet + fwd * (6 - k * 0.5) + Vector3.new(0, 1, 0), { Count = 3, Color = GREEN_LIGHT, Speed = 2, Lifetime = 0.8, Acceleration = Vector3.new(0, 3, 0) })
+		end)
+	end
+	-- 2: he reaches down; it's lifted to his chest.
+	task.delay(at(2), function()
+		TuskAnimation.play(character, "PUReach")
+		task.delay(T[2] * 0.5, function()
+			VFXLib.animate(T[2] * 0.5, function(a)
+				local p = (feet + fwd * 2.4 + Vector3.new(0, 0.6, 0)):Lerp(holdAt, a)
+				baby.Move(CFrame.lookAt(p, p + fwd), 1 - a * 0.25)
+			end)
 		end)
 	end)
-	t0 = t0 + T[2]
-	-- 3: it melts into green light; Whitesnake glows and twists.
-	task.delay(t0, function()
+	-- 3: it melts into DNA strands that wind into him.
+	task.delay(at(3), function()
+		TuskAnimation.play(character, "PUPray")
+		dnaHelix(holdAt, chest, T[3] + 0.3)
 		VFXLib.animate(T[3], function(a)
-			local p = holdAt:Lerp(root.Position + Vector3.new(0, 1.2, 0), a)
-			baby.Move(CFrame.lookAt(p, p + fwd) * CFrame.Angles(0, a * 6, 0), 0.75 * (1 - a * 0.8))
+			baby.Move(CFrame.lookAt(holdAt, holdAt + fwd) * CFrame.Angles(0, a * 4, 0), 0.75 * (1 - a * 0.9))
 			baby.Fade(a)
-			look.TintColor = Color3.new(1, 1, 1):Lerp(Color3.fromRGB(180, 255, 160), a)
-			look.Saturation = 0.2 * a
-			look.Brightness = 0.05 * a
+			look.TintColor = Color3.fromRGB(200, 230, 200):Lerp(Color3.fromRGB(170, 255, 150), a)
+			look.Saturation = 0.25 * a
 		end)
-		for k = 1, 10 do
-			task.delay(k * T[3] / 10, function()
-				VFXLib.burst(holdAt:Lerp(root.Position + Vector3.new(0, 1.2, 0), k / 10), { Count = 6, Color = GREEN_LIGHT, Speed = 4, Lifetime = 0.5 })
-			end)
-		end
+		CameraFX.shake(0.25, T[3])
+	end)
+	-- 4: Whitesnake cracks and sheds its skin of letters.
+	task.delay(at(4), function()
+		TuskAnimation.play(character, "PUExtract")
 		if stand and stand.Model then
 			local hl = Instance.new("Highlight")
 			hl.FillColor = GREEN
 			hl.OutlineColor = GREEN_LIGHT
-			hl.FillTransparency = 0.3
+			hl.FillTransparency = 0.6
 			hl.Adornee = stand.Model
 			hl.Parent = VFXLib.Folder
-			task.delay(T[3] + 0.2, function()
-				hl:Destroy()
-			end)
-		end
-		CameraFX.shake(0.4, T[3])
-	end)
-	t0 = t0 + T[3]
-	-- 4: Whitesnake fades out; C-Moon rises behind him, the dust falls UP.
-	task.delay(t0, function()
-		CameraFX.impactFrame(GREEN_LIGHT)
-		if stand and stand.Model then
-			for _, d in ipairs(stand.Model:GetDescendants()) do
-				if d:IsA("BasePart") then
-					d.LocalTransparencyModifier = 1
-				end
-			end
-		end
-		local ok2, model = pcall(TuskStandModels.build, ACT, 1)
-		if ok2 and model then
-			cmoon = model
-			cmoon.Parent = VFXLib.Folder
-			local base = root.CFrame * CFrame.new(1.6, -1.5, 2.6)
+			table.insert(props, hl)
 			VFXLib.animate(T[4], function(a)
-				if cmoon.Parent and cmoon.PrimaryPart then
-					cmoon:PivotTo(base * CFrame.new(0, 3.5 * math.min(1, a * 1.8), 0))
-				end
+				hl.FillTransparency = 0.6 - 0.5 * a + math.sin(a * 40) * 0.08
 			end)
 		end
-		look.TintColor = Color3.fromRGB(210, 255, 200)
-		for k = 1, 30 do
-			local p = feet + Vector3.new((math.random() - 0.5) * 16, 0.2, (math.random() - 0.5) * 16)
-			local rock = VFXLib.part({ Size = Vector3.new(1, 1, 1) * (0.2 + math.random() * 0.5), CFrame = CFrame.new(p), Color = Color3.fromRGB(200, 180, 140), Transparency = 0 })
-			local speed = 2 + math.random() * 4
-			VFXLib.animate(T[4] + 0.5, function(a)
-				rock.CFrame = CFrame.new(p + Vector3.new(0, a * a * speed * 3, 0)) * CFrame.Angles(a * 3, a * 2, 0)
-				rock.Transparency = a > 0.8 and (a - 0.8) / 0.2 or 0
+		for k = 1, 14 do
+			task.delay(k * T[4] / 14, function()
+				local p = standPos + Vector3.new((math.random() - 0.5) * 2.4, (math.random() - 0.3) * 4, (math.random() - 0.5) * 1.5)
+				local crack = VFXLib.part({ Size = Vector3.new(0.08, 0.6 + math.random() * 1.2, 0.08), CFrame = CFrame.new(p) * CFrame.Angles(0, math.random() * 3, math.random() * 3), Color = GREEN_LIGHT, Material = Enum.Material.Neon, Transparency = 0 })
+				table.insert(props, crack)
+				shedLetters(p, 2, 1.4)
+			end)
+		end
+		CameraFX.shake(0.5, T[4])
+	end)
+	-- 5: a flash: the husk falls apart; C-Moon underneath, turning.
+	task.delay(at(5), function()
+		CameraFX.impactFrame(GREEN_LIGHT)
+		shedLetters(standPos, 24, 1.6)
+		standVisible(false)
+		for k = 1, 16 do
+			local shard = VFXLib.part({ Size = Vector3.new(0.6, 0.8, 0.3) * (0.6 + math.random()), CFrame = CFrame.new(standPos + Vector3.new((math.random() - 0.5) * 3, (math.random() - 0.3) * 4, (math.random() - 0.5) * 2)), Color = Color3.fromRGB(178, 174, 202), Transparency = 0 })
+			local vel = (shard.Position - standPos).Unit * (8 + math.random() * 8) + Vector3.new(0, 4, 0)
+			local start = shard.Position
+			VFXLib.animate(1.2, function(a)
+				shard.CFrame = CFrame.new(start + vel * a + Vector3.new(0, -14 * a * a, 0)) * CFrame.Angles(a * 6, a * 4, 0)
+				shard.Transparency = a > 0.7 and (a - 0.7) / 0.3 or 0
 			end, function()
-				rock:Destroy()
+				shard:Destroy()
 			end)
-			if k % 10 == 0 then
-				ring(feet + Vector3.new(0, 0.2, 0), 10, GREEN, 0.8)
-			end
 		end
+		local okModel, cm = pcall(TuskStandModels.build, ACT, 1)
+		if okModel and cm then
+			cm.Parent = VFXLib.Folder
+			table.insert(props, cm)
+			local base = rcf * CFrame.new(1.6, 1.2, 2.6)
+			VFXLib.animate(T[5] + T[6], function(a)
+				if not cm.PrimaryPart then
+					return
+				end
+				local k = math.min(1, a * (T[5] + T[6]) / T[5])
+				local rise = k * 1.2
+				cm:PivotTo(base * CFrame.new(0, rise, 0) * CFrame.Angles(0, (1 - k) * math.pi * 2, 0))
+			end)
+		end
+		ring(feet + Vector3.new(0, 0.2, 0), 10, GREEN, 0.6, 0.5)
+	end)
+	-- 6: gravity turns over round him: rocks and dust fall UP; the moon.
+	task.delay(at(6), function()
+		crescent(root.Position, T[6] + 1)
+		look.TintColor = Color3.fromRGB(215, 255, 205)
+		look.Brightness = 0
+		for k = 1, 40 do
+			local p = feet + Vector3.new((math.random() - 0.5) * 30, 0.3, (math.random() - 0.5) * 30)
+			local rock = VFXLib.part({ Size = Vector3.new(1, 1, 1) * (0.25 + math.random() * 0.8), CFrame = CFrame.new(p), Color = Color3.fromRGB(196, 176, 136), Transparency = 0 })
+			local delay = math.random() * T[6] * 0.5
+			local speed = 3 + math.random() * 5
+			task.delay(delay, function()
+				VFXLib.animate(T[6] - delay + 0.4, function(a)
+					rock.CFrame = CFrame.new(p + Vector3.new(0, a * a * speed * 8, 0)) * CFrame.Angles(a * 3, a * 2, 0)
+					rock.Transparency = a > 0.8 and (a - 0.8) / 0.2 or 0
+				end, function()
+					rock:Destroy()
+				end)
+			end)
+		end
+		for k = 0, 2 do
+			task.delay(k * 0.5, function()
+				ring(feet + Vector3.new(0, 0.2, 0), 14 + k * 6, k % 2 == 0 and GREEN or GREEN_LIGHT, 0.9, 0.5)
+			end)
+		end
+		CameraFX.shake(0.35, T[6] * 0.6)
 	end)
 	return true
 end
@@ -650,25 +790,6 @@ end
 ---------------------------------------------------------------------------
 -- The ultimate's close-up (for him)
 ---------------------------------------------------------------------------
--- A huge green crescent moon in the sky (for everyone near the ultimate).
-local function crescent(center, time)
-	local at = center + Vector3.new(0, 160, 0) + Vector3.new(60, 0, -120)
-	local camera = workspace.CurrentCamera
-	local towards = camera and (camera.CFrame.Position - at).Unit or Vector3.new(0, 0, 1)
-	local moon = VFXLib.part({ Shape = Enum.PartType.Ball, Size = Vector3.new(60, 60, 60), CFrame = CFrame.new(at), Color = Color3.fromRGB(190, 255, 160), Material = Enum.Material.Neon, Transparency = 1 })
-	moon.Shape = Enum.PartType.Ball
-	local bite = VFXLib.part({ Shape = Enum.PartType.Ball, Size = Vector3.new(56, 56, 56), CFrame = CFrame.new(at + towards * 18 + Vector3.new(14, 6, 0)), Color = Color3.fromRGB(20, 30, 40), Transparency = 1 })
-	bite.Shape = Enum.PartType.Ball
-	VFXLib.animate(time, function(a)
-		local k = a < 0.2 and a / 0.2 or (a > 0.85 and (1 - a) / 0.15 or 1)
-		moon.Transparency = 1 - 0.85 * k
-		bite.Transparency = 1 - 1 * k
-	end, function()
-		moon:Destroy()
-		bite:Destroy()
-	end)
-end
-
 local function ultCutscene(character, time)
 	local cc = TuskConfig.Cutscenes or {}
 	if cc.Enabled == false or cc.CMoonUlt == false or (lastUltCut and os.clock() - lastUltCut < 8) then

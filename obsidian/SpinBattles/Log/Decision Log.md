@@ -171,3 +171,6 @@ updated: 2026-11-22
 - C-Moon: the M1 finisher flips gravity, Inversion flips the victim's screen (a camera roll on THEIR client, via the `CMoonInvertedUntil` attribute, so it works on any character), Center of Gravity pulls then flings, and New Moon has a cutscene, a crescent moon and craters.
 - Made in Heaven's ultimate has a 5-shot cutscene (wind-up 3.0 → 3.8 s).
 - A test caught `pushOn` being called from the M1 before its `local function` (a nil global at that point). New build guard: build_bundles fails if any local function is called above its definition (block comments are stripped first).
+
+## 2026-11-28: Green Baby cutscene rebuilt (6.5 s → 10 s)
+- Six beats following the story: the baby crawls in, he lifts it, it unwinds into a DNA helix into his chest, Whitesnake sheds its letter skin, the husk shatters to reveal C-Moon, then gravity turns over under the crescent moon. `GreenBaby.CutsceneTime` = 10 keeps the server's untouchable window and the switch to C-Moon in step with it.

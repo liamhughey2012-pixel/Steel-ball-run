@@ -14,11 +14,13 @@ A world event for [[Enrico Pucci]]. Code: `GreenBabyService` (server), started b
 - **Taking it:**
   1. The cutscene plays (about 6.5 s, skippable, toggle `TuskConfig.Cutscenes.CMoon`). He can't be hurt while it plays.
   2. Then Whitesnake becomes [[C-Moon]] (Act 37) until he goes down.
-- **The cutscene:**
-  1. Low by the baby as it crawls toward him.
-  2. He lifts it up and it stares at him.
-  3. It melts into green light and sinks into his chest, while Whitesnake glows green.
-  4. Wide and low: C-Moon rises behind him as the dust falls upward. "C-MOON".
+- **The cutscene** (rebuilt 2026-11-28; 10 s, skippable, you can't be hurt while it plays):
+  1. On the ground: the baby crawls toward the camera, red eyes, green motes drifting up; the sky dims.
+  2. Over his shoulder: Pucci reaches down and lifts it to his chest.
+  3. Close: it melts into **two strands of green DNA** that wind into his chest; his head tips back; the world goes green.
+  4. Whitesnake behind him **cracks with green light**, and its skin of DNA letters (G A T C) peels off and flies away.
+  5. A flash: the husk **shatters**, and **C-Moon** is underneath, turning to face front as it rises.
+  6. Wide and low: **gravity turns over**. Rocks and dust fall UP into the sky round him, rings spread out, and a **green crescent moon** fills the sky. "C-MOON · THE NEW MOON RISES".
 - **If nobody takes it:** it vanishes when the next one turns up.
 
 ![[cmoon_green_baby_preview.png]]
