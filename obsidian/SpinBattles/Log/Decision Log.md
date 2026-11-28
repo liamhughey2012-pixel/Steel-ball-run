@@ -149,3 +149,8 @@ updated: 2026-11-22
 - The way follows the story: a secret gravity point (only the C-Moon player sees it), then the fourteen words spoken standing still. A hit, stepping off or losing C-Moon breaks them. This makes it a risky, interruptible channel that other players can contest, without telling them where.
 - HeavenService is started by the Pucci pack like the Green Baby. No point is handed out during the ascension cutscene (`HeavenToken`), so a fresh beacon doesn't flash up in it.
 - The ultimate's cutscene holds the targets for its 3 s windup (a 0.1-damage, unblockable stun), so it can't be dodged out of while the cutscene plays.
+
+## 2026-11-28: C-Moon gravity menu + wall walking; Made in Heaven restyled
+- Gravity Flip now asks for a direction in a menu rather than reading the aim. Your own body follows that gravity, using a small client-side gravity controller. A full custom character controller was out of scope; PlatformStand plus constraints is enough to stand and walk on walls and ceilings for 10 s.
+- The screen turn restores the camera script's CFrame before it runs each frame, so the default camera's mouse-look state never sees the rotated frame (otherwise it would feed back and spin).
+- Made in Heaven was rebuilt as the rider-on-a-horse from the reference art: gauges, green wire, feathers, gold bridle, red reins and a gold tail.

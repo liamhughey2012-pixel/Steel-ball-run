@@ -21,11 +21,22 @@ All of it is in the Pucci pack (`Pucci_Server` + `Pucci_Client`). Matched to the
 | Input | Move | What it does |
 |---|---|---|
 | M1 | C-MOON COMBO | Strikes from wherever C-Moon is, even far away while you steer it. |
-| 1 | GRAVITY FLIP | A zone (13 studs across, 40 high, for 4.5 s) where gravity points **the way you aim**. Aim at the sky and they fall upward. Aim at the ground and they're pinned flat (slowed to 30%). Aim level and they fall sideways that way. Entering: 4 damage. Then 0.8 every 0.5 s while they're in it. When it ends, gravity snaps back and everyone it caught crashes (9). The zone is 14 studs in front of you, or round C-Moon while you're steering it. 14 s cooldown. |
+| 1 | GRAVITY FLIP | Press 1: a menu with **UP / DOWN / LEFT / RIGHT** (click it, or W A S D / the arrow keys; 1 again cancels; it closes by itself after 6 s). LEFT and RIGHT are relative to where your camera faces. The zone (13 studs across, 40 high, 4.5 s) flips gravity that way for enemies: UP and they fall into the sky, DOWN and they're pinned (slowed to 30%), LEFT/RIGHT and they fall sideways. Entering it does 4 damage, then 0.8 every 0.5 s, and a crash (9) when it snaps back. **Your own gravity flips too, whether you're steering C-Moon or not:** you fall that way, can **walk on the wall or ceiling** you land on (WASD moves you along it, jump pushes off it), and **your screen turns** so the new "up" is up. It lasts 10 s, or 2.5 s if there's nothing to stand on within 150 studs that way. DOWN puts your gravity back. 14 s cooldown. |
 | 2 | SURFACE INVERSION | C-Moon's touch turns the nearest enemy (to C-Moon) inside out: 14 damage, then 3 bleeds of 2, slowed for 3 s. 13 s cooldown (3 s on a miss). |
 | 3 | CENTER OF GRAVITY | Everything within 18 studs of C-Moon is flung away (8 damage). 10 s cooldown. |
 | **R** | REMOTE CONTROL | Send C-Moon off and steer it with your movement keys at **any distance** (no range limit). It floats over walls. You stand still and your camera follows it, with a green thread linking you. R again brings it back. If you're hit while steering, it snaps back. |
 | G | NEW MOON | Needs someone within 40 studs of C-Moon. A short close-up plays for you (`TuskConfig.Cutscenes.CMoonUlt`). Everyone near falls into the sky for 1.8 s, then is slammed back down (6 + 22, unblockable). |
+
+**How the gravity menu and wall walking work:**
+- `TuskController.ability` now lets a character's visuals module take over a key: if `CMoonVFX.ability` returns true, 1 opens the menu instead of firing.
+- The pick is sent as the ability's aim: `{ Aim, Gravity = direction, Kind }`, and `CMoon.lua` validates it.
+- Your own gravity is client-side, and starts when the server confirms the zone:
+  - The Humanoid goes into PlatformStand.
+  - A VectorForce cancels the world's pull and pulls your way instead.
+  - An AlignOrientation stands you on the surface.
+  - A plane LinearVelocity walks you along it, camera-relative.
+  - Your fall is capped at 70 studs/s.
+- The screen turn uses two RenderSteps around the camera. One restores the camera script's own CFrame (so mouse-look keeps working); the other rotates the view about you, or about C-Moon while you steer it.
 
 **How it's wired:**
 - R is bound by `CMoonVFX` only while you're C-Moon, at a higher priority. R stays the Spin key for everyone else.

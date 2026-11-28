@@ -345,7 +345,24 @@ local function gravityFlip(S, player, state, aim)
 	S.startCooldown(player, state, "Gravity", c.Cooldown, 1)
 	S.lock(state, 0.35)
 	local character, _, root = alive(S, player)
+	-- From the gravity menu: { Aim, Gravity = a direction, Kind = UP / DOWN /
+	-- LEFT / RIGHT }. (NPCs and old clients send just the aim.)
+	local choice = typeof(aim) == "table" and aim or nil
+	if choice then
+		aim = typeof(choice.Aim) == "Vector3" and choice.Aim or nil
+	end
 	local dir, kind = gravityDir(aim, flat(root.CFrame.LookVector).Unit)
+	if choice and typeof(choice.Gravity) == "Vector3" and choice.Gravity == choice.Gravity and choice.Gravity.Magnitude > 0.5 then
+		local g = choice.Gravity.Unit
+		if g.Y > 0.9 then
+			dir, kind = Vector3.new(0, 1, 0), "UP"
+		elseif g.Y < -0.9 then
+			dir, kind = Vector3.new(0, -1, 0), "DOWN"
+		elseif flat(g).Magnitude > 0.5 then
+			dir = flat(g).Unit
+			kind = (choice.Kind == "LEFT" or choice.Kind == "RIGHT") and choice.Kind or "SIDEWAYS"
+		end
+	end
 	-- Where: round C-Moon if it's out, else in front of him.
 	local from = origin(state, root)
 	local look = typeof(aim) == "Vector3" and unitOr(flat(aim), flat(root.CFrame.LookVector).Unit) or flat(root.CFrame.LookVector).Unit

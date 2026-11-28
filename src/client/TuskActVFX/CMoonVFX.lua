@@ -678,7 +678,7 @@ local function ultCutscene(character, time)
 	}, { Priority = 2, Skippable = true })
 end
 
-local GRAVITY_TEXT = { UP = "GRAVITY ↑", DOWN = "GRAVITY ↓", SIDEWAYS = "GRAVITY →" }
+local GRAVITY_TEXT = { UP = "GRAVITY ↑", DOWN = "GRAVITY ↓", LEFT = "GRAVITY ←", RIGHT = "GRAVITY →", SIDEWAYS = "GRAVITY →" }
 
 local function gravityView(dir, time)
 	local cc = Instance.new("ColorCorrectionEffect")
@@ -691,6 +691,327 @@ local function gravityView(dir, time)
 	end, function()
 		cc:Destroy()
 	end)
+end
+
+---------------------------------------------------------------------------
+-- GRAVITY FLIP: the direction menu, and YOUR gravity
+---------------------------------------------------------------------------
+-- Press 1 as C-Moon: a menu (UP / DOWN / LEFT / RIGHT: click it, or W A S
+-- D / the arrow keys). Your pick goes to the server (the zone flips everyone
+-- in it that way) and flips YOUR gravity too: you fall that way and can walk
+-- on the wall (or ceiling) you land on, with your screen turned to match,
+-- whether you're steering C-Moon or not. DOWN puts your gravity back.
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local menu -- { Gui, Aim, Opened }
+local myGravity -- { Dir, Up, Until, Parts..., Roll }
+local MENU_KEYS = {
+	[Enum.KeyCode.W] = "UP", [Enum.KeyCode.Up] = "UP",
+	[Enum.KeyCode.S] = "DOWN", [Enum.KeyCode.Down] = "DOWN",
+	[Enum.KeyCode.A] = "LEFT", [Enum.KeyCode.Left] = "LEFT",
+	[Enum.KeyCode.D] = "RIGHT", [Enum.KeyCode.Right] = "RIGHT",
+}
+
+-- The way gravity will point for a pick, from where your camera faces now.
+local function directionFor(kind)
+	if kind == "UP" then
+		return Vector3.new(0, 1, 0)
+	elseif kind == "DOWN" then
+		return Vector3.new(0, -1, 0)
+	end
+	local camera = workspace.CurrentCamera
+	local right = camera and camera.CFrame.RightVector or Vector3.new(1, 0, 0)
+	right = Vector3.new(right.X, 0, right.Z)
+	right = right.Magnitude > 0.01 and right.Unit or Vector3.new(1, 0, 0)
+	return kind == "LEFT" and -right or right
+end
+CMoonVFX.directionFor = directionFor
+
+local function closeMenu()
+	if not menu then
+		return
+	end
+	ContextActionService:UnbindAction("CMoonGravityMenu")
+	if menu.Gui then
+		menu.Gui:Destroy()
+	end
+	menu = nil
+end
+
+local function pick(kind)
+	if not menu then
+		return
+	end
+	local aimFn = menu.Aim
+	closeMenu()
+	Request = Request or Net.get("TuskRequest")
+	local aimVec = type(aimFn) == "function" and aimFn() or nil
+	Request:FireServer("Ability", 1, "Press", { Aim = aimVec, Gravity = directionFor(kind), Kind = kind })
+end
+CMoonVFX.pick = pick
+
+local function openMenu(aimFn)
+	closeMenu()
+	menu = { Aim = aimFn, Opened = os.clock() }
+	local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
+	if pg then
+		local gui = Instance.new("ScreenGui")
+		gui.Name = "CMoonGravityMenu"
+		gui.IgnoreGuiInset = true
+		gui.DisplayOrder = 20
+		gui.ResetOnSpawn = false
+		local title = Instance.new("TextLabel")
+		title.BackgroundTransparency = 1
+		title.AnchorPoint = Vector2.new(0.5, 0.5)
+		title.Position = UDim2.new(0.5, 0, 0.5, -150)
+		title.Size = UDim2.fromOffset(420, 40)
+		title.Font = Enum.Font.Bangers
+		title.TextScaled = true
+		title.TextColor3 = GREEN_LIGHT
+		title.TextStrokeTransparency = 0.2
+		title.Text = "GRAVITY FLIP: WHICH WAY?"
+		title.Parent = gui
+		local hint = title:Clone()
+		hint.Position = UDim2.new(0.5, 0, 0.5, 150)
+		hint.Size = UDim2.fromOffset(420, 24)
+		hint.TextColor3 = PALE
+		hint.Text = "CLICK, OR W / A / S / D  ·  1 TO CANCEL"
+		hint.Parent = gui
+		for _, b in ipairs({ { "UP", 0, -90, "↑  UP" }, { "DOWN", 0, 90, "↓  DOWN" }, { "LEFT", -140, 0, "←  LEFT" }, { "RIGHT", 140, 0, "RIGHT  →" } }) do
+			local button = Instance.new("TextButton")
+			button.Name = b[1]
+			button.AnchorPoint = Vector2.new(0.5, 0.5)
+			button.Position = UDim2.new(0.5, b[2], 0.5, b[3])
+			button.Size = UDim2.fromOffset(130, 56)
+			button.BackgroundColor3 = Color3.fromRGB(30, 60, 30)
+			button.BackgroundTransparency = 0.15
+			button.BorderSizePixel = 0
+			button.Font = Enum.Font.Bangers
+			button.TextScaled = true
+			button.TextColor3 = GREEN_LIGHT
+			button.Text = b[4]
+			local stroke = Instance.new("UIStroke")
+			stroke.Color = GREEN
+			stroke.Thickness = 2
+			stroke.Parent = button
+			local corner = Instance.new("UICorner")
+			corner.CornerRadius = UDim.new(0, 10)
+			corner.Parent = button
+			button.Parent = gui
+			if button.Activated then
+				button.Activated:Connect(function()
+					pick(b[1])
+				end)
+			end
+		end
+		gui.Parent = pg
+		menu.Gui = gui
+	end
+	ContextActionService:BindActionAtPriority("CMoonGravityMenu", function(_, inputState, input)
+		if inputState == Enum.UserInputState.Begin and input then
+			local kind = MENU_KEYS[input.KeyCode]
+			if kind then
+				pick(kind)
+			end
+		end
+		return Enum.ContextActionResult.Sink
+	end, false, 4000, Enum.KeyCode.W, Enum.KeyCode.A, Enum.KeyCode.S, Enum.KeyCode.D, Enum.KeyCode.Up, Enum.KeyCode.Down, Enum.KeyCode.Left, Enum.KeyCode.Right)
+end
+CMoonVFX.openMenu = openMenu
+CMoonVFX.closeMenu = closeMenu
+CMoonVFX.menuOpen = function()
+	return menu ~= nil
+end
+
+-- TuskController hands us ability keys first: as C-Moon, 1 opens / closes the menu.
+function CMoonVFX.ability(slot, began, aimFn)
+	if slot ~= 1 or myAct() ~= ACT then
+		return false
+	end
+	if began then
+		if menu then
+			closeMenu()
+		else
+			openMenu(aimFn)
+		end
+	end
+	return true
+end
+
+-- The rotation that turns world-up into `up`.
+local function rotationTo(up, fallbackAxis)
+	local worldUp = Vector3.new(0, 1, 0)
+	local d = math.clamp(worldUp:Dot(up), -1, 1)
+	if d > 0.9999 then
+		return CFrame.new()
+	end
+	local axis = worldUp:Cross(up)
+	if axis.Magnitude < 1e-4 then
+		axis = fallbackAxis or Vector3.new(0, 0, 1)
+	end
+	return CFrame.fromAxisAngle(axis.Unit, math.acos(d))
+end
+
+local function stopMyGravity()
+	local g = myGravity
+	if not g then
+		return
+	end
+	myGravity = nil
+	pcall(function()
+		RunService:UnbindFromRenderStep("CMoonGravityCamBefore")
+		RunService:UnbindFromRenderStep("CMoonGravityCamAfter")
+	end)
+	for _, inst in ipairs(g.Parts) do
+		inst:Destroy()
+	end
+	if g.Jump then
+		g.Jump:Disconnect()
+	end
+	local camera = workspace.CurrentCamera
+	if camera and g.Base then
+		camera.CFrame = g.Base
+	end
+	local character = g.Character
+	local hum = character and character:FindFirstChildOfClass("Humanoid")
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if hum then
+		hum.PlatformStand = false
+	end
+	if root and root.Parent then
+		-- Back upright, facing the same way.
+		local look = root.CFrame.LookVector
+		local flatLook = Vector3.new(look.X, 0, look.Z)
+		flatLook = flatLook.Magnitude > 0.05 and flatLook.Unit or Vector3.new(0, 0, -1)
+		root.CFrame = CFrame.lookAt(root.Position + Vector3.new(0, 1, 0), root.Position + Vector3.new(0, 1, 0) + flatLook)
+	end
+end
+CMoonVFX.stopMyGravity = stopMyGravity
+
+local function startMyGravity(dir)
+	stopMyGravity()
+	local character = localPlayer and localPlayer.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local hum = character and character:FindFirstChildOfClass("Humanoid")
+	if not root or not hum or dir.Y < -0.9 then
+		return
+	end
+	local cfg = TuskConfig.CMoon and TuskConfig.CMoon.Gravity or {}
+	-- Is there anything to stand on that way? If not, only a short float.
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { character, VFXLib.Folder }
+	local surface = workspace:Raycast(root.Position, dir * (cfg.SurfaceRange or 150), params)
+	local time = surface and (cfg.SelfTime or 10) or (cfg.SelfNoSurfaceTime or 2.5)
+	if not surface then
+		banner("NOTHING TO STAND ON THAT WAY", "Your gravity only flips for a moment", PALE, 2)
+	end
+	local up = -dir
+	local att = Instance.new("Attachment")
+	att.Name = "CMoonMyGravity"
+	att.Parent = root
+	local mass = root.AssemblyMass or 10
+	local gravity = workspace.Gravity or 196.2
+	local vf = Instance.new("VectorForce")
+	vf.Attachment0 = att
+	vf.RelativeTo = Enum.ActuatorRelativeTo.World
+	vf.ApplyAtCenterOfMass = true
+	vf.Force = Vector3.new(0, mass * gravity, 0) + dir * mass * gravity -- cancel the world's pull, pull this way instead
+	vf.Parent = att
+	local ao = Instance.new("AlignOrientation")
+	ao.Mode = Enum.OrientationAlignmentMode.OneAttachment
+	ao.Attachment0 = att
+	ao.MaxTorque = math.huge
+	ao.Responsiveness = 40
+	ao.Parent = att
+	local lv = Instance.new("LinearVelocity")
+	lv.Attachment0 = att
+	lv.RelativeTo = Enum.ActuatorRelativeTo.World
+	lv.VelocityConstraintMode = Enum.VelocityConstraintMode.Plane
+	lv.MaxForce = mass * 600
+	lv.Parent = att
+	hum.PlatformStand = true
+	local camera = workspace.CurrentCamera
+	local look = camera and camera.CFrame.LookVector or root.CFrame.LookVector
+	myGravity = { Dir = dir, Up = up, Until = os.clock() + time, Started = os.clock(), Parts = { att }, Character = character, Root = root, Hum = hum, VF = vf, AO = ao, LV = lv, Facing = look, From = root.Position }
+	-- Jump: away from the surface you're on.
+	myGravity.Jump = UserInputService.JumpRequest:Connect(function()
+		local g = myGravity
+		if g and g.Root.Parent then
+			local v = g.Root.AssemblyLinearVelocity
+			if v:Dot(g.Dir) < 5 then
+				g.Root.AssemblyLinearVelocity = v + g.Up * 45
+			end
+		end
+	end)
+	-- The screen turns so your new "up" is up (and back after the camera
+	-- script has had its turn, so mouse-look keeps working).
+	pcall(function()
+		RunService:BindToRenderStep("CMoonGravityCamBefore", Enum.RenderPriority.Camera.Value - 1, function()
+			local g = myGravity
+			if g and g.Base and camera then
+				camera.CFrame = g.Base
+			end
+		end)
+		RunService:BindToRenderStep("CMoonGravityCamAfter", Enum.RenderPriority.Camera.Value + 1, function()
+			local g = myGravity
+			if not g or not camera then
+				return
+			end
+			g.Base = camera.CFrame
+			local blend = math.clamp((os.clock() - g.Started) / 0.4, 0, 1)
+			if os.clock() > g.Until - 0.4 then
+				blend = math.clamp((g.Until - os.clock()) / 0.4, 0, 1)
+			end
+			local full = rotationTo(g.Up, camera.CFrame.LookVector)
+			local rot = CFrame.new():Lerp(full, blend)
+			local pivot = pilot and pilot.Anchor.Position or (g.Root.Parent and g.Root.Position) or camera.Focus.Position
+			camera.CFrame = CFrame.new(pivot) * rot * CFrame.new(-pivot) * camera.CFrame
+		end)
+	end)
+end
+CMoonVFX.startMyGravity = startMyGravity
+
+-- Every frame while your gravity is flipped: face along the surface, walk
+-- along it (camera-relative), cap the fall.
+local function stepMyGravity()
+	local g = myGravity
+	if not g then
+		return
+	end
+	local character = localPlayer and localPlayer.Character
+	if character ~= g.Character or not g.Root.Parent or g.Hum.Health <= 0 or myAct() ~= ACT or os.clock() >= g.Until
+		or (g.Root.Position - g.From).Magnitude > 400 then
+		stopMyGravity()
+		return
+	end
+	local cfg = TuskConfig.CMoon and TuskConfig.CMoon.Gravity or {}
+	local up = g.Up
+	local camera = workspace.CurrentCamera
+	-- Forward along the surface: the (turned) camera's look, flattened onto it.
+	local look = camera and camera.CFrame.LookVector or g.Facing
+	local f = look - up * look:Dot(up)
+	if f.Magnitude < 0.05 then
+		f = g.Facing - up * g.Facing:Dot(up)
+	end
+	f = f.Magnitude > 0.05 and f.Unit or (math.abs(up.Y) < 0.9 and Vector3.new(0, 1, 0):Cross(up).Unit or Vector3.new(0, 0, -1))
+	local r = f:Cross(up)
+	local mv = pilot and Vector3.new() or moveVector()
+	local speed = (g.Hum.WalkSpeed or 0) > 0 and g.Hum.WalkSpeed or 16
+	g.LV.PrimaryTangentAxis = r
+	g.LV.SecondaryTangentAxis = f
+	g.LV.PlaneVelocity = Vector2.new(mv.X * speed, -mv.Z * speed)
+	local facing = (mv.Magnitude > 0.05) and (r * mv.X + f * -mv.Z).Unit or (g.LastFacing or f)
+	g.LastFacing = facing
+	g.AO.CFrame = CFrame.fromMatrix(Vector3.new(), facing:Cross(up), up, -facing)
+	-- Don't fall forever.
+	local v = g.Root.AssemblyLinearVelocity
+	local along = v:Dot(g.Dir)
+	local cap = cfg.SelfMaxFall or 70
+	if along > cap then
+		g.Root.AssemblyLinearVelocity = v - g.Dir * (along - cap)
+	end
 end
 
 ---------------------------------------------------------------------------
@@ -732,6 +1053,14 @@ local function onAbility(data)
 			if character then
 				TuskAnimation.play(character, "PUFog")
 				label(character:FindFirstChild("Head"), GRAVITY_TEXT[data.Kind] or "GRAVITY FLIP", GREEN, 1.2, 220)
+			end
+			-- Your own gravity flips the same way (DOWN puts it back).
+			if isMe(character) and typeof(data.Direction) == "Vector3" then
+				if data.Kind == "DOWN" then
+					stopMyGravity()
+				else
+					startMyGravity(data.Direction)
+				end
 			end
 			local c, r, h, time = data.Position, data.Radius or 13, data.Height or 40, data.Time or 4.5
 			local dir = typeof(data.Direction) == "Vector3" and data.Direction or Vector3.new(0, 1, 0)
@@ -938,6 +1267,10 @@ function CMoonVFX.step(dt)
 	dt = dt or 1 / 60
 	hookWorld()
 	stepPilot(dt)
+	stepMyGravity()
+	if menu and (myAct() ~= ACT or os.clock() - menu.Opened > 6) then
+		closeMenu()
+	end
 	slowTimer = slowTimer + dt
 	if slowTimer > 0.1 then
 		slowTimer = 0

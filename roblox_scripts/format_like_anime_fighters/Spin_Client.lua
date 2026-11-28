@@ -11470,6 +11470,15 @@ function TuskController.ability(slot, began)
 		return
 	end
 	local kind = info.AbilityKinds[slot]
+	-- A character's visuals module can take over a key (C-Moon's 1 opens
+	-- the gravity menu instead of firing straight away).
+	local vfx = actVFX[act]
+	if vfx and vfx.ability then
+		local ok, handled = pcall(vfx.ability, slot, began, aim)
+		if ok and handled then
+			return
+		end
+	end
 	if began then
 		Request:FireServer("Ability", slot, "Press", aim())
 	elseif kind == "Hold" then

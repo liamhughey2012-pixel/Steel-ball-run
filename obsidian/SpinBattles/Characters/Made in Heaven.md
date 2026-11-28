@@ -27,9 +27,19 @@ The last form of [[Enrico Pucci]]'s Stand: Whitesnake → [[C-Moon]] (the [[Gree
    Then you're Made in Heaven. Players nearby see a pillar of light.
 
 ## Look
-- **A centaur.** The top half is a lean white human body with black stripes round the arms, cyan cuffs and a cyan waistband. On its chest is a **speed dial** (a white face, tick marks and a red needle).
-- **Head:** a rounded white helmet with a black eye band and cyan eyes, swept-back fins, and a long white mane down its back.
-- **Bottom half:** a white horse with black spots and a long tail, on four striped legs with dark hooves.
+Matched to the five reference images the user sent (2026-11-28): a muscular silver-white **rider grown out of a white horse**.
+
+**The rider:**
+- Glossy silver-white and muscular, with round **gauges** (white dials, cyan rims, gold needles) on its shoulders and forearms.
+- A dark head with a **gauge for a face** (gold rim, cyan arc) and **green wire** coiled round it.
+- A fan of **white feathers with pink tips** spread out behind its head like wings.
+
+**The horse:**
+- White-silver, with a black stripe slanting across its shoulder and a big gauge on each flank.
+- Its own long head and ears, with a **gold gear gauge** on the brow and **gold plates** (blinkers) with little dials on each side.
+- A **red bridle**, and **red reins** running back to the rider's hands.
+- **Gold hooves**, and a long **gold tube tail** curving up and back.
+- The front legs move with the Stand's animations; the back legs are fixed.
 
 ![[made_in_heaven_preview.png]]
 

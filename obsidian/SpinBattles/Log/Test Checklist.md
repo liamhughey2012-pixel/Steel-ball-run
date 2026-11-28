@@ -50,6 +50,9 @@ updated: 2026-11-22
 - [ ] Die as Requiem: back to Gold Experience
 
 ## Made in Heaven
+- [ ] The new look: a rider on a white horse, a gauge face with green wire, pink-tipped feathers, gauges, a gold-plated bridle with red reins, gold hooves and a gold tail
+- [ ] C-Moon 1: the UP / DOWN / LEFT / RIGHT menu; pick LEFT next to a wall: you fall onto it, walk along it with WASD, the screen turns; DOWN (or 10 s) puts you back
+- [ ] The same while steering C-Moon (R): the screen turns round C-Moon
 - [ ] As C-Moon: a green-white beam with "THE NEW MOON · …m" shows only for you; other players don't see it
 - [ ] Hold E there: the 14 words appear one by one; get hit midway: "THE WORDS WERE BROKEN", retry after 4 s
 - [ ] All 14: the cutscene (dark sky + moon, C-Moon cracks, whiteout, Made in Heaven gallops in, the sun races), then you're Made in Heaven (the centaur)

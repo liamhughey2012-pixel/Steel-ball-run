@@ -1745,13 +1745,15 @@ TuskConfig.CMoon = {
 			{ Damage = 8.5, Stun = 0.6, Knockback = 44, Launch = 22 },
 		},
 	},
-	Gravity = { -- 1: GRAVITY FLIP: a zone where gravity points the way you aim (sky = up, ground = pinned, level = sideways)
+	Gravity = { -- 1: GRAVITY FLIP: a menu (UP / DOWN / LEFT / RIGHT); a zone where gravity points that way, and yours flips too
 		Cooldown = 14, Time = 4.5, TickEvery = 0.1,
 		Forward = 14, Radius = 13, Height = 40,
 		UpSpeed = 12, DownSpeed = 60, SideSpeed = 26, PinnedSpeed = 0.3,
 		EnterDamage = 4, EnterStun = 0.4,
 		TickDamage = 0.8, TickDamageEvery = 0.5,
 		CrashDamage = 9, CrashStun = 0.9, -- when gravity snaps back
+		-- YOUR gravity flips the same way (walk on walls, the screen turns):
+		SelfTime = 10, SelfMaxFall = 70, SurfaceRange = 150, SelfNoSurfaceTime = 2.5,
 	},
 	Inversion = { -- 2: SURFACE INVERSION: the nearest enemy (to C-Moon) turned inside out
 		Cooldown = 13, MissCooldown = 3, Windup = 0.3,

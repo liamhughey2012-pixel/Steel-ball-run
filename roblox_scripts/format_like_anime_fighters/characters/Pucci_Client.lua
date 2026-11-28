@@ -933,7 +933,7 @@ local function ultCutscene(character, time)
 	}, { Priority = 2, Skippable = true })
 end
 
-local GRAVITY_TEXT = { UP = "GRAVITY ↑", DOWN = "GRAVITY ↓", SIDEWAYS = "GRAVITY →" }
+local GRAVITY_TEXT = { UP = "GRAVITY ↑", DOWN = "GRAVITY ↓", LEFT = "GRAVITY ←", RIGHT = "GRAVITY →", SIDEWAYS = "GRAVITY →" }
 
 local function gravityView(dir, time)
 	local cc = Instance.new("ColorCorrectionEffect")
@@ -946,6 +946,327 @@ local function gravityView(dir, time)
 	end, function()
 		cc:Destroy()
 	end)
+end
+
+---------------------------------------------------------------------------
+-- GRAVITY FLIP: the direction menu, and YOUR gravity
+---------------------------------------------------------------------------
+-- Press 1 as C-Moon: a menu (UP / DOWN / LEFT / RIGHT: click it, or W A S
+-- D / the arrow keys). Your pick goes to the server (the zone flips everyone
+-- in it that way) and flips YOUR gravity too: you fall that way and can walk
+-- on the wall (or ceiling) you land on, with your screen turned to match,
+-- whether you're steering C-Moon or not. DOWN puts your gravity back.
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local menu -- { Gui, Aim, Opened }
+local myGravity -- { Dir, Up, Until, Parts..., Roll }
+local MENU_KEYS = {
+	[Enum.KeyCode.W] = "UP", [Enum.KeyCode.Up] = "UP",
+	[Enum.KeyCode.S] = "DOWN", [Enum.KeyCode.Down] = "DOWN",
+	[Enum.KeyCode.A] = "LEFT", [Enum.KeyCode.Left] = "LEFT",
+	[Enum.KeyCode.D] = "RIGHT", [Enum.KeyCode.Right] = "RIGHT",
+}
+
+-- The way gravity will point for a pick, from where your camera faces now.
+local function directionFor(kind)
+	if kind == "UP" then
+		return Vector3.new(0, 1, 0)
+	elseif kind == "DOWN" then
+		return Vector3.new(0, -1, 0)
+	end
+	local camera = workspace.CurrentCamera
+	local right = camera and camera.CFrame.RightVector or Vector3.new(1, 0, 0)
+	right = Vector3.new(right.X, 0, right.Z)
+	right = right.Magnitude > 0.01 and right.Unit or Vector3.new(1, 0, 0)
+	return kind == "LEFT" and -right or right
+end
+CMoonVFX.directionFor = directionFor
+
+local function closeMenu()
+	if not menu then
+		return
+	end
+	ContextActionService:UnbindAction("CMoonGravityMenu")
+	if menu.Gui then
+		menu.Gui:Destroy()
+	end
+	menu = nil
+end
+
+local function pick(kind)
+	if not menu then
+		return
+	end
+	local aimFn = menu.Aim
+	closeMenu()
+	Request = Request or Net.get("TuskRequest")
+	local aimVec = type(aimFn) == "function" and aimFn() or nil
+	Request:FireServer("Ability", 1, "Press", { Aim = aimVec, Gravity = directionFor(kind), Kind = kind })
+end
+CMoonVFX.pick = pick
+
+local function openMenu(aimFn)
+	closeMenu()
+	menu = { Aim = aimFn, Opened = os.clock() }
+	local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
+	if pg then
+		local gui = Instance.new("ScreenGui")
+		gui.Name = "CMoonGravityMenu"
+		gui.IgnoreGuiInset = true
+		gui.DisplayOrder = 20
+		gui.ResetOnSpawn = false
+		local title = Instance.new("TextLabel")
+		title.BackgroundTransparency = 1
+		title.AnchorPoint = Vector2.new(0.5, 0.5)
+		title.Position = UDim2.new(0.5, 0, 0.5, -150)
+		title.Size = UDim2.fromOffset(420, 40)
+		title.Font = Enum.Font.Bangers
+		title.TextScaled = true
+		title.TextColor3 = GREEN_LIGHT
+		title.TextStrokeTransparency = 0.2
+		title.Text = "GRAVITY FLIP: WHICH WAY?"
+		title.Parent = gui
+		local hint = title:Clone()
+		hint.Position = UDim2.new(0.5, 0, 0.5, 150)
+		hint.Size = UDim2.fromOffset(420, 24)
+		hint.TextColor3 = PALE
+		hint.Text = "CLICK, OR W / A / S / D  ·  1 TO CANCEL"
+		hint.Parent = gui
+		for _, b in ipairs({ { "UP", 0, -90, "↑  UP" }, { "DOWN", 0, 90, "↓  DOWN" }, { "LEFT", -140, 0, "←  LEFT" }, { "RIGHT", 140, 0, "RIGHT  →" } }) do
+			local button = Instance.new("TextButton")
+			button.Name = b[1]
+			button.AnchorPoint = Vector2.new(0.5, 0.5)
+			button.Position = UDim2.new(0.5, b[2], 0.5, b[3])
+			button.Size = UDim2.fromOffset(130, 56)
+			button.BackgroundColor3 = Color3.fromRGB(30, 60, 30)
+			button.BackgroundTransparency = 0.15
+			button.BorderSizePixel = 0
+			button.Font = Enum.Font.Bangers
+			button.TextScaled = true
+			button.TextColor3 = GREEN_LIGHT
+			button.Text = b[4]
+			local stroke = Instance.new("UIStroke")
+			stroke.Color = GREEN
+			stroke.Thickness = 2
+			stroke.Parent = button
+			local corner = Instance.new("UICorner")
+			corner.CornerRadius = UDim.new(0, 10)
+			corner.Parent = button
+			button.Parent = gui
+			if button.Activated then
+				button.Activated:Connect(function()
+					pick(b[1])
+				end)
+			end
+		end
+		gui.Parent = pg
+		menu.Gui = gui
+	end
+	ContextActionService:BindActionAtPriority("CMoonGravityMenu", function(_, inputState, input)
+		if inputState == Enum.UserInputState.Begin and input then
+			local kind = MENU_KEYS[input.KeyCode]
+			if kind then
+				pick(kind)
+			end
+		end
+		return Enum.ContextActionResult.Sink
+	end, false, 4000, Enum.KeyCode.W, Enum.KeyCode.A, Enum.KeyCode.S, Enum.KeyCode.D, Enum.KeyCode.Up, Enum.KeyCode.Down, Enum.KeyCode.Left, Enum.KeyCode.Right)
+end
+CMoonVFX.openMenu = openMenu
+CMoonVFX.closeMenu = closeMenu
+CMoonVFX.menuOpen = function()
+	return menu ~= nil
+end
+
+-- TuskController hands us ability keys first: as C-Moon, 1 opens / closes the menu.
+function CMoonVFX.ability(slot, began, aimFn)
+	if slot ~= 1 or myAct() ~= ACT then
+		return false
+	end
+	if began then
+		if menu then
+			closeMenu()
+		else
+			openMenu(aimFn)
+		end
+	end
+	return true
+end
+
+-- The rotation that turns world-up into `up`.
+local function rotationTo(up, fallbackAxis)
+	local worldUp = Vector3.new(0, 1, 0)
+	local d = math.clamp(worldUp:Dot(up), -1, 1)
+	if d > 0.9999 then
+		return CFrame.new()
+	end
+	local axis = worldUp:Cross(up)
+	if axis.Magnitude < 1e-4 then
+		axis = fallbackAxis or Vector3.new(0, 0, 1)
+	end
+	return CFrame.fromAxisAngle(axis.Unit, math.acos(d))
+end
+
+local function stopMyGravity()
+	local g = myGravity
+	if not g then
+		return
+	end
+	myGravity = nil
+	pcall(function()
+		RunService:UnbindFromRenderStep("CMoonGravityCamBefore")
+		RunService:UnbindFromRenderStep("CMoonGravityCamAfter")
+	end)
+	for _, inst in ipairs(g.Parts) do
+		inst:Destroy()
+	end
+	if g.Jump then
+		g.Jump:Disconnect()
+	end
+	local camera = workspace.CurrentCamera
+	if camera and g.Base then
+		camera.CFrame = g.Base
+	end
+	local character = g.Character
+	local hum = character and character:FindFirstChildOfClass("Humanoid")
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if hum then
+		hum.PlatformStand = false
+	end
+	if root and root.Parent then
+		-- Back upright, facing the same way.
+		local look = root.CFrame.LookVector
+		local flatLook = Vector3.new(look.X, 0, look.Z)
+		flatLook = flatLook.Magnitude > 0.05 and flatLook.Unit or Vector3.new(0, 0, -1)
+		root.CFrame = CFrame.lookAt(root.Position + Vector3.new(0, 1, 0), root.Position + Vector3.new(0, 1, 0) + flatLook)
+	end
+end
+CMoonVFX.stopMyGravity = stopMyGravity
+
+local function startMyGravity(dir)
+	stopMyGravity()
+	local character = localPlayer and localPlayer.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local hum = character and character:FindFirstChildOfClass("Humanoid")
+	if not root or not hum or dir.Y < -0.9 then
+		return
+	end
+	local cfg = TuskConfig.CMoon and TuskConfig.CMoon.Gravity or {}
+	-- Is there anything to stand on that way? If not, only a short float.
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { character, VFXLib.Folder }
+	local surface = workspace:Raycast(root.Position, dir * (cfg.SurfaceRange or 150), params)
+	local time = surface and (cfg.SelfTime or 10) or (cfg.SelfNoSurfaceTime or 2.5)
+	if not surface then
+		banner("NOTHING TO STAND ON THAT WAY", "Your gravity only flips for a moment", PALE, 2)
+	end
+	local up = -dir
+	local att = Instance.new("Attachment")
+	att.Name = "CMoonMyGravity"
+	att.Parent = root
+	local mass = root.AssemblyMass or 10
+	local gravity = workspace.Gravity or 196.2
+	local vf = Instance.new("VectorForce")
+	vf.Attachment0 = att
+	vf.RelativeTo = Enum.ActuatorRelativeTo.World
+	vf.ApplyAtCenterOfMass = true
+	vf.Force = Vector3.new(0, mass * gravity, 0) + dir * mass * gravity -- cancel the world's pull, pull this way instead
+	vf.Parent = att
+	local ao = Instance.new("AlignOrientation")
+	ao.Mode = Enum.OrientationAlignmentMode.OneAttachment
+	ao.Attachment0 = att
+	ao.MaxTorque = math.huge
+	ao.Responsiveness = 40
+	ao.Parent = att
+	local lv = Instance.new("LinearVelocity")
+	lv.Attachment0 = att
+	lv.RelativeTo = Enum.ActuatorRelativeTo.World
+	lv.VelocityConstraintMode = Enum.VelocityConstraintMode.Plane
+	lv.MaxForce = mass * 600
+	lv.Parent = att
+	hum.PlatformStand = true
+	local camera = workspace.CurrentCamera
+	local look = camera and camera.CFrame.LookVector or root.CFrame.LookVector
+	myGravity = { Dir = dir, Up = up, Until = os.clock() + time, Started = os.clock(), Parts = { att }, Character = character, Root = root, Hum = hum, VF = vf, AO = ao, LV = lv, Facing = look, From = root.Position }
+	-- Jump: away from the surface you're on.
+	myGravity.Jump = UserInputService.JumpRequest:Connect(function()
+		local g = myGravity
+		if g and g.Root.Parent then
+			local v = g.Root.AssemblyLinearVelocity
+			if v:Dot(g.Dir) < 5 then
+				g.Root.AssemblyLinearVelocity = v + g.Up * 45
+			end
+		end
+	end)
+	-- The screen turns so your new "up" is up (and back after the camera
+	-- script has had its turn, so mouse-look keeps working).
+	pcall(function()
+		RunService:BindToRenderStep("CMoonGravityCamBefore", Enum.RenderPriority.Camera.Value - 1, function()
+			local g = myGravity
+			if g and g.Base and camera then
+				camera.CFrame = g.Base
+			end
+		end)
+		RunService:BindToRenderStep("CMoonGravityCamAfter", Enum.RenderPriority.Camera.Value + 1, function()
+			local g = myGravity
+			if not g or not camera then
+				return
+			end
+			g.Base = camera.CFrame
+			local blend = math.clamp((os.clock() - g.Started) / 0.4, 0, 1)
+			if os.clock() > g.Until - 0.4 then
+				blend = math.clamp((g.Until - os.clock()) / 0.4, 0, 1)
+			end
+			local full = rotationTo(g.Up, camera.CFrame.LookVector)
+			local rot = CFrame.new():Lerp(full, blend)
+			local pivot = pilot and pilot.Anchor.Position or (g.Root.Parent and g.Root.Position) or camera.Focus.Position
+			camera.CFrame = CFrame.new(pivot) * rot * CFrame.new(-pivot) * camera.CFrame
+		end)
+	end)
+end
+CMoonVFX.startMyGravity = startMyGravity
+
+-- Every frame while your gravity is flipped: face along the surface, walk
+-- along it (camera-relative), cap the fall.
+local function stepMyGravity()
+	local g = myGravity
+	if not g then
+		return
+	end
+	local character = localPlayer and localPlayer.Character
+	if character ~= g.Character or not g.Root.Parent or g.Hum.Health <= 0 or myAct() ~= ACT or os.clock() >= g.Until
+		or (g.Root.Position - g.From).Magnitude > 400 then
+		stopMyGravity()
+		return
+	end
+	local cfg = TuskConfig.CMoon and TuskConfig.CMoon.Gravity or {}
+	local up = g.Up
+	local camera = workspace.CurrentCamera
+	-- Forward along the surface: the (turned) camera's look, flattened onto it.
+	local look = camera and camera.CFrame.LookVector or g.Facing
+	local f = look - up * look:Dot(up)
+	if f.Magnitude < 0.05 then
+		f = g.Facing - up * g.Facing:Dot(up)
+	end
+	f = f.Magnitude > 0.05 and f.Unit or (math.abs(up.Y) < 0.9 and Vector3.new(0, 1, 0):Cross(up).Unit or Vector3.new(0, 0, -1))
+	local r = f:Cross(up)
+	local mv = pilot and Vector3.new() or moveVector()
+	local speed = (g.Hum.WalkSpeed or 0) > 0 and g.Hum.WalkSpeed or 16
+	g.LV.PrimaryTangentAxis = r
+	g.LV.SecondaryTangentAxis = f
+	g.LV.PlaneVelocity = Vector2.new(mv.X * speed, -mv.Z * speed)
+	local facing = (mv.Magnitude > 0.05) and (r * mv.X + f * -mv.Z).Unit or (g.LastFacing or f)
+	g.LastFacing = facing
+	g.AO.CFrame = CFrame.fromMatrix(Vector3.new(), facing:Cross(up), up, -facing)
+	-- Don't fall forever.
+	local v = g.Root.AssemblyLinearVelocity
+	local along = v:Dot(g.Dir)
+	local cap = cfg.SelfMaxFall or 70
+	if along > cap then
+		g.Root.AssemblyLinearVelocity = v - g.Dir * (along - cap)
+	end
 end
 
 ---------------------------------------------------------------------------
@@ -987,6 +1308,14 @@ local function onAbility(data)
 			if character then
 				TuskAnimation.play(character, "PUFog")
 				label(character:FindFirstChild("Head"), GRAVITY_TEXT[data.Kind] or "GRAVITY FLIP", GREEN, 1.2, 220)
+			end
+			-- Your own gravity flips the same way (DOWN puts it back).
+			if isMe(character) and typeof(data.Direction) == "Vector3" then
+				if data.Kind == "DOWN" then
+					stopMyGravity()
+				else
+					startMyGravity(data.Direction)
+				end
 			end
 			local c, r, h, time = data.Position, data.Radius or 13, data.Height or 40, data.Time or 4.5
 			local dir = typeof(data.Direction) == "Vector3" and data.Direction or Vector3.new(0, 1, 0)
@@ -1193,6 +1522,10 @@ function CMoonVFX.step(dt)
 	dt = dt or 1 / 60
 	hookWorld()
 	stepPilot(dt)
+	stepMyGravity()
+	if menu and (myAct() ~= ACT or os.clock() - menu.Opened > 6) then
+		closeMenu()
+	end
 	slowTimer = slowTimer + dt
 	if slowTimer > 0.1 then
 		slowTimer = 0
@@ -1213,31 +1546,41 @@ __modules["MadeInHeavenStand"] = function()
 --[[
 	TuskActVFX.MadeInHeavenStand  (StarterPlayerScripts.SpinClient.TuskActVFX.MadeInHeavenStand)
 
-	MADE IN HEAVEN (Enrico Pucci), blocky: a CENTAUR.
-	  * a lean WHITE human upper body with black STRIPES round the arms
-	    and a cyan band at the waist; on its chest a SPEED DIAL (a white
-	    face, tick marks, a red needle)
-	  * a rounded white helmet-head with a black eye band (cyan eyes), two
-	    swept-back fins and a long white MANE streaming down its back
-	  * below the waist, the body of a white HORSE (black spots, a long
-	    white tail) on four striped legs with dark hooves
-	The front pair of legs are Leg1/Leg2 (they move with TuskStand's
+	MADE IN HEAVEN (Enrico Pucci), blocky, matched to the art: a muscular
+	silver-white RIDER grown out of the back of a white HORSE.
+	  * the rider: glossy silver-white, muscular; round GAUGES (white dials,
+	    cyan rims, gold needles) on its shoulders, forearms and chest side
+	  * its head: dark, with a GAUGE for a face (gold rim, cyan arc), GREEN
+	    WIRE coiled round and round it, and a fan of white FEATHERS with
+	    pink tips spread behind its head like a headdress
+	  * the horse: white-silver, a black stripe slanting across its
+	    shoulder, a big GAUGE on its flank; its own long head and ears with
+	    a GOLD GEAR gauge on the brow and GOLD PLATES (blinkers) on each
+	    side; a RED bridle, and red REINS running back to the rider's hands;
+	    GOLD hooves; a long GOLD segmented tail curving up behind
+	The front horse legs are Leg1/Leg2 (they move with TuskStand's
 	animation); the back pair are fixed. Registered with TuskStandModels by
 	MadeInHeavenVFX.
 ]]
 
 local MadeInHeavenStand = {}
 
-local WHITE = Color3.fromRGB(242, 240, 232)
-local WHITE_SHADE = Color3.fromRGB(196, 196, 204)
-local BLACK = Color3.fromRGB(28, 28, 34)
-local CYAN = Color3.fromRGB(80, 210, 225)
-local RED = Color3.fromRGB(220, 50, 50)
-local HOOF = Color3.fromRGB(60, 56, 64)
+local SILVER = Color3.fromRGB(232, 232, 240)
+local SILVER_SHADE = Color3.fromRGB(176, 178, 196)
+local DARK = Color3.fromRGB(40, 40, 52)
+local BLACK = Color3.fromRGB(22, 22, 28)
+local CYAN = Color3.fromRGB(70, 190, 230)
+local GOLD = Color3.fromRGB(236, 190, 60)
+local GOLD_DARK = Color3.fromRGB(170, 120, 30)
+local RED = Color3.fromRGB(200, 40, 50)
+local WIRE = Color3.fromRGB(120, 210, 120)
+local FEATHER = Color3.fromRGB(246, 242, 246)
+local PINK = Color3.fromRGB(236, 140, 190)
+local DIAL = Color3.fromRGB(250, 250, 244)
 
-MadeInHeavenStand.Aura = Color3.fromRGB(150, 230, 245)
-MadeInHeavenStand.AuraLight = Color3.fromRGB(255, 255, 240)
-MadeInHeavenStand.Offset = CFrame.new(2.4, 1.8, 3.2)
+MadeInHeavenStand.Aura = Color3.fromRGB(190, 200, 255)
+MadeInHeavenStand.AuraLight = Color3.fromRGB(255, 250, 255)
+MadeInHeavenStand.Offset = CFrame.new(2.4, 1.6, 3.4)
 
 local function newPart(model, name, size, color, material)
 	local p = Instance.new("Part")
@@ -1276,20 +1619,32 @@ local function egg(model, parent, name, size, color, cf, material)
 	return p, w
 end
 
-local function stripes(model, part, size, count)
-	for k = 1, count do
-		local y = -size.Y / 2 + size.Y * (k - 0.5) / count
-		box(model, part, "Stripe", Vector3.new(size.X + 0.04, 0.07, size.Z + 0.04), BLACK, CFrame.new(0, y, 0))
-	end
+local function disc(model, parent, name, d, thick, color, cf, material)
+	local p = box(model, parent, name, Vector3.new(thick, d, d), color, cf * CFrame.Angles(0, math.pi / 2, 0), material)
+	p.Shape = Enum.PartType.Cylinder
+	return p
 end
 
--- A horse leg: upper, striped lower, hoof.
-local function horseLeg(model, parent, name, base, s)
+-- A round gauge facing out along `cf`'s -Z: a cyan rim, a white face, ticks,
+-- a gold needle. `d` is its size.
+local function gauge(model, parent, cf, d, rim)
+	disc(model, parent, "GaugeRim", d, 0.08 * d, rim or CYAN, cf)
+	disc(model, parent, "GaugeFace", d * 0.8, 0.1 * d, DIAL, cf * CFrame.new(0, 0, -0.01 * d))
+	for k = 0, 5 do
+		local a = k / 6 * math.pi * 2
+		box(model, parent, "GaugeTick", Vector3.new(0.03, 0.09, 0.03) * d, BLACK, cf * CFrame.new(math.cos(a) * 0.3 * d, math.sin(a) * 0.3 * d, -0.07 * d) * CFrame.Angles(0, 0, a + math.pi / 2))
+	end
+	box(model, parent, "GaugeNeedle", Vector3.new(0.04, 0.32, 0.03) * d, GOLD, cf * CFrame.new(0.06 * d, 0.1 * d, -0.08 * d) * CFrame.Angles(0, 0, -0.6), Enum.Material.Neon)
+end
+
+-- A horse leg: thigh-shank, a gold hoof.
+local function horseLeg(model, parent, name, base, s, bend)
 	local offset = CFrame.new(0, -1.0 * s, 0)
-	local size = Vector3.new(0.45, 2.0, 0.5) * s
-	local leg, weld = box(model, parent, name, size, WHITE, base * offset)
-	stripes(model, leg, size, 4)
-	box(model, leg, "Hoof", Vector3.new(0.5, 0.3, 0.6) * s, HOOF, CFrame.new(0, -1.05 * s, -0.04 * s))
+	local size = Vector3.new(0.42, 2.0, 0.5) * s
+	local leg, weld = box(model, parent, name, size, SILVER, base * offset * CFrame.Angles(bend or 0, 0, 0))
+	egg(model, leg, "Thigh", Vector3.new(0.55, 0.9, 0.7) * s, SILVER, CFrame.new(0, 0.6 * s, 0))
+	box(model, leg, "Fetlock", Vector3.new(0.38, 0.2, 0.42) * s, SILVER_SHADE, CFrame.new(0, -0.75 * s, 0))
+	box(model, leg, "Hoof", Vector3.new(0.5, 0.3, 0.58) * s, GOLD, CFrame.new(0, -1.05 * s, -0.04 * s), Enum.Material.Metal)
 	return leg, weld, offset
 end
 
@@ -1299,62 +1654,68 @@ function MadeInHeavenStand.build(scale)
 	model.Name = "MadeInHeaven"
 	local rig = { Joints = {} }
 
-	-- The human upper body.
-	local tsize = Vector3.new(1.8, 1.7, 0.95) * s
-	local torso = newPart(model, "Body", tsize, WHITE)
+	-------------------------------------------------------------------
+	-- The rider: a muscular silver-white torso
+	-------------------------------------------------------------------
+	local tsize = Vector3.new(1.85, 1.7, 0.95) * s
+	local torso = newPart(model, "Body", tsize, SILVER, Enum.Material.SmoothPlastic)
 	torso.Anchored = true
 	torso.Massless = false
 	torso.CFrame = CFrame.new()
 	model.PrimaryPart = torso
 	rig.Body = torso
 	local front = -tsize.Z / 2
-	-- The speed dial on its chest.
-	local dial = box(model, torso, "Dial", Vector3.new(0.08, 0.8, 0.8) * s, WHITE_SHADE, CFrame.new(0, 0.25 * s, front - 0.04 * s) * CFrame.Angles(0, math.pi / 2, 0))
-	dial.Shape = Enum.PartType.Cylinder
-	local face = box(model, torso, "DialFace", Vector3.new(0.09, 0.66, 0.66) * s, WHITE, CFrame.new(0, 0.25 * s, front - 0.05 * s) * CFrame.Angles(0, math.pi / 2, 0))
-	face.Shape = Enum.PartType.Cylinder
-	for k = 0, 7 do
-		local a = k / 8 * math.pi * 2
-		box(model, torso, "DialTick", Vector3.new(0.03, 0.09, 0.03) * s, BLACK, CFrame.new(math.cos(a) * 0.26 * s, 0.25 * s + math.sin(a) * 0.26 * s, front - 0.1 * s) * CFrame.Angles(0, 0, a + math.pi / 2))
-	end
-	box(model, torso, "DialNeedle", Vector3.new(0.04, 0.3, 0.03) * s, RED, CFrame.new(0.07 * s, 0.33 * s, front - 0.11 * s) * CFrame.Angles(0, 0, -0.7), Enum.Material.Neon)
-	box(model, torso, "Waist", Vector3.new(1.35, 0.6, 0.8) * s, WHITE, CFrame.new(0, -1.1 * s, 0))
-	box(model, torso, "WaistBand", Vector3.new(1.4, 0.12, 0.84) * s, CYAN, CFrame.new(0, -0.85 * s, 0), Enum.Material.Neon)
-	box(model, torso, "Neck", Vector3.new(0.45, 0.4, 0.45) * s, WHITE_SHADE, CFrame.new(0, 1.05 * s, 0))
 	for _, side in ipairs({ -1, 1 }) do
-		egg(model, torso, "Shoulder", Vector3.new(0.7, 0.6, 0.75) * s, WHITE, CFrame.new(side * 1.05 * s, 0.65 * s, 0))
-		box(model, torso, "ShoulderStripe", Vector3.new(0.72, 0.07, 0.77) * s, BLACK, CFrame.new(side * 1.05 * s, 0.6 * s, 0))
+		egg(model, torso, "Pec", Vector3.new(0.85, 0.55, 0.16) * s, SILVER_SHADE, CFrame.new(side * 0.45 * s, 0.35 * s, front - 0.02 * s))
+		-- Gauges on the shoulders.
+		egg(model, torso, "Shoulder", Vector3.new(0.75, 0.7, 0.8) * s, SILVER, CFrame.new(side * 1.05 * s, 0.6 * s, 0))
+		gauge(model, torso, CFrame.new(side * 1.12 * s, 0.62 * s, -0.3 * s) * CFrame.Angles(0, side * -0.6, 0), 0.5 * s)
 	end
+	for row = 0, 2 do
+		for _, side in ipairs({ -1, 1 }) do
+			egg(model, torso, "Ab", Vector3.new(0.38, 0.24, 0.1) * s, SILVER_SHADE, CFrame.new(side * 0.22 * s, (-0.25 - row * 0.27) * s, front - 0.02 * s))
+		end
+	end
+	box(model, torso, "Waist", Vector3.new(1.3, 0.6, 0.8) * s, SILVER, CFrame.new(0, -1.1 * s, 0))
+	box(model, torso, "Neck", Vector3.new(0.5, 0.45, 0.5) * s, SILVER_SHADE, CFrame.new(0, 1.05 * s, 0))
 
-	-- The head: helmet, black eye band with cyan eyes, swept-back fins, a mane.
-	local hs = s * 1.1
+	-- The head: dark, a gauge for a face, green wire coiled round it.
+	local hs = s * 1.05
 	local headBase = CFrame.new(0, 1.2 * s, 0)
 	local headOffset = CFrame.new(0, 0.55 * hs, 0)
-	local hsize = Vector3.new(0.78, 0.98, 0.88) * hs
-	local head, headWeld = egg(model, torso, "Head", hsize, WHITE, headBase * headOffset)
+	local hsize = Vector3.new(0.78, 0.98, 0.86) * hs
+	local head, headWeld = egg(model, torso, "Head", hsize, DARK, headBase * headOffset)
 	rig.Joints.Head = { Weld = headWeld, Base = headBase, Offset = headOffset }
 	local hf = -hsize.Z / 2
-	box(model, head, "EyeBand", Vector3.new(0.74, 0.18, 0.1) * hs, BLACK, CFrame.new(0, 0.06 * hs, hf + 0.06 * hs))
-	for _, side in ipairs({ -1, 1 }) do
-		box(model, head, "Eye", Vector3.new(0.16, 0.06, 0.05) * hs, CYAN, CFrame.new(side * 0.16 * hs, 0.06 * hs, hf + 0.005 * hs), Enum.Material.Neon)
-		box(model, head, "Fin", Vector3.new(0.06, 0.25, 0.55) * hs, WHITE_SHADE, CFrame.new(side * 0.36 * hs, 0.3 * hs, 0.2 * hs) * CFrame.Angles(-0.5, 0, side * -0.2))
-	end
-	box(model, head, "Mouth", Vector3.new(0.16, 0.03, 0.03) * hs, BLACK, CFrame.new(0, -0.24 * hs, hf + 0.03 * hs))
+	gauge(model, head, CFrame.new(0, -0.05 * hs, hf + 0.02 * hs), 0.58 * hs, GOLD)
+	box(model, head, "FaceArc", Vector3.new(0.4, 0.06, 0.04) * hs, CYAN, CFrame.new(0, -0.3 * hs, hf - 0.02 * hs), Enum.Material.Neon)
+	-- Green wire coiled round and round it (bands crossing the dome).
 	for k = 0, 4 do
-		box(model, head, "Mane", Vector3.new(0.5 - k * 0.06, 0.4, 0.2) * hs, k % 2 == 0 and WHITE or WHITE_SHADE, CFrame.new(0, 0.35 * hs - k * 0.38 * hs, 0.45 * hs + k * 0.12 * hs) * CFrame.Angles(0.35, 0, 0))
+		box(model, head, "WireBand", Vector3.new(0.86, 0.05, 0.05) * hs, WIRE, CFrame.new(0, 0.4 * hs - k * 0.09 * hs, hf + 0.12 * hs - k * 0.02 * hs) * CFrame.Angles(0, 0, (k - 1.5) * 0.15), Enum.Material.Neon)
+		box(model, head, "WireBandSide", Vector3.new(0.05, 0.05, 0.8) * hs, WIRE, CFrame.new((k % 2 == 0 and 1 or -1) * 0.38 * hs, 0.3 * hs - k * 0.06 * hs, 0.05 * hs) * CFrame.Angles(0.3, 0, 0), Enum.Material.Neon)
+	end
+	-- The feather headdress fanned out behind its head and shoulders.
+	for k = -4, 4 do
+		-- (fanned out wide to each side and swept back, like wings)
+		local a = k * 0.36
+		local base = CFrame.new(0, 0.0, 0.4 * hs) * CFrame.Angles(0, 0, -a) * CFrame.Angles(0.95 - math.abs(k) * 0.06, 0, 0)
+		local len = (1.6 - math.abs(k) * 0.08) * hs
+		box(model, head, "Feather", Vector3.new(0.1, len, 0.34) * hs, FEATHER, base * CFrame.new(0, 0.5 * hs + len / 2, 0))
+		box(model, head, "FeatherTip", Vector3.new(0.11, len * 0.35, 0.36) * hs, PINK, base * CFrame.new(0, 0.5 * hs + len * 0.85, 0))
+		box(model, head, "FeatherQuill", Vector3.new(0.03, len, 0.03) * hs, SILVER_SHADE, base * CFrame.new(0, 0.5 * hs + len / 2, -0.18 * hs))
 	end
 
-	-- Striped human arms.
+	-- Muscular arms, gauges on the forearms.
 	for _, a in ipairs({ { "ArmL", -1 }, { "ArmR", 1 } }) do
 		local side = a[2]
 		local base = CFrame.new(side * 1.2 * s, 0.35 * s, 0)
 		local offset = CFrame.new(0, -1.0 * s, 0)
-		local asize = Vector3.new(0.5, 2.0, 0.5) * s
-		local arm, weld = box(model, torso, a[1], asize, WHITE, base * offset)
+		local asize = Vector3.new(0.55, 2.0, 0.55) * s
+		local arm, weld = box(model, torso, a[1], asize, SILVER, base * offset)
 		rig.Joints[a[1]] = { Weld = weld, Base = base, Offset = offset }
-		stripes(model, arm, asize, 5)
-		box(model, arm, "Cuff", Vector3.new(0.56, 0.18, 0.56) * s, CYAN, CFrame.new(0, -0.9 * s, 0), Enum.Material.Neon)
-		local hand = box(model, arm, "Hand", Vector3.new(0.48, 0.45, 0.46) * s, WHITE_SHADE, CFrame.new(0, -1.2 * s, 0))
+		egg(model, arm, "Bicep", Vector3.new(0.62, 0.8, 0.62) * s, SILVER, CFrame.new(0, 0.45 * s, 0))
+		gauge(model, arm, CFrame.new(side * 0.29 * s, -0.5 * s, 0) * CFrame.Angles(0, side * -math.pi / 2, 0), 0.38 * s)
+		local hand = box(model, arm, "Hand", Vector3.new(0.5, 0.5, 0.5) * s, SILVER_SHADE, CFrame.new(0, -1.2 * s, 0))
 		if a[1] == "ArmR" then
 			local point = Instance.new("Attachment")
 			point.Name = "NailPoint"
@@ -1364,21 +1725,62 @@ function MadeInHeavenStand.build(scale)
 		end
 	end
 
-	-- The horse body behind and below: barrel, spots, tail; four legs.
-	local barrel = egg(model, torso, "HorseBody", Vector3.new(1.6, 1.4, 3.4) * s, WHITE, CFrame.new(0, -1.85 * s, 1.35 * s))
-	for _, sp in ipairs({ { 0.5, 0.3, 0.6 }, { -0.55, 0.1, 1.6 }, { 0.3, -0.2, 2.4 }, { -0.4, 0.4, 2.6 }, { 0.6, 0.2, 1.9 } }) do
-		egg(model, barrel, "Spot", Vector3.new(0.3, 0.26, 0.4) * s, BLACK, CFrame.new(sp[1] * s, sp[2] * s, (sp[3] - 1.35) * s))
+	-------------------------------------------------------------------
+	-- The horse: body, neck and head in front, tail behind
+	-------------------------------------------------------------------
+	local barrel = egg(model, torso, "HorseBody", Vector3.new(1.5, 1.45, 3.7) * s, SILVER, CFrame.new(0, -1.95 * s, 0.55 * s))
+	-- The black stripe slanting across its shoulder, a gauge on its flank.
+	for _, side in ipairs({ -1, 1 }) do
+		box(model, barrel, "Stripe", Vector3.new(0.05, 1.2, 0.28) * s, BLACK, CFrame.new(side * 0.72 * s, 0.05 * s, -0.9 * s) * CFrame.Angles(0.6, 0, 0))
+		gauge(model, barrel, CFrame.new(side * 0.74 * s, -0.05 * s, 0.75 * s) * CFrame.Angles(0, side * -math.pi / 2, 0), 0.75 * s)
 	end
-	for k = 0, 3 do
-		box(model, barrel, "Tail", Vector3.new(0.22, 0.6, 0.22) * s, k % 2 == 0 and WHITE or WHITE_SHADE, CFrame.new(0, 0.1 * s - k * 0.42 * s, 1.75 * s + k * 0.12 * s) * CFrame.Angles(0.5 - k * 0.15, 0, 0))
+	-- The neck rising forward, the long head, ears.
+	local neck = box(model, torso, "HorseNeck", Vector3.new(0.6, 1.5, 0.75) * s, SILVER, CFrame.new(0, -1.25 * s, -1.65 * s) * CFrame.Angles(-0.55, 0, 0))
+	local hhead = box(model, torso, "HorseHead", Vector3.new(0.55, 0.62, 1.35) * s, SILVER, CFrame.new(0, -0.55 * s, -2.55 * s) * CFrame.Angles(0.35, 0, 0))
+	box(model, hhead, "Muzzle", Vector3.new(0.5, 0.45, 0.4) * s, SILVER_SHADE, CFrame.new(0, -0.08 * s, -0.75 * s))
+	box(model, hhead, "Nostril", Vector3.new(0.4, 0.06, 0.05) * s, BLACK, CFrame.new(0, -0.05 * s, -0.96 * s))
+	for _, side in ipairs({ -1, 1 }) do
+		box(model, hhead, "Ear", Vector3.new(0.12, 0.42, 0.16) * s, SILVER, CFrame.new(side * 0.18 * s, 0.45 * s, 0.4 * s) * CFrame.Angles(0.2, 0, side * -0.25))
+		box(model, hhead, "Eye", Vector3.new(0.05, 0.08, 0.12) * s, BLACK, CFrame.new(side * 0.28 * s, 0.12 * s, 0.05 * s))
+		-- Gold plates (blinkers) with a little dial on each side.
+		local plate = box(model, hhead, "GoldPlate", Vector3.new(0.06, 0.4, 0.42) * s, GOLD, CFrame.new(side * 0.31 * s, 0.1 * s, -0.1 * s), Enum.Material.Metal)
+		gauge(model, hhead, CFrame.new(side * 0.35 * s, 0.1 * s, -0.1 * s) * CFrame.Angles(0, side * -math.pi / 2, 0), 0.26 * s)
+		local _ = plate
+		-- The red bridle straps.
+		box(model, hhead, "Bridle", Vector3.new(0.05, 0.06, 1.1) * s, RED, CFrame.new(side * 0.29 * s, -0.12 * s, -0.25 * s))
 	end
+	box(model, hhead, "NoseBand", Vector3.new(0.6, 0.08, 0.06) * s, RED, CFrame.new(0, -0.1 * s, -0.62 * s))
+	box(model, hhead, "BrowBand", Vector3.new(0.6, 0.08, 0.06) * s, RED, CFrame.new(0, 0.3 * s, 0.2 * s))
+	-- The gold gear gauge on its brow.
+	disc(model, hhead, "Gear", 0.42 * s, 0.06 * s, GOLD_DARK, CFrame.new(0, 0.32 * s, -0.2 * s) * CFrame.Angles(-math.pi / 2 + 0.35, 0, 0))
+	for k = 0, 7 do
+		local a = k / 8 * math.pi * 2
+		box(model, hhead, "GearTooth", Vector3.new(0.08, 0.04, 0.08) * s, GOLD_DARK, CFrame.new(math.cos(a) * 0.22 * s, 0.33 * s, -0.2 * s + math.sin(a) * 0.22 * s))
+	end
+	local _ = neck
+	-- The reins: from its mouth back to the rider's hands.
+	for _, side in ipairs({ -1, 1 }) do
+		local mouth = Vector3.new(side * 0.2 * s, -0.75 * s, -3.15 * s)
+		local hands = Vector3.new(side * 0.5 * s, -0.7 * s, -0.45 * s)
+		local mid = (mouth + hands) / 2
+		box(model, torso, "Rein", Vector3.new(0.05 * s, 0.05 * s, (hands - mouth).Magnitude), RED, CFrame.lookAt(mid, hands))
+	end
+	-- The long gold tail: a smooth tube from its rump, back and up in a loop.
+	local points = {}
+	for k = 0, 9 do
+		local a = k / 9 * math.pi * 1.1
+		points[k + 1] = Vector3.new(0, -1.7 * s + math.sin(a) * 1.6 * s, 2.3 * s + (1 - math.cos(a)) * 0.9 * s)
+	end
+	for k = 1, #points - 1 do
+		local p0, p1 = points[k], points[k + 1]
+		box(model, torso, "Tail", Vector3.new(0.2 * s, 0.2 * s, (p1 - p0).Magnitude + 0.05 * s), k % 2 == 0 and GOLD or GOLD_DARK, CFrame.lookAt((p0 + p1) / 2, p1), Enum.Material.Metal)
+	end
+	-- Four legs: the front pair animated, the back pair fixed.
 	for i, side in ipairs({ -1, 1 }) do
-		-- Front legs (animated).
-		local base = CFrame.new(side * 0.45 * s, -2.4 * s, 0.2 * s)
-		local leg, weld, offset = horseLeg(model, torso, "Leg" .. i, base, s)
+		local base = CFrame.new(side * 0.42 * s, -2.45 * s, -0.75 * s)
+		local _, weld, offset = horseLeg(model, torso, "Leg" .. i, base, s)
 		rig.Joints["Leg" .. i] = { Weld = weld, Base = base, Offset = offset }
-		-- Back legs (fixed).
-		horseLeg(model, torso, "BackLeg" .. i, CFrame.new(side * 0.45 * s, -2.4 * s, 2.6 * s), s)
+		horseLeg(model, torso, "BackLeg" .. i, CFrame.new(side * 0.42 * s, -2.45 * s, 1.9 * s), s, 0.15)
 	end
 	return model, rig
 end
