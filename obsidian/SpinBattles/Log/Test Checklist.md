@@ -49,6 +49,11 @@ updated: 2026-11-22
 - [ ] Requiem: 2 then get hit: the attacker is thrown back and can't use abilities; 3 teleports in front of them; G (with someone in 60 studs) loops them 5 times then a last blow
 - [ ] Die as Requiem: back to Gold Experience
 
+## Enrico Pucci (Whitesnake)
+- [ ] Card ▼ → ENRICO PUCCI → SELECT: white hair, robe with the gold cross; Whitesnake with the spiked crown, vest and DNA letters behind him
+- [ ] 1 on someone: disc pops out, "NO STAND", they can't use abilities for 4 s; 2: fog, people melt and slow; 3: "STOP." and they freeze
+- [ ] G: the cutscene, two discs, 8 s with no abilities, and their screen goes grey
+
 ## Weather Report
 - [ ] Card ▼ → WEATHER REPORT → SELECT: cloud cap, ridged grey top; the cloud-puffed white Stand behind him
 - [ ] 1: cloud then bolt (in the rain: bigger, jumps to a second enemy); 2: cloud swirl, hits on you do about half; 3: whirlwind throws people

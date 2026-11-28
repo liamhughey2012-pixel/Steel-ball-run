@@ -134,3 +134,7 @@ updated: 2026-11-22
 
 ## 2026-11-28: Weather Report's outfit matched to the reference
 - The cloud cap became the white fluffy hood-hat with two gold horns, and the grey top became a dark navy top torn full of holes (skin patches with dark rims).
+
+## 2026-11-28: Enrico Pucci + Whitesnake (Act 36)
+- Disc theft uses the existing `SilencedUntil` attribute (from Josuke's corpse move), which TuskService and StandBots already respect, so no new combat code was needed.
+- Moveset: Stand Disc (silence), Melting Fog (an area slow + damage over time with a misty screen), Command Disc ("STOP." freeze), and Disc Extraction (a big hit + 8 s silence + slow).

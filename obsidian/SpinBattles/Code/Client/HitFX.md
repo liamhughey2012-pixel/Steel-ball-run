@@ -75,6 +75,8 @@ local function onHit(data)
 		starColor = Color3.fromRGB(255, 240, 190)
 	elseif source:sub(1, 7) == "Diavolo" then
 		starColor = Color3.fromRGB(240, 70, 100)
+	elseif source:sub(1, 5) == "Pucci" then
+		starColor = Color3.fromRGB(220, 214, 240)
 	elseif source:sub(1, 7) == "Weather" then
 		starColor = Color3.fromRGB(220, 235, 255)
 	elseif source:sub(1, 6) == "Jolyne" then

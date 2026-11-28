@@ -177,6 +177,7 @@ TuskConfig.Cutscenes = {
 	KingCrimson = true, -- Diavolo's ultimate: a close-up of King Crimson with Epitaph on its brow, Diavolo behind it, crimson mist
 	ChariotRequiem = true, -- Polnareff taking the Requiem Arrow: the arrow pierces Silver Chariot, its armour shatters into shadow, night falls, Requiem rises
 	GER = true, -- Giorno taking the Requiem Arrow: Gold Experience is pierced and becomes Gold Experience Requiem
+	Whitesnake = true, -- Pucci's ultimate: Whitesnake close up with the two discs it just pulled out, "DISC EXTRACTION"
 	HeavyWeather = true, -- Weather Report's ultimate: the sky darkens, the rainbow arcs over him, "HEAVY WEATHER"
 	StoneFree = true, -- Jolyne's ultimate: strings wrapping round her target, Stone Free close up behind her, "ORA ORA ORA"
 	GyroEyes = true, -- Gyro taking the Saint's Eyes: kneeling with the eye, the camera down over his hat, the eye in his cheek
@@ -226,6 +227,7 @@ TuskConfig.Roster = {
 	{ Id = "Diavolo", Name = "DIAVOLO", Stand = "KING CRIMSON", Available = true, Color = Color3.fromRGB(210, 50, 80) },
 	{ Id = "Jolyne", Name = "JOLYNE CUJOH", Stand = "STONE FREE", Available = true, Color = Color3.fromRGB(110, 190, 240) },
 	{ Id = "WeatherReport", Name = "WEATHER REPORT", Stand = "WEATHER REPORT", Available = true, Color = Color3.fromRGB(170, 200, 235) },
+	{ Id = "Pucci", Name = "ENRICO PUCCI", Stand = "WHITESNAKE", Available = true, Color = Color3.fromRGB(176, 172, 200) },
 }
 
 ---------------------------------------------------------------------------
@@ -322,7 +324,7 @@ TuskConfig.StandBots = {
 	Count = 20, -- how many at once (each takes a free spot below)
 	-- Every installed character gets an NPC: each new NPC is whichever of these
 	-- has the fewest NPCs out right now (ties picked at random).
-	Characters = { "Johnny", "Gyro", "Diego", "PorkPie", "Sandman", "MountainTim", "HotPants", "Blackmore", "Axl", "Ringo", "Valentine", "DiegoAU", "Josuke", "Tooru", "Jodio", "JohnRod", "Jotaro", "Dio", "Joseph", "Polnareff", "Josuke4", "Kira", "Okuyasu", "Rohan", "Giorno", "Diavolo", "Jolyne", "WeatherReport" },
+	Characters = { "Johnny", "Gyro", "Diego", "PorkPie", "Sandman", "MountainTim", "HotPants", "Blackmore", "Axl", "Ringo", "Valentine", "DiegoAU", "Josuke", "Tooru", "Jodio", "JohnRod", "Jotaro", "Dio", "Joseph", "Polnareff", "Josuke4", "Kira", "Okuyasu", "Rohan", "Giorno", "Diavolo", "Jolyne", "WeatherReport", "Pucci" },
 	CorpseSeekRange = 60, -- idle bots pick up corpse parts lying this close to their camp
 	CorpseSeekDelay = 120, -- seconds after an NPC spawns before it goes looking for parts
 	CorpseFreshTime = 90, -- a part that just appeared is left alone by NPCs this long (players get first go)
@@ -1647,6 +1649,43 @@ TuskConfig.WeatherReport = {
 }
 
 ---------------------------------------------------------------------------
+-- ENRICO PUCCI (Part 6): WHITESNAKE. Pulls discs out of people: their
+-- Stand (no abilities), their memories; pushes in discs of commands.
+---------------------------------------------------------------------------
+TuskConfig.Pucci = {
+	M1 = { -- WHITESNAKE COMBO: chops and punches; the 4th is a heavy blow that launches
+		Interval = 0.28, ResetAfter = 1.1, EndLag = 0.9, Windup = 0.08,
+		HitboxSize = Vector3.new(5.5, 5.5, 7), HitboxForward = 3.8, MaxTargets = 3,
+		Hits = {
+			{ Damage = 4.0, Stun = 0.5, Knockback = 4 },
+			{ Damage = 4.0, Stun = 0.5, Knockback = 4 },
+			{ Damage = 4.4, Stun = 0.5, Knockback = 6 },
+			{ Damage = 8, Stun = 0.6, Knockback = 46, Launch = 15, ShockwaveRadius = 6.5, AoeRadius = 6.5 },
+		},
+	},
+	StandDisc = { -- 1: STAND DISC: their Stand disc pulled out: hit, and no abilities / ultimate for Silence seconds
+		Cooldown = 16, MissCooldown = 3, Windup = 0.3,
+		Range = 10, Cone = 70,
+		Damage = 8, Stun = 0.8, Knockback = 12, Silence = 4,
+	},
+	Fog = { -- 2: MELTING FOG: a hallucination round him; everyone in it is slowed and hurt, their view clouded
+		Cooldown = 18, Radius = 16, Time = 5, TickEvery = 0.5,
+		TickDamage = 1.5, Slow = 0.6,
+	},
+	Command = { -- 3: COMMAND DISC: "STOP." pushed into the nearest enemy in front: frozen
+		Cooldown = 12, MissCooldown = 3, Windup = 0.25,
+		Range = 14, Cone = 70,
+		Damage = 7, Stun = 1.8,
+	},
+	Ultimate = { -- DISC EXTRACTION: both discs taken from the nearest enemy in front: a huge hit, long silence, slowed
+		Windup = 0.8, Range = 16, Cone = 90,
+		Damage = 22, Stun = 1.2, Knockback = 30, Launch = 10,
+		Silence = 8, Slow = 0.55,
+	},
+	CorpseDream = { Radius = 18, Damage = 6, Stun = 1.2 }, -- corpse move MELTING DREAM: everyone near melts for a moment (stunned)
+}
+
+---------------------------------------------------------------------------
 -- D4C -LOVE TRAIN- (Funny Valentine, Act 33): what D4C becomes while he
 -- holds the COMPLETE Saint's Corpse. Back to D4C the moment he doesn't.
 ---------------------------------------------------------------------------
@@ -1986,7 +2025,7 @@ TuskConfig.Corpse = {
 	MoveNames = {
 		Johnny = "GOLDEN SPIN NAIL", Gyro = "GOLDEN RECTANGLE", Diego = "DINOSAUR CRASH", PorkPie = "HOOK HARVEST",
 		Sandman = "SOUND BARRIER", MountainTim = "LASSO CYCLONE", HotPants = "FLESH COCOON", Blackmore = "RAIN CURTAIN",
-		Axl = "GUILT FLOOD", Valentine = "CORPSE BLESSING", DiegoAU = "REVOLVER", Josuke = "PLUNDER: SOUND", Tooru = "UNAVOIDABLE CALAMITY", Jodio = "HEAVY RAINFALL", JohnRod = "ROD SNAP", Ringo = "SECOND HAND", Jotaro = "ORA BARRAGE", Dio = "WRYYY", Joseph = "HAMON BEAT", Polnareff = "SWORD WHIRL", Josuke4 = "DORA BARRAGE", Kira = "CONTACT DETONATION", Okuyasu = "SPACE PULL", Rohan = "OPEN BOOK", Giorno = "LIFE BLOOM", Diavolo = "TIME SKIP", Jolyne = "STRING CAGE", WeatherReport = "THUNDERSTORM",
+		Axl = "GUILT FLOOD", Valentine = "CORPSE BLESSING", DiegoAU = "REVOLVER", Josuke = "PLUNDER: SOUND", Tooru = "UNAVOIDABLE CALAMITY", Jodio = "HEAVY RAINFALL", JohnRod = "ROD SNAP", Ringo = "SECOND HAND", Jotaro = "ORA BARRAGE", Dio = "WRYYY", Joseph = "HAMON BEAT", Polnareff = "SWORD WHIRL", Josuke4 = "DORA BARRAGE", Kira = "CONTACT DETONATION", Okuyasu = "SPACE PULL", Rohan = "OPEN BOOK", Giorno = "LIFE BLOOM", Diavolo = "TIME SKIP", Jolyne = "STRING CAGE", WeatherReport = "THUNDERSTORM", Pucci = "MELTING DREAM",
 		Miracle = "THE SAINT'S MIRACLE", -- with the complete corpse (any character)
 	},
 }

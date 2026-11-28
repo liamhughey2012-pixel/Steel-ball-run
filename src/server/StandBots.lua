@@ -2,7 +2,7 @@
 	StandBots  (ServerScriptService.SpinServer.StandBots)
 
 	Enemy NPCs that fight you with a Stand. Each one plays a real character
-	(Johnny / Tusk, Gyro, Diego, Pork Pie Hat Kid, Sandman, Mountain Tim, Hot Pants, Blackmore, Axl RO, Funny Valentine, Diego (AU), Josuke (8), Tooru, Jodio, John Rod, Ringo Roadagain, Jotaro, DIO, Joseph, Polnareff, Josuke (4), Kira, Okuyasu, Rohan, Giorno, Diavolo, Jolyne, Weather Report:
+	(Johnny / Tusk, Gyro, Diego, Pork Pie Hat Kid, Sandman, Mountain Tim, Hot Pants, Blackmore, Axl RO, Funny Valentine, Diego (AU), Josuke (8), Tooru, Jodio, John Rod, Ringo Roadagain, Jotaro, DIO, Joseph, Polnareff, Josuke (4), Kira, Okuyasu, Rohan, Giorno, Diavolo, Jolyne, Weather Report, Pucci:
 	whichever are installed) through exactly the same move code as players, so their M1s,
 	abilities and ultimates hit, stun and look the same.
 	  * they're scattered round the map (TuskConfig.StandBots.Spots), chase
@@ -66,6 +66,7 @@ local LOOKS = {
 	Jotaro = { Skin = Color3.fromRGB(214, 170, 130), Torso = Color3.fromRGB(36, 36, 42), Legs = Color3.fromRGB(36, 36, 42) },
 	Rohan = { Skin = Color3.fromRGB(240, 210, 184), Torso = Color3.fromRGB(214, 232, 196), Legs = Color3.fromRGB(40, 70, 52) },
 	Diavolo = { Skin = Color3.fromRGB(232, 196, 166), Torso = Color3.fromRGB(232, 196, 166), Legs = Color3.fromRGB(130, 90, 190) },
+	Pucci = { Skin = Color3.fromRGB(120, 80, 56), Torso = Color3.fromRGB(36, 36, 40), Legs = Color3.fromRGB(36, 36, 40) },
 	WeatherReport = { Skin = Color3.fromRGB(238, 196, 160), Torso = Color3.fromRGB(34, 44, 104), Legs = Color3.fromRGB(40, 46, 80) },
 	Jolyne = { Skin = Color3.fromRGB(240, 206, 180), Torso = Color3.fromRGB(34, 54, 52), Legs = Color3.fromRGB(30, 46, 44) },
 	Giorno = { Skin = Color3.fromRGB(240, 206, 176), Torso = Color3.fromRGB(196, 96, 196), Legs = Color3.fromRGB(196, 96, 196) },

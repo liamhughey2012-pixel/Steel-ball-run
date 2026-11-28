@@ -616,6 +616,22 @@ TuskActRegistry.Acts = {
 		ClientModule = "WeatherReportVFX", -- client visuals (TuskActVFX.WeatherReportVFX)
 		CardTitle = "STAND  ·  WEATHER REPORT",
 	},
+	-- ENRICO PUCCI (Part 6): WHITESNAKE. Steals Stand and memory discs.
+	[36] = {
+		Name = "WHITESNAKE",
+		Character = "Pucci",
+		Tagline = "Your Stand and your memories are mine",
+		Implemented = true,
+		Theme = { Primary = Color3.fromRGB(176, 172, 200), Secondary = Color3.fromRGB(220, 170, 70) },
+		M1 = "WHITESNAKE COMBO",
+		Abilities = { "STAND DISC", "MELTING FOG", "COMMAND DISC" },
+		AbilityKinds = { "Press", "Press", "Press" },
+		Ultimate = "DISC EXTRACTION",
+		Next = nil,
+		Module = "Pucci", -- server moves
+		ClientModule = "PucciVFX", -- client visuals (TuskActVFX.PucciVFX)
+		CardTitle = "STAND  ·  WHITESNAKE",
+	},
 }
 
 -- Which character an Act belongs to ("Johnny" for Tusk Acts 1-4).
@@ -625,7 +641,7 @@ function TuskActRegistry.characterOf(act)
 end
 
 -- The Act a character starts on.
-TuskActRegistry.StartAct = { Johnny = 1, Gyro = 5, Diego = 6, PorkPie = 7, Sandman = 8, MountainTim = 9, HotPants = 10, Blackmore = 11, Axl = 12, Valentine = 13, DiegoAU = 14, Josuke = 15, Tooru = 16, Jodio = 17, JohnRod = 18, Ringo = 19, Jotaro = 20, Dio = 21, Joseph = 22, Polnareff = 23, Josuke4 = 25, Kira = 26, Okuyasu = 27, Rohan = 28, Giorno = 30, Diavolo = 32, Jolyne = 34, WeatherReport = 35 }
+TuskActRegistry.StartAct = { Johnny = 1, Gyro = 5, Diego = 6, PorkPie = 7, Sandman = 8, MountainTim = 9, HotPants = 10, Blackmore = 11, Axl = 12, Valentine = 13, DiegoAU = 14, Josuke = 15, Tooru = 16, Jodio = 17, JohnRod = 18, Ringo = 19, Jotaro = 20, Dio = 21, Joseph = 22, Polnareff = 23, Josuke4 = 25, Kira = 26, Okuyasu = 27, Rohan = 28, Giorno = 30, Diavolo = 32, Jolyne = 34, WeatherReport = 35, Pucci = 36 }
 
 function TuskActRegistry.get(act)
 	return TuskActRegistry.Acts[act]

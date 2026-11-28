@@ -5008,6 +5008,15 @@ local function onMove(data)
 			local p = data.Position + Vector3.new(math.cos(a), 0, math.sin(a)) * (data.Radius or 18) * (0.3 + math.random() * 0.6) - Vector3.new(0, 2.6, 0)
 			VFXLib.burst(p, { Count = 4, Color = k % 2 == 0 and Color3.fromRGB(255, 120, 170) or Color3.fromRGB(110, 210, 90), Speed = 8, Lifetime = 0.6 })
 		end
+	elseif who == "Pucci" and data.Phase == "Dream" and data.Position then
+		-- MELTING DREAM: a lavender ring and drips of melting colour.
+		ring(data.Position, data.Radius or 18, Color3.fromRGB(190, 170, 230), 0.6)
+		for _, target in ipairs(data.Targets or {}) do
+			local tr = typeof(target) == "Instance" and target:FindFirstChild("HumanoidRootPart")
+			if tr then
+				VFXLib.burst(tr.Position + Vector3.new(0, 1.5, 0), { Count = 10, Color = Color3.fromRGB(200, 180, 240), Speed = 4, Lifetime = 0.8, Acceleration = Vector3.new(0, -14, 0) })
+			end
+		end
 	elseif who == "WeatherReport" and data.Phase == "Storm" and data.Position then
 		-- THUNDERSTORM: a grey ring, and a bolt down onto everyone it hit.
 		ring(data.Position, data.Radius or 20, Color3.fromRGB(200, 215, 240), 0.5)
@@ -6417,6 +6426,8 @@ local function onHit(data)
 		starColor = Color3.fromRGB(255, 240, 190)
 	elseif source:sub(1, 7) == "Diavolo" then
 		starColor = Color3.fromRGB(240, 70, 100)
+	elseif source:sub(1, 5) == "Pucci" then
+		starColor = Color3.fromRGB(220, 214, 240)
 	elseif source:sub(1, 7) == "Weather" then
 		starColor = Color3.fromRGB(220, 235, 255)
 	elseif source:sub(1, 6) == "Jolyne" then
@@ -9164,6 +9175,7 @@ Common.Palettes = {
 	[28] = { Main = Color3.fromRGB(120, 200, 130), Second = Color3.fromRGB(240, 226, 180), Light = Color3.fromRGB(240, 255, 236) }, -- Rohan (Heaven's Door green + paper)
 	[33] = { Main = Color3.fromRGB(255, 236, 170), Second = Color3.fromRGB(236, 120, 170), Light = Color3.fromRGB(255, 252, 235) }, -- D4C -Love Train- (light + D4C pink)
 	[32] = { Main = Color3.fromRGB(220, 50, 85), Second = Color3.fromRGB(235, 235, 245), Light = Color3.fromRGB(255, 215, 225) }, -- Diavolo (King Crimson crimson + white)
+	[36] = { Main = Color3.fromRGB(176, 172, 200), Second = Color3.fromRGB(220, 170, 70), Light = Color3.fromRGB(236, 232, 250) }, -- Pucci (Whitesnake grey-lavender + gold)
 	[35] = { Main = Color3.fromRGB(170, 200, 235), Second = Color3.fromRGB(240, 240, 250), Light = Color3.fromRGB(235, 245, 255) }, -- Weather Report (sky blue + cloud white)
 	[34] = { Main = Color3.fromRGB(110, 190, 240), Second = Color3.fromRGB(110, 200, 110), Light = Color3.fromRGB(215, 240, 255) }, -- Jolyne (Stone Free blue + Jolyne green)
 	[30] = { Main = Color3.fromRGB(245, 200, 70), Second = Color3.fromRGB(180, 90, 210), Light = Color3.fromRGB(255, 246, 210) }, -- Giorno (Gold Experience gold + purple)
@@ -10079,6 +10091,22 @@ TuskActRegistry.Acts = {
 		ClientModule = "WeatherReportVFX", -- client visuals (TuskActVFX.WeatherReportVFX)
 		CardTitle = "STAND  ·  WEATHER REPORT",
 	},
+	-- ENRICO PUCCI (Part 6): WHITESNAKE. Steals Stand and memory discs.
+	[36] = {
+		Name = "WHITESNAKE",
+		Character = "Pucci",
+		Tagline = "Your Stand and your memories are mine",
+		Implemented = true,
+		Theme = { Primary = Color3.fromRGB(176, 172, 200), Secondary = Color3.fromRGB(220, 170, 70) },
+		M1 = "WHITESNAKE COMBO",
+		Abilities = { "STAND DISC", "MELTING FOG", "COMMAND DISC" },
+		AbilityKinds = { "Press", "Press", "Press" },
+		Ultimate = "DISC EXTRACTION",
+		Next = nil,
+		Module = "Pucci", -- server moves
+		ClientModule = "PucciVFX", -- client visuals (TuskActVFX.PucciVFX)
+		CardTitle = "STAND  ·  WHITESNAKE",
+	},
 }
 
 -- Which character an Act belongs to ("Johnny" for Tusk Acts 1-4).
@@ -10088,7 +10116,7 @@ function TuskActRegistry.characterOf(act)
 end
 
 -- The Act a character starts on.
-TuskActRegistry.StartAct = { Johnny = 1, Gyro = 5, Diego = 6, PorkPie = 7, Sandman = 8, MountainTim = 9, HotPants = 10, Blackmore = 11, Axl = 12, Valentine = 13, DiegoAU = 14, Josuke = 15, Tooru = 16, Jodio = 17, JohnRod = 18, Ringo = 19, Jotaro = 20, Dio = 21, Joseph = 22, Polnareff = 23, Josuke4 = 25, Kira = 26, Okuyasu = 27, Rohan = 28, Giorno = 30, Diavolo = 32, Jolyne = 34, WeatherReport = 35 }
+TuskActRegistry.StartAct = { Johnny = 1, Gyro = 5, Diego = 6, PorkPie = 7, Sandman = 8, MountainTim = 9, HotPants = 10, Blackmore = 11, Axl = 12, Valentine = 13, DiegoAU = 14, Josuke = 15, Tooru = 16, Jodio = 17, JohnRod = 18, Ringo = 19, Jotaro = 20, Dio = 21, Joseph = 22, Polnareff = 23, Josuke4 = 25, Kira = 26, Okuyasu = 27, Rohan = 28, Giorno = 30, Diavolo = 32, Jolyne = 34, WeatherReport = 35, Pucci = 36 }
 
 function TuskActRegistry.get(act)
 	return TuskActRegistry.Acts[act]
@@ -10396,6 +10424,12 @@ TuskAnimation.Poses = {
 	JALook = { Root = { 0, 0, 0, -1.9, 0 }, Waist = { 10, 0, 0 }, Neck = { -2, 0, 0 }, RightHip = { 88, 0, 4 }, RightKnee = { -4, 0, 0 }, LeftHip = { 88, 0, -4 }, LeftKnee = { -4, 0, 0 }, RightArm = { -40, 0, 24 }, RightElbow = { 8, 0, 0 }, LeftArm = { -10, -60, -4 }, LeftElbow = { 94, 0, 0 } },
 	JAShock = { Root = { 0, 0, 0, -1.9, 0 }, Waist = { 20, 0, 0 }, Neck = { 10, 0, 0 }, RightHip = { 88, 0, 4 }, RightKnee = { -4, 0, 0 }, LeftHip = { 88, 0, -4 }, LeftKnee = { -4, 0, 0 }, RightArm = { -55, 0, 30 }, RightElbow = { 4, 0, 0 }, LeftArm = { -12, -55, -10 }, LeftElbow = { 100, 0, 0 } },
 	JAWince = { Root = { 0, 0, 0, -1.9, 0 }, Waist = { 22, 12, 0 }, Neck = { 6, 30, -14 }, RightHip = { 88, 0, 4 }, RightKnee = { -4, 0, 0 }, LeftHip = { 88, 0, -4 }, LeftKnee = { -4, 0, 0 }, RightArm = { -58, 0, 32 }, RightElbow = { 4, 0, 0 }, LeftArm = { -12, -55, -12 }, LeftElbow = { 102, 0, 0 } },
+	-- Pucci: a hand on his hip, the other hand raised, palm up (a priest's poise).
+	PUStance = { Root = { 0, 10, 0, 0 }, Waist = { 0, 8, 2 }, Neck = { -4, -6, 0 }, RightArm = { 30, 0, -14 }, RightElbow = { 100, 0, 0 }, LeftArm = { -10, 0, -46 }, LeftElbow = { 92, 0, 0 } },
+	PUReach = { Root = { -4, -16, 0, 0 }, Waist = { -6, -16, 0 }, Neck = { 4, 16, 0 }, RightArm = { 92, 0, 6 }, RightElbow = { 6, 0, 0 }, LeftArm = { -10, 0, -46 }, LeftElbow = { 92, 0, 0 } },
+	PUPray = { Root = { 4, 0, 0, 0 }, Waist = { 6, 0, 0 }, Neck = { 14, 0, 0 }, RightArm = { 60, 0, -36 }, RightElbow = { 90, 0, 0 }, LeftArm = { 60, 0, 36 }, LeftElbow = { 90, 0, 0 } },
+	PUSpread = { Root = { 4, 0, 0, 0.05 }, Waist = { 8, 0, 0 }, Neck = { -16, 0, 0 }, RightArm = { 40, 0, 70 }, RightElbow = { 20, 0, 0 }, LeftArm = { 40, 0, -70 }, LeftElbow = { 20, 0, 0 } },
+	PUDisc = { Root = { 0, -8, 0, 0 }, Waist = { 0, -6, 0 }, Neck = { -6, 8, 0 }, RightArm = { 120, 0, 10 }, RightElbow = { 40, 0, 0 }, LeftArm = { -10, 0, -46 }, LeftElbow = { 92, 0, 0 } },
 	-- Weather Report: tall and calm, arms loose, chin up.
 	WRStance = { Root = { 0, 6, 0, 0 }, Waist = { -2, 4, 0 }, Neck = { -6, -4, 0 }, RightArm = { 8, 0, 10 }, RightElbow = { 14, 0, 0 }, LeftArm = { 8, 0, -10 }, LeftElbow = { 14, 0, 0 } },
 	WRCall = { Root = { 4, 0, 0, 0 }, Waist = { 6, 0, 0 }, Neck = { -24, 0, 0 }, RightArm = { 165, 0, 10 }, RightElbow = { 10, 0, 0 }, LeftArm = { 20, 0, -20 }, LeftElbow = { 20, 0, 0 } },
@@ -10681,6 +10715,14 @@ TuskAnimation.Actions = {
 	-- (Shot times in JohnnyArmCutscene: 3.0, 3.2, 2.8, 1.8, 2.6.)
 	JohnnyFirstTusk = { { 0, "JASit", "Out" }, { 0.25, "JASit", "Linear" }, { 4.4, "JASit", "Linear" }, { 5.2, "JALook", "Sine" }, { 6.2, "JALook", "Linear" }, { 6.45, "JAShock", "Back", 3 }, { 9.0, "JAShock", "Linear" }, { 9.15, "JAWince", "Snap", 4 }, { 10.8, "JAWince", "Linear" }, { 11.1, "JAShock", "Sine" }, { 13.4, "JAShock", "Linear" }, { 14.0, "Rest", "Sine" } },
 	JohnnyStandUp = { { 0, "Rest" }, { 0.45, "Rest", "Sine" } }, -- (from wherever he is, e.g. a skipped cutscene)
+	PU_M1_1 = { { 0, "PUStance" }, { 0.07, "JabStrike", "Back", 4 }, { 0.15, "JabStrike", "Linear" }, { 0.3, "PUStance", "Sine" } },
+	PU_M1_2 = { { 0, "PUStance" }, { 0.07, "JabStrikeL", "Back", 4 }, { 0.15, "JabStrikeL", "Linear" }, { 0.3, "PUStance", "Sine" } },
+	PU_M1_3 = { { 0, "PUStance" }, { 0.07, "JabStrike", "Back", 4 }, { 0.15, "JabStrike", "Linear" }, { 0.3, "PUStance", "Sine" } },
+	PU_M1_4 = { { 0, "PUStance" }, { 0.1, "OverheadSmash", "Back", 5 }, { 0.32, "OverheadSmash", "Linear" }, { 0.52, "PUStance", "Sine" } },
+	PUReach = { { 0, "PUStance" }, { 0.1, "PUReach", "Back", 3 }, { 0.5, "PUReach", "Linear" }, { 0.75, "PUStance", "Sine" } },
+	PUFog = { { 0, "PUStance" }, { 0.2, "PUSpread", "Out" }, { 0.7, "PUSpread", "Linear" }, { 0.95, "PUStance", "Sine" } },
+	PUCommand = { { 0, "PUStance" }, { 0.1, "PUDisc", "Back", 3 }, { 0.3, "PUReach", "Snap", 4 }, { 0.6, "PUReach", "Linear" }, { 0.85, "PUStance", "Sine" } },
+	PUExtract = { { 0, "PUStance" }, { 0.2, "PUPray", "Out" }, { 0.8, "PUPray", "Linear" }, { 1.0, "PUDisc", "Back", 3 }, { 1.6, "PUDisc", "Linear" }, { 1.85, "PUStance", "Sine" } },
 	WR_M1_1 = { { 0, "WRStance" }, { 0.07, "JabStrike", "Back", 4 }, { 0.15, "JabStrike", "Linear" }, { 0.3, "WRStance", "Sine" } },
 	WR_M1_2 = { { 0, "WRStance" }, { 0.07, "JabStrikeL", "Back", 4 }, { 0.15, "JabStrikeL", "Linear" }, { 0.3, "WRStance", "Sine" } },
 	WR_M1_3 = { { 0, "WRStance" }, { 0.07, "JabStrike", "Back", 4 }, { 0.15, "JabStrike", "Linear" }, { 0.3, "WRStance", "Sine" } },

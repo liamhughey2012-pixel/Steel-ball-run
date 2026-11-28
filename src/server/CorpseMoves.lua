@@ -28,6 +28,7 @@
 	  Rohan        OPEN BOOK: everyone round him flaps open like a book for a moment
 	  Diavolo      TIME SKIP: he's suddenly far ahead; everyone he passed is hit
 	  Giorno       LIFE BLOOM: flowers and vines burst up round him: they're held and hurt, he heals
+	  Pucci        MELTING DREAM: everyone near melts in a hallucination for a moment
 	  WeatherReport THUNDERSTORM: lightning strikes everyone near him
 	  Jolyne       STRING CAGE: a cage of string snaps shut round her: everyone near is bound and hurt
 	  Okuyasu      SPACE PULL: The Hand yanks everyone near in next to him
@@ -554,6 +555,20 @@ USE.Jolyne = function(S, player, state, character, root)
 		end
 	end
 	fx({ Character = character, Who = "Jolyne", Phase = "Cage", Position = root.Position, Radius = c.Radius, Targets = hit })
+end
+
+-- MELTING DREAM: Whitesnake's hallucination: everyone near melts for a moment.
+USE.Pucci = function(S, player, state, character, root)
+	local c = TuskConfig.Pucci and TuskConfig.Pucci.CorpseDream or { Radius = 18, Damage = 6, Stun = 1.2 }
+	S.lock(state, 0.4)
+	local hit = {}
+	for _, target in ipairs(S.Hitbox.inRadius(character, root.Position, c.Radius, 10)) do
+		local tr = target:FindFirstChild("HumanoidRootPart")
+		if tr and S.hit(player, target, { Damage = c.Damage, Stun = c.Stun, Knockback = 0, Position = tr.Position, Source = "PucciCorpse" }) then
+			table.insert(hit, target)
+		end
+	end
+	fx({ Character = character, Who = "Pucci", Phase = "Dream", Position = root.Position, Radius = c.Radius, Targets = hit })
 end
 
 -- THUNDERSTORM: Weather Report calls lightning down on everyone near.

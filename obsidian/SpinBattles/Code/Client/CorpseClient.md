@@ -793,6 +793,15 @@ local function onMove(data)
 			local p = data.Position + Vector3.new(math.cos(a), 0, math.sin(a)) * (data.Radius or 18) * (0.3 + math.random() * 0.6) - Vector3.new(0, 2.6, 0)
 			VFXLib.burst(p, { Count = 4, Color = k % 2 == 0 and Color3.fromRGB(255, 120, 170) or Color3.fromRGB(110, 210, 90), Speed = 8, Lifetime = 0.6 })
 		end
+	elseif who == "Pucci" and data.Phase == "Dream" and data.Position then
+		-- MELTING DREAM: a lavender ring and drips of melting colour.
+		ring(data.Position, data.Radius or 18, Color3.fromRGB(190, 170, 230), 0.6)
+		for _, target in ipairs(data.Targets or {}) do
+			local tr = typeof(target) == "Instance" and target:FindFirstChild("HumanoidRootPart")
+			if tr then
+				VFXLib.burst(tr.Position + Vector3.new(0, 1.5, 0), { Count = 10, Color = Color3.fromRGB(200, 180, 240), Speed = 4, Lifetime = 0.8, Acceleration = Vector3.new(0, -14, 0) })
+			end
+		end
 	elseif who == "WeatherReport" and data.Phase == "Storm" and data.Position then
 		-- THUNDERSTORM: a grey ring, and a bolt down onto everyone it hit.
 		ring(data.Position, data.Radius or 20, Color3.fromRGB(200, 215, 240), 0.5)

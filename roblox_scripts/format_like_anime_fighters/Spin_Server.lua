@@ -2385,6 +2385,7 @@ __modules["CorpseMoves"] = function()
 	  Rohan        OPEN BOOK: everyone round him flaps open like a book for a moment
 	  Diavolo      TIME SKIP: he's suddenly far ahead; everyone he passed is hit
 	  Giorno       LIFE BLOOM: flowers and vines burst up round him: they're held and hurt, he heals
+	  Pucci        MELTING DREAM: everyone near melts in a hallucination for a moment
 	  WeatherReport THUNDERSTORM: lightning strikes everyone near him
 	  Jolyne       STRING CAGE: a cage of string snaps shut round her: everyone near is bound and hurt
 	  Okuyasu      SPACE PULL: The Hand yanks everyone near in next to him
@@ -2911,6 +2912,20 @@ USE.Jolyne = function(S, player, state, character, root)
 		end
 	end
 	fx({ Character = character, Who = "Jolyne", Phase = "Cage", Position = root.Position, Radius = c.Radius, Targets = hit })
+end
+
+-- MELTING DREAM: Whitesnake's hallucination: everyone near melts for a moment.
+USE.Pucci = function(S, player, state, character, root)
+	local c = TuskConfig.Pucci and TuskConfig.Pucci.CorpseDream or { Radius = 18, Damage = 6, Stun = 1.2 }
+	S.lock(state, 0.4)
+	local hit = {}
+	for _, target in ipairs(S.Hitbox.inRadius(character, root.Position, c.Radius, 10)) do
+		local tr = target:FindFirstChild("HumanoidRootPart")
+		if tr and S.hit(player, target, { Damage = c.Damage, Stun = c.Stun, Knockback = 0, Position = tr.Position, Source = "PucciCorpse" }) then
+			table.insert(hit, target)
+		end
+	end
+	fx({ Character = character, Who = "Pucci", Phase = "Dream", Position = root.Position, Radius = c.Radius, Targets = hit })
 end
 
 -- THUNDERSTORM: Weather Report calls lightning down on everyone near.
@@ -10173,7 +10188,7 @@ __modules["StandBots"] = function()
 	StandBots  (ServerScriptService.SpinServer.StandBots)
 
 	Enemy NPCs that fight you with a Stand. Each one plays a real character
-	(Johnny / Tusk, Gyro, Diego, Pork Pie Hat Kid, Sandman, Mountain Tim, Hot Pants, Blackmore, Axl RO, Funny Valentine, Diego (AU), Josuke (8), Tooru, Jodio, John Rod, Ringo Roadagain, Jotaro, DIO, Joseph, Polnareff, Josuke (4), Kira, Okuyasu, Rohan, Giorno, Diavolo, Jolyne, Weather Report:
+	(Johnny / Tusk, Gyro, Diego, Pork Pie Hat Kid, Sandman, Mountain Tim, Hot Pants, Blackmore, Axl RO, Funny Valentine, Diego (AU), Josuke (8), Tooru, Jodio, John Rod, Ringo Roadagain, Jotaro, DIO, Joseph, Polnareff, Josuke (4), Kira, Okuyasu, Rohan, Giorno, Diavolo, Jolyne, Weather Report, Pucci:
 	whichever are installed) through exactly the same move code as players, so their M1s,
 	abilities and ultimates hit, stun and look the same.
 	  * they're scattered round the map (TuskConfig.StandBots.Spots), chase
@@ -10237,6 +10252,7 @@ local LOOKS = {
 	Jotaro = { Skin = Color3.fromRGB(214, 170, 130), Torso = Color3.fromRGB(36, 36, 42), Legs = Color3.fromRGB(36, 36, 42) },
 	Rohan = { Skin = Color3.fromRGB(240, 210, 184), Torso = Color3.fromRGB(214, 232, 196), Legs = Color3.fromRGB(40, 70, 52) },
 	Diavolo = { Skin = Color3.fromRGB(232, 196, 166), Torso = Color3.fromRGB(232, 196, 166), Legs = Color3.fromRGB(130, 90, 190) },
+	Pucci = { Skin = Color3.fromRGB(120, 80, 56), Torso = Color3.fromRGB(36, 36, 40), Legs = Color3.fromRGB(36, 36, 40) },
 	WeatherReport = { Skin = Color3.fromRGB(238, 196, 160), Torso = Color3.fromRGB(34, 44, 104), Legs = Color3.fromRGB(40, 46, 80) },
 	Jolyne = { Skin = Color3.fromRGB(240, 206, 180), Torso = Color3.fromRGB(34, 54, 52), Legs = Color3.fromRGB(30, 46, 44) },
 	Giorno = { Skin = Color3.fromRGB(240, 206, 176), Torso = Color3.fromRGB(196, 96, 196), Legs = Color3.fromRGB(196, 96, 196) },
@@ -12588,6 +12604,22 @@ TuskActRegistry.Acts = {
 		ClientModule = "WeatherReportVFX", -- client visuals (TuskActVFX.WeatherReportVFX)
 		CardTitle = "STAND  ·  WEATHER REPORT",
 	},
+	-- ENRICO PUCCI (Part 6): WHITESNAKE. Steals Stand and memory discs.
+	[36] = {
+		Name = "WHITESNAKE",
+		Character = "Pucci",
+		Tagline = "Your Stand and your memories are mine",
+		Implemented = true,
+		Theme = { Primary = Color3.fromRGB(176, 172, 200), Secondary = Color3.fromRGB(220, 170, 70) },
+		M1 = "WHITESNAKE COMBO",
+		Abilities = { "STAND DISC", "MELTING FOG", "COMMAND DISC" },
+		AbilityKinds = { "Press", "Press", "Press" },
+		Ultimate = "DISC EXTRACTION",
+		Next = nil,
+		Module = "Pucci", -- server moves
+		ClientModule = "PucciVFX", -- client visuals (TuskActVFX.PucciVFX)
+		CardTitle = "STAND  ·  WHITESNAKE",
+	},
 }
 
 -- Which character an Act belongs to ("Johnny" for Tusk Acts 1-4).
@@ -12597,7 +12629,7 @@ function TuskActRegistry.characterOf(act)
 end
 
 -- The Act a character starts on.
-TuskActRegistry.StartAct = { Johnny = 1, Gyro = 5, Diego = 6, PorkPie = 7, Sandman = 8, MountainTim = 9, HotPants = 10, Blackmore = 11, Axl = 12, Valentine = 13, DiegoAU = 14, Josuke = 15, Tooru = 16, Jodio = 17, JohnRod = 18, Ringo = 19, Jotaro = 20, Dio = 21, Joseph = 22, Polnareff = 23, Josuke4 = 25, Kira = 26, Okuyasu = 27, Rohan = 28, Giorno = 30, Diavolo = 32, Jolyne = 34, WeatherReport = 35 }
+TuskActRegistry.StartAct = { Johnny = 1, Gyro = 5, Diego = 6, PorkPie = 7, Sandman = 8, MountainTim = 9, HotPants = 10, Blackmore = 11, Axl = 12, Valentine = 13, DiegoAU = 14, Josuke = 15, Tooru = 16, Jodio = 17, JohnRod = 18, Ringo = 19, Jotaro = 20, Dio = 21, Joseph = 22, Polnareff = 23, Josuke4 = 25, Kira = 26, Okuyasu = 27, Rohan = 28, Giorno = 30, Diavolo = 32, Jolyne = 34, WeatherReport = 35, Pucci = 36 }
 
 function TuskActRegistry.get(act)
 	return TuskActRegistry.Acts[act]
@@ -14356,7 +14388,7 @@ __require("StandAssetLoader").init()
 
 ProjectileService.MaxActivePerPlayer = 20
 TuskService.init()
-for _, outfit in ipairs({ "JohnnyOutfit", "GyroOutfit", "DiegoOutfit", "PorkPieOutfit", "SandmanOutfit", "MountainTimOutfit", "HotPantsOutfit", "BlackmoreOutfit", "AxlOutfit", "ValentineOutfit", "DiegoAUOutfit", "JosukeOutfit", "TooruOutfit", "JodioOutfit", "RingoOutfit", "JotaroOutfit", "DioOutfit", "JosephOutfit", "PolnareffOutfit", "Josuke4Outfit", "KiraOutfit", "OkuyasuOutfit", "RohanOutfit", "GiornoOutfit", "DiavoloOutfit", "JolyneOutfit", "WeatherReportOutfit" }) do
+for _, outfit in ipairs({ "JohnnyOutfit", "GyroOutfit", "DiegoOutfit", "PorkPieOutfit", "SandmanOutfit", "MountainTimOutfit", "HotPantsOutfit", "BlackmoreOutfit", "AxlOutfit", "ValentineOutfit", "DiegoAUOutfit", "JosukeOutfit", "TooruOutfit", "JodioOutfit", "RingoOutfit", "JotaroOutfit", "DioOutfit", "JosephOutfit", "PolnareffOutfit", "Josuke4Outfit", "KiraOutfit", "OkuyasuOutfit", "RohanOutfit", "GiornoOutfit", "DiavoloOutfit", "JolyneOutfit", "WeatherReportOutfit", "PucciOutfit" }) do
 	if __hasModule(outfit) then
 		__require(outfit).init()
 	end

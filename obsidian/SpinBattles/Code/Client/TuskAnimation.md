@@ -314,6 +314,12 @@ TuskAnimation.Poses = {
 	JALook = { Root = { 0, 0, 0, -1.9, 0 }, Waist = { 10, 0, 0 }, Neck = { -2, 0, 0 }, RightHip = { 88, 0, 4 }, RightKnee = { -4, 0, 0 }, LeftHip = { 88, 0, -4 }, LeftKnee = { -4, 0, 0 }, RightArm = { -40, 0, 24 }, RightElbow = { 8, 0, 0 }, LeftArm = { -10, -60, -4 }, LeftElbow = { 94, 0, 0 } },
 	JAShock = { Root = { 0, 0, 0, -1.9, 0 }, Waist = { 20, 0, 0 }, Neck = { 10, 0, 0 }, RightHip = { 88, 0, 4 }, RightKnee = { -4, 0, 0 }, LeftHip = { 88, 0, -4 }, LeftKnee = { -4, 0, 0 }, RightArm = { -55, 0, 30 }, RightElbow = { 4, 0, 0 }, LeftArm = { -12, -55, -10 }, LeftElbow = { 100, 0, 0 } },
 	JAWince = { Root = { 0, 0, 0, -1.9, 0 }, Waist = { 22, 12, 0 }, Neck = { 6, 30, -14 }, RightHip = { 88, 0, 4 }, RightKnee = { -4, 0, 0 }, LeftHip = { 88, 0, -4 }, LeftKnee = { -4, 0, 0 }, RightArm = { -58, 0, 32 }, RightElbow = { 4, 0, 0 }, LeftArm = { -12, -55, -12 }, LeftElbow = { 102, 0, 0 } },
+	-- Pucci: a hand on his hip, the other hand raised, palm up (a priest's poise).
+	PUStance = { Root = { 0, 10, 0, 0 }, Waist = { 0, 8, 2 }, Neck = { -4, -6, 0 }, RightArm = { 30, 0, -14 }, RightElbow = { 100, 0, 0 }, LeftArm = { -10, 0, -46 }, LeftElbow = { 92, 0, 0 } },
+	PUReach = { Root = { -4, -16, 0, 0 }, Waist = { -6, -16, 0 }, Neck = { 4, 16, 0 }, RightArm = { 92, 0, 6 }, RightElbow = { 6, 0, 0 }, LeftArm = { -10, 0, -46 }, LeftElbow = { 92, 0, 0 } },
+	PUPray = { Root = { 4, 0, 0, 0 }, Waist = { 6, 0, 0 }, Neck = { 14, 0, 0 }, RightArm = { 60, 0, -36 }, RightElbow = { 90, 0, 0 }, LeftArm = { 60, 0, 36 }, LeftElbow = { 90, 0, 0 } },
+	PUSpread = { Root = { 4, 0, 0, 0.05 }, Waist = { 8, 0, 0 }, Neck = { -16, 0, 0 }, RightArm = { 40, 0, 70 }, RightElbow = { 20, 0, 0 }, LeftArm = { 40, 0, -70 }, LeftElbow = { 20, 0, 0 } },
+	PUDisc = { Root = { 0, -8, 0, 0 }, Waist = { 0, -6, 0 }, Neck = { -6, 8, 0 }, RightArm = { 120, 0, 10 }, RightElbow = { 40, 0, 0 }, LeftArm = { -10, 0, -46 }, LeftElbow = { 92, 0, 0 } },
 	-- Weather Report: tall and calm, arms loose, chin up.
 	WRStance = { Root = { 0, 6, 0, 0 }, Waist = { -2, 4, 0 }, Neck = { -6, -4, 0 }, RightArm = { 8, 0, 10 }, RightElbow = { 14, 0, 0 }, LeftArm = { 8, 0, -10 }, LeftElbow = { 14, 0, 0 } },
 	WRCall = { Root = { 4, 0, 0, 0 }, Waist = { 6, 0, 0 }, Neck = { -24, 0, 0 }, RightArm = { 165, 0, 10 }, RightElbow = { 10, 0, 0 }, LeftArm = { 20, 0, -20 }, LeftElbow = { 20, 0, 0 } },
@@ -599,6 +605,14 @@ TuskAnimation.Actions = {
 	-- (Shot times in JohnnyArmCutscene: 3.0, 3.2, 2.8, 1.8, 2.6.)
 	JohnnyFirstTusk = { { 0, "JASit", "Out" }, { 0.25, "JASit", "Linear" }, { 4.4, "JASit", "Linear" }, { 5.2, "JALook", "Sine" }, { 6.2, "JALook", "Linear" }, { 6.45, "JAShock", "Back", 3 }, { 9.0, "JAShock", "Linear" }, { 9.15, "JAWince", "Snap", 4 }, { 10.8, "JAWince", "Linear" }, { 11.1, "JAShock", "Sine" }, { 13.4, "JAShock", "Linear" }, { 14.0, "Rest", "Sine" } },
 	JohnnyStandUp = { { 0, "Rest" }, { 0.45, "Rest", "Sine" } }, -- (from wherever he is, e.g. a skipped cutscene)
+	PU_M1_1 = { { 0, "PUStance" }, { 0.07, "JabStrike", "Back", 4 }, { 0.15, "JabStrike", "Linear" }, { 0.3, "PUStance", "Sine" } },
+	PU_M1_2 = { { 0, "PUStance" }, { 0.07, "JabStrikeL", "Back", 4 }, { 0.15, "JabStrikeL", "Linear" }, { 0.3, "PUStance", "Sine" } },
+	PU_M1_3 = { { 0, "PUStance" }, { 0.07, "JabStrike", "Back", 4 }, { 0.15, "JabStrike", "Linear" }, { 0.3, "PUStance", "Sine" } },
+	PU_M1_4 = { { 0, "PUStance" }, { 0.1, "OverheadSmash", "Back", 5 }, { 0.32, "OverheadSmash", "Linear" }, { 0.52, "PUStance", "Sine" } },
+	PUReach = { { 0, "PUStance" }, { 0.1, "PUReach", "Back", 3 }, { 0.5, "PUReach", "Linear" }, { 0.75, "PUStance", "Sine" } },
+	PUFog = { { 0, "PUStance" }, { 0.2, "PUSpread", "Out" }, { 0.7, "PUSpread", "Linear" }, { 0.95, "PUStance", "Sine" } },
+	PUCommand = { { 0, "PUStance" }, { 0.1, "PUDisc", "Back", 3 }, { 0.3, "PUReach", "Snap", 4 }, { 0.6, "PUReach", "Linear" }, { 0.85, "PUStance", "Sine" } },
+	PUExtract = { { 0, "PUStance" }, { 0.2, "PUPray", "Out" }, { 0.8, "PUPray", "Linear" }, { 1.0, "PUDisc", "Back", 3 }, { 1.6, "PUDisc", "Linear" }, { 1.85, "PUStance", "Sine" } },
 	WR_M1_1 = { { 0, "WRStance" }, { 0.07, "JabStrike", "Back", 4 }, { 0.15, "JabStrike", "Linear" }, { 0.3, "WRStance", "Sine" } },
 	WR_M1_2 = { { 0, "WRStance" }, { 0.07, "JabStrikeL", "Back", 4 }, { 0.15, "JabStrikeL", "Linear" }, { 0.3, "WRStance", "Sine" } },
 	WR_M1_3 = { { 0, "WRStance" }, { 0.07, "JabStrike", "Back", 4 }, { 0.15, "JabStrike", "Linear" }, { 0.3, "WRStance", "Sine" } },
