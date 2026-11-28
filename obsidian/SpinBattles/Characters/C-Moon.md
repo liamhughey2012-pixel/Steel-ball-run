@@ -18,6 +18,12 @@ All of it is in the Pucci pack (`Pucci_Server` + `Pucci_Client`). Matched to the
 - A ragged green belt over yellow shorts with a gold buckle, and green boots.
 - A long green helmet-head with a horn curling up, red eyes ringed with yellow markings, a yellow sigil on the brow and a wide toothy grin.
 
+**Moveset upgrade (2026-11-28):**
+- **M1 finisher (4th hit):** turns their gravity over. They fall UP for 0.7 s, then it snaps back and slams them down (7 more damage, with a dust ring).
+- **Surface Inversion:** now **turns them inside out**, so for 3 s the victim's screen is upside down ("INSIDE OUT!"). It does **×1.4** on anyone caught in a Gravity Flip zone or already inverted.
+- **Center of Gravity:** first **everything falls toward C-Moon** for 0.7 s (26 studs: rings closing in, dust streaking in, 2 damage), then it turns and they're **flung out** (9 damage, ×1.25 if they were pulled in).
+- **New Moon:** a **3-shot cutscene** for you: C-Moon's face close up, then looking up as a **green crescent moon** fills the sky (everyone near sees the moon), then wide and low with "NEW MOON". Each slam leaves a **crater** that knocks down anyone within 10 studs (6 damage). The wind-up is now 1.8 s.
+
 | Input | Move | What it does |
 |---|---|---|
 | M1 | C-MOON COMBO | Strikes from wherever C-Moon is, even far away while you steer it. |

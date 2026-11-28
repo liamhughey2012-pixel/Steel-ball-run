@@ -166,3 +166,8 @@ updated: 2026-11-22
 - Wall walking is automatic: a short ray along your walking direction. A wall (|normal.Y| < 0.35 from the ground; > 60 degrees off your current "up" from a surface) turns your gravity to it. Slopes don't count, so dunes don't flip you.
 - Switching surfaces reuses the controller without tearing down the camera hooks, so the screen blends from the old "up" to the new one instead of snapping back level first.
 - Spiral Heights was placed at the only fully clear 140x140 patch the occupancy scan of the built map found (south-east corner). It's a separate model added at start, so places with an older saved map get it too.
+
+## 2026-11-28: C-Moon moveset upgrade; Made in Heaven ultimate cutscene; build guard
+- C-Moon: the M1 finisher flips gravity, Inversion flips the victim's screen (a camera roll on THEIR client, via the `CMoonInvertedUntil` attribute, so it works on any character), Center of Gravity pulls then flings, and New Moon has a cutscene, a crescent moon and craters.
+- Made in Heaven's ultimate has a 5-shot cutscene (wind-up 3.0 → 3.8 s).
+- A test caught `pushOn` being called from the M1 before its `local function` (a nil global at that point). New build guard: build_bundles fails if any local function is called above its definition (block comments are stripped first).

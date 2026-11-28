@@ -676,6 +676,25 @@ end
 ---------------------------------------------------------------------------
 -- The ultimate's close-up (for him)
 ---------------------------------------------------------------------------
+-- A huge green crescent moon in the sky (for everyone near the ultimate).
+local function crescent(center, time)
+	local at = center + Vector3.new(0, 160, 0) + Vector3.new(60, 0, -120)
+	local camera = workspace.CurrentCamera
+	local towards = camera and (camera.CFrame.Position - at).Unit or Vector3.new(0, 0, 1)
+	local moon = VFXLib.part({ Shape = Enum.PartType.Ball, Size = Vector3.new(60, 60, 60), CFrame = CFrame.new(at), Color = Color3.fromRGB(190, 255, 160), Material = Enum.Material.Neon, Transparency = 1 })
+	moon.Shape = Enum.PartType.Ball
+	local bite = VFXLib.part({ Shape = Enum.PartType.Ball, Size = Vector3.new(56, 56, 56), CFrame = CFrame.new(at + towards * 18 + Vector3.new(14, 6, 0)), Color = Color3.fromRGB(20, 30, 40), Transparency = 1 })
+	bite.Shape = Enum.PartType.Ball
+	VFXLib.animate(time, function(a)
+		local k = a < 0.2 and a / 0.2 or (a > 0.85 and (1 - a) / 0.15 or 1)
+		moon.Transparency = 1 - 0.85 * k
+		bite.Transparency = 1 - 1 * k
+	end, function()
+		moon:Destroy()
+		bite:Destroy()
+	end)
+end
+
 local function ultCutscene(character, time)
 	local cc = TuskConfig.Cutscenes or {}
 	if cc.Enabled == false or cc.CMoonUlt == false or (lastUltCut and os.clock() - lastUltCut < 8) then
@@ -691,17 +710,38 @@ local function ultCutscene(character, time)
 		local h = stand.Model:FindFirstChild("Head", true)
 		return h and h.Position or (root.CFrame * CFrame.new(2, 3.6, 2.8)).Position
 	end
-	local function shot(a)
-		local h = head()
-		return CFrame.lookAt(h + root.CFrame.LookVector * (3.4 - a) - Vector3.new(0, 1 + a * 0.4, 0), h + Vector3.new(0, 0.3, 0))
-	end
-	return Cutscenes.play({
+	local fwd = root.CFrame.LookVector
+	local T = { time * 0.3, time * 0.3, time * 0.4 }
+	local ok = Cutscenes.play({
+		-- 1. C-Moon's face, close: the grin, the red eyes.
 		{ From = function()
-			return root.Parent and shot(0) or nil
+			local h = head()
+			return root.Parent and CFrame.lookAt(h + fwd * 3.2 - Vector3.new(0, 0.6, 0), h) or nil
 		end, To = function()
-			return root.Parent and shot(1) or nil
-		end, Time = time, FOV = { 48, 40 }, Title = "NEW MOON", Subtitle = "C-MOON", Color = GREEN },
+			local h = head()
+			return root.Parent and CFrame.lookAt(h + fwd * 2.2 - Vector3.new(0, 0.4, 0), h) or nil
+		end, Time = T[1], FOV = { 46, 36 } },
+		-- 2. Looking up from the ground: a green crescent moon fills the sky.
+		{ From = function()
+			return root.Parent and CFrame.lookAt(root.Position - Vector3.new(0, 2, 0), root.Position + Vector3.new(60, 160, -120)) or nil
+		end, To = function()
+			return root.Parent and CFrame.lookAt(root.Position - Vector3.new(0, 2.4, 0), root.Position + Vector3.new(60, 150, -120)) or nil
+		end, Time = T[2], FOV = { 70, 60 } },
+		-- 3. Wide and low: C-Moon behind him, gravity about to turn over.
+		{ From = function()
+			return root.Parent and CFrame.lookAt(root.Position + fwd * 14 - Vector3.new(0, 2, 0) + root.CFrame.RightVector * 4, root.Position + Vector3.new(0, 4, 0)) or nil
+		end, To = function()
+			return root.Parent and CFrame.lookAt(root.Position + fwd * 18 - Vector3.new(0, 2.5, 0) + root.CFrame.RightVector * 6, root.Position + Vector3.new(0, 7, 0)) or nil
+		end, Time = T[3], FOV = { 60, 72 }, Title = "NEW MOON", Subtitle = "C-MOON · GRAVITY TURNS OVER", Color = GREEN },
 	}, { Priority = 2, Skippable = true })
+	if ok then
+		crescent(root.Position, time + 2.5)
+		task.delay(T[1] + T[2], function()
+			ring(root.Position - Vector3.new(0, 2.6, 0), 30, GREEN, T[3], 0.6)
+			CameraFX.shake(0.4, T[3])
+		end)
+	end
+	return ok
 end
 
 local GRAVITY_TEXT = { UP = "GRAVITY ↑", DOWN = "GRAVITY ↓", LEFT = "GRAVITY ←", RIGHT = "GRAVITY →", SIDEWAYS = "GRAVITY →" }
@@ -1042,6 +1082,50 @@ local function startMyGravity(dir, opts)
 end
 CMoonVFX.startMyGravity = startMyGravity
 
+-- INSIDE OUT: whoever Surface Inversion hits sees their world upside down
+-- for a while (CMoonInvertedUntil on their character; any character).
+local insideOut -- { Until, Started }
+local function stepInsideOut()
+	local character = localPlayer and localPlayer.Character
+	local untilT = character and character:GetAttribute("CMoonInvertedUntil")
+	local now = workspace:GetServerTimeNow()
+	local active = typeof(untilT) == "number" and untilT > now and not myGravity
+	if active and not insideOut then
+		insideOut = { Started = os.clock() }
+		banner("INSIDE OUT!", "C-Moon turned you inside out: your world is upside down", INVERT, 1.6)
+		pcall(function()
+			RunService:BindToRenderStep("CMoonInsideOutBefore", Enum.RenderPriority.Camera.Value - 1, function()
+				local camera = workspace.CurrentCamera
+				if insideOut and insideOut.Base and camera then
+					camera.CFrame = insideOut.Base
+				end
+			end)
+			RunService:BindToRenderStep("CMoonInsideOutAfter", Enum.RenderPriority.Camera.Value + 1, function()
+				local camera = workspace.CurrentCamera
+				if not insideOut or not camera then
+					return
+				end
+				insideOut.Base = camera.CFrame
+				local u = character:GetAttribute("CMoonInvertedUntil") or 0
+				local left = u - workspace:GetServerTimeNow()
+				local blend = math.min(math.clamp((os.clock() - insideOut.Started) / 0.35, 0, 1), math.clamp(left / 0.35, 0, 1))
+				camera.CFrame = camera.CFrame * CFrame.Angles(0, 0, math.pi * blend)
+			end)
+		end)
+	elseif not active and insideOut then
+		local camera = workspace.CurrentCamera
+		if camera and insideOut.Base then
+			camera.CFrame = insideOut.Base
+		end
+		insideOut = nil
+		pcall(function()
+			RunService:UnbindFromRenderStep("CMoonInsideOutBefore")
+			RunService:UnbindFromRenderStep("CMoonInsideOutAfter")
+		end)
+	end
+end
+CMoonVFX.stepInsideOut = stepInsideOut
+
 -- WALL WALKING (C-Moon's passive, on unless you turn it off with Z): walk
 -- into a wall (or, on a wall, into the next wall or a ceiling) and your
 -- gravity turns to it: you walk up it with the screen turned to match.
@@ -1367,6 +1451,69 @@ local function onAbility(data)
 		elseif phase == "Miss" and typeof(data.Position) == "Vector3" then
 			VFXLib.burst(data.Position, { Count = 6, Color = GREEN, Speed = 8, Lifetime = 0.3 })
 		end
+	elseif move == "M1Invert" and target then
+		local tr = target:FindFirstChild("HumanoidRootPart")
+		if phase == "Up" then
+			label(target:FindFirstChild("Head"), "GRAVITY ↑", GREEN_LIGHT, data.Time or 0.7, 160)
+			if tr then
+				for k = 0, 2 do
+					task.delay(k * 0.12, function()
+						if tr.Parent then
+							ring(tr.Position - Vector3.new(0, 2, 0), 5, GREEN, 0.45, 0.25)
+						end
+					end)
+				end
+			end
+		elseif phase == "Slam" and tr then
+			TuskVFX.CreateImpactStar(tr.Position - Vector3.new(0, 2, 0), { Size = 4.5, Rays = 10, Color = GREEN, Color2 = PALE, Duration = 0.2 })
+			ring(tr.Position - Vector3.new(0, 2.6, 0), 9, GREEN_LIGHT, 0.4, 0.4)
+			VFXLib.burst(tr.Position - Vector3.new(0, 2.5, 0), { Count = 12, Color = Color3.fromRGB(200, 180, 140), Speed = 14, Lifetime = 0.4 })
+			if isLocalTarget(target) or isMe(character) then
+				CameraFX.shake(0.6, 0.25)
+			end
+		end
+	elseif move == "Repel" and phase == "Pull" and typeof(data.Position) == "Vector3" then
+		if character then
+			TuskAnimation.play(character, "PUExtract")
+			label(character:FindFirstChild("Head"), "CENTER OF GRAVITY", GREEN, 1.0, 230)
+		end
+		-- Rings closing in, and streaks of dust falling toward C-Moon.
+		local c, r, time = data.Position, data.Radius or 26, data.Time or 0.7
+		for k = 0, 2 do
+			task.delay(k * time / 3, function()
+				local segs = {}
+				for s = 1, 16 do
+					segs[s] = VFXLib.part({ Size = Vector3.new(0.4, 0.4, 1), Color = k % 2 == 0 and GREEN or GREEN_LIGHT, Material = Enum.Material.Neon, Transparency = 0.2 })
+				end
+				VFXLib.animate(time * 0.7, function(a)
+					local rr = r * (1 - a * 0.9)
+					for s, p in ipairs(segs) do
+						local a0, a1 = s / 16 * math.pi * 2 + a * 2, (s + 1) / 16 * math.pi * 2 + a * 2
+						local p0 = c + Vector3.new(math.cos(a0) * rr, -1.5, math.sin(a0) * rr)
+						local p1 = c + Vector3.new(math.cos(a1) * rr, -1.5, math.sin(a1) * rr)
+						p.Size = Vector3.new(0.4, 0.4, (p1 - p0).Magnitude)
+						p.CFrame = CFrame.lookAt((p0 + p1) / 2, p1)
+						p.Transparency = 0.2 + 0.6 * a
+					end
+				end, function()
+					for _, p in ipairs(segs) do
+						p:Destroy()
+					end
+				end)
+			end)
+		end
+		for k = 1, 14 do
+			local a0 = k / 14 * math.pi * 2
+			local from = c + Vector3.new(math.cos(a0) * r, (k % 3) * 1.5 - 1, math.sin(a0) * r)
+			local streak = VFXLib.part({ Size = Vector3.new(0.15, 0.15, 3), Color = Color3.fromRGB(210, 190, 150), Material = Enum.Material.Neon, Transparency = 0.3 })
+			VFXLib.animate(time, function(a)
+				local p = from:Lerp(c, a * a)
+				streak.CFrame = CFrame.lookAt(p, c)
+				streak.Transparency = 0.3 + 0.7 * a
+			end, function()
+				streak:Destroy()
+			end)
+		end
 	elseif move == "Repel" and phase == "Burst" and typeof(data.Position) == "Vector3" then
 		if character then
 			TuskAnimation.play(character, "PUFog")
@@ -1390,6 +1537,12 @@ local function onUltimate(data)
 			label(character:FindFirstChild("Head"), "C-MOON!!", GREEN, 1.2, 260)
 		end
 	elseif data.Phase == "Rise" then
+		if not isMe(character) and typeof(data.Position) == "Vector3" then
+			local me = localPlayer.Character and localPlayer.Character:FindFirstChild("HumanoidRootPart")
+			if me and (me.Position - data.Position).Magnitude < 150 then
+				crescent(data.Position, (data.Time or 1.8) + 1)
+			end
+		end
 		local me = localPlayer.Character and localPlayer.Character:FindFirstChild("HumanoidRootPart")
 		if me and typeof(data.Position) == "Vector3" and (me.Position - data.Position).Magnitude < 120 then
 			gravityView(Vector3.new(0, 1, 0), (data.Time or 1.8) + 0.6)
@@ -1403,6 +1556,16 @@ local function onUltimate(data)
 			ring(data.Position - Vector3.new(0, 2.5, 0), 40, GREEN, 0.8, 0.6)
 		end
 	elseif data.Phase == "Slam" then
+		for _, tt in ipairs(data.Targets or {}) do
+			local tr = typeof(tt) == "Instance" and tt:FindFirstChild("HumanoidRootPart")
+			if tr then
+				-- A crater where they land.
+				for k = 0, 1 do
+					ring(tr.Position - Vector3.new(0, 2.6, 0), 10 + k * 4, k == 0 and GREEN_LIGHT or GREEN, 0.5 + k * 0.2, 0.5)
+				end
+				VFXLib.burst(tr.Position - Vector3.new(0, 2.5, 0), { Count = 18, Color = Color3.fromRGB(200, 180, 140), Speed = 18, Lifetime = 0.6, Acceleration = Vector3.new(0, -40, 0) })
+			end
+		end
 		for _, t in ipairs(data.Targets or {}) do
 			local tr = typeof(t) == "Instance" and t:FindFirstChild("HumanoidRootPart")
 			if tr then
@@ -1473,6 +1636,7 @@ function CMoonVFX.step(dt)
 	stepPilot(dt)
 	stepWallWalk(dt)
 	stepMyGravity()
+	stepInsideOut()
 	if menu and (myAct() ~= ACT or os.clock() - menu.Opened > 6) then
 		closeMenu()
 	end

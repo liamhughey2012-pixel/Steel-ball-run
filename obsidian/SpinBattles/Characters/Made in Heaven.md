@@ -53,6 +53,15 @@ Matched to the five reference images the user sent (2026-11-28): a muscular silv
 | 3 | TIME ACCELERATION | For 6 s he's 1.6× faster and his combo comes twice as quick. A clock ring with a sweeping hand surrounds him, with speed lines. 18 s cooldown. |
 | G | UNIVERSE RESET | Needs someone within 60 studs. Everyone caught is held for 3 s while **a cutscene plays for him** (toggle `TuskConfig.Cutscenes.MadeInHeavenUlt`): the speed dial's needle spinning up, then looking up as the sun races across the sky, then wide round him: "UNIVERSE RESET". Everyone near sees the sky race day-night-day. Then a white flash, "THE UNIVERSE HAS RESET", and everyone caught takes 30 (unblockable, thrown). He can't be hurt during it. |
 
+## Universe Reset cutscene (2026-11-28, wind-up 3.8 s)
+1. Pucci, close: "MADE IN HEAVEN".
+2. The speed dial, its needle spinning up.
+3. Looking up: **the sun races round the sky**, leaving a burning trail, faster and faster, while stars come out.
+4. Wide round him: everyone frozen, and **Made in Heaven a blur of afterimages** racing round them in two rings.
+5. Looking straight up: **the stars spiral in to a white point**, a whiteout, then "UNIVERSE RESET · TIME HAS REACHED ITS END".
+
+Everyone near still sees the sky race day-night-day. The reset hit (30, unblockable) lands when the cutscene ends.
+
 ## How it's wired
 - **The point:** the server picks it each second for any player on Act 37 and puts it in the character attribute `NewMoonPoint`. There's also an invisible part tagged `NewMoonPoint` (attribute `OwnerId`) with the prompt, which only the owner's client turns on.
 - **The words:** while he says them, `HeavenChannel` is set and he's held still (move modifier `HeavenWords` = 0). A `CombatAdapter` Hit breaks them.

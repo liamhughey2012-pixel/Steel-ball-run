@@ -82,6 +82,24 @@ local function slow(S, target, key, multiplier, seconds)
 	end)
 end
 
+-- Push someone with a constant velocity (gravity pulling them a new way).
+local function pushOn(target, velocity)
+	local root = target:FindFirstChild("HumanoidRootPart")
+	if not root then
+		return nil
+	end
+	local att = Instance.new("Attachment")
+	att.Name = "CMoonGravity"
+	att.Parent = root
+	local lv = Instance.new("LinearVelocity")
+	lv.Attachment0 = att
+	lv.RelativeTo = Enum.ActuatorRelativeTo.World
+	lv.MaxForce = math.huge
+	lv.VectorVelocity = velocity
+	lv.Parent = att
+	return att
+end
+
 ---------------------------------------------------------------------------
 -- Where C-Moon is
 ---------------------------------------------------------------------------
@@ -228,7 +246,7 @@ local function hitBox(S, player, cf, size, info, maxTargets)
 	if not character then
 		return 0
 	end
-	local count = 0
+	local count, hitList = 0, {}
 	for _, target in ipairs(S.Hitbox.inBox(character, cf, size, maxTargets or 4)) do
 		local tr = target:FindFirstChild("HumanoidRootPart")
 		if tr then
@@ -240,10 +258,11 @@ local function hitBox(S, player, cf, size, info, maxTargets)
 			hitInfo.Position = tr.Position
 			if S.hit(player, target, hitInfo) then
 				count = count + 1
+				table.insert(hitList, target)
 			end
 		end
 	end
-	return count
+	return count, hitList
 end
 
 local function facing(S, state, root, aim)
@@ -279,8 +298,34 @@ function CMoon.M1(S, player, state, aim)
 	end
 	local cf, dir = facing(S, state, root, aim)
 	local box = cf * CFrame.new(0, 0, -c.Reach / 2 - 1)
-	local n = hitBox(S, player, box, c.Size, { Damage = hit.Damage, Stun = hit.Stun, Knockback = hit.Knockback, Launch = hit.Launch, Direction = dir, Source = "CMoonStrike" }, 3)
+	local n, struck = hitBox(S, player, box, c.Size, { Damage = hit.Damage, Stun = hit.Stun, Knockback = hit.Knockback, Launch = hit.Launch, Direction = dir, Source = "CMoonStrike" }, 3)
 	S.fx("M1", { Character = character, Act = ACT, Index = index, Position = cf.Position, Direction = dir, Hit = n > 0, Remote = state.Moon and state.Moon.Piloting or nil })
+	-- The finisher: their gravity turns over for a moment (they fall UP),
+	-- then it snaps back and slams them into the ground.
+	if index == #c.Hits and c.Invert then
+		for _, target in ipairs(struck or {}) do
+			if target:GetAttribute(S.Adapter.Settings.ArmorAttribute) ~= true then
+				local att = pushOn(target, Vector3.new(0, c.Invert.RiseSpeed, 0))
+				S.fx("Ability", { Character = character, Act = ACT, Move = "M1Invert", Phase = "Up", Target = target, Time = c.Invert.Time })
+				task.delay(c.Invert.Time, function()
+					if att and att.Parent then
+						att:Destroy()
+					end
+					local tr = target.Parent and target:FindFirstChild("HumanoidRootPart")
+					if tr and aliveModel(target) then
+						local down = pushOn(target, Vector3.new(0, -c.Invert.SlamSpeed, 0))
+						task.delay(0.35, function()
+							if down and down.Parent then
+								down:Destroy()
+							end
+						end)
+						S.hit(player, target, { Damage = c.Invert.SlamDamage, Stun = c.Invert.SlamStun, Knockback = 0, Position = tr.Position, Source = "CMoonSlam" })
+						S.fx("Ability", { Character = character, Act = ACT, Move = "M1Invert", Phase = "Slam", Target = target })
+					end
+				end)
+			end
+		end
+	end
 end
 
 ---------------------------------------------------------------------------
@@ -300,23 +345,6 @@ end
 CMoon.gravityDir = gravityDir
 
 local zones = {} -- [player] = token
-
-local function pushOn(target, velocity)
-	local root = target:FindFirstChild("HumanoidRootPart")
-	if not root then
-		return nil
-	end
-	local att = Instance.new("Attachment")
-	att.Name = "CMoonGravity"
-	att.Parent = root
-	local lv = Instance.new("LinearVelocity")
-	lv.Attachment0 = att
-	lv.RelativeTo = Enum.ActuatorRelativeTo.World
-	lv.MaxForce = math.huge
-	lv.VectorVelocity = velocity
-	lv.Parent = att
-	return att
-end
 
 local function gravityFlip(S, player, state, aim)
 	local c = cfg.Gravity
@@ -481,8 +509,15 @@ local function inversion(S, player, state, aim)
 			return
 		end
 		local dir = unitOr(flat(tr.Position - f), look)
-		if S.hit(player, target, { Damage = c.Damage, Stun = c.Stun, Knockback = c.Knockback, Direction = dir, Position = tr.Position, Source = "CMoonInversion" }) then
+		-- Caught in a gravity zone (or already inverted)? It tears harder.
+		local mult = 1
+		if tr:FindFirstChild("CMoonGravity") or (target:GetAttribute("CMoonInvertedUntil") or 0) > now() then
+			mult = c.DisorientedBonus or 1.4
+		end
+		if S.hit(player, target, { Damage = c.Damage * mult, Stun = c.Stun, Knockback = c.Knockback, Direction = dir, Position = tr.Position, Source = "CMoonInversion" }) then
 			slow(S, target, "CMoonInverted", c.Slow, c.SlowTime)
+			-- Turned inside out: for them, the world is upside down for a while.
+			target:SetAttribute("CMoonInvertedUntil", now() + (c.FlipTime or c.SlowTime))
 			S.fx("Ability", { Character = char, Act = ACT, Move = "Inversion", Phase = "Invert", Target = target, Time = c.SlowTime })
 			for k = 1, c.BleedTicks do
 				task.delay(k * c.BleedEvery, function()
@@ -505,20 +540,59 @@ local function repel(S, player, state)
 		return
 	end
 	S.startCooldown(player, state, "Repel", c.Cooldown, 3)
-	S.lock(state, 0.3)
+	S.lock(state, (c.PullTime or 0.7) + 0.3)
 	local character, _, root = alive(S, player)
 	local center = origin(state, root)
-	local hit = {}
-	for _, target in ipairs(S.Hitbox.inRadius(character, center, c.Radius, 12)) do
-		local tr = target:FindFirstChild("HumanoidRootPart")
-		if tr then
-			local dir = unitOr(flat(tr.Position - center), Vector3.new(0, 0, -1))
-			if S.hit(player, target, { Damage = c.Damage, Stun = c.Stun, Knockback = c.Knockback, Launch = c.Launch, Direction = dir, Position = tr.Position, Source = "CMoonRepel" }) then
-				table.insert(hit, target)
+	local life = state.Life
+	-- 1. EVERYTHING FALLS TOWARD C-MOON: everyone near is pulled in.
+	S.fx("Ability", { Character = character, Act = ACT, Move = "Repel", Phase = "Pull", Position = center, Radius = c.PullRadius or c.Radius, Time = c.PullTime or 0.7 })
+	local pulled = {}
+	local steps = 7
+	for k = 1, steps do
+		task.delay((c.PullTime or 0.7) * (k - 1) / steps, function()
+			local char = alive(S, player)
+			if not char or state.Life ~= life then
+				return
+			end
+			for _, target in ipairs(S.Hitbox.inRadius(char, center, c.PullRadius or c.Radius, 12)) do
+				local tr = target:FindFirstChild("HumanoidRootPart")
+				if tr and target:GetAttribute(S.Adapter.Settings.ArmorAttribute) ~= true then
+					local toward = center - tr.Position
+					if toward.Magnitude > 4 then
+						local att = pushOn(target, toward.Unit * (c.PullSpeed or 40))
+						task.delay((c.PullTime or 0.7) / steps + 0.02, function()
+							if att and att.Parent then
+								att:Destroy()
+							end
+						end)
+					end
+					if not pulled[target] then
+						pulled[target] = true
+						S.hit(player, target, { Damage = c.PullDamage or 2, Stun = (c.PullTime or 0.7) + 0.2, Knockback = 0, Position = tr.Position, Source = "CMoonPull" })
+					end
+				end
+			end
+		end)
+	end
+	-- 2. ...THEN IT TURNS: they're flung out (harder if they were pulled in).
+	task.delay(c.PullTime or 0.7, function()
+		local char = alive(S, player)
+		if not char or state.Life ~= life then
+			return
+		end
+		local hit = {}
+		for _, target in ipairs(S.Hitbox.inRadius(char, center, c.Radius, 12)) do
+			local tr = target:FindFirstChild("HumanoidRootPart")
+			if tr then
+				local dir = unitOr(flat(tr.Position - center), Vector3.new(0, 0, -1))
+				local dmg = c.Damage * (pulled[target] and (c.PulledBonus or 1.25) or 1)
+				if S.hit(player, target, { Damage = dmg, Stun = c.Stun, Knockback = c.Knockback, Launch = c.Launch, Direction = dir, Position = tr.Position, Source = "CMoonRepel" }) then
+					table.insert(hit, target)
+				end
 			end
 		end
-	end
-	S.fx("Ability", { Character = character, Act = ACT, Move = "Repel", Phase = "Burst", Position = center, Radius = c.Radius, Targets = hit })
+		S.fx("Ability", { Character = char, Act = ACT, Move = "Repel", Phase = "Burst", Position = center, Radius = c.Radius, Targets = hit })
+	end)
 end
 
 function CMoon.Ability(S, player, state, slot, phase, aim)
@@ -596,6 +670,20 @@ function CMoon.Ultimate(S, player, state)
 					end)
 					if state.Life == life and aliveModel(e.Target) and S.hit(player, e.Target, { Damage = u.SlamDamage, Stun = u.SlamStun, Knockback = 0, Position = tr.Position, Source = "CMoonNewMoon", Unblockable = true }) then
 						table.insert(slammed, e.Target)
+					end
+				end
+			end
+			-- Each landing is a crater: anyone near it is knocked flat too.
+			for _, e in ipairs(slammed) do
+				local tr = e.Parent and e:FindFirstChild("HumanoidRootPart")
+				if tr then
+					for _, other in ipairs(S.Hitbox.inRadius(character, tr.Position, u.CraterRadius or 10, 8)) do
+						if other ~= e then
+							local orr = other:FindFirstChild("HumanoidRootPart")
+							if orr then
+								S.hit(player, other, { Damage = u.CraterDamage or 6, Stun = 0.6, Knockback = 30, Launch = 10, Direction = orr.Position - tr.Position, Position = orr.Position, Source = "CMoonCrater" })
+							end
+						end
 					end
 				end
 			end

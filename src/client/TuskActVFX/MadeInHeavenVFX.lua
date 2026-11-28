@@ -527,6 +527,75 @@ MadeInHeavenVFX.onWorld = onWorld
 ---------------------------------------------------------------------------
 -- The ultimate's cutscene (for him)
 ---------------------------------------------------------------------------
+-- The sun streaking across the sky, leaving a trail (faster and faster).
+local function sunStreak(center, time)
+	local trail = {}
+	local sun = VFXLib.part({ Shape = Enum.PartType.Ball, Size = Vector3.new(16, 16, 16), Color = Color3.fromRGB(255, 240, 180), Material = Enum.Material.Neon, Transparency = 0 })
+	sun.Shape = Enum.PartType.Ball
+	local laps = 3
+	local last
+	VFXLib.animate(time, function(a)
+		local ang = (a * a) * laps * math.pi * 2
+		local p = center + Vector3.new(math.cos(ang) * 220, 120 + math.sin(ang) * 90, math.sin(ang) * 60 - 150)
+		sun.CFrame = CFrame.new(p)
+		if last and (p - last).Magnitude > 4 then
+			local seg = VFXLib.part({ Size = Vector3.new(6, 6, (p - last).Magnitude), CFrame = CFrame.lookAt((p + last) / 2, p), Color = Color3.fromRGB(255, 220, 140), Material = Enum.Material.Neon, Transparency = 0.3 })
+			table.insert(trail, seg)
+			VFXLib.animate(0.6, function(b)
+				seg.Transparency = 0.3 + 0.7 * b
+			end, function()
+				seg:Destroy()
+			end)
+		end
+		last = p
+	end, function()
+		sun:Destroy()
+	end)
+end
+
+-- Stars wheeling round the sky, then spiralling into one white point.
+local function galaxy(center, time, collapseFrom)
+	local stars = {}
+	for k = 1, 60 do
+		local s = VFXLib.part({ Shape = Enum.PartType.Ball, Size = Vector3.new(1.5, 1.5, 1.5), Color = k % 5 == 0 and CYAN or WHITE, Material = Enum.Material.Neon, Transparency = 1 })
+		s.Shape = Enum.PartType.Ball
+		stars[k] = { Part = s, R = 60 + (k % 12) * 14, A = k * 2.4, Y = 70 + (k % 7) * 18 }
+	end
+	VFXLib.animate(time, function(a)
+		local collapse = a > collapseFrom and (a - collapseFrom) / (1 - collapseFrom) or 0
+		for _, st in ipairs(stars) do
+			local r = st.R * (1 - collapse * collapse)
+			local ang = st.A + a * 6 + collapse * 8
+			st.Part.CFrame = CFrame.new(center + Vector3.new(math.cos(ang) * r, st.Y * (1 - collapse * 0.6), math.sin(ang) * r))
+			st.Part.Transparency = math.min(1, 1 - math.min(1, a * 4) + collapse * 0.2)
+		end
+	end, function()
+		for _, st in ipairs(stars) do
+			st.Part:Destroy()
+		end
+	end)
+end
+
+-- Made in Heaven's afterimages racing round everyone it's holding.
+local function raceRing(center, radius, time)
+	local n = 0
+	local step = 0.035
+	local count = math.floor(time / step)
+	for k = 1, count do
+		task.delay(k * step, function()
+			n = n + 1
+			local ang = k * 0.55
+			local p = center + Vector3.new(math.cos(ang) * radius, 0, math.sin(ang) * radius)
+			local g = VFXLib.part({ Size = Vector3.new(2.4, 5, 4), CFrame = CFrame.lookAt(p, p + Vector3.new(-math.sin(ang), 0, math.cos(ang))), Color = k % 3 == 0 and CYAN or WHITE, Material = Enum.Material.Neon, Transparency = 0.45 })
+			VFXLib.animate(0.35, function(b)
+				g.Transparency = 0.45 + 0.55 * b
+			end, function()
+				g:Destroy()
+			end)
+		end)
+	end
+end
+
 local function ultCutscene(character, time)
 	local cc = TuskConfig.Cutscenes or {}
 	if cc.Enabled == false or cc.MadeInHeavenUlt == false or (lastUltCut and os.clock() - lastUltCut < 8) then
@@ -539,45 +608,69 @@ local function ultCutscene(character, time)
 	end
 	lastUltCut = os.clock()
 	local function dialPos()
-		local d = stand and stand.Model and stand.Model:FindFirstChild("DialFace", true)
-		return d and d.Position or (root.CFrame * CFrame.new(2.4, 2, 3)).Position
+		local d = stand and stand.Model and stand.Model:FindFirstChild("GaugeFace", true)
+		return d and d.Position or (root.CFrame * CFrame.new(2.4, 2.6, 3)).Position
 	end
-	local third = time / 3
+	local head = character:FindFirstChild("Head")
+	local function headPos()
+		return head and head.Parent and head.Position or root.Position + Vector3.new(0, 1.5, 0)
+	end
 	local fwd = root.CFrame.LookVector
+	local right = root.CFrame.RightVector
+	local centre = root.Position
+	local T = { time * 0.18, time * 0.18, time * 0.22, time * 0.22, time * 0.2 }
 	local ok = Cutscenes.play({
-		-- 1. The speed dial: its needle spinning faster and faster.
+		-- 1. Pucci, close: "Made in Heaven!"
+		{ From = function()
+			local h = headPos()
+			return root.Parent and CFrame.lookAt(h + fwd * 3 + right * 0.8, h) or nil
+		end, To = function()
+			local h = headPos()
+			return root.Parent and CFrame.lookAt(h + fwd * 2.2 + right * 0.6, h) or nil
+		end, Time = T[1], FOV = { 44, 36 }, Title = "MADE IN HEAVEN", Color = CYAN },
+		-- 2. The speed dial: the needle spinning up.
 		{ From = function()
 			local d = dialPos()
 			return root.Parent and CFrame.lookAt(d + fwd * 2.4 + Vector3.new(0, 0.3, 0), d) or nil
 		end, To = function()
 			local d = dialPos()
-			return root.Parent and CFrame.lookAt(d + fwd * 1.6 + Vector3.new(0, 0.2, 0), d) or nil
-		end, Time = third, FOV = { 44, 34 } },
-		-- 2. Looking up: the sun races across the sky.
-		{ From = function()
-			return root.Parent and CFrame.lookAt(root.Position + Vector3.new(0, 1, 0), root.Position + Vector3.new(0, 30, 0) + fwd * 20) or nil
-		end, To = function()
-			return root.Parent and CFrame.lookAt(root.Position + Vector3.new(0, 1.5, 0), root.Position + Vector3.new(0, 34, 0) + fwd * 12) or nil
-		end, Time = third, FOV = { 70, 80 } },
-		-- 3. Wide round him: everyone held while day and night flicker past.
-		{ From = function()
-			return root.Parent and CFrame.lookAt(root.Position + fwd * 16 + Vector3.new(0, 6, 0), root.Position) or nil
-		end, To = function()
-			return root.Parent and CFrame.lookAt(root.Position + fwd * 22 + Vector3.new(0, 9, 0), root.Position) or nil
-		end, Time = third, FOV = { 60, 68 }, Title = "UNIVERSE RESET", Subtitle = "MADE IN HEAVEN", Color = CYAN },
+			return root.Parent and CFrame.lookAt(d + fwd * 1.5 + Vector3.new(0, 0.2, 0), d) or nil
+		end, Time = T[2], FOV = { 44, 32 } },
+		-- 3. Looking up: the sun races round the sky, faster and faster.
+		{ From = CFrame.lookAt(centre + Vector3.new(0, 1, 0), centre + Vector3.new(0, 120, -150)), To = CFrame.lookAt(centre + Vector3.new(0, 1.5, 0), centre + Vector3.new(0, 140, -110)), Time = T[3], FOV = { 75, 85 } },
+		-- 4. Wide round him: everyone frozen, Made in Heaven a blur racing round them.
+		{ From = CFrame.lookAt(centre + fwd * 26 + right * 10 + Vector3.new(0, 10, 0), centre), To = CFrame.lookAt(centre - fwd * 4 + right * 28 + Vector3.new(0, 14, 0), centre), Time = T[4], FOV = { 60, 66 } },
+		-- 5. The end of the universe: the stars spiral in to a white point.
+		{ From = CFrame.lookAt(centre + Vector3.new(0, 2, 0), centre + Vector3.new(0, 90, 1)), To = CFrame.lookAt(centre + Vector3.new(0, 4, 0), centre + Vector3.new(0, 60, 1)), Time = T[5], FOV = { 80, 50 }, Title = "UNIVERSE RESET", Subtitle = "TIME HAS REACHED ITS END", Color = CYAN },
 	}, { Priority = 2, Skippable = true })
 	if not ok then
 		return false
 	end
-	-- The needle (a local one over the dial), spinning up.
-	local needle = VFXLib.part({ Size = Vector3.new(0.05, 0.32, 0.04), Color = Color3.fromRGB(240, 60, 60), Material = Enum.Material.Neon, Transparency = 0 })
-	local spin = 0
-	VFXLib.animate(third + 0.1, function(a)
-		spin = spin + a * 1.2
-		local d = dialPos()
-		needle.CFrame = CFrame.lookAt(d + fwd * 0.12, d + fwd) * CFrame.Angles(0, 0, spin) * CFrame.new(0, 0.12, 0)
-	end, function()
-		needle:Destroy()
+	-- 2: the needle (a local one over the dial), spinning up.
+	task.delay(T[1], function()
+		local needle = VFXLib.part({ Size = Vector3.new(0.05, 0.32, 0.04), Color = Color3.fromRGB(240, 60, 60), Material = Enum.Material.Neon, Transparency = 0 })
+		local spin = 0
+		VFXLib.animate(T[2] + 0.1, function(a)
+			spin = spin + a * 1.4
+			local d = dialPos()
+			needle.CFrame = CFrame.lookAt(d + fwd * 0.12, d + fwd) * CFrame.Angles(0, 0, spin) * CFrame.new(0, 0.12, 0)
+		end, function()
+			needle:Destroy()
+		end)
+	end)
+	-- 3: the sun streaking; stars come out behind it.
+	task.delay(T[1] + T[2], function()
+		sunStreak(centre, T[3] + T[4])
+	end)
+	galaxy(centre, time + 0.3, (T[1] + T[2] + T[3] + T[4]) / (time + 0.3))
+	-- 4: afterimages racing round everyone.
+	task.delay(T[1] + T[2] + T[3], function()
+		raceRing(centre, 14, T[4])
+		raceRing(centre, 22, T[4])
+	end)
+	-- 5: the whiteout as everything collapses.
+	task.delay(T[1] + T[2] + T[3] + T[4] + T[5] * 0.5, function()
+		whiteout(T[5] * 0.5 + 0.8)
 	end)
 	return true
 end

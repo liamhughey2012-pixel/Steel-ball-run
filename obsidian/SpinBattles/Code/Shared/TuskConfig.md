@@ -1754,7 +1754,7 @@ TuskConfig.MadeInHeaven = {
 		Cooldown = 18, Time = 6, Speed = 1.6, ComboSpeed = 0.5,
 	},
 	Ultimate = { -- UNIVERSE RESET: time races to the end of the universe, then everyone near is struck at the reset
-		Windup = 3.0, Radius = 60,
+		Windup = 3.8, Radius = 60,
 		Damage = 30, Stun = 1.5, Knockback = 70, Launch = 30,
 	},
 }
@@ -1770,8 +1770,11 @@ TuskConfig.CMoon = {
 			{ Damage = 4.2, Stun = 0.5, Knockback = 4 },
 			{ Damage = 4.2, Stun = 0.5, Knockback = 4 },
 			{ Damage = 4.6, Stun = 0.5, Knockback = 6 },
-			{ Damage = 8.5, Stun = 0.6, Knockback = 44, Launch = 22 },
+			{ Damage = 8.5, Stun = 0.6, Knockback = 10, Launch = 0 },
 		},
+		-- The finisher turns their gravity over: they fall UP for Time, then
+		-- it snaps back and slams them down.
+		Invert = { Time = 0.7, RiseSpeed = 26, SlamSpeed = 110, SlamDamage = 7, SlamStun = 0.9 },
 	},
 	Gravity = { -- 1: GRAVITY FLIP: a menu (UP / DOWN / LEFT / RIGHT); a zone where gravity points that way, and yours flips too
 		Cooldown = 14, Time = 4.5, TickEvery = 0.1,
@@ -1789,19 +1792,24 @@ TuskConfig.CMoon = {
 		Damage = 14, Stun = 1.0, Knockback = 10,
 		Slow = 0.6, SlowTime = 3,
 		BleedTicks = 3, BleedEvery = 0.7, BleedDamage = 2,
+		FlipTime = 3, -- their screen turns upside down this long (they're "inside out")
+		DisorientedBonus = 1.4, -- x damage on someone caught in a gravity zone or already inverted
 	},
-	Repel = { -- 3: CENTER OF GRAVITY: everything near C-Moon is flung away
-		Cooldown = 10, Radius = 18,
-		Damage = 8, Stun = 0.7, Knockback = 60, Launch = 18,
+	Repel = { -- 3: CENTER OF GRAVITY: everything near falls TOWARD C-Moon, then it turns and they're flung out
+		Cooldown = 11, Radius = 18,
+		PullRadius = 26, PullTime = 0.7, PullSpeed = 40, PullDamage = 2,
+		Damage = 9, Stun = 0.7, Knockback = 60, Launch = 18,
+		PulledBonus = 1.25, -- x damage on the fling for anyone it pulled in
 	},
 	Pilot = { -- R: REMOTE CONTROL: steer C-Moon at any distance (no range limit)
 		Speed = 36, Cooldown = 3,
 		HitBreaks = true, -- getting hit while steering snaps it back
 	},
 	Ultimate = { -- NEW MOON: everyone near C-Moon falls into the sky, then is slammed back down
-		Windup = 0.8, Radius = 40,
+		Windup = 1.8, Radius = 40,
 		LiftDamage = 6, Rise = 1.8, RiseSpeed = 22,
 		SlamSpeed = 120, SlamDamage = 22, SlamStun = 1.2,
+		CraterRadius = 10, CraterDamage = 6, -- each landing knocks down anyone round it
 	},
 }
 

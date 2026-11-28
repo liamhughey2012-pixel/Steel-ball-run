@@ -825,3 +825,39 @@ if _dups:
         print("DUPLICATE NAME:", e)
     raise SystemExit("A table sets the same name twice (see above); the second one silently replaces the first.")
 print("No duplicate names in tables.")
+
+# Safety net: a local function used ABOVE where it's defined is really a
+# (nil) global at that point: calling it errors at runtime.
+def _strip_block_comments(src):
+    return re.sub(r'--\[(=*)\[.*?\]\1\]', lambda m: "\n" * m.group(0).count("\n"), src, flags=re.S)
+
+def _used_before_defined(path):
+    lines = _strip_block_comments(open(path).read()).split("\n")
+    defs, fwd, found = {}, set(), []
+    for n, line in enumerate(lines):
+        m = re.match(r'^\s*local function ([A-Za-z_]\w*)', line)
+        if m and m.group(1) not in defs:
+            defs[m.group(1)] = n
+        m = re.match(r'^\s*local ([A-Za-z_][\w, ]*)\s*$', line)
+        if m:
+            fwd.update(x.strip() for x in m.group(1).split(","))
+    for name, at in defs.items():
+        if name in fwd:
+            continue
+        pat = re.compile(r'(?<![\w.:])' + name + r'\s*\(')
+        for n in range(at):
+            code = lines[n].split("--")[0]
+            if pat.search(code) and not re.search(r'local\s+' + name + r'\b', code):
+                found.append(f"{os.path.relpath(path)}:{n + 1}: {name}() is called before its 'local function' on line {at + 1}")
+                break
+    return found
+_early = []
+for _root, _dirs, _files in os.walk(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src")):
+    for _f in sorted(_files):
+        if _f.endswith(".lua"):
+            _early += _used_before_defined(os.path.join(_root, _f))
+if _early:
+    for e in _early:
+        print("USED BEFORE DEFINED:", e)
+    raise SystemExit("A local function is called before it's defined (see above); move it up.")
+print("No local functions used before they're defined.")
