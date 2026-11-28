@@ -34,6 +34,11 @@ All of it is in the Pucci pack (`Pucci_Server` + `Pucci_Client`). Matched to the
 - No ability needed, and it works whether you're steering C-Moon or not. While you steer, your body stays put; once you're back in control of it, walk on walls as normal.
 - **Z** (or D-pad right) turns it off and on.
 - Try it at [[Spiral Heights]].
+- **Fixed (2026-11-28): no more sinking into or phasing through buildings.**
+  - You now stand at your normal height off any wall or ceiling (as the Humanoid does on the ground); you're pushed back out if you sink in, and kept weightless while you're on the surface.
+  - Stepping onto a new wall places you standing on it.
+  - Walking into something stops you rather than tunnelling through.
+  - The turned camera keeps itself out of walls (Roblox's own camera wall check only knows the un-turned camera).
 - It uses the same client gravity controller as Gravity Flip. Wall walking has no time limit, and switching surfaces keeps the screen turned and blends it to the new "up".
 
 **How the gravity menu and wall walking work:**

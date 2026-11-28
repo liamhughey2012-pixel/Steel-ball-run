@@ -978,6 +978,14 @@ local function startMyGravity(dir, opts)
 	myGravity = { Dir = dir, Up = up, Until = os.clock() + time, Started = os.clock(), Parts = { att }, Character = character, Root = root, Hum = hum, VF = vf, AO = ao, LV = lv, Facing = prev and prev.LastFacing or look, From = root.Position,
 		Surface = opts.Surface, FromRot = prev and prev.Rot or CFrame.new(), Base = prev and prev.Base, LastFacing = prev and prev.LastFacing }
 	-- Jump: away from the surface you're on.
+	-- Stepping onto a wall: stand off it at your normal height (not inside it).
+	if opts.Hit and opts.Hit.Position then
+		local standOff = ((hum.HipHeight or 0) > 0 and hum.HipHeight or 2) + root.Size.Y / 2
+		root.CFrame = CFrame.new(opts.Hit.Position + up * standOff) * (root.CFrame - root.CFrame.Position)
+		root.AssemblyLinearVelocity = Vector3.new()
+	end
+	myGravity.StandOff = ((hum.HipHeight or 0) > 0 and hum.HipHeight or 2) + root.Size.Y / 2
+	myGravity.Mass, myGravity.Gravity = mass, gravity
 	myGravity.Jump = UserInputService.JumpRequest:Connect(function()
 		local g = myGravity
 		if g and g.Root.Parent then
@@ -1014,7 +1022,21 @@ local function startMyGravity(dir, opts)
 			end
 			g.Rot = rot
 			local pivot = pilot and pilot.Anchor.Position or (g.Root.Parent and g.Root.Position) or camera.Focus.Position
-			camera.CFrame = CFrame.new(pivot) * rot * CFrame.new(-pivot) * camera.CFrame
+			local turned = CFrame.new(pivot) * rot * CFrame.new(-pivot) * camera.CFrame
+			-- Keep the turned camera out of walls (the camera script's own
+			-- wall check only knows about the un-turned camera).
+			local back = turned.Position - pivot
+			if back.Magnitude > 0.5 then
+				local params = RaycastParams.new()
+				params.FilterType = Enum.RaycastFilterType.Exclude
+				params.FilterDescendantsInstances = { g.Character, VFXLib.Folder }
+				local hit = workspace:Raycast(pivot, back, params)
+				if hit then
+					local keep = math.max(0.5, (hit.Distance or (hit.Position - pivot).Magnitude) - 0.8)
+					turned = turned - back + back.Unit * keep
+				end
+			end
+			camera.CFrame = turned
 		end)
 	end)
 end
@@ -1094,7 +1116,7 @@ local function stepWallWalk(dt)
 				if n.Y > 0.9 then
 					stopMyGravity() -- walked onto level ground: normal gravity
 				else
-					startMyGravity(-n, { Surface = true })
+					startMyGravity(-n, { Surface = true, Hit = hit })
 				end
 				return
 			end
@@ -1150,6 +1172,43 @@ local function stepMyGravity()
 	local facing = (mv.Magnitude > 0.05) and (r * mv.X + f * -mv.Z).Unit or (g.LastFacing or f)
 	g.LastFacing = facing
 	g.AO.CFrame = CFrame.fromMatrix(Vector3.new(), facing:Cross(up), up, -facing)
+	-- Stand on your legs: hold the right height off the surface under you, so
+	-- you don't sink into walls and ceilings (or push through them).
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { g.Character, VFXLib.Folder }
+	local standOff = g.StandOff or 3
+	local below = workspace:Raycast(g.Root.Position, g.Dir * (standOff + 1.5), params)
+	local vNow = g.Root.AssemblyLinearVelocity
+	local into = vNow:Dot(g.Dir)
+	if below and not (g.JumpedAt and os.clock() - g.JumpedAt < 0.25) then
+		local d = below.Distance or (below.Position - g.Root.Position):Dot(g.Dir)
+		if d < standOff - 0.05 then
+			g.Root.CFrame = g.Root.CFrame + g.Up * (standOff - d)
+		end
+		if d < standOff + 0.4 then
+			if into > 0 then
+				g.Root.AssemblyLinearVelocity = vNow - g.Dir * into
+			end
+			-- On the surface: weightless (no pull into it).
+			g.VF.Force = Vector3.new(0, (g.Mass or 10) * (g.Gravity or 196.2), 0)
+		else
+			g.VF.Force = Vector3.new(0, (g.Mass or 10) * (g.Gravity or 196.2), 0) + g.Dir * (g.Mass or 10) * (g.Gravity or 196.2)
+		end
+	else
+		g.VF.Force = Vector3.new(0, (g.Mass or 10) * (g.Gravity or 196.2), 0) + g.Dir * (g.Mass or 10) * (g.Gravity or 196.2)
+	end
+	-- Don't walk straight through something ahead (fast moves can tunnel).
+	if mv.Magnitude > 0.05 then
+		local ahead = workspace:Raycast(g.Root.Position, facing * 1.6, params)
+		if ahead then
+			local v = g.Root.AssemblyLinearVelocity
+			local fwd = v:Dot(facing)
+			if fwd > 0 then
+				g.Root.AssemblyLinearVelocity = v - facing * fwd
+			end
+		end
+	end
 	-- Don't fall forever.
 	local v = g.Root.AssemblyLinearVelocity
 	local along = v:Dot(g.Dir)
