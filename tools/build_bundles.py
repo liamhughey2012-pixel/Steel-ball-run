@@ -358,6 +358,18 @@ if BUILD_MAP_ON_START and __hasModule("SBRMapBuilder") and not workspace:FindFir
 		warn("[Spin] Map build failed: " .. tostring(err))
 	end
 end
+-- Spiral Heights (the wall-walking district) goes into a map that was saved before it existed.
+if BUILD_MAP_ON_START and __hasModule("SBRMapBuilder") then
+	local ok, err = pcall(function()
+		local builder = __require("SBRMapBuilder")
+		if builder.BuildGravityDistrict then
+			builder.BuildGravityDistrict({ Origin = MAP_ORIGIN })
+		end
+	end)
+	if not ok then
+		warn("[Spin] Spiral Heights build failed: " .. tostring(err))
+	end
+end
 local function __start(name, ...)
 	local args = table.pack(...)
 	local ok, err = pcall(function()

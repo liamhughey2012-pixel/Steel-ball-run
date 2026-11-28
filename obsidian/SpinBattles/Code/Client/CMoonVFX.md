@@ -879,22 +879,27 @@ local function rotationTo(up, fallbackAxis)
 	return CFrame.fromAxisAngle(axis.Unit, math.acos(d))
 end
 
-local function stopMyGravity()
+-- `switching`: another gravity takes over straight away (keep the screen
+-- turned and stay on the surface; don't stand back upright).
+local function stopMyGravity(switching)
 	local g = myGravity
 	if not g then
 		return
 	end
 	myGravity = nil
-	pcall(function()
-		RunService:UnbindFromRenderStep("CMoonGravityCamBefore")
-		RunService:UnbindFromRenderStep("CMoonGravityCamAfter")
-	end)
 	for _, inst in ipairs(g.Parts) do
 		inst:Destroy()
 	end
 	if g.Jump then
 		g.Jump:Disconnect()
 	end
+	if switching then
+		return
+	end
+	pcall(function()
+		RunService:UnbindFromRenderStep("CMoonGravityCamBefore")
+		RunService:UnbindFromRenderStep("CMoonGravityCamAfter")
+	end)
 	local camera = workspace.CurrentCamera
 	if camera and g.Base then
 		camera.CFrame = g.Base
@@ -915,23 +920,33 @@ local function stopMyGravity()
 end
 CMoonVFX.stopMyGravity = stopMyGravity
 
-local function startMyGravity(dir)
-	stopMyGravity()
+-- opts.Surface: WALL WALKING (you walked onto a wall): it lasts until you
+-- jump off, walk off the edge, or stop being C-Moon.
+local function startMyGravity(dir, opts)
+	opts = opts or {}
+	local prev = myGravity
 	local character = localPlayer and localPlayer.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	local hum = character and character:FindFirstChildOfClass("Humanoid")
 	if not root or not hum or dir.Y < -0.9 then
+		stopMyGravity()
 		return
 	end
+	stopMyGravity(prev ~= nil)
 	local cfg = TuskConfig.CMoon and TuskConfig.CMoon.Gravity or {}
-	-- Is there anything to stand on that way? If not, only a short float.
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = { character, VFXLib.Folder }
-	local surface = workspace:Raycast(root.Position, dir * (cfg.SurfaceRange or 150), params)
-	local time = surface and (cfg.SelfTime or 10) or (cfg.SelfNoSurfaceTime or 2.5)
-	if not surface then
-		banner("NOTHING TO STAND ON THAT WAY", "Your gravity only flips for a moment", PALE, 2)
+	local time = cfg.SelfTime or 10
+	if opts.Surface then
+		time = math.huge
+	else
+		-- Is there anything to stand on that way? If not, only a short float.
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		params.FilterDescendantsInstances = { character, VFXLib.Folder }
+		local surface = workspace:Raycast(root.Position, dir * (cfg.SurfaceRange or 150), params)
+		if not surface then
+			time = cfg.SelfNoSurfaceTime or 2.5
+			banner("NOTHING TO STAND ON THAT WAY", "Your gravity only flips for a moment", PALE, 2)
+		end
 	end
 	local up = -dir
 	local att = Instance.new("Attachment")
@@ -960,7 +975,8 @@ local function startMyGravity(dir)
 	hum.PlatformStand = true
 	local camera = workspace.CurrentCamera
 	local look = camera and camera.CFrame.LookVector or root.CFrame.LookVector
-	myGravity = { Dir = dir, Up = up, Until = os.clock() + time, Started = os.clock(), Parts = { att }, Character = character, Root = root, Hum = hum, VF = vf, AO = ao, LV = lv, Facing = look, From = root.Position }
+	myGravity = { Dir = dir, Up = up, Until = os.clock() + time, Started = os.clock(), Parts = { att }, Character = character, Root = root, Hum = hum, VF = vf, AO = ao, LV = lv, Facing = prev and prev.LastFacing or look, From = root.Position,
+		Surface = opts.Surface, FromRot = prev and prev.Rot or CFrame.new(), Base = prev and prev.Base, LastFacing = prev and prev.LastFacing }
 	-- Jump: away from the surface you're on.
 	myGravity.Jump = UserInputService.JumpRequest:Connect(function()
 		local g = myGravity
@@ -968,11 +984,15 @@ local function startMyGravity(dir)
 			local v = g.Root.AssemblyLinearVelocity
 			if v:Dot(g.Dir) < 5 then
 				g.Root.AssemblyLinearVelocity = v + g.Up * 45
+				g.JumpedAt = os.clock()
 			end
 		end
 	end)
 	-- The screen turns so your new "up" is up (and back after the camera
 	-- script has had its turn, so mouse-look keeps working).
+	if prev then
+		return -- (the screen-turning hooks are still running; they blend to the new "up")
+	end
 	pcall(function()
 		RunService:BindToRenderStep("CMoonGravityCamBefore", Enum.RenderPriority.Camera.Value - 1, function()
 			local g = myGravity
@@ -987,17 +1007,116 @@ local function startMyGravity(dir)
 			end
 			g.Base = camera.CFrame
 			local blend = math.clamp((os.clock() - g.Started) / 0.4, 0, 1)
-			if os.clock() > g.Until - 0.4 then
-				blend = math.clamp((g.Until - os.clock()) / 0.4, 0, 1)
-			end
 			local full = rotationTo(g.Up, camera.CFrame.LookVector)
-			local rot = CFrame.new():Lerp(full, blend)
+			local rot = (g.FromRot or CFrame.new()):Lerp(full, blend)
+			if g.Until < math.huge and os.clock() > g.Until - 0.4 then
+				rot = CFrame.new():Lerp(full, math.clamp((g.Until - os.clock()) / 0.4, 0, 1))
+			end
+			g.Rot = rot
 			local pivot = pilot and pilot.Anchor.Position or (g.Root.Parent and g.Root.Position) or camera.Focus.Position
 			camera.CFrame = CFrame.new(pivot) * rot * CFrame.new(-pivot) * camera.CFrame
 		end)
 	end)
 end
 CMoonVFX.startMyGravity = startMyGravity
+
+-- WALL WALKING (C-Moon's passive, on unless you turn it off with Z): walk
+-- into a wall (or, on a wall, into the next wall or a ceiling) and your
+-- gravity turns to it: you walk up it with the screen turned to match.
+-- Jump off, or walk off its edge, and gravity's back to normal. Works
+-- whether you're steering C-Moon or not (your body stays where it is while
+-- you steer; walk on walls once you're back in control of it).
+local wallWalkOn = true
+local zBound = false
+local function onToggleWallWalk(_, inputState)
+	if inputState == Enum.UserInputState.Begin then
+		wallWalkOn = not wallWalkOn
+		banner(wallWalkOn and "WALL WALKING ON" or "WALL WALKING OFF", wallWalkOn and "Walk into a wall to walk up it (Z to turn off)" or "Z to turn it back on", wallWalkOn and GREEN_LIGHT or PALE, 2)
+		if not wallWalkOn and myGravity and myGravity.Surface then
+			stopMyGravity()
+		end
+	end
+	return Enum.ContextActionResult.Sink
+end
+CMoonVFX.toggleWallWalk = function()
+	onToggleWallWalk(nil, Enum.UserInputState.Begin)
+end
+CMoonVFX.wallWalkOn = function()
+	return wallWalkOn
+end
+
+local surfaceParams
+local function stepWallWalk(dt)
+	local want = myAct() == ACT
+	if want ~= zBound then
+		zBound = want
+		if want then
+			ContextActionService:BindActionAtPriority("CMoonWallWalk", onToggleWallWalk, false, 3000, Enum.KeyCode.Z, Enum.KeyCode.DPadRight)
+		else
+			ContextActionService:UnbindAction("CMoonWallWalk")
+		end
+	end
+	if not want or not wallWalkOn or pilot then
+		return
+	end
+	local character = localPlayer and localPlayer.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local hum = character and character:FindFirstChildOfClass("Humanoid")
+	if not root or not hum or hum.Health <= 0 then
+		return
+	end
+	surfaceParams = surfaceParams or RaycastParams.new()
+	surfaceParams.FilterType = Enum.RaycastFilterType.Exclude
+	surfaceParams.FilterDescendantsInstances = { character, VFXLib.Folder }
+	local g = myGravity
+	local up = g and g.Up or Vector3.new(0, 1, 0)
+	-- Which way you're walking (along the surface you're on).
+	local moving
+	if g then
+		local mv = moveVector()
+		moving = mv.Magnitude > 0.05 and g.LastFacing or nil
+	else
+		local md = hum.MoveDirection or Vector3.new()
+		moving = md.Magnitude > 0.1 and md.Unit or nil
+	end
+	if moving then
+		local hit = workspace:Raycast(root.Position, moving * 2.6, surfaceParams)
+		local n = hit and hit.Normal
+		local solid = hit and (not hit.Instance:IsA("BasePart") or hit.Instance.CanCollide)
+		if n and solid then
+			local steepEnough
+			if g then
+				steepEnough = n:Dot(up) < 0.5
+			else
+				steepEnough = math.abs(n.Y) < 0.35 -- a wall, not a slope
+			end
+			if steepEnough then
+				if n.Y > 0.9 then
+					stopMyGravity() -- walked onto level ground: normal gravity
+				else
+					startMyGravity(-n, { Surface = true })
+				end
+				return
+			end
+		end
+	end
+	if g and g.Surface then
+		-- Jumped off, or walked off the edge: back to normal gravity.
+		if g.JumpedAt and os.clock() - g.JumpedAt > 0.35 then
+			stopMyGravity()
+			return
+		end
+		local below = workspace:Raycast(root.Position, g.Dir * 4.5, surfaceParams)
+		if below then
+			g.AirTime = 0
+		else
+			g.AirTime = (g.AirTime or 0) + (dt or 1 / 60)
+			if g.AirTime > 0.5 then
+				stopMyGravity()
+			end
+		end
+	end
+end
 
 -- Every frame while your gravity is flipped: face along the surface, walk
 -- along it (camera-relative), cap the fall.
@@ -1008,7 +1127,7 @@ local function stepMyGravity()
 	end
 	local character = localPlayer and localPlayer.Character
 	if character ~= g.Character or not g.Root.Parent or g.Hum.Health <= 0 or myAct() ~= ACT or os.clock() >= g.Until
-		or (g.Root.Position - g.From).Magnitude > 400 then
+		or (not g.Surface and (g.Root.Position - g.From).Magnitude > 400) then
 		stopMyGravity()
 		return
 	end
@@ -1293,6 +1412,7 @@ function CMoonVFX.step(dt)
 	dt = dt or 1 / 60
 	hookWorld()
 	stepPilot(dt)
+	stepWallWalk(dt)
 	stepMyGravity()
 	if menu and (myAct() ~= ACT or os.clock() - menu.Opened > 6) then
 		closeMenu()

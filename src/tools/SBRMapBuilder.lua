@@ -1992,6 +1992,122 @@ local function buildNPCMarkers()
 end
 
 ---------------------------------------------------------------------------
+---------------------------------------------------------------------------
+-- SPIRAL HEIGHTS: a district of tall stone buildings in the south-east
+-- corner, made for walking on walls and ceilings (C-Moon's gravity): a
+-- tower, a canyon of two high walls, a long overhead bridge to walk under,
+-- a hollow open-sided box, a spiral stair round a pillar, floating ledges
+-- and an overhang. Its own model (GravityDistrict), so it can be added to
+-- a place whose map was already saved.
+---------------------------------------------------------------------------
+local GY = {
+	Stone = Color3.fromRGB(196, 164, 124),
+	StoneDark = Color3.fromRGB(150, 120, 90),
+	StoneLight = Color3.fromRGB(226, 202, 160),
+	Trim = Color3.fromRGB(110, 84, 60),
+	Glow = Color3.fromRGB(140, 230, 120),
+	Window = Color3.fromRGB(40, 36, 44),
+}
+local GRAVITY_YARD = Vector3.new(405, 0, -385)
+
+local function buildGravityYard(parent, flattenGround)
+	local cx, cz = GRAVITY_YARD.X, GRAVITY_YARD.Z
+	if flattenGround then
+		pcall(function()
+			workspace.Terrain:FillCylinder(CFrame.new(origin + Vector3.new(cx, 30, cz)), 60, 78, Enum.Material.Air)
+			workspace.Terrain:FillCylinder(CFrame.new(origin + Vector3.new(cx, -0.5, cz)), 1, 78, Enum.Material.Sandstone)
+		end)
+	end
+	local f = Instance.new("Model")
+	f.Name = "GravityDistrict"
+	local function at(x, y, z)
+		return CFrame.new(cx + x, y, cz + z)
+	end
+	local function wall(name, size, cf, color)
+		return block(f, name, size, cf, color or GY.Stone, Enum.Material.Sandstone)
+	end
+	-- Paving.
+	wall("Plaza", Vector3.new(150, 1, 150), at(0, 0.4, 0), GY.StoneLight)
+	-- 1. THE TOWER: 72 high, windows up every face, a lookout on top.
+	local tw, th = 20, 72
+	wall("Tower", Vector3.new(tw, th, tw), at(-40, th / 2, -40))
+	for y = 8, th - 6, 10 do
+		for _, face in ipairs({ { 0, -1 }, { 0, 1 }, { -1, 0 }, { 1, 0 } }) do
+			local off = Vector3.new(face[1] * (tw / 2 + 0.1), 0, face[2] * (tw / 2 + 0.1))
+			local size = face[1] == 0 and Vector3.new(4, 5, 0.3) or Vector3.new(0.3, 5, 4)
+			for k = -1, 1, 2 do
+				local side = face[1] == 0 and Vector3.new(k * 4.5, 0, 0) or Vector3.new(0, 0, k * 4.5)
+				block(f, "TowerWindow", size, at(-40 + off.X + side.X, y, -40 + off.Z + side.Z), GY.Window, Enum.Material.Slate)
+			end
+		end
+		wall("TowerBand", Vector3.new(tw + 0.6, 0.6, tw + 0.6), at(-40, y + 4.5, -40), GY.StoneDark)
+	end
+	wall("TowerTop", Vector3.new(tw + 6, 1.4, tw + 6), at(-40, th + 0.7, -40), GY.StoneDark)
+	for _, c in ipairs({ { -1, -1 }, { -1, 1 }, { 1, -1 }, { 1, 1 } }) do
+		wall("TowerMerlon", Vector3.new(3, 3, 3), at(-40 + c[1] * (tw / 2 + 1.5), th + 2.9, -40 + c[2] * (tw / 2 + 1.5)), GY.StoneDark)
+	end
+	-- Floating ledges round the tower, out of jumping reach: walk the walls to them.
+	for k, l in ipairs({ { -12, 30, -40 }, { -40, 44, -12 }, { -68, 58, -40 }, { -40, 24, -68 } }) do
+		wall("FloatingLedge", Vector3.new(10, 1.2, 10), at(l[1], l[2], l[3]), k % 2 == 0 and GY.StoneDark or GY.Stone)
+		block(f, "LedgeGlow", Vector3.new(10.2, 0.2, 10.2), at(l[1], l[2] - 0.7, l[3]), GY.Glow, Enum.Material.Neon)
+	end
+	-- 2. THE CANYON: two high walls 16 apart: run up one, flip to the other.
+	for _, side in ipairs({ -1, 1 }) do
+		wall("CanyonWall", Vector3.new(4, 46, 60), at(30 + side * 10, 23, -40))
+		for y = 10, 40, 12 do
+			wall("CanyonLedge", Vector3.new(2, 1, 60), at(30 + side * 7.5, y, -40), GY.StoneDark)
+		end
+	end
+	wall("CanyonRoof", Vector3.new(24, 2, 14), at(30, 47, -64), GY.StoneDark)
+	-- 3. THE SKY BRIDGE: a long slab on pillars 26 up: walk along its underside.
+	for _, z in ipairs({ -10, 50 }) do
+		for _, x in ipairs({ -8, 8 }) do
+			wall("BridgePillar", Vector3.new(4, 26, 4), at(x - 40, 13, z + 10))
+		end
+	end
+	wall("SkyBridge", Vector3.new(20, 2, 66), at(-40, 27, 30), GY.StoneDark)
+	wall("BridgeRail", Vector3.new(1, 3, 66), at(-49.5, 29.5, 30), GY.Trim)
+	wall("BridgeRail", Vector3.new(1, 3, 66), at(-30.5, 29.5, 30), GY.Trim)
+	-- 4. THE BOX: a hollow 32-stud cube open on one side: walls, ceiling, all of it.
+	local bx, bz, bs = 32, 32, 32
+	wall("BoxFloor", Vector3.new(bs, 1, bs), at(bx, 0.9, bz), GY.StoneDark)
+	wall("BoxCeiling", Vector3.new(bs, 2, bs), at(bx, bs, bz))
+	wall("BoxBack", Vector3.new(bs, bs, 2), at(bx, bs / 2, bz + bs / 2))
+	wall("BoxLeft", Vector3.new(2, bs, bs), at(bx - bs / 2, bs / 2, bz))
+	wall("BoxRight", Vector3.new(2, bs, bs), at(bx + bs / 2, bs / 2, bz))
+	block(f, "BoxGlowRing", Vector3.new(bs + 0.4, 0.4, 0.4), at(bx, bs - 1.2, bz - bs / 2 - 0.1), GY.Glow, Enum.Material.Neon)
+	-- 5. THE SPIRAL: steps winding round a pillar to a platform 40 up.
+	local sx, sz = 2, 10
+	wall("SpiralPillar", Vector3.new(6, 44, 6), at(sx, 22, sz), GY.StoneDark)
+	for k = 0, 23 do
+		local a = k / 8 * math.pi * 2 * 0.5
+		local y = 2 + k * 1.6
+		block(f, "SpiralStep", Vector3.new(6, 1, 3), CFrame.new(cx + sx, y, cz + sz) * CFrame.Angles(0, a, 0) * CFrame.new(6, 0, 0), GY.Stone, Enum.Material.Sandstone)
+	end
+	wall("SpiralTop", Vector3.new(14, 1.2, 14), at(sx, 44.6, sz), GY.Stone)
+	-- 6. THE OVERHANG: a wall with a wide roof jutting out: walk up, then under it.
+	wall("OverhangWall", Vector3.new(40, 30, 4), at(40, 15, -2), GY.Stone)
+	wall("OverhangRoof", Vector3.new(40, 2, 18), at(40, 31, -10), GY.StoneDark)
+	-- The sign at the entrance.
+	local post = wall("SignStone", Vector3.new(14, 6, 2), at(0, 3, -70), GY.StoneDark)
+	sign(post, Enum.NormalId.Front, "SPIRAL HEIGHTS", Color3.fromRGB(250, 236, 190), nil, Enum.Font.Fondamento)
+	sign(post, Enum.NormalId.Back, "SPIRAL HEIGHTS", Color3.fromRGB(250, 236, 190), nil, Enum.Font.Fondamento)
+	f.Parent = parent
+	return f
+end
+
+-- Adds Spiral Heights to an already-built map (or the workspace).
+function SBRMapBuilder.BuildGravityDistrict(options)
+	options = options or {}
+	local map = workspace:FindFirstChild("SBRMap")
+	origin = options.Origin or (map and map:GetAttribute("Origin")) or Vector3.new(0, 0, 0)
+	local old = (map or workspace):FindFirstChild("GravityDistrict")
+	if old then
+		return old
+	end
+	return buildGravityYard(map or workspace, options.Flatten ~= false)
+end
+
 function SBRMapBuilder.Build(options)
 	options = options or {}
 	origin = options.Origin or Vector3.new(0, 0, 0)
@@ -2019,6 +2135,7 @@ function SBRMapBuilder.Build(options)
 	buildDesert()
 	buildUpgrades()
 	buildNewPlaces()
+	buildGravityYard(root, options.Terrain ~= false)
 	buildRaceDetail()
 	buildCampDetail()
 	buildDesertDetail() -- last: fills only the open ground left over

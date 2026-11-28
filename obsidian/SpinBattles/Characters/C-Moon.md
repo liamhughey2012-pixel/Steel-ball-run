@@ -27,6 +27,15 @@ All of it is in the Pucci pack (`Pucci_Server` + `Pucci_Client`). Matched to the
 | **R** | REMOTE CONTROL | Send C-Moon off and steer it with your movement keys at **any distance** (no range limit). It floats over walls. You stand still and your camera follows it, with a green thread linking you. R again brings it back. If you're hit while steering, it snaps back. |
 | G | NEW MOON | Needs someone within 40 studs of C-Moon. A short close-up plays for you (`TuskConfig.Cutscenes.CMoonUlt`). Everyone near falls into the sky for 1.8 s, then is slammed back down (6 + 22, unblockable). |
 
+**WALL WALKING (passive, 2026-11-28):**
+- As C-Moon, walk into any wall and your gravity turns to it: you walk up it with the screen turned to match.
+- On a wall, walk into the next wall or a ceiling and you switch to that; walk onto level ground and you're back to normal.
+- Jump off (gravity's normal again a moment later) or walk off an edge (after half a second with nothing under you) to get down.
+- No ability needed, and it works whether you're steering C-Moon or not. While you steer, your body stays put; once you're back in control of it, walk on walls as normal.
+- **Z** (or D-pad right) turns it off and on.
+- Try it at [[Spiral Heights]].
+- It uses the same client gravity controller as Gravity Flip. Wall walking has no time limit, and switching surfaces keeps the screen turned and blends it to the new "up".
+
 **How the gravity menu and wall walking work:**
 - `TuskController.ability` now lets a character's visuals module take over a key: if `CMoonVFX.ability` returns true, 1 opens the menu instead of firing.
 - The pick is sent as the ability's aim: `{ Aim, Gravity = direction, Kind }`, and `CMoon.lua` validates it.

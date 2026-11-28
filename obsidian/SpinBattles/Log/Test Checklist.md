@@ -49,6 +49,12 @@ updated: 2026-11-22
 - [ ] Requiem: 2 then get hit: the attacker is thrown back and can't use abilities; 3 teleports in front of them; G (with someone in 60 studs) loops them 5 times then a last blow
 - [ ] Die as Requiem: back to Gold Experience
 
+## Wall walking + Spiral Heights
+- [ ] Spiral Heights is in the south-east corner of the map (even in a place with a saved map)
+- [ ] As C-Moon, walk into the tower: you walk up it, the screen turns; reach a floating ledge
+- [ ] Walk from a wall onto the sky bridge's underside / the box's ceiling; walk off an edge or jump off to come down
+- [ ] Z turns wall walking off (walls are walls again) and on
+
 ## Made in Heaven
 - [ ] The new look: a rider on a white horse, a gauge face with green wire, pink-tipped feathers, gauges, a gold-plated bridle with red reins, gold hooves and a gold tail
 - [ ] C-Moon 1: the UP / DOWN / LEFT / RIGHT menu; pick LEFT next to a wall: you fall onto it, walk along it with WASD, the screen turns; DOWN (or 10 s) puts you back

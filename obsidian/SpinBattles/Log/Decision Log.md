@@ -161,3 +161,8 @@ updated: 2026-11-22
 - Combat is off in stage 1 (an attribute check in `canBeHit`, so it covers every character's moves and the jockeys' whips alike).
 - Jockeys: 3 defenders with grudges, plus brawlers who only fight other jockeys, so NPCs fight each other and only fight players who started it.
 - Obstacles and shortcuts are built per stage in `RaceService.buildExtras` (the course folder), not in RaceMap, so they work on both the race map and the main-map course.
+
+## 2026-11-28: C-Moon wall walking (passive) + Spiral Heights
+- Wall walking is automatic: a short ray along your walking direction. A wall (|normal.Y| < 0.35 from the ground; > 60 degrees off your current "up" from a surface) turns your gravity to it. Slopes don't count, so dunes don't flip you.
+- Switching surfaces reuses the controller without tearing down the camera hooks, so the screen blends from the old "up" to the new one instead of snapping back level first.
+- Spiral Heights was placed at the only fully clear 140x140 patch the occupancy scan of the built map found (south-east corner). It's a separate model added at start, so places with an older saved map get it too.
