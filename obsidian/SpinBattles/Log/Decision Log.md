@@ -121,3 +121,7 @@ updated: 2026-11-22
 ## 2026-11-28: Jolyne Cujoh + Stone Free (Act 34)
 - Moveset built around string: a lasso that either reels an enemy in or zips her to a wall; a ground web that catches and slows; Unravel (an iframe string dash that binds everyone passed); and an ultimate that binds, reels in and rushes one target.
 - Her animations use the `JL` prefix. The first draft used `JO`, which overwrote Joseph's stance, M1 and web animations. That led to a new duplicate-key guard in build_bundles, which also caught Tooru's `T_M1_*` overwriting Mountain Tim's.
+
+## 2026-11-28: Jolyne + Stone Free restyled to the reference art
+- Jolyne: blonde hair with dark green buns, and a dark top and trousers covered in a pale diamond lattice (diagonal lines clipped to each face, so the part count stays low). Lime lips, wristbands.
+- Stone Free: glossy cyan with rivets, slate shoulder pads, grey striped joints and hands with gold rings, green sunglasses and a three-ridged helmet.

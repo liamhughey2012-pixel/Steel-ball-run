@@ -14,19 +14,22 @@ A visitor from Part 6 (Stone Ocean), last in the character list. She is Act 34, 
 Stone Free unravels her body into string, which can stretch, bind, catch and come back together.
 
 ![[jolyne_stone_free_preview.png]]
+Matched to the five reference images the user sent (2026-11-28).
+
 **Jolyne:**
-- Dark hair with yellow streaks: two buns on top, bangs, and a long braid down her back.
-- A green cropped top with a dark green spider web on it, and a bare midriff.
-- A dark butterfly tattoo on her left upper arm.
-- Green trousers with dark oval cut-outs and webs, and dark shoes.
-- Purple lips and green eyes.
+- Blonde hair: spiky bangs, locks past her cheeks, a braid up the back of her head, a long tail tied with green, and two dark green buns on top.
+- A dark green-black cropped top with a low V and a pale diamond lattice all over, a purple-pink heart at the chest, and a bare midriff.
+- Matching lattice trousers with an orange tag at the waist.
+- A blue band on her left wrist, a thin pink band on her right arm, and the butterfly tattoo on her left upper arm.
+- Lime-green lips and green eyes with heavy lashes.
 - She stands in a boxer's guard.
 
 **Stone Free:**
-- A slim sky-blue body wound all over with navy string bands, crossing at the back.
-- A pale chest plate with a spool of string on it, and a navy belt.
-- A rounded helmet with a navy crest, a dark visor with two glowing pale lenses, a pale lower face and ear guards.
-- Glowing coils of string at the wrists and ankles, and loose strands unravelling from the fingertips.
+- Slim and glossy cyan, studded all over with small dark rivets, with a seam down the chest and stomach.
+- Big round slate-grey shoulder pads with a pale diamond pattern.
+- Grey striped sections at the elbows, forearms and knees.
+- Striped grey hands with gold rings, and strands of string coming off the fingertips.
+- A riveted helmet with three ridges running back over the top, green sunglasses and a narrow pale face.
 - A blue aura.
 
 | Input | Move | What it does |
