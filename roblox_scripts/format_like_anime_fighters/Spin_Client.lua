@@ -6426,6 +6426,8 @@ local function onHit(data)
 		starColor = Color3.fromRGB(255, 240, 190)
 	elseif source:sub(1, 7) == "Diavolo" then
 		starColor = Color3.fromRGB(240, 70, 100)
+	elseif source:sub(1, 3) == "MIH" then
+		starColor = Color3.fromRGB(150, 230, 245)
 	elseif source:sub(1, 5) == "CMoon" then
 		starColor = Color3.fromRGB(150, 230, 110)
 	elseif source:sub(1, 5) == "Pucci" then
@@ -9177,6 +9179,7 @@ Common.Palettes = {
 	[28] = { Main = Color3.fromRGB(120, 200, 130), Second = Color3.fromRGB(240, 226, 180), Light = Color3.fromRGB(240, 255, 236) }, -- Rohan (Heaven's Door green + paper)
 	[33] = { Main = Color3.fromRGB(255, 236, 170), Second = Color3.fromRGB(236, 120, 170), Light = Color3.fromRGB(255, 252, 235) }, -- D4C -Love Train- (light + D4C pink)
 	[32] = { Main = Color3.fromRGB(220, 50, 85), Second = Color3.fromRGB(235, 235, 245), Light = Color3.fromRGB(255, 215, 225) }, -- Diavolo (King Crimson crimson + white)
+	[38] = { Main = Color3.fromRGB(240, 236, 226), Second = Color3.fromRGB(80, 200, 220), Light = Color3.fromRGB(255, 252, 240) }, -- Made in Heaven (white + sky cyan)
 	[37] = { Main = Color3.fromRGB(120, 200, 90), Second = Color3.fromRGB(220, 220, 236), Light = Color3.fromRGB(220, 255, 200) }, -- C-Moon (green + white)
 	[36] = { Main = Color3.fromRGB(176, 172, 200), Second = Color3.fromRGB(220, 170, 70), Light = Color3.fromRGB(236, 232, 250) }, -- Pucci (Whitesnake grey-lavender + gold)
 	[35] = { Main = Color3.fromRGB(170, 200, 235), Second = Color3.fromRGB(240, 240, 250), Light = Color3.fromRGB(235, 245, 255) }, -- Weather Report (sky blue + cloud white)
@@ -10127,6 +10130,23 @@ TuskActRegistry.Acts = {
 		Module = "CMoon", -- server moves
 		ClientModule = "CMoonVFX", -- client visuals (TuskActVFX.CMoonVFX)
 		CardTitle = "STAND  ·  C-MOON",
+	},
+	-- MADE IN HEAVEN: C-Moon after the fourteen words at Pucci's gravity
+	-- point (back to Act 36 when he goes down).
+	[38] = {
+		Name = "MADE IN HEAVEN",
+		Character = "Pucci",
+		Tagline = "Time accelerates toward the new universe",
+		Implemented = true,
+		Theme = { Primary = Color3.fromRGB(240, 236, 226), Secondary = Color3.fromRGB(80, 200, 220) },
+		M1 = "MADE IN HEAVEN COMBO",
+		Abilities = { "SPEED BLITZ", "ACCELERATED KNIVES", "TIME ACCELERATION" },
+		AbilityKinds = { "Press", "Press", "Press" },
+		Ultimate = "UNIVERSE RESET",
+		Next = nil,
+		Module = "MadeInHeaven", -- server moves
+		ClientModule = "MadeInHeavenVFX", -- client visuals (TuskActVFX.MadeInHeavenVFX)
+		CardTitle = "STAND  ·  MADE IN HEAVEN",
 	},
 }
 
@@ -15175,6 +15195,7 @@ local DENY_TEXT = {
 	NoThrowable = "NOTHING TO THROW: BUY A BALL ON THE BOUNTY BOARD",
 	OnlyPucci = "ONLY ENRICO PUCCI CAN TAKE THE GREEN BABY",
 	AlreadyCMoon = "YOU'RE ALREADY C-MOON",
+	HeavenRetry = "THE WORDS WERE BROKEN: WAIT A MOMENT",
 }
 
 -- Wobble a card (denied input).

@@ -25,7 +25,7 @@ A Steel Ball Run-inspired Roblox Battlegrounds game. This vault is the project's
 - Part 3: [[Jotaro Kujo]] (Star Platinum) · [[DIO]] (The World) · [[Joseph Joestar]] (Hermit Purple) · [[Jean Pierre Polnareff]] (Silver Chariot → Requiem)
 - Part 4: [[Josuke Higashikata (4)]] (Crazy Diamond) · [[Yoshikage Kira]] (Killer Queen) · [[Okuyasu Nijimura]] (The Hand) · [[Rohan Kishibe]] (Heaven's Door)
 - Part 5: [[Giorno Giovanna]] (Gold Experience · Gold Experience Requiem from the [[Requiem Arrow]]) · [[Diavolo]] (King Crimson)
-- Part 6: [[Jolyne Cujoh]] (Stone Free) · [[Weather Report]] (Weather Report) · [[Enrico Pucci]] (Whitesnake → [[C-Moon]] from the [[Green Baby]])
+- Part 6: [[Jolyne Cujoh]] (Stone Free) · [[Weather Report]] (Weather Report) · [[Enrico Pucci]] (Whitesnake → [[C-Moon]] from the [[Green Baby]] → [[Made in Heaven]])
 
 **Combat and events**
 - [[Stand Bots]] · [[Block and Dash]] · [[Bounty Board]] · [[Saints Corpse]] · [[Requiem Arrow]] · [[Steel Ball Run Race]] · [[Golden Spin]] (removed)

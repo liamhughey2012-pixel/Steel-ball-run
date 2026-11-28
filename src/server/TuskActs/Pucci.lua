@@ -246,6 +246,13 @@ function Pucci.Init(S)
 	if ok and GreenBaby then
 		GreenBaby.init(S)
 	end
+	-- (and the way from C-Moon to Made in Heaven)
+	local ok2, Heaven = pcall(function()
+		return require(script.Parent.Parent.HeavenService)
+	end)
+	if ok2 and Heaven then
+		Heaven.init(S)
+	end
 end
 
 return Pucci

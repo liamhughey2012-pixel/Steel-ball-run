@@ -33,4 +33,6 @@ All of it is in the Pucci pack (`Pucci_Server` + `Pucci_Client`). Matched to the
 - Steering reuses John Rod's system: the client sends `Steer` input, and the server moves C-Moon and publishes `StandRemotePos` / `StandRemoteYaw`, which `TuskStand` draws.
 - Gravity Flip pushes each caught enemy with a `LinearVelocity` (`CMoonGravity`) while they're inside the zone, and removes it when they leave or it ends. It skips Armored targets.
 
+**Next:** as C-Moon you get a secret gravity point on the map. Say the fourteen words there and C-Moon becomes [[Made in Heaven]].
+
 ![[cmoon_green_baby_preview.png]]

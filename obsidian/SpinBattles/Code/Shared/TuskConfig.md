@@ -177,6 +177,8 @@ TuskConfig.Cutscenes = {
 	KingCrimson = true, -- Diavolo's ultimate: a close-up of King Crimson with Epitaph on its brow, Diavolo behind it, crimson mist
 	ChariotRequiem = true, -- Polnareff taking the Requiem Arrow: the arrow pierces Silver Chariot, its armour shatters into shadow, night falls, Requiem rises
 	GER = true, -- Giorno taking the Requiem Arrow: Gold Experience is pierced and becomes Gold Experience Requiem
+	MadeInHeaven = true, -- C-Moon after the fourteen words: the new moon rises, gravity spirals, MADE IN HEAVEN gallops out of the light
+	MadeInHeavenUlt = true, -- Made in Heaven's ultimate: time races to the end of the universe (the sun streaking across the sky), then the reset
 	CMoon = true, -- Pucci taking in the GREEN BABY: it melts into him, Whitesnake turns green, C-MOON
 	CMoonUlt = true, -- C-Moon's ultimate: a short close-up, "NEW MOON"
 	Whitesnake = true, -- Pucci's ultimate: Whitesnake close up with the two discs it just pulled out, "DISC EXTRACTION"
@@ -1702,6 +1704,56 @@ TuskConfig.GreenBaby = {
 	MaxHeight = 10, -- never up on the mountains
 	TakeTime = 1.2, -- hold E this long
 	CutsceneTime = 6.5, -- he's untouchable this long while it plays; then he's C-Moon
+}
+
+---------------------------------------------------------------------------
+-- THE WAY TO HEAVEN (HeavenService): while Pucci is C-Moon, a gravity point
+-- is chosen for him far out on the map (only he sees it). There he says the
+-- fourteen words, standing still; a hit, stepping off or stopping being
+-- C-Moon breaks them. Then a cutscene, and C-Moon becomes MADE IN HEAVEN.
+---------------------------------------------------------------------------
+TuskConfig.Heaven = {
+	Enabled = true,
+	MinRadius = 180, MaxRadius = 340, -- how far from the map's middle the point is
+	MaxHeight = 12,
+	PointRadius = 9, -- stay this close while you say the words
+	WordEvery = 0.85, -- 14 words: about 12 s
+	RetryDelay = 4, -- after the words break
+	CutsceneTime = 7.5, -- he's untouchable this long; then he's Made in Heaven
+}
+
+---------------------------------------------------------------------------
+-- MADE IN HEAVEN (Pucci, Act 38): time accelerates. Back to Whitesnake when
+-- he goes down.
+---------------------------------------------------------------------------
+TuskConfig.MadeInHeaven = {
+	Passive = { Speed = 1.3 }, -- always this much faster
+	M1 = { -- MADE IN HEAVEN COMBO: a blur of quick strikes
+		Interval = 0.2, ResetAfter = 1.0, EndLag = 0.7, Windup = 0.05,
+		HitboxSize = Vector3.new(6, 6, 7.5), HitboxForward = 4, MaxTargets = 3,
+		Hits = {
+			{ Damage = 3.6, Stun = 0.45, Knockback = 4 },
+			{ Damage = 3.6, Stun = 0.45, Knockback = 4 },
+			{ Damage = 3.8, Stun = 0.45, Knockback = 5 },
+			{ Damage = 8, Stun = 0.6, Knockback = 50, Launch = 16, ShockwaveRadius = 7, AoeRadius = 7 },
+		},
+	},
+	Blitz = { -- 1: SPEED BLITZ: he streaks far ahead in an instant; everyone on the line is hit
+		Cooldown = 7, Distance = 45, Width = 5,
+		Damage = 10, Stun = 0.9, Knockback = 20, Launch = 10,
+	},
+	Knives = { -- 2: ACCELERATED KNIVES: a fan of knives that speed up, all into the nearest enemy in front
+		Cooldown = 10, MissCooldown = 2, Windup = 0.2,
+		Range = 55, Cone = 70,
+		Count = 8, Every = 0.06, Damage = 2.5, Stun = 0.3, FinalKnockback = 20,
+	},
+	Accel = { -- 3: TIME ACCELERATION: much faster for a while; the combo comes twice as quick
+		Cooldown = 18, Time = 6, Speed = 1.6, ComboSpeed = 0.5,
+	},
+	Ultimate = { -- UNIVERSE RESET: time races to the end of the universe, then everyone near is struck at the reset
+		Windup = 3.0, Radius = 60,
+		Damage = 30, Stun = 1.5, Knockback = 70, Launch = 30,
+	},
 }
 
 ---------------------------------------------------------------------------

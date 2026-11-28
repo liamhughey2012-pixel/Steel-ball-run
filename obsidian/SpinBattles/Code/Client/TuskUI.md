@@ -1353,6 +1353,7 @@ local DENY_TEXT = {
 	NoThrowable = "NOTHING TO THROW: BUY A BALL ON THE BOUNTY BOARD",
 	OnlyPucci = "ONLY ENRICO PUCCI CAN TAKE THE GREEN BABY",
 	AlreadyCMoon = "YOU'RE ALREADY C-MOON",
+	HeavenRetry = "THE WORDS WERE BROKEN: WAIT A MOMENT",
 }
 
 -- Wobble a card (denied input).

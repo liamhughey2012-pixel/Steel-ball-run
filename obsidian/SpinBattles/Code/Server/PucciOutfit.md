@@ -44,6 +44,8 @@ local Players = game:GetService("Players")
 
 local PucciOutfit = {}
 PucciOutfit.Act = 36
+-- He keeps the robe as C-Moon (37) and Made in Heaven (38) too.
+PucciOutfit.Acts = { [36] = true, [37] = true, [38] = true }
 
 local C = {
 	Hair = Color3.fromRGB(232, 230, 244),
@@ -243,9 +245,9 @@ end
 
 local function watch(character)
 	local function update()
-		if character:GetAttribute("TuskAct") == PucciOutfit.Act then
+		if PucciOutfit.Acts[character:GetAttribute("TuskAct") or 0] then
 			task.delay(0.3, function()
-				if character.Parent and character:GetAttribute("TuskAct") == PucciOutfit.Act then
+				if character.Parent and PucciOutfit.Acts[character:GetAttribute("TuskAct") or 0] then
 					PucciOutfit.apply(character)
 				end
 			end)

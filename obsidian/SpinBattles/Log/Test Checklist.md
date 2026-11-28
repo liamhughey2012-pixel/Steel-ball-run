@@ -49,6 +49,13 @@ updated: 2026-11-22
 - [ ] Requiem: 2 then get hit: the attacker is thrown back and can't use abilities; 3 teleports in front of them; G (with someone in 60 studs) loops them 5 times then a last blow
 - [ ] Die as Requiem: back to Gold Experience
 
+## Made in Heaven
+- [ ] As C-Moon: a green-white beam with "THE NEW MOON · …m" shows only for you; other players don't see it
+- [ ] Hold E there: the 14 words appear one by one; get hit midway: "THE WORDS WERE BROKEN", retry after 4 s
+- [ ] All 14: the cutscene (dark sky + moon, C-Moon cracks, whiteout, Made in Heaven gallops in, the sun races), then you're Made in Heaven (the centaur)
+- [ ] Faster all the time; 1 streaks ahead; 2 knives; 3 clock ring and double-speed combo; G: the 3-shot cutscene, the sky racing for everyone near, white flash, everyone hit
+- [ ] Pucci keeps his robe as C-Moon and Made in Heaven (it used to come off as C-Moon); die: back to Whitesnake
+
 ## Green Baby + C-Moon
 - [ ] As Pucci: about 90 s in (20 s in Studio), "A GREEN BABY HAS APPEARED"; the baby glows green through walls and crawls about
 - [ ] As anyone else: no glow and no prompt at the baby

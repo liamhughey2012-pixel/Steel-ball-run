@@ -624,6 +624,23 @@ TuskActRegistry.Acts = {
 		ClientModule = "CMoonVFX", -- client visuals (TuskActVFX.CMoonVFX)
 		CardTitle = "STAND  ·  C-MOON",
 	},
+	-- MADE IN HEAVEN: C-Moon after the fourteen words at Pucci's gravity
+	-- point (back to Act 36 when he goes down).
+	[38] = {
+		Name = "MADE IN HEAVEN",
+		Character = "Pucci",
+		Tagline = "Time accelerates toward the new universe",
+		Implemented = true,
+		Theme = { Primary = Color3.fromRGB(240, 236, 226), Secondary = Color3.fromRGB(80, 200, 220) },
+		M1 = "MADE IN HEAVEN COMBO",
+		Abilities = { "SPEED BLITZ", "ACCELERATED KNIVES", "TIME ACCELERATION" },
+		AbilityKinds = { "Press", "Press", "Press" },
+		Ultimate = "UNIVERSE RESET",
+		Next = nil,
+		Module = "MadeInHeaven", -- server moves
+		ClientModule = "MadeInHeavenVFX", -- client visuals (TuskActVFX.MadeInHeavenVFX)
+		CardTitle = "STAND  ·  MADE IN HEAVEN",
+	},
 }
 
 -- Which character an Act belongs to ("Johnny" for Tusk Acts 1-4).

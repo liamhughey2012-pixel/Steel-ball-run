@@ -144,3 +144,8 @@ updated: 2026-11-22
 - C-Moon's remote control reuses John Rod's server-owned steering (`Steer`, `StandRemotePos`) with no range limit, and floats over walls instead of stopping.
 - R needed a new input. A generic `Special` request was added to TuskService, and the Pucci client binds R only while you're C-Moon (priority 3000), so the Spin charge keeps R for everyone else.
 - Gravity Flip reads the aim: steep up = UP, steep down = DOWN, else SIDEWAYS along the aim. Each caught enemy gets a LinearVelocity, removed when they leave, then a crash hit when gravity snaps back.
+
+## 2026-11-28: Made in Heaven (Act 38) and the way to get it
+- The way follows the story: a secret gravity point (only the C-Moon player sees it), then the fourteen words spoken standing still. A hit, stepping off or losing C-Moon breaks them. This makes it a risky, interruptible channel that other players can contest, without telling them where.
+- HeavenService is started by the Pucci pack like the Green Baby. No point is handed out during the ascension cutscene (`HeavenToken`), so a fresh beacon doesn't flash up in it.
+- The ultimate's cutscene holds the targets for its 3 s windup (a 0.1-damage, unblockable stun), so it can't be dodged out of while the cutscene plays.
