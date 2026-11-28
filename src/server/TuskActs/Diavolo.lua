@@ -217,6 +217,13 @@ local function heartPunch(S, player, state, aim)
 		local dir = Moves.flat(tr.Position - r.Position)
 		local landed = S.hit(player, target, { Damage = c.Damage, Stun = c.Stun, Knockback = c.Knockback, Launch = c.Launch, Direction = dir, Position = tr.Position, Source = "DiavoloHeart" })
 		S.fx("Ability", { Character = char, Act = ACT, Move = "HeartPunch", Phase = "Through", Target = target, Hit = landed, Direction = dir })
+		-- A killing blow: the finisher cutscene (for him and for them).
+		local th = target:FindFirstChildOfClass("Humanoid")
+		if landed and th and th.Health <= 0 then
+			local victimPlayer = game:GetService("Players"):GetPlayerFromCharacter(target)
+			S.fx("Ability", { Character = char, Act = ACT, Move = "HeartPunch", Phase = "Finisher", Target = target, Direction = dir, VictimName = victimPlayer and victimPlayer.DisplayName or target.Name, From = r.CFrame, At = tr.CFrame })
+			return
+		end
 		if landed then
 			for k = 1, c.BleedTicks do
 				task.delay(k * c.BleedEvery, function()

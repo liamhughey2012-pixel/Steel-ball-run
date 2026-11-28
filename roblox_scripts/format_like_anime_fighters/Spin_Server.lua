@@ -2210,6 +2210,10 @@ function Adapter.dealHit(attackerPlayer, targetCharacter, info)
 	if attackerCharacter and (attackerCharacter:GetAttribute("ScanBonusUntil") or 0) > shopNow and (targetCharacter:GetAttribute("ScannedUntil") or 0) > shopNow then
 		damage = damage * (attackerCharacter:GetAttribute("ScanBonus") or 1)
 	end
+	-- D4C -Love Train-'s MISFORTUNE mark: they take more from everyone.
+	if (targetCharacter:GetAttribute("MisfortuneUntil") or 0) > shopNow then
+		damage = damage * (targetCharacter:GetAttribute("MisfortuneMultiplier") or 1)
+	end
 	-- King Crimson: the hit right after erased time.
 	if attackerCharacter and (attackerCharacter:GetAttribute("KCResultUntil") or 0) > shopNow then
 		damage = damage * (attackerCharacter:GetAttribute("KCResultDamage") or 1)
@@ -12507,7 +12511,7 @@ TuskActRegistry.Acts = {
 		Implemented = true,
 		Theme = { Primary = Color3.fromRGB(255, 236, 170), Secondary = Color3.fromRGB(236, 120, 170) },
 		M1 = "LOVE TRAIN COMBO",
-		Abilities = { "LIGHT RAIL", "MISFORTUNE TRANSFER", "LIGHT SPEARS" },
+		Abilities = { "LIGHT RAIL", "MISFORTUNE TRANSFER", "DIMENSION HOP: LOVE TRAIN" },
 		AbilityKinds = { "Press", "Press", "Press" },
 		Ultimate = "LOVE TRAIN: THE CHOSEN ONE",
 		Next = nil,

@@ -56,6 +56,16 @@ While Gyro holds the corpse's **Eyes**, he puts them to use: the eye is set into
 - **THE STARE:** the cheek eye arrives rolled up into his head (only the white showing). As the camera reaches it, it rolls down and locks onto the camera, the pupil shrinking to a pinpoint, with a ring of light, anime focus lines rushing in and a bloom flash. It keeps staring at you through the panels and the grin.
 - A glint sweeps across the gold teeth, with a sparkle off the end.
 
+**The anime's colours on his hat** (added 2026-11-28 after comparing the game's shots with the clip side by side). During the cutscene only, and only on your screen, his hat takes the clip's colours, and everything goes back afterwards:
+- An olive-yellow hat with a dark navy brim underside, navy brim slots and crown slits.
+- Big teal goggle lenses with dark slits.
+- The raised oval panel on top of the crown.
+
+The hat-top and goggle shots now aim at the real hat-top and goggle parts, so the goggle close-up frames the goggles like the clip. The shots under the brim are lighter (indigo, not black), and his eyes glow pale cyan-white as in the clip.
+
+![[gyro_eyes_clip_vs_game.png]]
+*The clip (left) and the game (right): the hat from above, the goggles, under the brim.*
+
 He stays kneeling the whole time and only lifts his head for the grin. There are no title cards, just as in the clip. Everything it adds (the liquid, cheek eye, glowing eyes, mouth, hair, cape and grade) only shows for you and is removed when it ends or you skip it.
 
 ![[gyro_eyes_cutscene_shots.png]]

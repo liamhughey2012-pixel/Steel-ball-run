@@ -12,7 +12,7 @@ updated: 2026-11-22
 | **Put it in** | `StarterPlayer › StarterPlayerScripts › SpinClient › TuskActVFX` |
 | **Exact name** | `LoveTrainVFX` (capitals matter) |
 
-**What it does:** Client visuals for D4C -LOVE TRAIN- (Funny Valentine with the complete Saint's Corpse, Act 33). Blocky. Gold-white light with D4C's pink. D4C -Love Train- (LoveTrainStand) behind him: pale silver, pink at the joints (no glow of its own: it was too bright) THE GAP OF LIGHT (always on, everyone sees it): two tall thin walls of light either side of him, light falling between them, gold motes; when a hit is shed, a beam of light carries the misfortune off to whoever it lands on THE TRANSFORMATION (a cutscene, when YOU become Love Train; about 9.4 s, skippable; TuskConfig.Cutscenes.LoveTrain): 1. wide and low: the eight corpse parts circling him, glowing, the sky darkening ("THE SAINT'S CORPSE") 2. the parts fly into him one by one, a flash of gold with each 3. looking up: the walls of light come down out of the sky either side of him; D4C lights up behind him 4. his face in the gold light: "ALL MISFORTUNE GOES ELSEWHERE" 5. wide: Valentine in the gap of light with D4C: "D4C -LOVE TRAIN-" LOVE TRAIN COMBO: chops trailed with light LIGHT RAIL: a rail of light along his path; he's a streak of light MISFORTUNE TRANSFER: dark orbs of misfortune drain out of him into a ball and hit the target ("MISFORTUNE ×N"); gold sparkles heal him LIGHT SPEARS: five spears of light form in a fan and fire LOVE TRAIN: THE CHOSEN ONE: a column of light round him, pulses of light rolling out, then a blinding burst
+**What it does:** Client visuals for D4C -LOVE TRAIN- (Funny Valentine with the complete Saint's Corpse, Act 33). Blocky. Gold-white light with D4C's pink. D4C -Love Train- (LoveTrainStand) behind him: pale silver, pink at the joints (no glow of its own: it was too bright) THE GAP OF LIGHT (always on, everyone sees it): two tall thin walls of light either side of him, light falling between them, gold motes; when a hit is shed, a beam of light carries the misfortune off to whoever it lands on THE TRANSFORMATION (a cutscene, when YOU become Love Train; about 9.4 s, skippable; TuskConfig.Cutscenes.LoveTrain): 1. wide and low: the eight corpse parts circling him, glowing, the sky darkening ("THE SAINT'S CORPSE") 2. the parts fly into him one by one, a flash of gold with each 3. looking up: the walls of light come down out of the sky either side of him; D4C lights up behind him 4. his face in the gold light: "ALL MISFORTUNE GOES ELSEWHERE" 5. wide: Valentine in the gap of light with D4C: "D4C -LOVE TRAIN-" LOVE TRAIN COMBO: chops trailed with light LIGHT RAIL: a rail of light along his path; he's a streak of light MISFORTUNE TRANSFER: dark orbs of misfortune drain out of him into a ball and hit the target ("MISFORTUNE ×N"); gold sparkles heal him DIMENSION HOP: a flag of light sweeps round him and he's gone; a flash and he's behind them, D4C striking MISFORTUNE MARKS: a dark violet ring turning over the head of everyone he's marked (everyone sees it) the ultimate's opening volley: five spears of light fan out LOVE TRAIN: THE CHOSEN ONE: a column of light round him, pulses of light rolling out, then a burst; misfortune falls from above on every marked enemy
 
 ## How to add it
 1. In Studio's Explorer, find **TuskActVFX** (StarterPlayer › StarterPlayerScripts › SpinClient › TuskActVFX).
@@ -49,9 +49,14 @@ Back to [[Where To Put Code]]
 	  * LIGHT RAIL: a rail of light along his path; he's a streak of light
 	  * MISFORTUNE TRANSFER: dark orbs of misfortune drain out of him into a
 	    ball and hit the target ("MISFORTUNE ×N"); gold sparkles heal him
-	  * LIGHT SPEARS: five spears of light form in a fan and fire
+	  * DIMENSION HOP: a flag of light sweeps round him and he's gone; a
+	    flash and he's behind them, D4C striking
+	  * MISFORTUNE MARKS: a dark violet ring turning over the head of
+	    everyone he's marked (everyone sees it)
+	  * the ultimate's opening volley: five spears of light fan out
 	  * LOVE TRAIN: THE CHOSEN ONE: a column of light round him, pulses of
-	    light rolling out, then a blinding burst
+	    light rolling out, then a burst; misfortune falls from above on
+	    every marked enemy
 ]]
 
 local Players = game:GetService("Players")
@@ -87,6 +92,7 @@ TuskStandModels.register(ACT, LoveTrainStand.build, { Aura = LoveTrainStand.Aura
 
 local stanced = {}
 local gaps = {} -- [character] = { parts }
+local marks = {} -- [character] = { parts } MISFORTUNE marks
 local lastCutscene
 local inCutscene = {} -- [character] = true: its everyday walls are hidden
 local watchedAct
@@ -480,6 +486,40 @@ local function onAbility(data)
 				motes(root.Position, 14, 3, LIGHT)
 			end
 		end
+	elseif move == "Hop" then
+		if phase == "Wrap" and character and data.Position then
+			TuskAnimation.play(character, "VHop")
+			-- A flag of light sweeps round him and he's gone.
+			local flag = VFXLib.part({ Size = Vector3.new(4.2, 5.4, 0.06), Color = LIGHT, Material = Enum.Material.Neon, Transparency = 0.5 })
+			local at = data.Position
+			VFXLib.animate((data.Wrap or 0.35) + 0.2, function(a)
+				flag.CFrame = CFrame.new(at) * CFrame.Angles(0, a * math.pi * 2.2, 0) * CFrame.new(0, 0.3, -1.4 + a * 1.4) * CFrame.Angles(0, 0, math.sin(a * 6) * 0.1)
+				flag.Transparency = 0.5 + 0.5 * a
+			end, function()
+				flag:Destroy()
+			end)
+			motes(at, 8, 3)
+		elseif phase == "Appear" and data.Position then
+			if data.From then
+				beam(data.From + Vector3.new(0, 1, 0), data.Position + Vector3.new(0, 1, 0), LIGHT, 0.08, 0.3)
+			end
+			VFXLib.flash(data.Position + Vector3.new(0, 1, 0), LIGHT, 3, 12, 0.2)
+			motes(data.Position, 8, 3)
+			if character then
+				TuskStand.action(character, "Lunge", { Target = CFrame.new(0.4, 0.9, -3.2), Duration = 0.7 })
+			end
+		elseif phase == "Chop" and typeof(data.Target) == "Instance" then
+			local tr = data.Target:FindFirstChild("HumanoidRootPart")
+			if character then
+				TuskAnimation.play(character, "V_M1_" .. ((data.Index or 1) % 2 == 0 and 2 or 1))
+			end
+			if tr then
+				TuskVFX.CreateImpactStar(tr.Position + Vector3.new(0, 0.5, 0), { Size = data.Last and 4 or 2.4, Rays = data.Last and 10 or 6, Color = LIGHT, Color2 = DARK, Duration = 0.12 })
+				if data.Last then
+					CameraFX.shakeAt(tr.Position, 0.6, 40)
+				end
+			end
+		end
 	elseif move == "Spears" then
 		if phase == "Form" and character and root then
 			TuskAnimation.play(character, "VLoveTrain")
@@ -543,6 +583,16 @@ local function onUltimate(data)
 				TuskVFX.CreateImpactStar(tr.Position, { Size = 2, Rays = 5, Color = DARK, Color2 = LIGHT, Duration = 0.1 })
 			end
 		end
+	elseif data.Phase == "Doom" then
+		-- The world's misfortune falls on every marked enemy.
+		for _, target in ipairs(data.Targets or {}) do
+			local tr = typeof(target) == "Instance" and target:FindFirstChild("HumanoidRootPart")
+			if tr then
+				beam(tr.Position + Vector3.new(0, 14, 0), tr.Position, DARK, 0.5, 0.4)
+				TuskVFX.CreateImpactStar(tr.Position, { Size = 4, Rays = 10, Color = DARK, Color2 = Color3.fromRGB(200, 160, 240), Duration = 0.2 })
+				label(target:FindFirstChild("Head"), "MISFORTUNE", Color3.fromRGB(200, 160, 240), 1.2, 200, Vector3.new(0, 3.2, 0))
+			end
+		end
 	elseif data.Phase == "Burst" and data.Position then
 		VFXLib.flash(data.Position, LIGHT, 8, 28, 0.4)
 		TuskVFX.CreateRotationalShockwave(CFrame.new(data.Position - Vector3.new(0, 2.8, 0)), { Radius = data.Radius or 22, Layers = 4, Color = LIGHT, Color2 = PINK, Ground = true, Particles = 2, Width = 0.7 })
@@ -596,6 +646,41 @@ local function stepAll()
 	end
 end
 
+-- A dark, turning ring of misfortune over a marked enemy's head.
+local function stepMarks()
+	local nowT = workspace:GetServerTimeNow()
+	local seen = {}
+	for _, fighter in ipairs(Fighters.list()) do
+		local c = fighter.Character
+		local head = c and c:FindFirstChild("Head")
+		if head and (c:GetAttribute("MisfortuneUntil") or 0) > nowT then
+			seen[c] = true
+			local m = marks[c]
+			if not m then
+				m = {}
+				for k = 1, 6 do
+					m[k] = VFXLib.part({ Shape = Enum.PartType.Ball, Size = Vector3.new(0.25, 0.25, 0.25), Color = k % 2 == 0 and DARK or Color3.fromRGB(150, 100, 210), Material = Enum.Material.Neon, Transparency = 0.25 })
+					m[k].Shape = Enum.PartType.Ball
+				end
+				marks[c] = m
+			end
+			local t = os.clock()
+			for k, p in ipairs(m) do
+				local a = t * 2 + k / #m * math.pi * 2
+				p.CFrame = CFrame.new(head.Position + Vector3.new(math.cos(a) * 0.9, 1.1 + math.sin(t * 3 + k) * 0.1, math.sin(a) * 0.9))
+			end
+		end
+	end
+	for c, m in pairs(marks) do
+		if not seen[c] then
+			for _, p in ipairs(m) do
+				p:Destroy()
+			end
+			marks[c] = nil
+		end
+	end
+end
+
 local function watchMine()
 	local c = localPlayer and localPlayer.Character
 	local act = c and c:GetAttribute("TuskAct")
@@ -626,6 +711,7 @@ function LoveTrainVFX.step(dt)
 		stepAll()
 		watchMine()
 	end
+	stepMarks()
 	-- The walls of light follow him every frame; a few motes drift up.
 	for character, parts in pairs(gaps) do
 		placeGap(character, parts, inCutscene[character] and 0 or 1)

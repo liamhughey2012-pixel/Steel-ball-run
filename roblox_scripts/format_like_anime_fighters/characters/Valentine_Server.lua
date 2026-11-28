@@ -36,9 +36,16 @@ __modules["LoveTrain"] = function()
 	  Ability 2 MISFORTUNE TRANSFER: everything he's been hit for lately
 	            (even the part that reached him) lands on the nearest enemy in
 	            front, all at once, and he gets that much health back
-	  Ability 3 LIGHT SPEARS: five spears of light fan out from the wall;
-	            each one strikes the first enemy in its path
-	  Ultimate  LOVE TRAIN: THE CHOSEN ONE: for a while nothing reaches him
+	  Ability 3 DIMENSION HOP: LOVE TRAIN: the light wraps him like a flag and
+	            he's gone (nothing can touch him), then out of the next world
+	            right behind the nearest enemy in front, D4C striking three
+	            times (the last launches)
+	  Marks     MISFORTUNE: whoever he strikes is marked for a while: they
+	            take more damage from everyone, the misfortune he sheds seeks
+	            them out first, Misfortune Transfer hits them harder, and
+	            the ultimate's end strikes every marked enemy around
+	  Ultimate  LOVE TRAIN: THE CHOSEN ONE: a volley of five spears of light,
+	            then for a while nothing reaches him
 	            at all (every hit, every stun, all of it goes elsewhere), he
 	            moves faster, and the light pulses misfortune into everyone
 	            near; it ends in a burst of light
@@ -82,6 +89,36 @@ local function nearestOther(S, character, pos, range, exclude)
 	for _, target in ipairs(S.Hitbox.inRadius(character, pos, range, 30)) do
 		local tr = target:FindFirstChild("HumanoidRootPart")
 		if tr and target ~= exclude and aliveModel(target) then
+			local d = (tr.Position - pos).Magnitude
+			if not bestD or d < bestD then
+				best, bestD = target, d
+			end
+		end
+	end
+	return best
+end
+
+-- MISFORTUNE MARKS: whoever Love Train strikes is marked for a while: they
+-- take more damage from everyone (CombatAdapter reads "MisfortuneUntil"),
+-- the shed misfortune seeks them out, and the ultimate's end strikes them.
+local function mark(target)
+	local untilT = now() + cfg.Marks.Time
+	if (target:GetAttribute("MisfortuneUntil") or 0) < untilT then
+		target:SetAttribute("MisfortuneUntil", untilT)
+		target:SetAttribute("MisfortuneMultiplier", cfg.Marks.DamageTaken)
+	end
+end
+
+local function marked(target)
+	return (target:GetAttribute("MisfortuneUntil") or 0) > now()
+end
+
+-- The nearest MARKED enemy within `range` (not `exclude`).
+local function nearestMarked(S, character, pos, range, exclude)
+	local best, bestD
+	for _, target in ipairs(S.Hitbox.inRadius(character, pos, range, 40)) do
+		local tr = target:FindFirstChild("HumanoidRootPart")
+		if tr and target ~= exclude and aliveModel(target) and marked(target) then
 			local d = (tr.Position - pos).Magnitude
 			if not bestD or d < bestD then
 				best, bestD = target, d
@@ -195,6 +232,9 @@ local function transfer(S, player, state, aim)
 		if not tr then
 			return
 		end
+		if marked(target) then
+			stored = stored * (cfg.Marks.TransferBonus or 1)
+		end
 		local landed = S.hit(player, target, { Damage = stored, Stun = c.Stun, Knockback = c.Knockback, Direction = Moves.flat(tr.Position - root.Position), Position = tr.Position, Source = MISFORTUNE, Unblockable = true })
 		if landed then
 			recent[character] = {}
@@ -207,52 +247,88 @@ local function transfer(S, player, state, aim)
 end
 
 ---------------------------------------------------------------------------
--- 3: LIGHT SPEARS
+-- LIGHT SPEARS (the ultimate opens with a volley of them)
 ---------------------------------------------------------------------------
-local function spears(S, player, state, aim)
+local function fireSpears(S, player, char, r, look)
 	local c = cfg.Spears
-	if not ready(S, player, state, "Spears", 3) then
-		return
-	end
-	S.startCooldown(player, state, "Spears", c.Cooldown, 3)
-	S.lock(state, c.Windup + 0.2)
-	local character = alive(S, player)
-	local life = state.Life
-	S.fx("Ability", { Character = character, Act = ACT, Move = "Spears", Phase = "Form", Windup = c.Windup, Count = c.Count, Spread = c.Spread })
-	task.delay(c.Windup, function()
-		if not S.stillValid(player, state, life) then
-			return
-		end
-		local char, _, r = alive(S, player)
-		local look = Moves.flat(S.aim(aim, r))
-		local lines = {}
-		local struck = {} -- (each enemy is struck by one spear only)
-		for k = 1, c.Count do
-			local ang = math.rad(-c.Spread / 2 + c.Spread * (k - 1) / math.max(1, c.Count - 1))
-			local cs, sn = math.cos(ang), math.sin(ang)
-			local dir = Vector3.new(look.X * cs - look.Z * sn, 0, look.X * sn + look.Z * cs)
-			local from = r.Position + Vector3.new(0, 0.5, 0)
-			-- The first enemy along this line.
-			local best, bestAlong
-			for _, target in ipairs(S.Hitbox.inRadius(char, from + dir * c.Range / 2, c.Range / 2 + 2, 20)) do
-				local tr = target:FindFirstChild("HumanoidRootPart")
-				if tr and not struck[target] then
-					local off = tr.Position - from
-					local along = off:Dot(dir)
-					if along > 0 and along <= c.Range and (off - dir * along).Magnitude <= c.Width and (not bestAlong or along < bestAlong) then
-						best, bestAlong = target, along
-					end
+	local lines = {}
+	local struck = {} -- (each enemy is struck by one spear only)
+	for k = 1, c.Count do
+		local ang = math.rad(-c.Spread / 2 + c.Spread * (k - 1) / math.max(1, c.Count - 1))
+		local cs, sn = math.cos(ang), math.sin(ang)
+		local dir = Vector3.new(look.X * cs - look.Z * sn, 0, look.X * sn + look.Z * cs)
+		local from = r.Position + Vector3.new(0, 0.5, 0)
+		-- The first enemy along this line.
+		local best, bestAlong
+		for _, target in ipairs(S.Hitbox.inRadius(char, from + dir * c.Range / 2, c.Range / 2 + 2, 20)) do
+			local tr = target:FindFirstChild("HumanoidRootPart")
+			if tr and not struck[target] then
+				local off = tr.Position - from
+				local along = off:Dot(dir)
+				if along > 0 and along <= c.Range and (off - dir * along).Magnitude <= c.Width and (not bestAlong or along < bestAlong) then
+					best, bestAlong = target, along
 				end
 			end
-			local endAt = from + dir * (bestAlong or c.Range)
-			if best then
-				struck[best] = true
-				local tr = best:FindFirstChild("HumanoidRootPart")
-				S.hit(player, best, { Damage = c.Damage, Stun = c.Stun, Knockback = c.Knockback, Direction = dir, Position = tr.Position, Source = MISFORTUNE })
-			end
-			table.insert(lines, { From = from, To = endAt, Hit = best ~= nil })
 		end
-		S.fx("Ability", { Character = char, Act = ACT, Move = "Spears", Phase = "Fire", Lines = lines })
+		local endAt = from + dir * (bestAlong or c.Range)
+		if best then
+			struck[best] = true
+			local tr = best:FindFirstChild("HumanoidRootPart")
+			S.hit(player, best, { Damage = c.Damage, Stun = c.Stun, Knockback = c.Knockback, Direction = dir, Position = tr.Position, Source = MISFORTUNE })
+		end
+		table.insert(lines, { From = from, To = endAt, Hit = best ~= nil })
+	end
+	S.fx("Ability", { Character = char, Act = ACT, Move = "Spears", Phase = "Fire", Lines = lines })
+end
+
+---------------------------------------------------------------------------
+-- 3: DIMENSION HOP: LOVE TRAIN
+---------------------------------------------------------------------------
+local function dimensionHop(S, player, state, aim)
+	local c = cfg.Hop
+	if not ready(S, player, state, "Hop", 3) then
+		return
+	end
+	local character, _, root = alive(S, player)
+	local target = Moves.findTarget(S, character, root, c.Range, c.Cone, Moves.flat(S.aim(aim, root)))
+	local tr = target and target:FindFirstChild("HumanoidRootPart")
+	if not tr then
+		S.tell(player, "Denied", { Reason = "NoTarget" })
+		return
+	end
+	S.startCooldown(player, state, "Hop", c.Cooldown, 3)
+	S.lock(state, c.Wrap + c.Hits * c.Gap + 0.2)
+	local life = state.Life
+	local iframes = S.Adapter.Settings.IFrameAttribute
+	local from = root.Position
+	character:SetAttribute(iframes, true)
+	-- The light wraps him like a flag; he's gone into the next world.
+	S.fx("Ability", { Character = character, Act = ACT, Move = "Hop", Phase = "Wrap", Position = from, Wrap = c.Wrap })
+	task.delay(c.Wrap, function()
+		if character.Parent then
+			character:SetAttribute(iframes, nil)
+		end
+		if not S.stillValid(player, state, life) or not aliveModel(target) or not tr.Parent then
+			return
+		end
+		-- ...and out of it right behind them.
+		local back = -tr.CFrame.LookVector
+		back = Vector3.new(back.X, 0, back.Z)
+		back = back.Magnitude > 0.1 and back.Unit or Vector3.new(0, 0, 1)
+		local spot = tr.Position + back * 3.2
+		character:PivotTo(CFrame.lookAt(spot, Vector3.new(tr.Position.X, spot.Y, tr.Position.Z)))
+		S.fx("Ability", { Character = character, Act = ACT, Move = "Hop", Phase = "Appear", From = from, Position = spot, Target = target })
+		for k = 1, c.Hits do
+			task.delay((k - 1) * c.Gap, function()
+				if state.Life ~= life or not aliveModel(target) or not tr.Parent then
+					return
+				end
+				local last = k == c.Hits
+				local dir = Moves.flat(tr.Position - spot)
+				S.hit(player, target, { Damage = last and c.LastDamage or c.Damage, Stun = last and c.LastStun or c.Stun, Knockback = last and c.LastKnockback or 2, Launch = last and c.LastLaunch or nil, Direction = dir, Position = tr.Position, Source = MISFORTUNE })
+				S.fx("Ability", { Character = character, Act = ACT, Move = "Hop", Phase = "Chop", Target = target, Index = k, Last = last })
+			end)
+		end
 	end)
 end
 
@@ -265,7 +341,7 @@ function LoveTrain.Ability(S, player, state, slot, phase, aim)
 	elseif slot == 2 then
 		transfer(S, player, state, aim)
 	elseif slot == 3 then
-		spears(S, player, state, aim)
+		dimensionHop(S, player, state, aim)
 	end
 end
 
@@ -298,6 +374,11 @@ function LoveTrain.Ultimate(S, player, state, aim)
 		character:SetAttribute("LoveTrainKeep", 0) -- nothing reaches him at all
 		S.Adapter.setMoveModifier(humanoid, "LoveTrainChosen", u.SpeedMultiplier)
 		S.fx("Ultimate", { Character = character, Act = ACT, Phase = "Chosen", Time = u.Duration, Radius = u.PulseRadius })
+		-- It opens with a volley of spears of light.
+		local _, _, r0 = alive(S, player)
+		if r0 then
+			fireSpears(S, player, character, r0, Moves.flat(S.aim(aim, r0)))
+		end
 		local pulses = math.floor(u.Duration / u.PulseEvery)
 		for k = 1, pulses do
 			task.delay(k * u.PulseEvery, function()
@@ -335,6 +416,18 @@ function LoveTrain.Ultimate(S, player, state, aim)
 			if r then
 				Moves.aoe(S, player, r.Position, u.BurstRadius, { Damage = u.BurstDamage, Stun = u.BurstStun, Knockback = u.BurstKnockback, Launch = 16, Source = MISFORTUNE }, 10)
 				S.fx("Ultimate", { Character = character, Act = ACT, Phase = "Burst", Position = r.Position, Radius = u.BurstRadius })
+				-- ...and the world's misfortune falls on every marked enemy, wherever they are.
+				local struck = {}
+				for _, target in ipairs(S.Hitbox.inRadius(character, r.Position, cfg.Marks.SeekRange, 40)) do
+					local tr = target:FindFirstChild("HumanoidRootPart")
+					if tr and marked(target) and aliveModel(target) then
+						S.hit(player, target, { Damage = u.MarkedDamage, Stun = u.MarkedStun, Knockback = 0, Position = tr.Position, Source = MISFORTUNE, Unblockable = true })
+						table.insert(struck, target)
+					end
+				end
+				if #struck > 0 then
+					S.fx("Ultimate", { Character = character, Act = ACT, Phase = "Doom", Targets = struck })
+				end
 			end
 		end)
 	end)
@@ -371,7 +464,9 @@ function LoveTrain.Init(S)
 			return
 		end
 		local attacker = attackerPlayer and attackerPlayer.Character
-		local victim = nearestOther(S, target, r.Position, cfg.Passive.Range, attacker) or (attacker and aliveModel(attacker) and attacker) or nil
+		local victim = nearestMarked(S, target, r.Position, cfg.Marks.SeekRange, nil)
+			or nearestOther(S, target, r.Position, cfg.Passive.Range, attacker)
+			or (attacker and aliveModel(attacker) and attacker) or nil
 		if victim then
 			local vr = victim:FindFirstChild("HumanoidRootPart")
 			if vr then
@@ -382,6 +477,10 @@ function LoveTrain.Init(S)
 	end)
 	-- Remember what he's been hit for (Misfortune Transfer).
 	S.Adapter.on("Hit", function(attackerPlayer, target, damage)
+		local attacker = attackerPlayer and attackerPlayer.Character
+		if attacker and target and attacker ~= target and attacker:GetAttribute("TuskAct") == ACT then
+			mark(target)
+		end
 		if target and target:GetAttribute("TuskAct") == ACT and type(damage) == "number" then
 			recent[target] = recent[target] or {}
 			table.insert(recent[target], { T = now(), Damage = damage })

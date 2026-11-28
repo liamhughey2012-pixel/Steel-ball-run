@@ -34,3 +34,11 @@ Matched to the five reference images the user sent (2026-11-28).
 | Corpse | TIME SKIP | he's suddenly 26 studs ahead, and everyone along the way is hit |
 
 Time erase uses the character attributes `TimeEraseUntil` (iframes) and then `KCResultUntil` / `KCResultDamage`, which `CombatAdapter.dealHit` reads. Epitaph uses `CombatAdapter.DodgeHandlers.Epitaph`.
+
+**Heart Punch finisher cutscene** (2026-11-28): when Heart Punch kills someone, it plays for Diavolo and for whoever it killed (about 4.5 s, skippable, toggle `TuskConfig.Cutscenes.KingCrimsonFinisher`):
+1. Side on, the moment frozen: King Crimson's fist through their chest, in crimson and black, with red speed lines and the screen shattering.
+2. From behind them: the fist bursting out of their back, blood.
+3. Over Diavolo's shoulder: King Crimson's face, Epitaph glowing on its brow.
+4. Wide and low: they fall ("KING CRIMSON · <NAME> HAS FALLEN").
+
+The server sends the Heart Punch phase `Finisher` when the punch leaves them at 0 health (no bleed after that).

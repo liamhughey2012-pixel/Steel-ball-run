@@ -1506,7 +1506,7 @@ local function glowEyes(character)
 	local lit = {}
 	for _, side in ipairs({ -1, 1 }) do
 		local at = CFrame.new(side * 0.22 * s, 0.1 * s, f)
-		table.insert(lit, weldTo(head, holder, "Glow", Vector3.new(0.26, 0.11, 0.03) * s, Color3.fromRGB(90, 230, 255), at, Enum.Material.Neon))
+		table.insert(lit, weldTo(head, holder, "Glow", Vector3.new(0.26, 0.11, 0.03) * s, Color3.fromRGB(170, 245, 255), at, Enum.Material.Neon))
 		table.insert(lit, weldTo(head, holder, "Core", Vector3.new(0.11, 0.08, 0.035) * s, Color3.new(1, 1, 1), at * CFrame.new(0, 0, -0.005 * s), Enum.Material.Neon))
 		weldTo(head, holder, "Lid", Vector3.new(0.3, 0.03, 0.04) * s, Color3.fromRGB(20, 24, 50), at * CFrame.new(0, 0.07 * s, -0.004 * s) * CFrame.Angles(0, 0, side * -0.15))
 	end
@@ -1708,7 +1708,7 @@ end
 -- indigo under the brim, washed-out pale blue for the grin.
 local GRADES = {
 	Desert = { Tint = Color3.fromRGB(170, 255, 240), Saturation = 0.35, Contrast = 0.15, Brightness = 0.02 },
-	Shadow = { Tint = Color3.fromRGB(120, 130, 225), Saturation = -0.2, Contrast = 0.2, Brightness = -0.12 },
+	Shadow = { Tint = Color3.fromRGB(160, 170, 240), Saturation = -0.1, Contrast = 0.2, Brightness = -0.02 },
 	Pale = { Tint = Color3.fromRGB(214, 236, 255), Saturation = -0.35, Contrast = 0.05, Brightness = 0.16 },
 }
 local function grade()
@@ -1945,6 +1945,90 @@ local function stareRing(character)
 	end)
 end
 
+-- The anime's colours on his hat for the cutscene (on this screen only, put
+-- back afterwards): olive-yellow hat with a dark navy underside and slots,
+-- big teal goggle lenses with dark slits, and the raised hexagonal panel
+-- on top of the crown (as in the clip).
+local HAT_COLOURS = {
+	HatBrim = Color3.fromRGB(198, 168, 44), HatCrown = Color3.fromRGB(198, 168, 44), HatTop = Color3.fromRGB(206, 176, 52),
+	HatBrimEdge = Color3.fromRGB(44, 42, 92), BrimSlot = Color3.fromRGB(30, 30, 66), CrownSlit = Color3.fromRGB(30, 30, 66),
+	GoggleStrap = Color3.fromRGB(44, 42, 92), GoggleRim = Color3.fromRGB(70, 150, 170), GoggleLens = Color3.fromRGB(120, 226, 214),
+	GoggleRidge = Color3.fromRGB(30, 50, 80), GoggleBridge = Color3.fromRGB(70, 150, 170),
+}
+local function animeHat(character)
+	local outfit = character:FindFirstChild("GyroOutfit")
+	if not outfit then
+		return nil
+	end
+	local saved = {}
+	for _, p in ipairs(outfit:GetDescendants()) do
+		local want = p:IsA("BasePart") and HAT_COLOURS[p.Name]
+		if want then
+			saved[p] = { Color = p.Color, Material = p.Material, Reflectance = p.Reflectance }
+			p.Color = want
+			if p.Name == "GoggleLens" then
+				p.Material = Enum.Material.SmoothPlastic
+				p.Reflectance = 0
+			end
+		end
+	end
+	local holder = Instance.new("Model")
+	holder.Name = "SaintsEyesHat"
+	local top = outfit:FindFirstChild("HatTop", true)
+	local brim = outfit:FindFirstChild("HatBrim", true)
+	if top then
+		-- The raised hexagonal panel: a dark outline, the panel, its inner line.
+		local s = top.Size.X / 1.45
+		local at = CFrame.new(0, top.Size.Y / 2 - 0.02 * s, -0.08 * s)
+		weldTo(top, holder, "PanelOutline", Vector3.new(0.86, 0.06, 1.12) * s, Color3.fromRGB(30, 30, 66), at)
+		weldTo(top, holder, "Panel", Vector3.new(0.76, 0.08, 1.0) * s, Color3.fromRGB(214, 184, 60), at * CFrame.new(0, 0.02 * s, 0))
+		weldTo(top, holder, "PanelLine", Vector3.new(0.6, 0.085, 0.82) * s, Color3.fromRGB(150, 124, 30), at * CFrame.new(0, 0.025 * s, 0))
+		weldTo(top, holder, "PanelInner", Vector3.new(0.54, 0.09, 0.76) * s, Color3.fromRGB(214, 184, 60), at * CFrame.new(0, 0.03 * s, 0))
+	end
+	if brim then
+		-- The dark navy underside of the brim.
+		local under = Instance.new("Part")
+		under.Name = "BrimUnder"
+		under.Shape = Enum.PartType.Cylinder
+		under.Size = Vector3.new(0.03, brim.Size.Y * 0.98, brim.Size.Z * 0.98)
+		under.Color = Color3.fromRGB(44, 42, 92)
+		under.CanCollide = false
+		under.CanQuery = false
+		under.CanTouch = false
+		under.Massless = true
+		under.CastShadow = false
+		under.CFrame = brim.CFrame * CFrame.new(-brim.Size.X / 2 - 0.02, 0, 0)
+		local w = Instance.new("WeldConstraint")
+		w.Part0 = brim
+		w.Part1 = under
+		w.Parent = under
+		under.Parent = holder
+	end
+	holder.Parent = VFXLib.Folder
+	local ctl = { Holder = holder }
+	function ctl.restore()
+		for p, v in pairs(saved) do
+			if p.Parent then
+				p.Color = v.Color
+				p.Material = v.Material
+				p.Reflectance = v.Reflectance
+			end
+		end
+		saved = {}
+		if holder.Parent then
+			holder:Destroy()
+		end
+	end
+	return ctl
+end
+
+-- Where a part of his hat is (to aim the camera at), or nil.
+local function hatPart(character, name)
+	local outfit = character:FindFirstChild("GyroOutfit")
+	local p = outfit and outfit:FindFirstChild(name, true)
+	return p and p.Position or nil
+end
+
 local lastEyesCutscene -- (not again within 20 s)
 local function playEyesCutscene(character)
 	local cc = TuskConfig.Cutscenes or {}
@@ -1968,6 +2052,7 @@ local function playEyesCutscene(character)
 	end
 	local palm = palmEye(character, starts[3] + 0.2)
 	local cheek, mouth, look, glow, gust, dof, bloom, cheekCtl
+	local hatCtl = animeHat(character)
 	local ended = false
 	local up = Vector3.new(0, 1, 0)
 	local s = head.Size.Y / 1.2
@@ -2017,15 +2102,19 @@ local function playEyesCutscene(character)
 		end), Time = T[2], FOV = { 30, 30 }, Linear = true },
 		-- 3. Straight down on his bowed hat from in front.
 		{ From = hand(0.003, function()
-			return alive() and CFrame.lookAt(headAt() + fwd() * 2.6 + up * 5.4, headAt() + fwd() * 0.3) or nil
+			local aim = hatPart(character, "HatTop") or headAt() + fwd() * 0.3
+			return alive() and CFrame.lookAt(aim + fwd() * 2.4 + up * 4.4, aim) or nil
 		end), To = hand(0.003, function()
-			return alive() and CFrame.lookAt(headAt() + fwd() * 2.5 + up * 5.2, headAt() + fwd() * 0.3) or nil
+			local aim = hatPart(character, "HatTop") or headAt() + fwd() * 0.3
+			return alive() and CFrame.lookAt(aim + fwd() * 2.3 + up * 4.2, aim) or nil
 		end), Time = T[3], FOV = { 42, 42 }, Linear = true },
 		-- 4. Right on the goggles, tilting slowly down to the brim's edge.
 		{ From = hand(0.0015, function()
-			return alive() and CFrame.lookAt(onHead(0, 1.9, -2.0), onHead(0, 0.85, -0.7)) or nil
+			local g = hatPart(character, "GoggleBridge") or onHead(0, 0.85, -0.7)
+			return alive() and CFrame.lookAt(g + fwd() * 1.7 + up * 1.5, g + up * 0.05) or nil
 		end), To = hand(0.0015, function()
-			return alive() and CFrame.lookAt(onHead(0, 1.5, -2.2), onHead(0, 0.0, -0.6)) or nil
+			local g = hatPart(character, "GoggleBridge") or onHead(0, 0.85, -0.7)
+			return alive() and CFrame.lookAt(g + fwd() * 1.7 + up * 1.1, g - up * 0.45) or nil
 		end), Time = T[4], FOV = { 26, 26 }, Linear = true },
 		-- 5. Under the brim, darker: past his glowing eye down to the cheek.
 		{ From = hand(0.0012, function()
@@ -2049,6 +2138,10 @@ local function playEyesCutscene(character)
 	local function cleanup()
 		ended = true
 		-- (Each one separately: any of them may already be gone.)
+		if hatCtl then
+			hatCtl.restore()
+			hatCtl = nil
+		end
 		local things = { palm, cheek, mouth, look, glow, gust, dof, bloom }
 		for k = 1, 8 do
 			local thing = things[k]

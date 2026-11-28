@@ -148,6 +148,7 @@ TuskConfig.Cutscenes = {
 	CorpseComplete = true, -- a golden orbit when you complete the Saint's Corpse
 	LoveTrain = true, -- Funny Valentine completing the Saint's Corpse: the parts fly into him, the wall of light comes down, D4C -LOVE TRAIN-
 	JohnnyArm = true, -- Johnny taking the Saint's Corpse LEFT ARM: Tusk Act 1's first appearance, out of his palm (the anime clip)
+	KingCrimsonFinisher = true, -- Diavolo's Heart Punch killing someone: King Crimson's fist through them, Epitaph, "HAS FALLEN" (for him and for them)
 	KingCrimson = true, -- Diavolo's ultimate: a close-up of King Crimson with Epitaph on its brow, Diavolo behind it, crimson mist
 	ChariotRequiem = true, -- Polnareff taking the Requiem Arrow: the arrow pierces Silver Chariot, its armour shatters into shadow, night falls, Requiem rises
 	GER = true, -- Giorno taking the Requiem Arrow: Gold Experience is pierced and becomes Gold Experience Requiem
@@ -1568,7 +1569,20 @@ TuskConfig.LoveTrain = {
 		Stun = 1.4, Knockback = 30,
 		HealShare = 0.5, -- he gets back this much of it
 	},
-	Spears = { -- 3: LIGHT SPEARS: five spears of light fan out; each strikes the first enemy in its path
+	Hop = { -- 3: DIMENSION HOP: LOVE TRAIN: gone into the next world (untouchable), out right behind the nearest enemy; D4C strikes three times
+		Cooldown = 11, Range = 45, Cone = 80,
+		Wrap = 0.35, -- the light wraps him; he's gone this long
+		Hits = 3, Gap = 0.2,
+		Damage = 6, Stun = 0.5,
+		LastDamage = 9, LastStun = 0.9, LastKnockback = 40, LastLaunch = 14,
+	},
+	Marks = { -- MISFORTUNE: whoever Love Train strikes is marked
+		Time = 8,
+		DamageTaken = 1.15, -- marked enemies take this much more from everyone
+		SeekRange = 150, -- the shed misfortune seeks out marked enemies this far away first (and the ultimate's end strikes them)
+		TransferBonus = 1.5, -- Misfortune Transfer on a marked enemy
+	},
+	Spears = { -- the ultimate opens with these: five spears of light fan out; each strikes the first enemy in its path
 		Cooldown = 10, Windup = 0.3,
 		Count = 5, Spread = 50, Range = 45, Width = 2.5,
 		Damage = 9, Stun = 0.8, Knockback = 20,
@@ -1578,6 +1592,7 @@ TuskConfig.LoveTrain = {
 		SpeedMultiplier = 1.25,
 		PulseEvery = 1, PulseRadius = 22, PulseDamage = 5, PulseStun = 0.5,
 		BurstRadius = 22, BurstDamage = 16, BurstStun = 1, BurstKnockback = 50,
+		MarkedDamage = 12, MarkedStun = 1.2, -- at the end, every marked enemy within Marks.SeekRange
 	},
 }
 

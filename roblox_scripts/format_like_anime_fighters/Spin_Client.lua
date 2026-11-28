@@ -10004,7 +10004,7 @@ TuskActRegistry.Acts = {
 		Implemented = true,
 		Theme = { Primary = Color3.fromRGB(255, 236, 170), Secondary = Color3.fromRGB(236, 120, 170) },
 		M1 = "LOVE TRAIN COMBO",
-		Abilities = { "LIGHT RAIL", "MISFORTUNE TRANSFER", "LIGHT SPEARS" },
+		Abilities = { "LIGHT RAIL", "MISFORTUNE TRANSFER", "DIMENSION HOP: LOVE TRAIN" },
 		AbilityKinds = { "Press", "Press", "Press" },
 		Ultimate = "LOVE TRAIN: THE CHOSEN ONE",
 		Next = nil,

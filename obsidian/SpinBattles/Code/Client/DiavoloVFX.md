@@ -443,6 +443,124 @@ local function ultCloseUp(character, time)
 end
 DiavoloVFX.ultCloseUp = ultCloseUp
 
+-- HEART PUNCH as a finisher (it killed them): a short cutscene for
+-- Diavolo and for whoever it killed (TuskConfig.Cutscenes.KingCrimsonFinisher).
+--   1. side on, frozen: King Crimson's fist through their chest, crimson
+--      and black, red speed lines
+--   2. from behind them: the fist bursting out of their back, blood
+--   3. over Diavolo's shoulder: King Crimson's face, Epitaph glowing
+--   4. wide and low: they fall; "KING CRIMSON · <name> HAS FALLEN"
+local lastFinisher
+local function finisherCutscene(data)
+	local cc = TuskConfig.Cutscenes or {}
+	if cc.Enabled == false or cc.KingCrimsonFinisher == false or (lastFinisher and os.clock() - lastFinisher < 6) then
+		return false
+	end
+	local character = data.Character
+	local target = typeof(data.Target) == "Instance" and data.Target or nil
+	local dR = typeof(data.From) == "CFrame" and data.From or (Common.rootOf(character) and Common.rootOf(character).CFrame)
+	local vR = typeof(data.At) == "CFrame" and data.At or (target and target:FindFirstChild("HumanoidRootPart") and target.HumanoidRootPart.CFrame)
+	if not dR or not vR then
+		return false
+	end
+	lastFinisher = os.clock()
+	local dir = Vector3.new(vR.Position.X - dR.Position.X, 0, vR.Position.Z - dR.Position.Z)
+	dir = dir.Magnitude > 0.1 and dir.Unit or dR.LookVector
+	local side = dir:Cross(Vector3.new(0, 1, 0)).Unit
+	local up = Vector3.new(0, 1, 0)
+	local chest = vR.Position + up * 0.6
+	local function kcHead()
+		local stand = character and TuskStand.get(character)
+		local h = stand and stand.Model and stand.Model:FindFirstChild("Head", true)
+		return h and h.Position or (dR * CFrame.new(1.8, 3.2, 2.6)).Position
+	end
+	local T = { 1.0, 0.9, 1.1, 1.5 }
+	local shots = {
+		{ From = CFrame.lookAt(chest + side * 4.2 - dir * 0.6 - up * 0.3, chest), To = CFrame.lookAt(chest + side * 3.6 - dir * 0.5 - up * 0.3, chest), Time = T[1], FOV = { 40, 36 }, Linear = true },
+		{ From = CFrame.lookAt(chest + dir * 3.2 + side * 0.8 + up * 0.3, chest - dir * 1.5), To = CFrame.lookAt(chest + dir * 2.8 + side * 0.7 + up * 0.2, chest - dir * 1.5), Time = T[2], FOV = { 46, 42 }, Linear = true },
+		{ From = function()
+			local h = kcHead()
+			return CFrame.lookAt(h + dir * 3.0 - side * 1.0 - up * 0.2, h)
+		end, To = function()
+			local h = kcHead()
+			return CFrame.lookAt(h + dir * 2.5 - side * 0.8 - up * 0.25, h)
+		end, Time = T[3], FOV = { 38, 34 } },
+		{ From = CFrame.lookAt(vR.Position + dir * 7 - side * 3 - up * 2, dR.Position + up * 1.5), To = CFrame.lookAt(vR.Position + dir * 8.5 - side * 3.5 - up * 2.2, dR.Position + up * 2), Time = T[4], FOV = { 55, 60 }, Title = "KING CRIMSON", Subtitle = string.upper(tostring(data.VictimName or "THEY")) .. " HAS FALLEN", Color = RED },
+	}
+	local ended = false
+	local look = Instance.new("ColorCorrectionEffect")
+	look.Name = "KingCrimsonFinisher"
+	look.TintColor = Color3.fromRGB(255, 120, 140)
+	look.Brightness = -0.08
+	look.Saturation = -0.55
+	look.Contrast = 0.35
+	look.Parent = game:GetService("Lighting")
+	local ok = Cutscenes.play(shots, { Priority = 3, Skippable = true, OnEnd = function()
+		ended = true
+		if look.Parent then
+			look:Destroy()
+		end
+	end })
+	if not ok then
+		look:Destroy()
+		return false
+	end
+	local starts = { 0, T[1], T[1] + T[2], T[1] + T[2] + T[3] }
+	local function at(time, fn)
+		task.delay(time, function()
+			if not ended then
+				fn()
+			end
+		end)
+	end
+	-- 1. The frozen moment.
+	CameraFX.impactFrame(Color3.fromRGB(255, 200, 210))
+	CameraFX.speedLines(T[1], RED)
+	shatterScreen(0.35, false)
+	-- 2. Out of their back.
+	at(starts[2], function()
+		blood(chest + dir * 0.9, 26, 16)
+		local arm = VFXLib.part({ Size = Vector3.new(0.7, 0.7, 3.6), Color = RED, CFrame = CFrame.lookAt(chest, chest + dir) * CFrame.new(0, 0, -0.6) })
+		local hand = VFXLib.part({ Size = Vector3.new(0.8, 0.75, 0.8), Color = Color3.fromRGB(214, 212, 222), CFrame = CFrame.lookAt(chest, chest + dir) * CFrame.new(0, 0, -2.4) })
+		VFXLib.animate(T[2] + 0.4, function(a)
+			local f = a > 0.8 and (a - 0.8) / 0.2 or 0
+			arm.Transparency = f
+			hand.Transparency = f
+		end, function()
+			arm:Destroy()
+			hand:Destroy()
+		end)
+		CameraFX.shake(0.7, 0.3)
+	end)
+	-- 3. Epitaph glowing on King Crimson's brow.
+	at(starts[3], function()
+		local stand = character and TuskStand.get(character)
+		local ep = stand and stand.Model and stand.Model:FindFirstChild("Epitaph", true)
+		if ep then
+			local light = Instance.new("PointLight")
+			light.Color = PINK
+			light.Range = 5
+			light.Brightness = 2
+			light.Parent = ep
+			task.delay(T[3], function()
+				light:Destroy()
+			end)
+		end
+	end)
+	-- 4. The result.
+	at(starts[4], function()
+		VFXLib.animate(0.5, function(a)
+			if look.Parent then
+				look.Saturation = -0.55 + 0.35 * a
+				look.Brightness = -0.08 - 0.07 * a
+			end
+		end)
+		blood(vR.Position - up * 2.5, 12, 6)
+	end)
+	return true
+end
+DiavoloVFX.finisherCutscene = finisherCutscene
+
 ---------------------------------------------------------------------------
 -- Moves
 ---------------------------------------------------------------------------
@@ -560,6 +678,12 @@ local function onAbility(data)
 				if character and isMe(character) then
 					CameraFX.impactFrame(pal.Light)
 				end
+			end
+		elseif phase == "Finisher" then
+			-- For Diavolo and for whoever it killed.
+			local victim = typeof(data.Target) == "Instance" and data.Target or nil
+			if isMe(character) or (victim and Players:GetPlayerFromCharacter(victim) == localPlayer) then
+				finisherCutscene(data)
 			end
 		elseif phase == "Bleed" and typeof(data.Target) == "Instance" then
 			local tr = data.Target:FindFirstChild("HumanoidRootPart")
