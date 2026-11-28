@@ -58,6 +58,7 @@ local Common = require(script.Parent.Parent.TuskActCommon)
 local Fighters = require(script.Parent.Parent.Fighters)
 local TuskStand = require(script.Parent.Parent.TuskStand)
 local TheWorldDioStand = require(script.Parent.TheWorldDioStand)
+local Cutscenes = require(script.Parent.Parent.Cutscenes)
 
 local DioVFX = {}
 local ACT = 21
@@ -434,13 +435,197 @@ crash = function(character, at, radius)
 	VFXLib.sound(sounds.AwakeningBurst or sounds.Swing, at, 0.8, 0.6)
 end
 
+---------------------------------------------------------------------------
+-- THE TIME-STOP CUTSCENE (for him, while the ultimate winds up;
+-- TuskConfig.Cutscenes.ZaWarudo)
+---------------------------------------------------------------------------
+local lastStopCut
+
+-- A huge clock face in the air: its hands race, then STOP.
+local function stopClock(getAt, facing, time)
+	local parts = {}
+	local face = VFXLib.part({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, 14, 14), Color = Color3.fromRGB(245, 240, 225), Material = Enum.Material.Neon, Transparency = 1 })
+	face.Shape = Enum.PartType.Cylinder
+	local rim = VFXLib.part({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.25, 15, 15), Color = GOLD, Material = Enum.Material.Neon, Transparency = 1 })
+	rim.Shape = Enum.PartType.Cylinder
+	local ticks = {}
+	for k = 1, 12 do
+		ticks[k] = VFXLib.part({ Size = Vector3.new(0.4, 1.4, 0.4), Color = Color3.fromRGB(40, 36, 50), Transparency = 1 })
+	end
+	local hour = VFXLib.part({ Size = Vector3.new(0.5, 4, 0.5), Color = Color3.fromRGB(30, 28, 40), Transparency = 1 })
+	local minute = VFXLib.part({ Size = Vector3.new(0.35, 6, 0.35), Color = Color3.fromRGB(30, 28, 40), Transparency = 1 })
+	parts = { face, rim, hour, minute }
+	for _, tk in ipairs(ticks) do
+		table.insert(parts, tk)
+	end
+	local spin = 0
+	VFXLib.animate(time, function(a)
+		local at = getAt()
+		local base = CFrame.lookAt(at, at - facing)
+		local show = math.min(1, a * 5) * (a > 0.88 and (1 - a) / 0.12 or 1)
+		face.CFrame = base * CFrame.Angles(0, math.pi / 2, 0)
+		rim.CFrame = base * CFrame.new(0, 0, 0.05) * CFrame.Angles(0, math.pi / 2, 0)
+		face.Transparency = 1 - 0.8 * show
+		rim.Transparency = 1 - 0.9 * show
+		for k, tk in ipairs(ticks) do
+			local ang = k / 12 * math.pi * 2
+			tk.CFrame = base * CFrame.new(math.sin(ang) * 6, math.cos(ang) * 6, -0.3) * CFrame.Angles(0, 0, -ang)
+			tk.Transparency = 1 - show
+		end
+		-- The hands race... and stop dead at 60% of the way through.
+		if a < 0.6 then
+			spin = spin + 0.5 + a * 2
+		end
+		hour.CFrame = base * CFrame.Angles(0, 0, -spin / 12) * CFrame.new(0, 2, -0.4)
+		minute.CFrame = base * CFrame.Angles(0, 0, -spin) * CFrame.new(0, 3, -0.5)
+		hour.Transparency = 1 - show
+		minute.Transparency = 1 - show
+	end, function()
+		for _, p in ipairs(parts) do
+			p:Destroy()
+		end
+	end)
+end
+
+-- A sphere of inverted colour bursting out from him.
+local function negativeSphere(center, radius, time)
+	local ball = VFXLib.part({ Shape = Enum.PartType.Ball, Size = Vector3.new(1, 1, 1), CFrame = CFrame.new(center), Color = Color3.fromRGB(20, 18, 30), Material = Enum.Material.ForceField, Transparency = 0.1 })
+	ball.Shape = Enum.PartType.Ball
+	local shell = VFXLib.part({ Shape = Enum.PartType.Ball, Size = Vector3.new(1, 1, 1), CFrame = CFrame.new(center), Color = GOLD, Material = Enum.Material.Neon, Transparency = 0.6 })
+	shell.Shape = Enum.PartType.Ball
+	VFXLib.animate(time, function(a)
+		local d = radius * 2 * VFXLib.easeOut(a)
+		ball.Size = Vector3.new(d, d, d)
+		shell.Size = Vector3.new(d * 0.98, d * 0.98, d * 0.98)
+		ball.Transparency = 0.1 + 0.85 * a
+		shell.Transparency = 0.6 + 0.4 * a
+	end, function()
+		ball:Destroy()
+		shell:Destroy()
+	end)
+end
+
+-- Dust and pebbles hanging dead still in the air round him.
+local function frozenDebris(center, time)
+	for k = 1, 30 do
+		local p = center + Vector3.new((math.random() - 0.5) * 24, math.random() * 5 - 1.5, (math.random() - 0.5) * 24)
+		local bit = VFXLib.part({ Size = Vector3.new(1, 1, 1) * (0.15 + math.random() * 0.4), CFrame = CFrame.new(p) * CFrame.Angles(k, k * 2, 0), Color = k % 4 == 0 and GOLD or Color3.fromRGB(190, 176, 150), Material = k % 4 == 0 and Enum.Material.Neon or Enum.Material.SmoothPlastic, Transparency = 0.1 })
+		VFXLib.animate(time, function(a)
+			bit.Transparency = a > 0.85 and 0.1 + (a - 0.85) / 0.15 * 0.9 or 0.1
+		end, function()
+			bit:Destroy()
+		end)
+	end
+end
+
+local function timeStopCutscene(character, time)
+	local cc = TuskConfig.Cutscenes or {}
+	if cc.Enabled == false or cc.ZaWarudo == false or (lastStopCut and os.clock() - lastStopCut < 8) then
+		return false
+	end
+	local root = Common.rootOf(character)
+	local stand = TuskStand.get(character)
+	if not root then
+		return false
+	end
+	lastStopCut = os.clock()
+	local head = character:FindFirstChild("Head")
+	local function headPos()
+		return head and head.Parent and head.Position or root.Position + Vector3.new(0, 1.5, 0)
+	end
+	local function standHead()
+		local h = stand and stand.Model and stand.Model:FindFirstChild("Head", true)
+		return h and h.Position or (root.CFrame * CFrame.new(1.4, 3.2, 2.2)).Position
+	end
+	local fwd, right = root.CFrame.LookVector, root.CFrame.RightVector
+	local centre = root.Position
+	local T = { time * 0.22, time * 0.22, time * 0.3, time * 0.26 }
+	local look = Instance.new("ColorCorrectionEffect")
+	look.Name = "TimeStopCutscene"
+	look.Parent = game:GetService("Lighting")
+	local ok = Cutscenes.play({
+		-- 1. His face, close.
+		{ From = function()
+			local h = headPos()
+			return root.Parent and CFrame.lookAt(h + fwd * 2.8 + right * 0.7, h) or nil
+		end, To = function()
+			local h = headPos()
+			return root.Parent and CFrame.lookAt(h + fwd * 2 + right * 0.5, h) or nil
+		end, Time = T[1], FOV = { 42, 34 }, Title = "ZA...", Color = GOLD },
+		-- 2. The Stand's face, its eyes flaring.
+		{ From = function()
+			local s = standHead()
+			return root.Parent and CFrame.lookAt(s + fwd * 3 - right * 0.6, s) or nil
+		end, To = function()
+			local s = standHead()
+			return root.Parent and CFrame.lookAt(s + fwd * 2 - right * 0.4, s) or nil
+		end, Time = T[2], FOV = { 40, 32 } },
+		-- 3. The stop: the world inverts, the clock's hands race and stop, colour drains away.
+		{ From = function()
+			return root.Parent and CFrame.lookAt(root.Position + fwd * 10 + right * 3 + Vector3.new(0, 2, 0), root.Position + Vector3.new(0, 4, 0)) or nil
+		end, To = function()
+			return root.Parent and CFrame.lookAt(root.Position + fwd * 13 + right * 4 + Vector3.new(0, 3, 0), root.Position + Vector3.new(0, 5, 0)) or nil
+		end, Time = T[3], FOV = { 55, 62 }, Title = "ZA WARUDO!", Color = GOLD },
+		-- 4. Wide and slow round him: everything frozen, even the dust in the air.
+		{ From = CFrame.lookAt(centre + fwd * 16 - right * 10 + Vector3.new(0, 6, 0), centre + Vector3.new(0, 1, 0)), To = CFrame.lookAt(centre + fwd * 6 - right * 18 + Vector3.new(0, 7, 0), centre + Vector3.new(0, 1, 0)), Time = T[4], FOV = { 60, 60 }, Title = "TOKI WO TOMARE!", Subtitle = "THE WORLD · TIME, STOP!", Color = Color3.new(1, 1, 1) },
+	}, { Priority = 2, Skippable = true, OnEnd = function()
+		look:Destroy()
+	end })
+	if not ok then
+		look:Destroy()
+		return false
+	end
+	TuskStand.action(character, "Loom", { Target = CFrame.new(1.4, 2.6, 2.2), Duration = time + 0.4 })
+	-- 2: the Stand's eyes flare.
+	task.delay(T[1], function()
+		local h = stand and stand.Model and stand.Model:FindFirstChild("Head", true)
+		if h then
+			local light = Instance.new("PointLight")
+			light.Color = GOLD
+			light.Range = 10
+			light.Brightness = 5
+			light.Parent = h
+			task.delay(T[2] + 0.3, function()
+				light:Destroy()
+			end)
+		end
+		CameraFX.shake(0.25, T[2])
+	end)
+	-- 3: the inversion; the clock; colour draining.
+	task.delay(T[1] + T[2], function()
+		negativeSphere(root.Position, 40, T[3] * 0.9)
+		stopClock(function()
+			return root.Position + Vector3.new(0, 9, 0) - fwd * 4
+		end, fwd, T[3] + T[4])
+		VFXLib.animate(0.25, function(a)
+			look.Saturation = -1 * (1 - a) - 0.2 * a
+			look.Contrast = 0.6 * (1 - a)
+			look.TintColor = Color3.new(1, 1, 1):Lerp(Color3.fromRGB(200, 255, 170), 1 - a)
+		end, function()
+			VFXLib.animate(T[3], function(b)
+				look.Saturation = -0.2 - 0.6 * b
+				look.Contrast = 0.15 * b
+				look.TintColor = Color3.new(1, 1, 1):Lerp(Color3.fromRGB(200, 200, 230), b)
+			end)
+		end)
+		CameraFX.fovPunch(-12, 0.5)
+	end)
+	-- 4: dust hanging dead still.
+	task.delay(T[1] + T[2] + T[3] * 0.5, function()
+		frozenDebris(root.Position - Vector3.new(0, 1, 0), T[3] * 0.5 + T[4] + 0.5)
+	end)
+	return true
+end
+
 local function onUltimate(data)
 	local character = data.Character
 	local root = Common.rootOf(character)
 	if data.Phase == "Call" and character and root then
 		TuskAnimation.play(character, "DIOZaWarudo")
 		TuskStand.action(character, "Loom", { Target = CFrame.new(1.4, 2.6, 2.2), Duration = (data.Windup or 0.7) + 0.6 })
-		label(character:FindFirstChild("Head"), "ZA WARUDO!", GOLD, 2.0, 360)
+		if not (Common.isLocal(character) and timeStopCutscene(character, data.Windup or 2.8)) then
+			label(character:FindFirstChild("Head"), "ZA WARUDO!", GOLD, 2.0, 360)
+		end
 		VFXLib.sound(sounds.AwakeningBuild, root, 0.6, 0.9)
 	elseif data.Phase == "Stop" and data.Position then
 		local center, range, duration = data.Position, data.Range or 55, data.Duration or 5
@@ -492,6 +677,18 @@ local function onUltimate(data)
 		VFXLib.sound(sounds.AwakeningBurst or sounds.Swing, center, 0.7, 0.7)
 	elseif data.Phase == "Roller" and data.Position then
 		roller(character, data.Position, data.Fall or 0.55)
+		-- For DIO: looking up from the ground as it comes down. ROAD ROLLER DA!
+		local cc = TuskConfig.Cutscenes or {}
+		if character and Common.isLocal(character) and cc.Enabled ~= false and cc.RoadRoller ~= false then
+			local at = data.Position
+			local r0 = Common.rootOf(character)
+			local away = r0 and (Vector3.new(r0.Position.X, at.Y, r0.Position.Z) - at) or Vector3.new(0, 0, 1)
+			away = away.Magnitude > 0.5 and away.Unit or Vector3.new(0, 0, 1)
+			local fall = data.Fall or 0.55
+			Cutscenes.play({
+				{ From = CFrame.lookAt(at + away * 9 + Vector3.new(0, 1, 0), at + Vector3.new(0, 40, 0)), To = CFrame.lookAt(at + away * 11 + Vector3.new(0, 1.5, 0), at + Vector3.new(0, 4, 0)), Time = fall + 0.5, FOV = { 70, 60 }, Title = "ROAD ROLLER DA!", Color = GOLD },
+			}, { Priority = 2, Skippable = true })
+		end
 	elseif data.Phase == "Crash" and data.Position then
 		crash(character, data.Position, data.Radius or 9)
 	elseif data.Phase == "Resume" then

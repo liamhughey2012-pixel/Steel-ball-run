@@ -151,6 +151,9 @@ TuskConfig.Cutscenes = {
 	CorpseComplete = true, -- a golden orbit when you complete the Saint's Corpse
 	LoveTrain = true, -- Funny Valentine completing the Saint's Corpse: the parts fly into him, the wall of light comes down, D4C -LOVE TRAIN-
 	JohnnyArm = true, -- Johnny taking the Saint's Corpse LEFT ARM: Tusk Act 1's first appearance, out of his palm (the anime clip)
+	StarPlatinumTheWorld = true, -- Jotaro's ultimate: his face, Star Platinum's eyes, the world inverts and a clock's hands stop, everything frozen: "THE WORLD!"
+	ZaWarudo = true, -- DIO's ultimate: the same for The World, "ZA WARUDO! TOKI WO TOMARE!"
+	RoadRoller = true, -- DIO's road roller: looking up from the ground as it comes down
 	KingCrimsonFinisher = true, -- Diavolo's Heart Punch killing someone: King Crimson's fist through them, Epitaph, "HAS FALLEN" (for him and for them)
 	KingCrimson = true, -- Diavolo's ultimate: a close-up of King Crimson with Epitaph on its brow, Diavolo behind it, crimson mist
 	ChariotRequiem = true, -- Polnareff taking the Requiem Arrow: the arrow pierces Silver Chariot, its armour shatters into shadow, night falls, Requiem rises
@@ -1238,7 +1241,7 @@ TuskConfig.Jotaro = {
 		Damage = 7, Stun = 0.5, Knockback = 8,
 	},
 	Ultimate = { -- STAR PLATINUM: THE WORLD: time stops round him; only he moves
-		Windup = 0.7,
+		Windup = 2.6, -- (the time-stop cutscene plays in this; he's untouchable)
 		Duration = 5, BotDuration = 3.5,
 		Range = 55,
 		SpeedMultiplier = 1.15,
@@ -1880,7 +1883,7 @@ TuskConfig.Dio = {
 		Damage = 4, Stun = 0.35, Knockback = 5,
 	},
 	Ultimate = { -- ZA WARUDO: time stops round him... and a ROAD ROLLER comes down
-		Windup = 0.8,
+		Windup = 2.8, -- (the time-stop cutscene plays in this; he's untouchable)
 		Duration = 5, BotDuration = 3.5,
 		Range = 55,
 		SpeedMultiplier = 1.2,

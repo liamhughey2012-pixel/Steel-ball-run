@@ -179,3 +179,8 @@ updated: 2026-11-22
 - Diavolo's ultimate wind-up went from 0.6 to 2.8 s for a 4-shot cutscene. The targets are held (a 0.1-damage, unblockable stun), so it can't be walked out of, and Diavolo has iframes during it.
 - Chariot Requiem: 7 shots, 11.4 s. ArrowService now delays Polnareff's switch to Act 24 until the armour shatters (3.8 s) and protects him (iframes, Armored, locked) for the whole cutscene. The cutscene length comes from the server (`Time` on the event).
 - Caught by the tests: a config edit had put a comment mid-line and commented out Diavolo's ultimate Radius / MaxTargets / Gap. Fixed.
+
+## 2026-11-28: Jotaro and DIO time-stop cutscenes
+- Both ultimates now open with a 4-shot cutscene: his face, the Stand's eyes, the stop (an inverted sphere, a clock whose hands race then freeze, colour draining away) and a wide orbit with dust frozen mid-air. Wind-ups: Jotaro 0.7 → 2.6 s, DIO 0.8 → 2.8 s. Both have iframes during the wind-up, cleared when it ends.
+- DIO's road roller gets its own short shot (looking up from the ground) on his screen.
+- Config switches: `Cutscenes.StarPlatinumTheWorld`, `Cutscenes.ZaWarudo`, `Cutscenes.RoadRoller`. Only the user sees the cutscene; everyone else sees the old label. It won't replay within 8 s.

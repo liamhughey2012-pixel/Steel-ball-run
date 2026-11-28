@@ -307,10 +307,13 @@ function Jotaro.Ultimate(S, player, state, aim)
 	local life = state.Life
 	S.lock(state, u.Windup + 0.2)
 	character:SetAttribute("Armored", true)
+	-- (untouchable while the time-stop cutscene plays)
+	character:SetAttribute(S.Adapter.Settings.IFrameAttribute, true)
 	S.fx("Ultimate", { Character = character, Act = ACT, Phase = "Call", Windup = u.Windup })
 	task.delay(u.Windup, function()
 		if character.Parent then
 			character:SetAttribute("Armored", nil)
+			character:SetAttribute(S.Adapter.Settings.IFrameAttribute, nil)
 		end
 		if state.Life ~= life or not alive(S, player) then
 			return
