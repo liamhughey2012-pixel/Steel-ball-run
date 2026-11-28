@@ -131,3 +131,6 @@ updated: 2026-11-22
 - Heavy Weather is the snail rainbow: a slow + damage over time with a shell on the victim's back, rather than an outright stun.
 - Cloud Suit is a new damage-taken multiplier in `CombatAdapter.dealHit` (`CloudSuitUntil` / `CloudSuitResist`).
 - No reference images were sent, so the look is a first pass.
+
+## 2026-11-28: Weather Report's outfit matched to the reference
+- The cloud cap became the white fluffy hood-hat with two gold horns, and the grey top became a dark navy top torn full of holes (skin patches with dark rims).

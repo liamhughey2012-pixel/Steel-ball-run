@@ -66,7 +66,7 @@ local LOOKS = {
 	Jotaro = { Skin = Color3.fromRGB(214, 170, 130), Torso = Color3.fromRGB(36, 36, 42), Legs = Color3.fromRGB(36, 36, 42) },
 	Rohan = { Skin = Color3.fromRGB(240, 210, 184), Torso = Color3.fromRGB(214, 232, 196), Legs = Color3.fromRGB(40, 70, 52) },
 	Diavolo = { Skin = Color3.fromRGB(232, 196, 166), Torso = Color3.fromRGB(232, 196, 166), Legs = Color3.fromRGB(130, 90, 190) },
-	WeatherReport = { Skin = Color3.fromRGB(236, 204, 176), Torso = Color3.fromRGB(226, 228, 236), Legs = Color3.fromRGB(70, 76, 100) },
+	WeatherReport = { Skin = Color3.fromRGB(238, 196, 160), Torso = Color3.fromRGB(34, 44, 104), Legs = Color3.fromRGB(40, 46, 80) },
 	Jolyne = { Skin = Color3.fromRGB(240, 206, 180), Torso = Color3.fromRGB(34, 54, 52), Legs = Color3.fromRGB(30, 46, 44) },
 	Giorno = { Skin = Color3.fromRGB(240, 206, 176), Torso = Color3.fromRGB(196, 96, 196), Legs = Color3.fromRGB(196, 96, 196) },
 	Okuyasu = { Skin = Color3.fromRGB(226, 184, 150), Torso = Color3.fromRGB(34, 40, 70), Legs = Color3.fromRGB(34, 40, 70) },

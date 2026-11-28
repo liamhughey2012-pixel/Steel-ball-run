@@ -13,15 +13,15 @@ A visitor from Part 6 (Stone Ocean); the man and his Stand share the name. He's 
 
 He controls the weather round him. His lightning works with the server's rain (see [[WeatherService]]), and his ultimate brings the rain itself. That also helps [[Blackmore]], who walks on raindrops.
 
-Built without reference images (first pass); send pictures to match the look more closely.
+His outfit is matched to the reference image the user sent (2026-11-28). The Stand is still a first pass.
 
 ![[weather_report_preview.png]]
 **Weather Report:**
-- A big puffy cloud cap over dark navy hair that falls to his neck.
-- Calm, narrow eyes.
-- A pale grey sleeveless top with a high collar and navy ridges, and a navy sash.
-- Pale grey arm guards, slate trousers and dark boots.
-- He stands tall and calm.
+- A white fluffy hood-hat over his head and down to his jaw, with a shaggy edge round his face.
+- Two little gold horns on top of the hat, each with a dark triangle mark under it.
+- Heavy-lidded dark eyes, pale brows and full lips.
+- A dark navy top torn full of ragged holes (front, back and the short sleeves), with a wide torn neckline.
+- Dark trousers, dark boots and bare forearms.
 
 **The Stand:**
 - A tall, smooth white-lavender body with slate-blue weather-front lines.
