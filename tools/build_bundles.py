@@ -166,6 +166,8 @@ PACKS = [
      "Giorno Giovanna (Part 5): Gold Experience, and Gold Experience Requiem from the Requiem Arrow."),
     ("Diavolo", {"server": ["Diavolo", "DiavoloOutfit"], "client": ["DiavoloVFX", "KingCrimsonStand"]},
      "Diavolo (Part 5): King Crimson."),
+    ("Jolyne", {"server": ["Jolyne", "JolyneOutfit"], "client": ["JolyneVFX", "StoneFreeStand"]},
+     "Jolyne Cujoh (Part 6): Stone Free."),
 ]
 
 def deps(code):
@@ -339,7 +341,7 @@ __require("StandAssetLoader").init()
 
 ProjectileService.MaxActivePerPlayer = 20
 TuskService.init()
-for _, outfit in ipairs({ "JohnnyOutfit", "GyroOutfit", "DiegoOutfit", "PorkPieOutfit", "SandmanOutfit", "MountainTimOutfit", "HotPantsOutfit", "BlackmoreOutfit", "AxlOutfit", "ValentineOutfit", "DiegoAUOutfit", "JosukeOutfit", "TooruOutfit", "JodioOutfit", "RingoOutfit", "JotaroOutfit", "DioOutfit", "JosephOutfit", "PolnareffOutfit", "Josuke4Outfit", "KiraOutfit", "OkuyasuOutfit", "RohanOutfit", "GiornoOutfit", "DiavoloOutfit" }) do
+for _, outfit in ipairs({ "JohnnyOutfit", "GyroOutfit", "DiegoOutfit", "PorkPieOutfit", "SandmanOutfit", "MountainTimOutfit", "HotPantsOutfit", "BlackmoreOutfit", "AxlOutfit", "ValentineOutfit", "DiegoAUOutfit", "JosukeOutfit", "TooruOutfit", "JodioOutfit", "RingoOutfit", "JotaroOutfit", "DioOutfit", "JosephOutfit", "PolnareffOutfit", "Josuke4Outfit", "KiraOutfit", "OkuyasuOutfit", "RohanOutfit", "GiornoOutfit", "DiavoloOutfit", "JolyneOutfit" }) do
 	if __hasModule(outfit) then
 		__require(outfit).init()
 	end
@@ -776,3 +778,34 @@ if LuaRuntime is not None:
             print("SYNTAX ERROR:", e)
         raise SystemExit("Build produced scripts that don't compile (see above). Nothing should be shipped.")
     print("All shipped scripts compile.")
+
+# Safety net: a name written twice in the same table (e.g. two characters'
+# animations both called "T_M1_1") silently overwrites the first one.
+def _duplicate_keys(path):
+    found, cur, seen = [], None, {}
+    for n, line in enumerate(open(path).read().split("\n"), 1):
+        if re.match(r'^\S.*=\s*\{\s*$', line):
+            cur, seen = line.strip(), {}
+            continue
+        if line.startswith("}"):
+            cur = None
+            continue
+        if cur:
+            m = re.match(r'^\t(\[[^\]]+\]|[A-Za-z_]\w*)\s*=', line)
+            if m:
+                k = m.group(1)
+                if k in seen:
+                    found.append(f"{os.path.relpath(path)}:{n}: '{k}' is already set on line {seen[k]}")
+                else:
+                    seen[k] = n
+    return found
+_dups = []
+for _root, _dirs, _files in os.walk(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src")):
+    for _f in sorted(_files):
+        if _f.endswith(".lua"):
+            _dups += _duplicate_keys(os.path.join(_root, _f))
+if _dups:
+    for e in _dups:
+        print("DUPLICATE NAME:", e)
+    raise SystemExit("A table sets the same name twice (see above); the second one silently replaces the first.")
+print("No duplicate names in tables.")

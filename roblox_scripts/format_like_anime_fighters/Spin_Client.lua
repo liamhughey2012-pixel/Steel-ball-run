@@ -5008,6 +5008,21 @@ local function onMove(data)
 			local p = data.Position + Vector3.new(math.cos(a), 0, math.sin(a)) * (data.Radius or 18) * (0.3 + math.random() * 0.6) - Vector3.new(0, 2.6, 0)
 			VFXLib.burst(p, { Count = 4, Color = k % 2 == 0 and Color3.fromRGB(255, 120, 170) or Color3.fromRGB(110, 210, 90), Speed = 8, Lifetime = 0.6 })
 		end
+	elseif who == "Jolyne" and data.Phase == "Cage" and data.Position then
+		-- STRING CAGE: strands of blue string snap down round her in a ring.
+		ring(data.Position, data.Radius or 16, Color3.fromRGB(120, 200, 245), 0.5)
+		local r = data.Radius or 16
+		for k = 1, 16 do
+			local a = k / 16 * math.pi * 2
+			local base = data.Position + Vector3.new(math.cos(a) * r, -2.5, math.sin(a) * r)
+			local top = data.Position + Vector3.new(0, 7, 0)
+			local s = VFXLib.part({ Size = Vector3.new(0.12, 0.12, (top - base).Magnitude), CFrame = CFrame.lookAt((base + top) / 2, top), Color = Color3.fromRGB(150, 215, 250), Material = Enum.Material.Neon, Transparency = 0.2 })
+			VFXLib.animate(0.9, function(t)
+				s.Transparency = 0.2 + 0.8 * t
+			end, function()
+				s:Destroy()
+			end)
+		end
 	elseif who == "Okuyasu" and data.Phase == "Pull" and data.Position then
 		-- SPACE PULL: a dark ring snapping inward.
 		ring(data.Position, data.Radius or 26, Color3.fromRGB(150, 200, 255), 0.4)
@@ -6388,6 +6403,8 @@ local function onHit(data)
 		starColor = Color3.fromRGB(255, 240, 190)
 	elseif source:sub(1, 7) == "Diavolo" then
 		starColor = Color3.fromRGB(240, 70, 100)
+	elseif source:sub(1, 6) == "Jolyne" then
+		starColor = Color3.fromRGB(120, 200, 245)
 	elseif source:sub(1, 6) == "Giorno" then
 		starColor = Color3.fromRGB(255, 214, 90)
 	elseif source:sub(1, 3) == "GER" then
@@ -9131,6 +9148,7 @@ Common.Palettes = {
 	[28] = { Main = Color3.fromRGB(120, 200, 130), Second = Color3.fromRGB(240, 226, 180), Light = Color3.fromRGB(240, 255, 236) }, -- Rohan (Heaven's Door green + paper)
 	[33] = { Main = Color3.fromRGB(255, 236, 170), Second = Color3.fromRGB(236, 120, 170), Light = Color3.fromRGB(255, 252, 235) }, -- D4C -Love Train- (light + D4C pink)
 	[32] = { Main = Color3.fromRGB(220, 50, 85), Second = Color3.fromRGB(235, 235, 245), Light = Color3.fromRGB(255, 215, 225) }, -- Diavolo (King Crimson crimson + white)
+	[34] = { Main = Color3.fromRGB(110, 190, 240), Second = Color3.fromRGB(110, 200, 110), Light = Color3.fromRGB(215, 240, 255) }, -- Jolyne (Stone Free blue + Jolyne green)
 	[30] = { Main = Color3.fromRGB(245, 200, 70), Second = Color3.fromRGB(180, 90, 210), Light = Color3.fromRGB(255, 246, 210) }, -- Giorno (Gold Experience gold + purple)
 	[31] = { Main = Color3.fromRGB(255, 222, 110), Second = Color3.fromRGB(150, 80, 230), Light = Color3.fromRGB(255, 250, 230) }, -- Gold Experience Requiem (bright gold + violet)
 	[29] = { Main = Color3.fromRGB(120, 220, 95), Second = Color3.fromRGB(240, 196, 70), Light = Color3.fromRGB(230, 255, 210) }, -- Gyro with the Saint's Eyes (green + gold)
@@ -10012,6 +10030,22 @@ TuskActRegistry.Acts = {
 		ClientModule = "LoveTrainVFX", -- client visuals (TuskActVFX.LoveTrainVFX)
 		CardTitle = "STAND  ·  D4C -LOVE TRAIN-",
 	},
+	-- JOLYNE CUJOH (Part 6): STONE FREE. Her body unravels into string.
+	[34] = {
+		Name = "STONE FREE",
+		Character = "Jolyne",
+		Tagline = "Free from the stone ocean",
+		Implemented = true,
+		Theme = { Primary = Color3.fromRGB(110, 190, 240), Secondary = Color3.fromRGB(110, 200, 110) },
+		M1 = "STONE FREE COMBO",
+		Abilities = { "STRING LASSO", "STRING WEB", "UNRAVEL" },
+		AbilityKinds = { "Press", "Press", "Press" },
+		Ultimate = "ORA ORA STRING RUSH",
+		Next = nil,
+		Module = "Jolyne", -- server moves
+		ClientModule = "JolyneVFX", -- client visuals (TuskActVFX.JolyneVFX)
+		CardTitle = "STAND  ·  STONE FREE",
+	},
 }
 
 -- Which character an Act belongs to ("Johnny" for Tusk Acts 1-4).
@@ -10021,7 +10055,7 @@ function TuskActRegistry.characterOf(act)
 end
 
 -- The Act a character starts on.
-TuskActRegistry.StartAct = { Johnny = 1, Gyro = 5, Diego = 6, PorkPie = 7, Sandman = 8, MountainTim = 9, HotPants = 10, Blackmore = 11, Axl = 12, Valentine = 13, DiegoAU = 14, Josuke = 15, Tooru = 16, Jodio = 17, JohnRod = 18, Ringo = 19, Jotaro = 20, Dio = 21, Joseph = 22, Polnareff = 23, Josuke4 = 25, Kira = 26, Okuyasu = 27, Rohan = 28, Giorno = 30, Diavolo = 32 }
+TuskActRegistry.StartAct = { Johnny = 1, Gyro = 5, Diego = 6, PorkPie = 7, Sandman = 8, MountainTim = 9, HotPants = 10, Blackmore = 11, Axl = 12, Valentine = 13, DiegoAU = 14, Josuke = 15, Tooru = 16, Jodio = 17, JohnRod = 18, Ringo = 19, Jotaro = 20, Dio = 21, Joseph = 22, Polnareff = 23, Josuke4 = 25, Kira = 26, Okuyasu = 27, Rohan = 28, Giorno = 30, Diavolo = 32, Jolyne = 34 }
 
 function TuskActRegistry.get(act)
 	return TuskActRegistry.Acts[act]
@@ -10329,6 +10363,12 @@ TuskAnimation.Poses = {
 	JALook = { Root = { 0, 0, 0, -1.9, 0 }, Waist = { 10, 0, 0 }, Neck = { -2, 0, 0 }, RightHip = { 88, 0, 4 }, RightKnee = { -4, 0, 0 }, LeftHip = { 88, 0, -4 }, LeftKnee = { -4, 0, 0 }, RightArm = { -40, 0, 24 }, RightElbow = { 8, 0, 0 }, LeftArm = { -10, -60, -4 }, LeftElbow = { 94, 0, 0 } },
 	JAShock = { Root = { 0, 0, 0, -1.9, 0 }, Waist = { 20, 0, 0 }, Neck = { 10, 0, 0 }, RightHip = { 88, 0, 4 }, RightKnee = { -4, 0, 0 }, LeftHip = { 88, 0, -4 }, LeftKnee = { -4, 0, 0 }, RightArm = { -55, 0, 30 }, RightElbow = { 4, 0, 0 }, LeftArm = { -12, -55, -10 }, LeftElbow = { 100, 0, 0 } },
 	JAWince = { Root = { 0, 0, 0, -1.9, 0 }, Waist = { 22, 12, 0 }, Neck = { 6, 30, -14 }, RightHip = { 88, 0, 4 }, RightKnee = { -4, 0, 0 }, LeftHip = { 88, 0, -4 }, LeftKnee = { -4, 0, 0 }, RightArm = { -58, 0, 32 }, RightElbow = { 4, 0, 0 }, LeftArm = { -12, -55, -12 }, LeftElbow = { 102, 0, 0 } },
+	-- Jolyne: a boxer's guard, side-on, fists up.
+	JLStance = { Root = { 0, -14, 0, 0 }, Waist = { 0, -10, 0 }, Neck = { 0, 14, 0 }, RightArm = { 62, 0, 12 }, RightElbow = { 104, 0, 0 }, LeftArm = { 74, 0, -8 }, LeftElbow = { 112, 0, 0 }, RightHip = { 6, 0, 0 }, LeftHip = { -8, 0, 0 } },
+	JLLash = { Root = { -4, 18, 0, 0 }, Waist = { -6, 20, 0 }, Neck = { 4, -18, 0 }, RightArm = { 96, 0, 8 }, RightElbow = { 0, 0, 0 }, LeftArm = { 30, 0, -20 }, LeftElbow = { 80, 0, 0 }, RightHip = { 10, 0, 0 }, LeftHip = { -12, 0, 0 } },
+	JLWeb = { Root = { -10, 0, 0, -0.3 }, Waist = { -14, 0, 0 }, Neck = { 10, 0, 0 }, RightArm = { 52, 0, 48 }, RightElbow = { 10, 0, 0 }, LeftArm = { 52, 0, -48 }, LeftElbow = { 10, 0, 0 }, RightHip = { 20, 0, 0 }, RightKnee = { -30, 0, 0 }, LeftHip = { 20, 0, 0 }, LeftKnee = { -30, 0, 0 } },
+	JLUnravel = { Root = { -32, 0, 0, -0.2 }, Waist = { -10, 0, 0 }, Neck = { 22, 0, 0 }, RightArm = { -40, 0, 24 }, RightElbow = { 10, 0, 0 }, LeftArm = { -40, 0, -24 }, LeftElbow = { 10, 0, 0 }, RightHip = { -10, 0, 0 }, LeftHip = { 24, 0, 0 } },
+	JLPoint = { Root = { 0, -10, 0, 0 }, Waist = { 0, -8, 0 }, Neck = { -4, 10, 0 }, RightArm = { 92, 0, 4 }, RightElbow = { 4, 0, 0 }, LeftArm = { -6, 0, -30 }, LeftElbow = { 90, 0, 0 } },
 	-- Diavolo: a hand on his hip, weight on one leg.
 	DIStance = { Root = { 0, 10, 0, 0 }, Waist = { 2, 8, 0 }, Neck = { 4, -6, 0 }, RightArm = { -4, 0, 10 }, RightElbow = { 10, 0, 0 }, LeftArm = { -10, 0, -50 }, LeftElbow = { 95, 0, 0 }, RightHip = { 6, 0, 0 }, LeftHip = { -4, 0, 4 } },
 	DIEpitaph = { Root = { 0, 6, 0, 0 }, Waist = { 0, 4, 0 }, Neck = { -6, 0, 0 }, RightArm = { 150, 0, 10 }, RightElbow = { 120, 0, 0 }, LeftArm = { -10, 0, -50 }, LeftElbow = { 95, 0, 0 } },
@@ -10517,10 +10557,10 @@ TuskAnimation.Actions = {
 	JBubble = { { 0, "JStance" }, { 0.12, "JBlow", "Out" }, { 0.2, "JFlick", "Snap", 4 }, { 0.4, "JFlick", "Linear" }, { 0.6, "JStance", "Sine" } },
 	JMines = { { 0, "JStance" }, { 0.15, "JSpread", "Back", 3 }, { 0.5, "JSpread", "Linear" }, { 0.75, "JStance", "Sine" } },
 	JGoBeyond = { { 0, "JStance" }, { 0.22, "JGoPoint", "Back", 3 }, { 0.95, "JGoPoint", "Linear", 1 }, { 1.03, "JGoJab", "Snap", 6 }, { 1.5, "JGoJab", "Linear" }, { 1.8, "JStance", "Sine" } },
-	T_M1_1 = { { 0, "TStance" }, { 0.08, "TFlick", "Back", 3 }, { 0.3, "TStance", "Sine" } },
-	T_M1_2 = { { 0, "TStance" }, { 0.08, "TPoint", "Back", 3 }, { 0.3, "TStance", "Sine" } },
-	T_M1_3 = { { 0, "TStance" }, { 0.08, "TFlick", "Back", 3 }, { 0.3, "TStance", "Sine" } },
-	T_M1_4 = { { 0, "TStance" }, { 0.1, "TPoint", "Snap", 6 }, { 0.3, "TPoint", "Linear" }, { 0.46, "TStance", "Sine" } },
+	TO_M1_1 = { { 0, "TStance" }, { 0.08, "TFlick", "Back", 3 }, { 0.3, "TStance", "Sine" } },
+	TO_M1_2 = { { 0, "TStance" }, { 0.08, "TPoint", "Back", 3 }, { 0.3, "TStance", "Sine" } },
+	TO_M1_3 = { { 0, "TStance" }, { 0.08, "TFlick", "Back", 3 }, { 0.3, "TStance", "Sine" } },
+	TO_M1_4 = { { 0, "TStance" }, { 0.1, "TPoint", "Snap", 6 }, { 0.3, "TPoint", "Linear" }, { 0.46, "TStance", "Sine" } },
 	TCast = { { 0, "TStance" }, { 0.12, "TFlick", "Back", 3 }, { 0.5, "TFlick", "Linear" }, { 0.75, "TStance", "Sine" } },
 	TCurse = { { 0, "TStance" }, { 0.15, "TPoint", "Back", 3 }, { 0.6, "TPoint", "Linear" }, { 0.85, "TStance", "Sine" } },
 	TUlt = { { 0, "TStance" }, { 0.3, "TOpen", "Out" }, { 1.2, "TOpen", "Linear", 1 }, { 1.6, "TStance", "Sine" } },
@@ -10601,6 +10641,16 @@ TuskAnimation.Actions = {
 	-- (Shot times in JohnnyArmCutscene: 3.0, 3.2, 2.8, 1.8, 2.6.)
 	JohnnyFirstTusk = { { 0, "JASit", "Out" }, { 0.25, "JASit", "Linear" }, { 4.4, "JASit", "Linear" }, { 5.2, "JALook", "Sine" }, { 6.2, "JALook", "Linear" }, { 6.45, "JAShock", "Back", 3 }, { 9.0, "JAShock", "Linear" }, { 9.15, "JAWince", "Snap", 4 }, { 10.8, "JAWince", "Linear" }, { 11.1, "JAShock", "Sine" }, { 13.4, "JAShock", "Linear" }, { 14.0, "Rest", "Sine" } },
 	JohnnyStandUp = { { 0, "Rest" }, { 0.45, "Rest", "Sine" } }, -- (from wherever he is, e.g. a skipped cutscene)
+	JL_M1_1 = { { 0, "JLStance" }, { 0.06, "JabStrike", "Back", 4 }, { 0.14, "JabStrike", "Linear" }, { 0.28, "JLStance", "Sine" } },
+	JL_M1_2 = { { 0, "JLStance" }, { 0.06, "JabStrikeL", "Back", 4 }, { 0.14, "JabStrikeL", "Linear" }, { 0.28, "JLStance", "Sine" } },
+	JL_M1_3 = { { 0, "JLStance" }, { 0.06, "JabStrike", "Back", 4 }, { 0.14, "JabStrike", "Linear" }, { 0.28, "JLStance", "Sine" } },
+	JL_M1_4 = { { 0, "JLStance" }, { 0.08, "JLLash", "Back", 5 }, { 0.3, "JLLash", "Linear" }, { 0.5, "JLStance", "Sine" } },
+	JLLasso = { { 0, "JLStance" }, { 0.12, "JLLash", "Back", 4 }, { 0.6, "JLLash", "Linear" }, { 0.8, "JLStance", "Sine" } },
+	JLWeb = { { 0, "JLStance" }, { 0.15, "JLWeb", "Out" }, { 0.55, "JLWeb", "Linear" }, { 0.8, "JLStance", "Sine" } },
+	JLUnravel = { { 0, "JLStance" }, { 0.05, "JLUnravel", "Out" }, { 0.35, "JLUnravel", "Linear" }, { 0.55, "JLStance", "Sine" } },
+	JLBind = { { 0, "JLStance" }, { 0.1, "JLPoint", "Back", 3 }, { 0.9, "JLPoint", "Linear" }, { 1.1, "JLStance", "Sine" } },
+	JLRush = { { 0, "JLStance" }, { 0.05, "JabStrike", "Linear" }, { 0.12, "JabStrikeL", "Linear" }, { 0.19, "JabStrike", "Linear" }, { 0.26, "JabStrikeL", "Linear" }, { 0.33, "JabStrike", "Linear" }, { 0.4, "JabStrikeL", "Linear" }, { 0.47, "JabStrike", "Linear" }, { 0.54, "JabStrikeL", "Linear" }, { 0.61, "JabStrike", "Linear" }, { 0.68, "JabStrikeL", "Linear" }, { 0.75, "JabStrike", "Linear" }, { 0.82, "JabStrikeL", "Linear" }, { 0.9, "JLStance", "Sine" } },
+	JLFinal = { { 0, "JLStance" }, { 0.08, "JabStrike", "Back", 6 }, { 0.35, "JabStrike", "Linear" }, { 0.6, "JLPoint", "Sine" }, { 1.1, "JLPoint", "Linear" }, { 1.3, "JLStance", "Sine" } },
 	DI_M1_1 = { { 0, "DIStance" }, { 0.07, "JabStrike", "Back", 4 }, { 0.15, "JabStrike", "Linear" }, { 0.3, "DIStance", "Sine" } },
 	DI_M1_2 = { { 0, "DIStance" }, { 0.07, "JabStrikeL", "Back", 4 }, { 0.15, "JabStrikeL", "Linear" }, { 0.3, "DIStance", "Sine" } },
 	DI_M1_3 = { { 0, "DIStance" }, { 0.07, "DIChop", "Back", 4 }, { 0.17, "DIChop", "Linear" }, { 0.32, "DIStance", "Sine" } },

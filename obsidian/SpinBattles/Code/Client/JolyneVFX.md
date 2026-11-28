@@ -1,0 +1,538 @@
+---
+tags: [code, client]
+type: ModuleScript
+location: "StarterPlayer › StarterPlayerScripts › SpinClient › TuskActVFX"
+updated: 2026-11-22
+---
+# JolyneVFX
+
+| | |
+|---|---|
+| **Type** | ModuleScript |
+| **Put it in** | `StarterPlayer › StarterPlayerScripts › SpinClient › TuskActVFX` |
+| **Exact name** | `JolyneVFX` (capitals matter) |
+
+**What it does:** Client visuals for Jolyne Cujoh / STONE FREE. Blocky. Stone Free (StoneFreeStand) floats behind her with a blue aura; Jolyne stands in a boxer's guard STONE FREE COMBO: blue fists ("ORA"); the 4th is a string lash whipping out in front of her STRING LASSO: a glowing string shoots from her hand. It hooks someone and reels them in (then "ORA!"), or catches a wall and pulls her along it, or falls slack STRING WEB: strands spread out across the ground in a web (spokes and rings); anyone caught gets coils wrapped round them UNRAVEL: she comes apart: her body goes see-through and a bundle of strings whips to where she reforms; everyone she passed is wound up ORA ORA STRING RUSH (ultimate): a short cutscene for her (Stone Free's visor close up, then strings shooting at the target; TuskConfig.Cutscenes.StoneFree), strings wrap the target and reel them in, a storm of fists, "ORA ORA ORA", and a last "ORA!!"
+
+## How to add it
+1. In Studio's Explorer, find **TuskActVFX** (StarterPlayer › StarterPlayerScripts › SpinClient › TuskActVFX).
+2. Right-click it › **Insert Object** › **ModuleScript**.
+3. Rename it to **JolyneVFX**.
+4. Open it, select all (Ctrl+A), and paste the code below over it.
+
+Back to [[Where To Put Code]]
+
+## Code
+```lua
+--[[
+	TuskActVFX.JolyneVFX  (StarterPlayerScripts.SpinClient.TuskActVFX.JolyneVFX)
+
+	Client visuals for Jolyne Cujoh / STONE FREE. Blocky.
+	  * Stone Free (StoneFreeStand) floats behind her with a blue aura;
+	    Jolyne stands in a boxer's guard
+	  * STONE FREE COMBO: blue fists ("ORA"); the 4th is a string lash
+	    whipping out in front of her
+	  * STRING LASSO: a glowing string shoots from her hand. It hooks
+	    someone and reels them in (then "ORA!"), or catches a wall and
+	    pulls her along it, or falls slack
+	  * STRING WEB: strands spread out across the ground in a web (spokes
+	    and rings); anyone caught gets coils wrapped round them
+	  * UNRAVEL: she comes apart: her body goes see-through and a bundle of
+	    strings whips to where she reforms; everyone she passed is wound up
+	  * ORA ORA STRING RUSH (ultimate): a short cutscene for her (Stone
+	    Free's visor close up, then strings shooting at the target;
+	    TuskConfig.Cutscenes.StoneFree), strings wrap the target and reel
+	    them in, a storm of fists, "ORA ORA ORA", and a last "ORA!!"
+]]
+
+local Players = game:GetService("Players")
+
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("SpinShared")
+local TuskConfig = require(Shared.TuskConfig)
+local TuskStandModels = require(Shared.TuskStandModels)
+local VFXLib = require(script.Parent.Parent.VFXLib)
+local CameraFX = require(script.Parent.Parent.CameraFX)
+local TuskVFX = require(script.Parent.Parent.TuskVFX)
+local TuskAnimation = require(script.Parent.Parent.TuskAnimation)
+local Common = require(script.Parent.Parent.TuskActCommon)
+local Fighters = require(script.Parent.Parent.Fighters)
+local TuskStand = require(script.Parent.Parent.TuskStand)
+local Cutscenes = require(script.Parent.Parent.Cutscenes)
+local StoneFreeStand = require(script.Parent.StoneFreeStand)
+
+local JolyneVFX = {}
+local ACT = 34
+local pal = Common.palette(ACT)
+local sounds = TuskConfig.Sounds
+local localPlayer = Players.LocalPlayer
+
+TuskStandModels.register(ACT, StoneFreeStand.build, { Aura = StoneFreeStand.Aura, AuraLight = StoneFreeStand.AuraLight, Offset = StoneFreeStand.Offset })
+
+local BLUE = Color3.fromRGB(120, 190, 240)
+local STRING = Color3.fromRGB(170, 225, 255)
+local NAVY = Color3.fromRGB(34, 52, 104)
+local WHITE = Color3.fromRGB(245, 250, 255)
+
+local stanced = {}
+local lastUltCut
+
+---------------------------------------------------------------------------
+-- Pieces
+---------------------------------------------------------------------------
+local function isMe(character)
+	return character ~= nil and localPlayer ~= nil and character == localPlayer.Character
+end
+
+local function label(adornee, text, color, duration, size, offset)
+	if not adornee then
+		return
+	end
+	local bb = Instance.new("BillboardGui")
+	bb.Size = UDim2.fromOffset(size or 240, (size or 240) / 5)
+	bb.StudsOffset = offset or Vector3.new(0, 3, 0)
+	bb.AlwaysOnTop = true
+	bb.Adornee = adornee
+	local t = Instance.new("TextLabel")
+	t.BackgroundTransparency = 1
+	t.Size = UDim2.fromScale(1, 1)
+	t.Font = Enum.Font.Bangers
+	t.TextScaled = true
+	t.Text = text
+	t.TextColor3 = color
+	t.TextStrokeTransparency = 0.1
+	t.Parent = bb
+	bb.Parent = VFXLib.Folder
+	local base = bb.StudsOffset
+	VFXLib.animate(duration or 1.2, function(a)
+		bb.StudsOffset = base + Vector3.new(0, a * 1.2, 0)
+		t.TextTransparency = math.max(0, a * 1.6 - 0.6)
+		t.TextStrokeTransparency = 0.1 + 0.9 * a
+	end, function()
+		bb:Destroy()
+	end)
+end
+
+-- Where her string comes from: her right hand (or her root).
+local function handPos(character)
+	local hand = character and (character:FindFirstChild("RightHand") or character:FindFirstChild("Right Arm"))
+	if hand then
+		return (hand.CFrame * CFrame.new(0, -hand.Size.Y / 2, 0)).Position
+	end
+	local root = Common.rootOf(character)
+	return root and (root.CFrame * CFrame.new(0.8, 0.2, -1)).Position or nil
+end
+
+local function rootPos(model)
+	local r = model and model.Parent and model:FindFirstChild("HumanoidRootPart")
+	return r and r.Position or nil
+end
+
+-- A glowing string between two (moving) points for `time` seconds.
+-- `from`/`to` are Vector3s or functions; `grow` = the share of the time it
+-- spends shooting out; `sag` makes it hang slack.
+local function stringLine(from, to, time, opts)
+	opts = opts or {}
+	local function get(v)
+		if type(v) == "function" then
+			return v()
+		end
+		return v
+	end
+	local segs = opts.Segments or 6
+	local parts = {}
+	for k = 1, segs do
+		parts[k] = VFXLib.part({ Size = Vector3.new(0.09, 0.09, 1), Color = opts.Color or STRING, Material = Enum.Material.Neon, Transparency = 0.1 })
+	end
+	local last = {}
+	VFXLib.animate(time, function(a)
+		local p0, p1 = get(from) or last[1], get(to) or last[2]
+		if not p0 or not p1 then
+			return
+		end
+		last[1], last[2] = p0, p1
+		local reach = opts.Grow and math.min(1, a / opts.Grow) or 1
+		if opts.Retract and a > 1 - opts.Retract then
+			reach = math.max(0, (1 - a) / opts.Retract)
+		end
+		local tip = p0:Lerp(p1, reach)
+		local sag = (opts.Sag or 0) * (1 - reach * 0.6)
+		local prev = p0
+		for k = 1, segs do
+			local t = k / segs
+			local p = p0:Lerp(tip, t) - Vector3.new(0, math.sin(t * math.pi) * sag, 0)
+			local len = (p - prev).Magnitude
+			if len > 0.01 then
+				parts[k].Size = Vector3.new(0.09, 0.09, len + 0.05)
+				parts[k].CFrame = CFrame.lookAt((p + prev) / 2, p)
+			end
+			parts[k].Transparency = (opts.FadeOut and a > 0.8) and 0.1 + (a - 0.8) / 0.2 * 0.9 or 0.1
+			prev = p
+		end
+	end, function()
+		for _, p in ipairs(parts) do
+			p:Destroy()
+		end
+	end)
+end
+
+-- Coils of string wound round someone, following them.
+local function coils(target, time)
+	local tr = target and target:FindFirstChild("HumanoidRootPart")
+	if not tr then
+		return
+	end
+	local rings = {}
+	for ring = 1, 3 do
+		for k = 1, 8 do
+			table.insert(rings, { Part = VFXLib.part({ Size = Vector3.new(0.1, 0.1, 1.05), Color = ring == 2 and BLUE or STRING, Material = Enum.Material.Neon, Transparency = 0.15 }), Ring = ring, K = k })
+		end
+	end
+	VFXLib.animate(time, function(a)
+		if not tr.Parent then
+			return
+		end
+		local wind = math.min(1, a * 5)
+		for _, r in ipairs(rings) do
+			local ang = (r.K / 8) * math.pi * 2 + a * 2
+			local y = (r.Ring - 2) * 0.9
+			local rad = 1.35 * (1.4 - 0.4 * wind)
+			local cf = tr.CFrame * CFrame.new(0, y, 0) * CFrame.Angles(0, ang, 0) * CFrame.new(0, 0, -rad) * CFrame.Angles(0.15 * (r.Ring - 2), math.pi / 2, 0)
+			r.Part.CFrame = cf
+			r.Part.Transparency = a > 0.85 and 0.15 + (a - 0.85) / 0.15 * 0.85 or 0.15
+		end
+	end, function()
+		for _, r in ipairs(rings) do
+			r.Part:Destroy()
+		end
+	end)
+end
+
+local function fist(from, dir, size)
+	size = size or 1
+	local f = VFXLib.part({ Size = Vector3.new(0.75, 0.7, 0.85) * size, Color = Color3.fromRGB(226, 236, 246), Transparency = 0.1 })
+	local cuff = VFXLib.part({ Size = Vector3.new(0.78, 0.72, 0.4) * size, Color = BLUE, Transparency = 0.1 })
+	local band = VFXLib.part({ Size = Vector3.new(0.8, 0.12, 0.42) * size, Color = NAVY, Transparency = 0.1 })
+	VFXLib.animate(0.16, function(a)
+		local p = from + dir * (a * 3)
+		local cf = CFrame.lookAt(p, p + dir)
+		f.CFrame = cf
+		cuff.CFrame = cf * CFrame.new(0, 0, 0.55 * size)
+		band.CFrame = cuff.CFrame
+		local t = a < 0.6 and 0.1 or 0.1 + (a - 0.6) / 0.4 * 0.9
+		f.Transparency = t
+		cuff.Transparency = t
+		band.Transparency = t
+	end, function()
+		f:Destroy()
+		cuff:Destroy()
+		band:Destroy()
+	end)
+end
+
+local function fade(character, amount)
+	local function each(model)
+		for _, d in ipairs(model:GetDescendants()) do
+			if d:IsA("BasePart") then
+				d.LocalTransparencyModifier = amount
+			end
+		end
+	end
+	each(character)
+	local stand = TuskStand.get(character)
+	if stand and stand.Model then
+		each(stand.Model)
+	end
+end
+
+---------------------------------------------------------------------------
+-- The ultimate's cutscene (for her)
+---------------------------------------------------------------------------
+local function ultCutscene(character, target, time)
+	local cc = TuskConfig.Cutscenes or {}
+	if cc.Enabled == false or cc.StoneFree == false or (lastUltCut and os.clock() - lastUltCut < 8) then
+		return false
+	end
+	local root = Common.rootOf(character)
+	local stand = TuskStand.get(character)
+	if not root or not stand or not stand.Model then
+		return false
+	end
+	lastUltCut = os.clock()
+	local function sfHead()
+		local h = stand.Model:FindFirstChild("Head", true)
+		return h and h.Position or (root.CFrame * CFrame.new(2, 3.2, 2.6)).Position
+	end
+	local half = time / 2
+	local ok = Cutscenes.play({
+		-- 1. Stone Free's visor, close, pushing in.
+		{ From = function()
+			local h = sfHead()
+			return root.Parent and CFrame.lookAt(h + root.CFrame.LookVector * 3.2 - root.CFrame.RightVector * 0.6 - Vector3.new(0, 0.4, 0), h) or nil
+		end, To = function()
+			local h = sfHead()
+			return root.Parent and CFrame.lookAt(h + root.CFrame.LookVector * 2.2 - root.CFrame.RightVector * 0.4 - Vector3.new(0, 0.3, 0), h) or nil
+		end, Time = half, FOV = { 44, 36 }, Title = "STONE FREE", Color = BLUE },
+		-- 2. Over her shoulder as the strings shoot at them.
+		{ From = function()
+			local t = rootPos(target) or (root.Position + root.CFrame.LookVector * 10)
+			return root.Parent and CFrame.lookAt(root.Position - root.CFrame.LookVector * 4 + root.CFrame.RightVector * 1.8 + Vector3.new(0, 2.2, 0), t) or nil
+		end, To = function()
+			local t = rootPos(target) or (root.Position + root.CFrame.LookVector * 10)
+			return root.Parent and CFrame.lookAt(root.Position - root.CFrame.LookVector * 3 + root.CFrame.RightVector * 1.4 + Vector3.new(0, 1.8, 0), t) or nil
+		end, Time = half, FOV = { 50, 58 }, Title = "ORA ORA STRING RUSH", Subtitle = "STONE FREE", Color = BLUE },
+	}, { Priority = 2, Skippable = true })
+	if not ok then
+		return false
+	end
+	TuskStand.action(character, "Loom", { Target = CFrame.new(-1.0, 1.2, -1.2), Duration = time + 0.2 })
+	return true
+end
+JolyneVFX.ultCutscene = ultCutscene
+
+---------------------------------------------------------------------------
+-- Moves
+---------------------------------------------------------------------------
+local function onM1(data)
+	local character = data.Character
+	local root = Common.rootOf(character)
+	if not root then
+		return
+	end
+	local index = data.Index or 1
+	TuskAnimation.play(character, "JL_M1_" .. math.clamp(index, 1, 4))
+	VFXLib.sound(sounds.Swing, root, 0.5, 1.05 + index * 0.05)
+	local look = root.CFrame.LookVector
+	if index == 4 then
+		-- The string lash: whipped out in front of her.
+		TuskStand.action(character, "Lunge", { Target = CFrame.new(0.5, 0.9, -3.6), Duration = 0.3 })
+		local from = handPos(character)
+		if from then
+			stringLine(from, root.Position + look * 8 + Vector3.new(0, 0.6, 0), 0.32, { Grow = 0.4, Retract = 0.35, Sag = 0.8 })
+		end
+		label(character:FindFirstChild("Head"), "ORA!", BLUE, 0.7, 150)
+	else
+		TuskStand.action(character, "Lunge", { Target = CFrame.new(index % 2 == 0 and -0.5 or 0.5, 0.9, -3.2), Duration = 0.26 })
+		fist((root.CFrame * CFrame.new(index % 2 == 0 and -0.5 or 0.5, 0.8, -1.8)).Position, look, 1.05)
+	end
+end
+
+local function onAbility(data)
+	local character = data.Character
+	local root = Common.rootOf(character)
+	local move, phase = data.Move, data.Phase
+	if move == "Lasso" then
+		if phase == "Wind" and character then
+			TuskAnimation.play(character, "JLLasso")
+		elseif phase == "Hook" and typeof(data.Target) == "Instance" then
+			local target = data.Target
+			local t = (data.PullTime or 0.4) + 0.15
+			stringLine(function()
+				return handPos(character)
+			end, function()
+				local p = rootPos(target)
+				return p and p + Vector3.new(0, 0.5, 0)
+			end, t, { Grow = 0.25 })
+			coils(target, t)
+			label(target:FindFirstChild("Head"), "HOOKED!", STRING, 0.9, 180)
+			if isMe(character) then
+				CameraFX.impactFrame(pal.Light)
+			end
+		elseif phase == "Ora" and typeof(data.Target) == "Instance" then
+			local tr = data.Target:FindFirstChild("HumanoidRootPart")
+			if character then
+				TuskAnimation.play(character, "JL_M1_1")
+				TuskStand.action(character, "Lunge", { Target = CFrame.new(0.4, 0.9, -3.4), Duration = 0.3 })
+				label(character:FindFirstChild("Head"), "ORA!", BLUE, 0.8, 170)
+			end
+			if tr then
+				TuskVFX.CreateImpactStar(tr.Position + Vector3.new(0, 0.8, 0), { Size = 3.6, Rays = 8, Color = BLUE, Color2 = WHITE, Duration = 0.18 })
+				CameraFX.shakeAt(tr.Position, 0.5, 40)
+			end
+		elseif phase == "Zip" and data.To then
+			stringLine(function()
+				return handPos(character)
+			end, data.To, (data.Time or 0.35) + 0.1, { Grow = 0.25 })
+			VFXLib.burst(data.To, { Count = 8, Color = STRING, Speed = 8, Lifetime = 0.3 })
+		elseif phase == "Miss" and data.From and data.To then
+			stringLine(function()
+				return handPos(character)
+			end, data.To + Vector3.new(0, 0.5, 0), 0.5, { Grow = 0.35, Retract = 0.4, Sag = 1.5 })
+		end
+	elseif move == "Web" then
+		if phase == "Wind" and character then
+			TuskAnimation.play(character, "JLWeb")
+			TuskStand.action(character, "Lunge", { Target = CFrame.new(0, 0.2, -3), Duration = (data.Windup or 0.3) + 0.3 })
+		elseif phase == "Spread" and data.Position then
+			local c, r, time = data.Position + Vector3.new(0, 0.12, 0), data.Radius or 9, data.Time or 5
+			-- Spokes out from the middle, then rings joining them.
+			local spokes = 10
+			for k = 1, spokes do
+				local a = k / spokes * math.pi * 2
+				local tip = c + Vector3.new(math.cos(a), 0, math.sin(a)) * r
+				stringLine(c, tip, time, { Grow = 0.06, FadeOut = true, Segments = 3 })
+			end
+			for ring = 1, 3 do
+				local rr = r * ring / 3
+				for k = 1, spokes do
+					local a0, a1 = k / spokes * math.pi * 2, (k + 1) / spokes * math.pi * 2
+					local p0 = c + Vector3.new(math.cos(a0), 0, math.sin(a0)) * rr
+					local p1 = c + Vector3.new(math.cos(a1), 0, math.sin(a1)) * rr
+					task.delay(0.05 + ring * 0.05, function()
+						stringLine(p0, p1, time - 0.1 - ring * 0.05, { Grow = 0.05, FadeOut = true, Segments = 1, Color = ring == 2 and BLUE or STRING })
+					end)
+				end
+			end
+			if root and character and isMe(character) then
+				label(character:FindFirstChild("Head"), "STRING WEB", BLUE, 1.0, 200)
+			end
+		elseif phase == "Catch" and typeof(data.Target) == "Instance" then
+			local cfg = TuskConfig.Jolyne and TuskConfig.Jolyne.Web
+			coils(data.Target, cfg and cfg.CatchStun or 1.2)
+			label(data.Target:FindFirstChild("Head"), "CAUGHT!", STRING, 0.9, 180)
+		end
+	elseif move == "Unravel" then
+		if phase == "Unravel" and character and data.From and data.To then
+			TuskAnimation.play(character, "JLUnravel")
+			local time = data.Time or 0.35
+			fade(character, 0.85)
+			-- A bundle of strings whipping from where she was to where she'll be.
+			for k = 1, 6 do
+				local off = Vector3.new((math.random() - 0.5) * 1.6, (math.random() - 0.2) * 2.4, (math.random() - 0.5) * 1.6)
+				stringLine(data.From + off, data.To + off * 0.4, time + 0.25, { Grow = 0.6, FadeOut = true, Sag = (math.random() - 0.5) * 1.2, Color = k % 3 == 0 and BLUE or STRING })
+			end
+			task.delay(time, function()
+				if character.Parent then
+					fade(character, 0)
+				end
+			end)
+		elseif phase == "Reform" and data.Position then
+			VFXLib.burst(data.Position, { Count = 14, Color = STRING, Speed = 10, Lifetime = 0.35 })
+			for _, target in ipairs(data.Targets or {}) do
+				if typeof(target) == "Instance" then
+					coils(target, data.Stun or 1.3)
+					label(target:FindFirstChild("Head"), "BOUND!", STRING, 0.9, 170)
+				end
+			end
+			if character and #(data.Targets or {}) > 0 and isMe(character) then
+				CameraFX.impactFrame(pal.Light)
+			end
+		end
+	end
+end
+
+local function onUltimate(data)
+	local character = data.Character
+	local root = Common.rootOf(character)
+	local target = typeof(data.Target) == "Instance" and data.Target or nil
+	if data.Phase == "Bind" and character and root then
+		TuskAnimation.play(character, "JLBind")
+		local time = (data.Windup or 0.5) + (data.PullTime or 0.45)
+		if isMe(character) then
+			ultCutscene(character, target, time)
+		else
+			label(character:FindFirstChild("Head"), "STONE FREE!", BLUE, 1.1, 260)
+		end
+		if target then
+			-- Several strings shooting out and wrapping them, then reeling in.
+			for k = 1, 4 do
+				local off = Vector3.new((k - 2.5) * 0.25, (k % 2) * 0.4, 0)
+				stringLine(function()
+					local p = handPos(character)
+					return p and p + off
+				end, function()
+					local p = rootPos(target)
+					return p and p + off + Vector3.new(0, 0.3, 0)
+				end, time + 0.2, { Grow = (data.Windup or 0.5) / (time + 0.2), Color = k % 2 == 0 and BLUE or STRING })
+			end
+			task.delay(data.Windup or 0.5, function()
+				coils(target, 2.4)
+			end)
+		end
+	elseif data.Phase == "Rush" and character and root then
+		TuskAnimation.play(character, "JLRush")
+		local time = data.Time or 1.3
+		label(character:FindFirstChild("Head"), "ORA ORA ORA ORA!", BLUE, time, 320)
+		local n = math.floor(time / 0.06)
+		for k = 1, n do
+			task.delay(k * 0.06, function()
+				local r = Common.rootOf(character)
+				if not r then
+					return
+				end
+				local side = (math.random() - 0.5) * 2.4
+				local look = r.CFrame.LookVector
+				fist((r.CFrame * CFrame.new(side, 0.4 + (math.random() - 0.5) * 1.6, -1.6)).Position, look, 0.9 + math.random() * 0.3)
+				if k % 3 == 0 then
+					TuskStand.action(character, "Lunge", { Target = CFrame.new(side * 0.3, 0.9, -3), Duration = 0.12 })
+				end
+			end)
+		end
+		if target and isMe(character) then
+			CameraFX.shake(0.6, time)
+		end
+	elseif data.Phase == "Final" and target then
+		local tr = target:FindFirstChild("HumanoidRootPart")
+		if character then
+			TuskAnimation.play(character, "JLFinal")
+			TuskStand.action(character, "Lunge", { Target = CFrame.new(0.3, 1, -4), Duration = 0.4 })
+			label(character:FindFirstChild("Head"), "ORA!!", BLUE, 1.2, 280)
+		end
+		if tr then
+			TuskVFX.CreateImpactStar(tr.Position + Vector3.new(0, 1, 0), { Size = 6, Rays = 12, Color = BLUE, Color2 = WHITE, Duration = 0.25 })
+			VFXLib.burst(tr.Position, { Count = 18, Color = STRING, Speed = 18, Lifetime = 0.45 })
+			CameraFX.shakeAt(tr.Position, 1, 60)
+			if isMe(character) or Players:GetPlayerFromCharacter(target) == localPlayer then
+				CameraFX.impactFrame(pal.Light)
+			end
+		end
+	end
+end
+
+---------------------------------------------------------------------------
+-- Every frame
+---------------------------------------------------------------------------
+local function stepStance()
+	for _, fighter in ipairs(Fighters.list()) do
+		local character = fighter.Character
+		if character then
+			local want = character:GetAttribute("TuskAct") == ACT
+			if want and not stanced[character] then
+				stanced[character] = true
+				TuskAnimation.hold(character, "JLStance")
+			elseif not want and stanced[character] then
+				stanced[character] = nil
+				TuskAnimation.stopHold(character, "JLStance")
+			end
+		end
+	end
+	for character in pairs(stanced) do
+		if not character.Parent then
+			stanced[character] = nil
+		end
+	end
+end
+
+function JolyneVFX.handle(name, data)
+	if name == "M1" then
+		onM1(data)
+	elseif name == "M1Finisher" then
+		Common.finisher(data, pal)
+	elseif name == "Ability" then
+		onAbility(data)
+	elseif name == "Ultimate" then
+		onUltimate(data)
+	end
+end
+
+local slowTimer = 0
+function JolyneVFX.step(dt)
+	dt = dt or 1 / 60
+	slowTimer = slowTimer + dt
+	if slowTimer > 0.1 then
+		slowTimer = 0
+		stepStance()
+	end
+end
+
+return JolyneVFX
+```

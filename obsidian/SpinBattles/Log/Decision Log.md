@@ -117,3 +117,7 @@ updated: 2026-11-22
 ## 2026-11-28: Gyro cutscene end frame rebuilt
 - The final grin frame was a grey block face with a small cheek eye and a flat mouth. It's now a full face built from welded parts: almond eyes, a nose, a bigger cheek eye, a wider grin, jaw studs, hatching and hair. The camera is a closer, tilted shot, compared against the clip's last frame.
 - The test mock has no `head.Color`, so the face falls back to a default skin colour.
+
+## 2026-11-28: Jolyne Cujoh + Stone Free (Act 34)
+- Moveset built around string: a lasso that either reels an enemy in or zips her to a wall; a ground web that catches and slows; Unravel (an iframe string dash that binds everyone passed); and an ultimate that binds, reels in and rushes one target.
+- Her animations use the `JL` prefix. The first draft used `JO`, which overwrote Joseph's stance, M1 and web animations. That led to a new duplicate-key guard in build_bundles, which also caught Tooru's `T_M1_*` overwriting Mountain Tim's.

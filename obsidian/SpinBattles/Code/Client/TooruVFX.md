@@ -564,7 +564,7 @@ local function onM1(data)
 		return
 	end
 	local index = data.Index or 1
-	TuskAnimation.play(character, "T_M1_" .. math.clamp(index, 1, 4))
+	TuskAnimation.play(character, "TO_M1_" .. math.clamp(index, 1, 4))
 	TuskStand.action(character, "Lunge", { Target = CFrame.new(index % 2 == 0 and -0.8 or 0.8, 1, -3.2), Duration = 0.3 })
 	VFXLib.sound(sounds.Swing, root, 0.5, 0.9 + index * 0.05)
 	Common.swipe(root, index % 2 == 1 and 1 or -1, index % 2 == 1 and pal.Main or pal.Second)

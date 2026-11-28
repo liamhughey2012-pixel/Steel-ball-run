@@ -558,6 +558,22 @@ TuskActRegistry.Acts = {
 		ClientModule = "LoveTrainVFX", -- client visuals (TuskActVFX.LoveTrainVFX)
 		CardTitle = "STAND  ·  D4C -LOVE TRAIN-",
 	},
+	-- JOLYNE CUJOH (Part 6): STONE FREE. Her body unravels into string.
+	[34] = {
+		Name = "STONE FREE",
+		Character = "Jolyne",
+		Tagline = "Free from the stone ocean",
+		Implemented = true,
+		Theme = { Primary = Color3.fromRGB(110, 190, 240), Secondary = Color3.fromRGB(110, 200, 110) },
+		M1 = "STONE FREE COMBO",
+		Abilities = { "STRING LASSO", "STRING WEB", "UNRAVEL" },
+		AbilityKinds = { "Press", "Press", "Press" },
+		Ultimate = "ORA ORA STRING RUSH",
+		Next = nil,
+		Module = "Jolyne", -- server moves
+		ClientModule = "JolyneVFX", -- client visuals (TuskActVFX.JolyneVFX)
+		CardTitle = "STAND  ·  STONE FREE",
+	},
 }
 
 -- Which character an Act belongs to ("Johnny" for Tusk Acts 1-4).
@@ -567,7 +583,7 @@ function TuskActRegistry.characterOf(act)
 end
 
 -- The Act a character starts on.
-TuskActRegistry.StartAct = { Johnny = 1, Gyro = 5, Diego = 6, PorkPie = 7, Sandman = 8, MountainTim = 9, HotPants = 10, Blackmore = 11, Axl = 12, Valentine = 13, DiegoAU = 14, Josuke = 15, Tooru = 16, Jodio = 17, JohnRod = 18, Ringo = 19, Jotaro = 20, Dio = 21, Joseph = 22, Polnareff = 23, Josuke4 = 25, Kira = 26, Okuyasu = 27, Rohan = 28, Giorno = 30, Diavolo = 32 }
+TuskActRegistry.StartAct = { Johnny = 1, Gyro = 5, Diego = 6, PorkPie = 7, Sandman = 8, MountainTim = 9, HotPants = 10, Blackmore = 11, Axl = 12, Valentine = 13, DiegoAU = 14, Josuke = 15, Tooru = 16, Jodio = 17, JohnRod = 18, Ringo = 19, Jotaro = 20, Dio = 21, Joseph = 22, Polnareff = 23, Josuke4 = 25, Kira = 26, Okuyasu = 27, Rohan = 28, Giorno = 30, Diavolo = 32, Jolyne = 34 }
 
 function TuskActRegistry.get(act)
 	return TuskActRegistry.Acts[act]

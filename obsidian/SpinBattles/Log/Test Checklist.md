@@ -49,6 +49,12 @@ updated: 2026-11-22
 - [ ] Requiem: 2 then get hit: the attacker is thrown back and can't use abilities; 3 teleports in front of them; G (with someone in 60 studs) loops them 5 times then a last blow
 - [ ] Die as Requiem: back to Gold Experience
 
+## Jolyne Cujoh (Stone Free)
+- [ ] Card ▼ → JOLYNE CUJOH → SELECT: hair buns and braid, green web top, butterfly tattoo; Stone Free (blue, string bands, visor) behind her
+- [ ] 1 at an enemy: hooked and reeled in, then ORA; 1 at a wall: she zips to it; 2: web on the ground catches and slows; 3: she unravels through someone and they're bound
+- [ ] G with an enemy in front: the cutscene, strings reel them in, the rush, the final ORA!!
+- [ ] Joseph's and Mountain Tim's M1 animations still play correctly (their names used to clash)
+
 ## Diavolo (King Crimson)
 - [ ] Card ▼ → DIAVOLO → SELECT: pink spotted hair, web mesh, ladder strap; King Crimson with lattice and Epitaph behind him
 - [ ] 1 then get hit: you're behind them and they're chopped; 2: shards, crimson world, you can't hit anything, then the result window; 3 punches through; G with someone near: close-up, then everyone chopped and hit at once

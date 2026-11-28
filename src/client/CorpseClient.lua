@@ -767,6 +767,21 @@ local function onMove(data)
 			local p = data.Position + Vector3.new(math.cos(a), 0, math.sin(a)) * (data.Radius or 18) * (0.3 + math.random() * 0.6) - Vector3.new(0, 2.6, 0)
 			VFXLib.burst(p, { Count = 4, Color = k % 2 == 0 and Color3.fromRGB(255, 120, 170) or Color3.fromRGB(110, 210, 90), Speed = 8, Lifetime = 0.6 })
 		end
+	elseif who == "Jolyne" and data.Phase == "Cage" and data.Position then
+		-- STRING CAGE: strands of blue string snap down round her in a ring.
+		ring(data.Position, data.Radius or 16, Color3.fromRGB(120, 200, 245), 0.5)
+		local r = data.Radius or 16
+		for k = 1, 16 do
+			local a = k / 16 * math.pi * 2
+			local base = data.Position + Vector3.new(math.cos(a) * r, -2.5, math.sin(a) * r)
+			local top = data.Position + Vector3.new(0, 7, 0)
+			local s = VFXLib.part({ Size = Vector3.new(0.12, 0.12, (top - base).Magnitude), CFrame = CFrame.lookAt((base + top) / 2, top), Color = Color3.fromRGB(150, 215, 250), Material = Enum.Material.Neon, Transparency = 0.2 })
+			VFXLib.animate(0.9, function(t)
+				s.Transparency = 0.2 + 0.8 * t
+			end, function()
+				s:Destroy()
+			end)
+		end
 	elseif who == "Okuyasu" and data.Phase == "Pull" and data.Position then
 		-- SPACE PULL: a dark ring snapping inward.
 		ring(data.Position, data.Radius or 26, Color3.fromRGB(150, 200, 255), 0.4)
