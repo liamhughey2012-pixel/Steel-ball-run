@@ -2581,10 +2581,10 @@ local function cheekEye(character)
 		return nil
 	end
 	-- (Sized to sit between his right eye and the corner of his mouth.)
-	local s = head.Size.Y / 1.2 * 0.68
+	local s = head.Size.Y / 1.2 * 0.8
 	local holder = Instance.new("Model")
 	holder.Name = "SaintsEyeCheek"
-	local at = CFrame.new(0.23 * head.Size.Y / 1.2, -0.1 * head.Size.Y / 1.2, -head.Size.Z / 2 - 0.015 * s)
+	local at = CFrame.new(0.27 * head.Size.Y / 1.2, -0.15 * head.Size.Y / 1.2, -head.Size.Z / 2 - 0.015 * s)
 	weldTo(head, holder, "Socket", Vector3.new(0.5, 0.48, 0.12) * s, Color3.fromRGB(70, 66, 120), at * CFrame.new(0, 0, 0.02 * s))
 	weldTo(head, holder, "Eyeball", Vector3.new(0.42, 0.42, 0.26) * s, Color3.fromRGB(196, 190, 236), at * CFrame.new(0, 0, -0.06 * s))
 	-- The crescent of light on its upper right (it stays put as the eye turns).
@@ -2660,9 +2660,15 @@ local function glowEyes(character)
 	local lit = {}
 	for _, side in ipairs({ -1, 1 }) do
 		local at = CFrame.new(side * 0.22 * s, 0.1 * s, f)
-		table.insert(lit, weldTo(head, holder, "Glow", Vector3.new(0.26, 0.11, 0.03) * s, Color3.fromRGB(170, 245, 255), at, Enum.Material.Neon))
-		table.insert(lit, weldTo(head, holder, "Core", Vector3.new(0.11, 0.08, 0.035) * s, Color3.new(1, 1, 1), at * CFrame.new(0, 0, -0.005 * s), Enum.Material.Neon))
-		weldTo(head, holder, "Lid", Vector3.new(0.3, 0.03, 0.04) * s, Color3.fromRGB(20, 24, 50), at * CFrame.new(0, 0.07 * s, -0.004 * s) * CFrame.Angles(0, 0, side * -0.15))
+		-- An almond eye: a dark outline, the white, a glowing cyan iris, a
+		-- bright core, heavy lids above and a line below.
+		weldTo(head, holder, "EyeOutline", Vector3.new(0.32, 0.17, 0.025) * s, Color3.fromRGB(20, 24, 50), at * CFrame.new(0, 0, 0.004 * s))
+		weldTo(head, holder, "EyeWhite", Vector3.new(0.28, 0.13, 0.03) * s, Color3.fromRGB(236, 246, 250), at)
+		table.insert(lit, weldTo(head, holder, "Glow", Vector3.new(0.13, 0.12, 0.035) * s, Color3.fromRGB(120, 230, 250), at * CFrame.new(0, 0, -0.003 * s), Enum.Material.Neon))
+		table.insert(lit, weldTo(head, holder, "Core", Vector3.new(0.05, 0.05, 0.04) * s, Color3.new(1, 1, 1), at * CFrame.new(0.02 * s, 0.015 * s, -0.006 * s), Enum.Material.Neon))
+		weldTo(head, holder, "Lid", Vector3.new(0.34, 0.045, 0.04) * s, Color3.fromRGB(20, 24, 50), at * CFrame.new(0, 0.075 * s, -0.004 * s) * CFrame.Angles(0, 0, side * -0.15))
+		weldTo(head, holder, "LidFold", Vector3.new(0.3, 0.02, 0.04) * s, Color3.fromRGB(20, 24, 50), at * CFrame.new(0, 0.12 * s, -0.004 * s) * CFrame.Angles(0, 0, side * -0.1))
+		weldTo(head, holder, "UnderLid", Vector3.new(0.26, 0.018, 0.04) * s, Color3.fromRGB(20, 24, 50), at * CFrame.new(0, -0.075 * s, -0.004 * s) * CFrame.Angles(0, 0, side * 0.12))
 	end
 	local light = Instance.new("PointLight")
 	light.Color = Color3.fromRGB(110, 230, 255)
@@ -2701,7 +2707,11 @@ local function grinMouth(character)
 	local f = -head.Size.Z / 2 - 0.015 * s
 	local LIP = Color3.fromRGB(80, 210, 220)
 	local LIP_SHADE = Color3.fromRGB(40, 150, 170)
+	local LIP_SHINE = Color3.fromRGB(190, 250, 250)
 	local GOLDT = Color3.fromRGB(236, 200, 96)
+	local INK = Color3.fromRGB(30, 34, 60)
+	local SKIN = head.Color or Color3.fromRGB(240, 210, 180)
+	local SKIN_SHADE = Color3.fromRGB(190, 160, 170)
 	-- (Flat boxes here, not the rounded eye pieces, so the engraving shows.)
 	local function weldTo(parent, holder2, name, size, color, cf, material)
 		local p = Instance.new("Part")
@@ -2722,39 +2732,75 @@ local function grinMouth(character)
 		p.Parent = holder2
 		return p
 	end
-	weldTo(head, holder, "Mouth", Vector3.new(0.5, 0.16, 0.03) * s, Color3.fromRGB(30, 30, 40), CFrame.new(0, -0.33 * s, f))
+	-- THE GRIN: wide, a little to one side (his face is turned, as in the
+	-- clip), two rows of engraved gold teeth, thick glossy teal lips.
+	local mx, my = -0.07 * s, -0.36 * s
+	local function at(x, y, z)
+		return CFrame.new(mx + x * s, my + y * s, f - (z or 0) * s)
+	end
+	weldTo(head, holder, "Mouth", Vector3.new(0.6, 0.2, 0.03) * s, Color3.fromRGB(26, 24, 36), at(0, 0, 0))
 	for row = 0, 1 do
-		local y = -0.3 * s - row * 0.065 * s
-		local teeth = weldTo(head, holder, row == 0 and "TeethTop" or "TeethBottom", Vector3.new(0.44, 0.06, 0.035) * s, GOLDT, CFrame.new(0, y, f - 0.006 * s), Enum.Material.Metal)
+		local y = 0.035 - row * 0.075
+		local teeth = weldTo(head, holder, row == 0 and "TeethTop" or "TeethBottom", Vector3.new(0.52, 0.07, 0.035) * s, GOLDT, at(0, y, 0.006), Enum.Material.Metal)
 		-- The engraving, readable in the close-up.
 		local gui = Instance.new("SurfaceGui")
 		gui.Face = Enum.NormalId.Front
-		gui.CanvasSize = Vector2.new(440, 60)
+		gui.CanvasSize = Vector2.new(520, 70)
 		gui.LightInfluence = 0
-		local t = Instance.new("TextLabel")
-		t.BackgroundTransparency = 1
-		t.Size = UDim2.fromScale(1, 1)
-		t.Font = Enum.Font.GothamBlack
-		t.TextScaled = true
-		t.Text = row == 0 and "GO! GO!" or "ZEPPELI"
-		t.TextColor3 = Color3.fromRGB(110, 80, 20)
-		t.Parent = gui
+		local tl = Instance.new("TextLabel")
+		tl.BackgroundTransparency = 1
+		tl.Size = UDim2.fromScale(1, 1)
+		tl.Font = Enum.Font.GothamBlack
+		tl.TextScaled = true
+		tl.Text = row == 0 and "GO! GO!" or "ZEPPELI"
+		tl.TextColor3 = Color3.fromRGB(110, 80, 20)
+		tl.Parent = gui
 		gui.Parent = teeth
-		for k = -3, 3 do
-			weldTo(head, holder, "ToothLine", Vector3.new(0.008, 0.06, 0.04) * s, Color3.fromRGB(120, 90, 30), CFrame.new(k * 0.0625 * s, y, f - 0.008 * s))
+		for k = -4, 4 do
+			weldTo(head, holder, "ToothLine", Vector3.new(0.008, 0.07, 0.04) * s, Color3.fromRGB(120, 90, 30), at(k * 0.058, y, 0.008))
 		end
 	end
-	-- The lips: a full upper lip with a dip in the middle, a heavy lower lip,
-	-- corners pulled up.
+	-- The lips: a full upper lip with a dip in the middle, a heavy glossy
+	-- lower lip, the corners pulled right up.
 	for _, side in ipairs({ -1, 1 }) do
-		weldTo(head, holder, "UpperLip", Vector3.new(0.27, 0.06, 0.05) * s, LIP, CFrame.new(side * 0.13 * s, -0.255 * s, f - 0.012 * s) * CFrame.Angles(0, 0, side * -0.12))
-		weldTo(head, holder, "LipCorner", Vector3.new(0.09, 0.06, 0.05) * s, LIP, CFrame.new(side * 0.27 * s, -0.29 * s, f - 0.012 * s) * CFrame.Angles(0, 0, side * 0.7))
+		weldTo(head, holder, "UpperLip", Vector3.new(0.3, 0.065, 0.05) * s, LIP, at(side * 0.15, 0.11, 0.012) * CFrame.Angles(0, 0, side * -0.14))
+		weldTo(head, holder, "LipCorner", Vector3.new(0.11, 0.065, 0.05) * s, LIP, at(side * 0.31, 0.07, 0.012) * CFrame.Angles(0, 0, side * 0.75))
+		-- Smile lines curving up from the corners.
+		weldTo(head, holder, "SmileLine", Vector3.new(0.02, 0.2, 0.03) * s, INK, at(side * 0.38, 0.12, 0.006) * CFrame.Angles(0, 0, side * -0.35))
 	end
-	weldTo(head, holder, "LowerLip", Vector3.new(0.46, 0.08, 0.055) * s, LIP, CFrame.new(0, -0.405 * s, f - 0.012 * s))
-	weldTo(head, holder, "LowerLipShade", Vector3.new(0.36, 0.025, 0.06) * s, LIP_SHADE, CFrame.new(0, -0.43 * s, f - 0.014 * s))
+	weldTo(head, holder, "LowerLip", Vector3.new(0.52, 0.1, 0.06) * s, LIP, at(0, -0.115, 0.012))
+	weldTo(head, holder, "LowerLipShine", Vector3.new(0.24, 0.025, 0.065) * s, LIP_SHINE, at(0.04, -0.1, 0.014))
+	weldTo(head, holder, "LowerLipShade", Vector3.new(0.4, 0.025, 0.065) * s, LIP_SHADE, at(0, -0.155, 0.014))
+	-- A long nose with nostrils.
+	weldTo(head, holder, "NoseRidge", Vector3.new(0.04, 0.26, 0.04) * s, SKIN_SHADE, CFrame.new(-0.03 * s, -0.02 * s, f - 0.02 * s))
+	weldTo(head, holder, "NoseShade", Vector3.new(0.015, 0.24, 0.045) * s, INK, CFrame.new(-0.055 * s, -0.02 * s, f - 0.022 * s))
+	weldTo(head, holder, "NoseTip", Vector3.new(0.12, 0.05, 0.05) * s, SKIN_SHADE, CFrame.new(-0.03 * s, -0.16 * s, f - 0.03 * s))
+	for _, side in ipairs({ -1, 1 }) do
+		weldTo(head, holder, "Nostril", Vector3.new(0.04, 0.02, 0.075) * s, INK, CFrame.new(-0.03 * s + side * 0.04 * s, -0.18 * s, f - 0.035 * s))
+	end
+	-- Teal studs along his jaw.
+	for _, side in ipairs({ -1, 1 }) do
+		for k = 0, 2 do
+			weldTo(head, holder, "JawStud", Vector3.new(0.08, 0.08, 0.04) * s, Color3.fromRGB(70, 200, 200), CFrame.new(side * (0.48 - k * 0.07) * s, (-0.42 - k * 0.07) * s, f + 0.06 * s) * CFrame.Angles(0, 0, math.pi / 4), Enum.Material.Metal)
+		end
+	end
+	-- Hatching down his cheeks (the manga's shading).
+	for _, side in ipairs({ -1, 1 }) do
+		for k = 0, 3 do
+			weldTo(head, holder, "Hatch", Vector3.new(0.012, 0.16, 0.02) * s, INK, CFrame.new(side * (0.34 + k * 0.035) * s, (-0.12 - k * 0.02) * s, f + 0.004 * s) * CFrame.Angles(0, 0, side * 0.5))
+		end
+	end
+	-- Long pale hair falling either side of his face.
+	for _, side in ipairs({ -1, 1 }) do
+		for k = 0, 4 do
+			local x = side * (head.Size.X / 2 + 0.02 * s - k * 0.04 * s)
+			local col = k % 2 == 0 and Color3.fromRGB(232, 228, 168) or Color3.fromRGB(190, 226, 214)
+			weldTo(head, holder, "HairStrand", Vector3.new(0.09, 1.5 - k * 0.12, 0.05) * s, col, CFrame.new(x, -0.35 * s, (-0.3 + k * 0.1) * s) * CFrame.Angles(0, 0, side * (0.06 + k * 0.03)))
+		end
+	end
 	holder.Parent = VFXLib.Folder
 	-- A glint sweeping across the gold teeth, then a sparkle off the end.
-	local glint = cutPart(holder, "Glint", Vector3.new(0.03, 0.15, 0.01) * s, Color3.new(1, 1, 1), Enum.Material.Neon, 1)
+	local glint = cutPart(holder, "Glint", Vector3.new(0.03, 0.17, 0.01) * s, Color3.new(1, 1, 1), Enum.Material.Neon, 1)
 	task.delay(0.35, function()
 		if not holder.Parent then
 			return
@@ -2764,12 +2810,12 @@ local function grinMouth(character)
 				return
 			end
 			glint.Transparency = 0.1 + 0.9 * math.abs(a - 0.5) * 2
-			glint.CFrame = head.CFrame * CFrame.new((-0.24 + 0.48 * a) * s, -0.33 * s, f - 0.03 * s) * CFrame.Angles(0, 0, 0.35)
+			glint.CFrame = head.CFrame * at(-0.26 + 0.52 * a, 0, 0.03) * CFrame.Angles(0, 0, 0.35)
 		end, function()
 			glint.Transparency = 1
 			if head.Parent then
-				local at = (head.CFrame * CFrame.new(0.26 * s, -0.3 * s, f - 0.04 * s)).Position
-				VFXLib.burst(at, { Count = 6, Color = Color3.fromRGB(255, 240, 180), Speed = 3, Lifetime = 0.35 })
+				local p = (head.CFrame * at(0.29, 0.04, 0.04)).Position
+				VFXLib.burst(p, { Count = 6, Color = Color3.fromRGB(255, 240, 180), Speed = 3, Lifetime = 0.35 })
 			end
 		end)
 	end)
@@ -3282,12 +3328,12 @@ local function playEyesCutscene(character)
 		end), To = hand(0.001, function()
 			return alive() and CFrame.lookAt(onHead(0.04, -0.11, -2.35), onHead(0.1, 0.11, 0)) or nil
 		end), Time = T[6], FOV = { 24, 24 }, Linear = true },
-		-- 7. The grin, from in front and a little below.
+		-- 7. The grin: close, from his right, tilted a touch (as in the clip).
 		{ From = hand(0.0015, function()
-			return alive() and CFrame.lookAt(onHead(0.05, -0.32, -2.1), onHead(0.05, -0.02, 0)) or nil
+			return alive() and CFrame.lookAt(onHead(0.4, -0.3, -2.0), onHead(0.02, -0.2, 0)) * CFrame.Angles(0, 0, -0.08) or nil
 		end), To = hand(0.0015, function()
-			return alive() and CFrame.lookAt(onHead(0.05, -0.3, -2.0), onHead(0.05, -0.02, 0)) or nil
-		end), Time = T[7], FOV = { 38, 38 }, Linear = true },
+			return alive() and CFrame.lookAt(onHead(0.36, -0.28, -1.85), onHead(0.02, -0.2, 0)) * CFrame.Angles(0, 0, -0.09) or nil
+		end), Time = T[7], FOV = { 36, 33 }, Linear = true },
 	}
 	local function cleanup()
 		ended = true

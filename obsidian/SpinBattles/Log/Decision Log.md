@@ -113,3 +113,7 @@ updated: 2026-11-22
 - BountyService loaded CorpseService with `pcall(require, script.Parent.CorpseService)`. The bundler only rewrites `require(script...)`, so in the pasted install it would have indexed a missing child of ServerScriptService. That throws outside the pcall and breaks the bounty board's list. It was caught by the old bounty test the same session; the fix was re-sent.
 - Fix: `pcall(function() return require(script.Parent.CorpseService) end)`, which the bundler rewrites to `__require`.
 - **New build guard:** build_bundles refuses any `require, script` / `require(script` left in a module after rewriting.
+
+## 2026-11-28: Gyro cutscene end frame rebuilt
+- The final grin frame was a grey block face with a small cheek eye and a flat mouth. It's now a full face built from welded parts: almond eyes, a nose, a bigger cheek eye, a wider grin, jaw studs, hatching and hair. The camera is a closer, tilted shot, compared against the clip's last frame.
+- The test mock has no `head.Color`, so the face falls back to a default skin colour.

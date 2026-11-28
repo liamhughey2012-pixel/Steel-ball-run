@@ -45,7 +45,9 @@ While Gyro holds the corpse's **Eyes**, he puts them to use: the eye is set into
 4. **3.13–5.45 s, the goggles:** right on the goggles, the camera tilting slowly down until the brim's edge shows. His eyes begin to glow cyan underneath.
 5. **5.45–7.80 s, under the brim:** the grade drops to deep indigo. From just outside the brim, the camera tilts down past his glowing eye to the big eyeball now set in his cheek. It's lavender in the shadow, with a pale blue iris, a crescent of light and creases round the socket, and it stares.
 6. **7.80–9.40 s, the panels:** three slanted panels with thick white borders slide in over the held shot, in the clip's order and timing. First the RIGHT one (7.8 s: a pale face, lime-green hair, a wide-open eye, purple lips). Then the LEFT one (8.4 s: cyan skin, a yellow-green slit eye). Then the MIDDLE one pops in (8.85 s: a big black-ringed eye with lashes and cracked skin). There's no text and no flash.
-7. **9.40–10.75 s, the grin:** washed out pale blue. His eyes glow, the cheek eye sits under his right eye, and he grins with thick teal lips and two rows of gold teeth engraved "GO! GO!" / "ZEPPELI".
+7. **9.40–10.75 s, the grin (end frame):** washed out pale blue, a close shot from his right with a slight tilt, as in the clip. His own eyes are almond-shaped (white, glowing cyan iris, heavy dark lids and folds). The cheek eye is bigger (larger than his own eyes) and sits beside the grin. He has a long shaded nose with nostrils, a wide grin pulled to one side with two rows of engraved gold teeth ("GO! GO!" / "ZEPPELI"), and thick glossy teal lips with upturned corners, smile lines and a shine on the lower lip. There are teal studs along his jaw, hatching on his cheeks and long pale strands of hair either side. A glint sweeps across the teeth and sparkles off the end.
+
+![[gyro_grin_endframe.png]]
 
 **The film layer on top (same shots, same timing):**
 - Depth of field follows each shot's subject (the liquid, the hat, the goggles, his face), with the rest soft.
