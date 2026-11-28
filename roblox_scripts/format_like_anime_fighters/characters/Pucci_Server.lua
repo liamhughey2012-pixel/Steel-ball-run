@@ -2,7 +2,7 @@
 	Pucci_Server  (ModuleScript)
 	PUT IT IN: ServerScriptService > SpinCharacters   (make a Folder named SpinCharacters there if it doesn't exist)
 
-	Enrico Pucci (Part 6): Whitesnake.
+	Enrico Pucci (Part 6): Whitesnake, and C-Moon from the Green Baby.
 	Its other half is Pucci_Client in ReplicatedStorage > SpinCharacters.
 	Loaded by Spin_Server: don't put any code in front of this.
 ]]
@@ -12,6 +12,933 @@ return function(__modules, __require, __hasModule, __expect)
 	if type(__expect) == "table" and (string.lower(tostring(__expect.Name)) ~= "pucci" or __expect.Side ~= "server") then
 		error("this is the code for Pucci_Server, but it's in the ModuleScript named " .. tostring(__expect.Script) .. ". Paste " .. tostring(__expect.Script) .. "'s own code into it (or rename it to Pucci_Server and put it in ServerScriptService > SpinCharacters).", 0)
 	end
+
+-- ======================================================================
+-- MODULE: CMoon
+-- ======================================================================
+__modules["CMoon"] = function()
+--[[
+	CMoon  (ServerScriptService.SpinServer.TuskActs.CMoon)
+
+	C-MOON: what Whitesnake becomes when Enrico Pucci takes in the GREEN
+	BABY (GreenBabyService). Registered as "Act" 37; back to Whitesnake
+	(Act 36) when he goes down. C-Moon makes HIM the centre of gravity.
+	  M1        C-MOON COMBO: strikes from wherever C-Moon is
+	  Ability 1 GRAVITY FLIP: a zone where gravity points the way YOU aim:
+	            aim at the sky and everyone in it falls upward; aim at the
+	            ground and they're pinned flat; aim sideways and they fall
+	            sideways. When it ends gravity snaps back and they crash
+	  Ability 2 SURFACE INVERSION: C-Moon's touch turns the nearest enemy
+	            inside out: a big hit, then they bleed and stagger
+	  Ability 3 CENTER OF GRAVITY: everything near C-Moon is flung away
+	  R         REMOTE CONTROL: send C-Moon off and steer it at ANY
+	            distance while you stand still; your camera follows it. Its
+	            moves come from where it is. R again brings it back. If YOU
+	            are hit while steering, it snaps back
+	  Ultimate  NEW MOON: gravity turns upside down round C-Moon: everyone
+	            near falls into the sky, then it slams back the right way up
+	The server owns C-Moon's position while it's steered (the client only
+	sends movement input, "Steer") and publishes it as StandRemotePos /
+	StandRemoteYaw, which TuskStand draws everywhere (as for John Rod).
+	Numbers: TuskConfig.CMoon. All damage goes through S.hit.
+]]
+
+local Shared = nil -- (bundled: modules are inlined)
+local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local Moves = __require("TuskMoves")
+
+local CMoon = {}
+local cfg = TuskConfig.CMoon
+local ACT = 37
+local STAND_HEIGHT = 4.2
+local SIDE = CFrame.new(2.4, 0, 1.8)
+
+local function alive(S, player)
+	return S.Adapter.getAlive(player)
+end
+
+local function now()
+	return workspace:GetServerTimeNow()
+end
+
+local function flat(v)
+	return Vector3.new(v.X, 0, v.Z)
+end
+
+local function unitOr(v, fallback)
+	return v.Magnitude > 1e-3 and v.Unit or fallback
+end
+
+local function aliveModel(model)
+	local h = model and model.Parent and model:FindFirstChildOfClass("Humanoid")
+	return h ~= nil and h.Health > 0
+end
+
+local function ready(S, player, state, name, slot)
+	return not S.isBusy(state) and not state.Charging and S.cooldownReady(player, state, name, slot)
+end
+
+local function rayParams(ignore)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = ignore
+	return params
+end
+
+local function slow(S, target, key, multiplier, seconds)
+	local humanoid = target:FindFirstChildOfClass("Humanoid")
+	if not humanoid then
+		return
+	end
+	S.Adapter.setMoveModifier(humanoid, key, multiplier)
+	local token = tostring({})
+	target:SetAttribute(key .. "Token", token)
+	task.delay(seconds, function()
+		if humanoid.Parent and target:GetAttribute(key .. "Token") == token then
+			S.Adapter.setMoveModifier(humanoid, key, nil)
+			target:SetAttribute(key .. "Token", nil)
+		end
+	end)
+end
+
+---------------------------------------------------------------------------
+-- Where C-Moon is
+---------------------------------------------------------------------------
+local function moonCFrame(state, root)
+	local m = state.Moon
+	if m and m.Piloting then
+		return CFrame.new(m.Pos) * CFrame.Angles(0, m.Yaw, 0)
+	end
+	local cf = root.CFrame * SIDE
+	return CFrame.new(cf.Position + Vector3.new(0, STAND_HEIGHT - 3, 0)) * (root.CFrame - root.CFrame.Position)
+end
+CMoon.moonCFrame = moonCFrame
+
+-- Where its moves come from: C-Moon while it's steered, else in front of him.
+local function origin(state, root)
+	local m = state.Moon
+	if m and m.Piloting then
+		return m.Pos - Vector3.new(0, STAND_HEIGHT - 3, 0)
+	end
+	return root.Position
+end
+
+local function publish(character, m)
+	if m and m.Piloting then
+		character:SetAttribute("StandRemotePos", m.Pos)
+		character:SetAttribute("StandRemoteYaw", m.Yaw)
+	else
+		character:SetAttribute("StandRemotePos", nil)
+		character:SetAttribute("StandRemoteYaw", nil)
+	end
+end
+
+---------------------------------------------------------------------------
+-- R: REMOTE CONTROL (any distance)
+---------------------------------------------------------------------------
+local function endPilot(S, player, state, reason)
+	local m = state.Moon
+	if not m or not m.Piloting then
+		return
+	end
+	m.Piloting = false
+	local character = state.Character
+	if character then
+		publish(character, nil)
+		character:SetAttribute("CMoonPiloting", nil)
+		local hum = character:FindFirstChildOfClass("Humanoid")
+		if hum then
+			S.Adapter.setMoveModifier(hum, "CMoonPilot", nil)
+		end
+		S.fx("Ability", { Character = character, Act = ACT, Move = "Pilot", Phase = "Return", From = m.Pos, Reason = reason })
+	end
+	S.startCooldown(player, state, "Pilot", cfg.Pilot.Cooldown, 4)
+end
+CMoon.endPilot = endPilot
+
+local function groundAt(pos, ignore)
+	local hit = workspace:Raycast(pos + Vector3.new(0, 12, 0), Vector3.new(0, -80, 0), rayParams(ignore))
+	return hit and Vector3.new(pos.X, hit.Position.Y + STAND_HEIGHT, pos.Z) or pos
+end
+
+local function stepMoon(S, player, state, dt)
+	local m = state.Moon
+	local character, _, root = alive(S, player)
+	if not root or state.Character ~= character then
+		endPilot(S, player, state, "Gone")
+		return false
+	end
+	local move = m.Move
+	if move and move.Magnitude > 0.05 then
+		local dir = unitOr(flat(move), Vector3.new())
+		local want = m.Pos + dir * cfg.Pilot.Speed * dt
+		local ignore = { character, workspace:FindFirstChild("SpinClientFX") }
+		local wall = workspace:Raycast(m.Pos, flat(want - m.Pos), rayParams(ignore))
+		if wall then
+			-- It floats up over walls rather than stopping.
+			want = m.Pos + Vector3.new(0, cfg.Pilot.Speed * dt, 0)
+			m.Pos = want
+		else
+			local grounded = groundAt(want, ignore)
+			m.Pos = grounded.Y < want.Y - 0.5 and Vector3.new(want.X, math.max(grounded.Y, want.Y - cfg.Pilot.Speed * dt), want.Z) or grounded
+		end
+		m.Yaw = math.atan2(-dir.X, -dir.Z)
+	end
+	publish(character, m)
+	return true
+end
+
+local function startPilot(S, player, state)
+	local character, _, root = alive(S, player)
+	local start = moonCFrame(state, root)
+	local look = start.LookVector
+	state.Moon = { Piloting = true, Pos = start.Position, Yaw = math.atan2(-look.X, -look.Z), Move = Vector3.new() }
+	character:SetAttribute("CMoonPiloting", true)
+	local hum = character:FindFirstChildOfClass("Humanoid")
+	if hum then
+		S.Adapter.setMoveModifier(hum, "CMoonPilot", 0)
+	end
+	publish(character, state.Moon)
+	S.fx("Ability", { Character = character, Act = ACT, Move = "Pilot", Phase = "Send", Position = state.Moon.Pos })
+	local m = state.Moon
+	local last = now()
+	local function tick()
+		if state.Moon ~= m or not m.Piloting then
+			return
+		end
+		local t = now()
+		local dt = math.clamp(t - last, 0, 0.2)
+		last = t
+		if stepMoon(S, player, state, dt) then
+			task.delay(0.05, tick)
+		end
+	end
+	tick()
+end
+
+function CMoon.Steer(S, player, state, move)
+	local m = state.Moon
+	if not m or not m.Piloting then
+		return
+	end
+	if typeof(move) ~= "Vector3" or move ~= move or move.Magnitude > 2 then
+		return
+	end
+	m.Move = flat(move)
+end
+
+function CMoon.Special(S, player, state)
+	local m = state.Moon
+	if m and m.Piloting then
+		endPilot(S, player, state, "Recall")
+		return
+	end
+	if state.IsBot or not ready(S, player, state, "Pilot", 4) then
+		return
+	end
+	startPilot(S, player, state)
+end
+
+---------------------------------------------------------------------------
+-- M1: C-MOON COMBO (from wherever C-Moon is)
+---------------------------------------------------------------------------
+local function hitBox(S, player, cf, size, info, maxTargets)
+	local character = player.Character
+	if not character then
+		return 0
+	end
+	local count = 0
+	for _, target in ipairs(S.Hitbox.inBox(character, cf, size, maxTargets or 4)) do
+		local tr = target:FindFirstChild("HumanoidRootPart")
+		if tr then
+			local hitInfo = {}
+			for k, v in pairs(info) do
+				hitInfo[k] = v
+			end
+			hitInfo.Direction = info.Direction or flat(tr.Position - cf.Position)
+			hitInfo.Position = tr.Position
+			if S.hit(player, target, hitInfo) then
+				count = count + 1
+			end
+		end
+	end
+	return count
+end
+
+local function facing(S, state, root, aim)
+	local cf = moonCFrame(state, root)
+	local dir = typeof(aim) == "Vector3" and flat(aim) or Vector3.new()
+	dir = unitOr(dir, flat(state.Moon and state.Moon.Piloting and cf.LookVector or root.CFrame.LookVector))
+	if state.Moon and state.Moon.Piloting then
+		state.Moon.Yaw = math.atan2(-dir.X, -dir.Z)
+	end
+	local from = origin(state, root)
+	return CFrame.lookAt(from, from + dir), dir
+end
+
+function CMoon.M1(S, player, state, aim)
+	local c = cfg.M1
+	local character, _, root = alive(S, player)
+	if not root or S.isBusy(state) then
+		return
+	end
+	local t = os.clock()
+	if t - (state.LastM1 or 0) < c.Interval then
+		return
+	end
+	if t - (state.LastM1 or 0) > c.ResetAfter then
+		state.Combo = 0
+	end
+	state.Combo = (state.Combo or 0) % #c.Hits + 1
+	state.LastM1 = t
+	local index = state.Combo
+	local hit = c.Hits[index]
+	if index == #c.Hits then
+		S.lock(state, c.EndLag)
+	end
+	local cf, dir = facing(S, state, root, aim)
+	local box = cf * CFrame.new(0, 0, -c.Reach / 2 - 1)
+	local n = hitBox(S, player, box, c.Size, { Damage = hit.Damage, Stun = hit.Stun, Knockback = hit.Knockback, Launch = hit.Launch, Direction = dir, Source = "CMoonStrike" }, 3)
+	S.fx("M1", { Character = character, Act = ACT, Index = index, Position = cf.Position, Direction = dir, Hit = n > 0, Remote = state.Moon and state.Moon.Piloting or nil })
+end
+
+---------------------------------------------------------------------------
+-- 1: GRAVITY FLIP (gravity points the way you aim, in a zone)
+---------------------------------------------------------------------------
+-- The way gravity will point: straight up or down if you aim steeply,
+-- otherwise flat along your aim.
+local function gravityDir(aim, fallback)
+	local a = typeof(aim) == "Vector3" and aim.Magnitude > 0.01 and aim.Unit or fallback
+	if a.Y > 0.55 then
+		return Vector3.new(0, 1, 0), "UP"
+	elseif a.Y < -0.75 then
+		return Vector3.new(0, -1, 0), "DOWN"
+	end
+	return unitOr(flat(a), fallback), "SIDEWAYS"
+end
+CMoon.gravityDir = gravityDir
+
+local zones = {} -- [player] = token
+
+local function pushOn(target, velocity)
+	local root = target:FindFirstChild("HumanoidRootPart")
+	if not root then
+		return nil
+	end
+	local att = Instance.new("Attachment")
+	att.Name = "CMoonGravity"
+	att.Parent = root
+	local lv = Instance.new("LinearVelocity")
+	lv.Attachment0 = att
+	lv.RelativeTo = Enum.ActuatorRelativeTo.World
+	lv.MaxForce = math.huge
+	lv.VectorVelocity = velocity
+	lv.Parent = att
+	return att
+end
+
+local function gravityFlip(S, player, state, aim)
+	local c = cfg.Gravity
+	if not ready(S, player, state, "Gravity", 1) then
+		return
+	end
+	S.startCooldown(player, state, "Gravity", c.Cooldown, 1)
+	S.lock(state, 0.35)
+	local character, _, root = alive(S, player)
+	local dir, kind = gravityDir(aim, flat(root.CFrame.LookVector).Unit)
+	-- Where: round C-Moon if it's out, else in front of him.
+	local from = origin(state, root)
+	local look = typeof(aim) == "Vector3" and unitOr(flat(aim), flat(root.CFrame.LookVector).Unit) or flat(root.CFrame.LookVector).Unit
+	local center = (state.Moon and state.Moon.Piloting) and from or (from + look * c.Forward)
+	center = Moves.groundBelow(center, { character })
+	local token = {}
+	zones[player] = token
+	local life = state.Life
+	S.fx("Ability", { Character = character, Act = ACT, Move = "Gravity", Phase = "Zone", Position = center, Radius = c.Radius, Height = c.Height, Time = c.Time, Direction = dir, Kind = kind })
+	local caught = {} -- [target] = { Att = attachment }
+	local speed = kind == "UP" and c.UpSpeed or (kind == "DOWN" and c.DownSpeed or c.SideSpeed)
+	local function inside(tr)
+		local d = flat(tr.Position - center).Magnitude
+		local y = tr.Position.Y - center.Y
+		return d <= c.Radius and y >= -4 and y <= c.Height
+	end
+	local function release(target, entry)
+		if entry.Att and entry.Att.Parent then
+			entry.Att:Destroy()
+		end
+		entry.Att = nil
+		if kind == "DOWN" then
+			local hum = target:FindFirstChildOfClass("Humanoid")
+			if hum then
+				S.Adapter.setMoveModifier(hum, "CMoonPinned", nil)
+			end
+		end
+	end
+	local ticks = math.floor(c.Time / c.TickEvery)
+	for k = 1, ticks do
+		task.delay(k * c.TickEvery, function()
+			if zones[player] ~= token or state.Life ~= life then
+				for target, entry in pairs(caught) do
+					release(target, entry)
+				end
+				return
+			end
+			local char = alive(S, player)
+			if not char then
+				return
+			end
+			local seen = {}
+			for _, target in ipairs(S.Hitbox.inRadius(char, center + Vector3.new(0, c.Height / 2, 0), math.max(c.Radius, c.Height) + 2, 12)) do
+				local tr = target:FindFirstChild("HumanoidRootPart")
+				if tr and aliveModel(target) and inside(tr) and target:GetAttribute(S.Adapter.Settings.ArmorAttribute) ~= true then
+					seen[target] = true
+					local entry = caught[target]
+					if not entry then
+						entry = {}
+						caught[target] = entry
+						if S.hit(player, target, { Damage = c.EnterDamage, Stun = c.EnterStun, Knockback = 0, Position = tr.Position, Source = "CMoonGravity" }) then
+							S.fx("Ability", { Character = char, Act = ACT, Move = "Gravity", Phase = "Caught", Target = target, Direction = dir, Kind = kind })
+						end
+					end
+					if not entry.Att or not entry.Att.Parent then
+						entry.Att = pushOn(target, dir * speed)
+						if kind == "DOWN" then
+							local hum = target:FindFirstChildOfClass("Humanoid")
+							if hum then
+								S.Adapter.setMoveModifier(hum, "CMoonPinned", c.PinnedSpeed)
+							end
+						end
+					end
+					if k % math.max(1, math.floor(c.TickDamageEvery / c.TickEvery)) == 0 then
+						S.hit(player, target, { Damage = c.TickDamage, Stun = 0.05, Knockback = 0, Position = tr.Position, Source = "CMoonGravity" })
+					end
+				end
+			end
+			-- Out of the zone: gravity is normal again for them.
+			for target, entry in pairs(caught) do
+				if not seen[target] and entry.Att then
+					release(target, entry)
+				end
+			end
+			if k == ticks then
+				zones[player] = nil
+				-- Gravity snaps back: everyone it caught crashes.
+				local crashed = {}
+				for target, entry in pairs(caught) do
+					release(target, entry)
+					local tr = target.Parent and target:FindFirstChild("HumanoidRootPart")
+					if tr and aliveModel(target) and S.hit(player, target, { Damage = c.CrashDamage, Stun = c.CrashStun, Knockback = 0, Position = tr.Position, Source = "CMoonCrash" }) then
+						table.insert(crashed, target)
+					end
+				end
+				S.fx("Ability", { Character = char, Act = ACT, Move = "Gravity", Phase = "Snap", Position = center, Targets = crashed })
+			end
+		end)
+	end
+end
+
+---------------------------------------------------------------------------
+-- 2: SURFACE INVERSION (turned inside out)
+---------------------------------------------------------------------------
+local function nearestTo(S, character, pos, range, look, cone)
+	local best, bestD
+	local cosLimit = math.cos(math.rad((cone or 360) / 2))
+	for _, target in ipairs(S.Hitbox.inRadius(character, pos, range, 10)) do
+		local tr = target:FindFirstChild("HumanoidRootPart")
+		if tr and aliveModel(target) then
+			local off = flat(tr.Position - pos)
+			if off.Magnitude < 0.5 or not look or off.Unit:Dot(look) >= cosLimit then
+				local d = (tr.Position - pos).Magnitude
+				if not bestD or d < bestD then
+					best, bestD = target, d
+				end
+			end
+		end
+	end
+	return best
+end
+
+local function inversion(S, player, state, aim)
+	local c = cfg.Inversion
+	if not ready(S, player, state, "Inversion", 2) then
+		return
+	end
+	local character, _, root = alive(S, player)
+	local from = origin(state, root)
+	local look = typeof(aim) == "Vector3" and unitOr(flat(aim), flat(root.CFrame.LookVector).Unit) or flat(root.CFrame.LookVector).Unit
+	local target = nearestTo(S, character, from, c.Range, look, c.Cone)
+	S.startCooldown(player, state, "Inversion", target and c.Cooldown or c.MissCooldown, 2)
+	S.lock(state, c.Windup + 0.3)
+	local life = state.Life
+	S.fx("Ability", { Character = character, Act = ACT, Move = "Inversion", Phase = "Wind", Windup = c.Windup, Target = target, Remote = state.Moon and state.Moon.Piloting or nil })
+	task.delay(c.Windup, function()
+		if not S.stillValid(player, state, life) then
+			return
+		end
+		local char, _, r = alive(S, player)
+		local f = origin(state, r)
+		local tr = target and aliveModel(target) and target:FindFirstChild("HumanoidRootPart")
+		if not tr or (tr.Position - f).Magnitude > c.Range + 3 then
+			S.fx("Ability", { Character = char, Act = ACT, Move = "Inversion", Phase = "Miss", Position = f + look * 4 })
+			return
+		end
+		local dir = unitOr(flat(tr.Position - f), look)
+		if S.hit(player, target, { Damage = c.Damage, Stun = c.Stun, Knockback = c.Knockback, Direction = dir, Position = tr.Position, Source = "CMoonInversion" }) then
+			slow(S, target, "CMoonInverted", c.Slow, c.SlowTime)
+			S.fx("Ability", { Character = char, Act = ACT, Move = "Inversion", Phase = "Invert", Target = target, Time = c.SlowTime })
+			for k = 1, c.BleedTicks do
+				task.delay(k * c.BleedEvery, function()
+					local t2 = target.Parent and target:FindFirstChild("HumanoidRootPart")
+					if t2 and aliveModel(target) then
+						S.hit(player, target, { Damage = c.BleedDamage, Stun = 0.1, Knockback = 0, Position = t2.Position, Source = "CMoonInverted", Unblockable = true })
+					end
+				end)
+			end
+		end
+	end)
+end
+
+---------------------------------------------------------------------------
+-- 3: CENTER OF GRAVITY (everything near is flung away)
+---------------------------------------------------------------------------
+local function repel(S, player, state)
+	local c = cfg.Repel
+	if not ready(S, player, state, "Repel", 3) then
+		return
+	end
+	S.startCooldown(player, state, "Repel", c.Cooldown, 3)
+	S.lock(state, 0.3)
+	local character, _, root = alive(S, player)
+	local center = origin(state, root)
+	local hit = {}
+	for _, target in ipairs(S.Hitbox.inRadius(character, center, c.Radius, 12)) do
+		local tr = target:FindFirstChild("HumanoidRootPart")
+		if tr then
+			local dir = unitOr(flat(tr.Position - center), Vector3.new(0, 0, -1))
+			if S.hit(player, target, { Damage = c.Damage, Stun = c.Stun, Knockback = c.Knockback, Launch = c.Launch, Direction = dir, Position = tr.Position, Source = "CMoonRepel" }) then
+				table.insert(hit, target)
+			end
+		end
+	end
+	S.fx("Ability", { Character = character, Act = ACT, Move = "Repel", Phase = "Burst", Position = center, Radius = c.Radius, Targets = hit })
+end
+
+function CMoon.Ability(S, player, state, slot, phase, aim)
+	if phase ~= "Press" then
+		return
+	end
+	if slot == 1 then
+		gravityFlip(S, player, state, aim)
+	elseif slot == 2 then
+		inversion(S, player, state, aim)
+	elseif slot == 3 then
+		repel(S, player, state)
+	end
+end
+
+---------------------------------------------------------------------------
+-- NEW MOON (ultimate): gravity upside down round C-Moon, then slammed back
+---------------------------------------------------------------------------
+function CMoon.Ultimate(S, player, state)
+	local u = cfg.Ultimate
+	if S.isBusy(state) or state.Charging then
+		return
+	end
+	local character, _, root = alive(S, player)
+	local center = origin(state, root)
+	local targets = {}
+	for _, target in ipairs(S.Hitbox.inRadius(character, center, u.Radius, 16)) do
+		if aliveModel(target) then
+			table.insert(targets, target)
+		end
+	end
+	if #targets == 0 then
+		S.tell(player, "Denied", { Reason = "NoTarget" })
+		return
+	end
+	if not S.spendUlt(player) then
+		return
+	end
+	local life = state.Life
+	S.lock(state, u.Windup + u.Rise + 0.4)
+	character:SetAttribute("Armored", true)
+	S.fx("Ultimate", { Character = character, Act = ACT, Phase = "Call", Windup = u.Windup, Position = center, Radius = u.Radius })
+	task.delay(u.Windup, function()
+		if character.Parent then
+			character:SetAttribute("Armored", nil)
+		end
+		if state.Life ~= life or not alive(S, player) then
+			return
+		end
+		S.finishUltimate(player, state)
+		local lifted = {}
+		for _, target in ipairs(targets) do
+			local tr = target.Parent and target:FindFirstChild("HumanoidRootPart")
+			if tr and aliveModel(target) and target:GetAttribute(S.Adapter.Settings.ArmorAttribute) ~= true then
+				S.hit(player, target, { Damage = u.LiftDamage, Stun = u.Rise + 0.6, Knockback = 0, Position = tr.Position, Source = "CMoonNewMoon", Unblockable = true })
+				local att = pushOn(target, Vector3.new(0, u.RiseSpeed, 0))
+				table.insert(lifted, { Target = target, Att = att })
+			end
+		end
+		S.fx("Ultimate", { Character = character, Act = ACT, Phase = "Rise", Targets = targets, Time = u.Rise, Position = center })
+		task.delay(u.Rise, function()
+			local slammed = {}
+			for _, e in ipairs(lifted) do
+				if e.Att and e.Att.Parent then
+					e.Att:Destroy()
+				end
+				-- Slammed back down.
+				local tr = e.Target.Parent and e.Target:FindFirstChild("HumanoidRootPart")
+				if tr then
+					local down = pushOn(e.Target, Vector3.new(0, -u.SlamSpeed, 0))
+					task.delay(0.6, function()
+						if down and down.Parent then
+							down:Destroy()
+						end
+					end)
+					if state.Life == life and aliveModel(e.Target) and S.hit(player, e.Target, { Damage = u.SlamDamage, Stun = u.SlamStun, Knockback = 0, Position = tr.Position, Source = "CMoonNewMoon", Unblockable = true }) then
+						table.insert(slammed, e.Target)
+					end
+				end
+			end
+			S.fx("Ultimate", { Character = character, Act = ACT, Phase = "Slam", Targets = slammed })
+		end)
+	end)
+end
+
+function CMoon.Cleanup(S, player, state)
+	endPilot(S, player, state, "Switch")
+	state.Moon = nil
+	zones[player] = nil
+	local character = state.Character
+	if character then
+		character:SetAttribute("Armored", nil)
+	end
+end
+
+---------------------------------------------------------------------------
+-- If YOU are hit while steering it, it snaps back.
+---------------------------------------------------------------------------
+local started = false
+function CMoon.Init(S)
+	if started then
+		return
+	end
+	started = true
+	S.Adapter.on("Hit", function(_, target, _, info)
+		if not target or not target:GetAttribute("CMoonPiloting") then
+			return
+		end
+		if info and info.Source and string.sub(info.Source, 1, 5) == "CMoon" then
+			return
+		end
+		for player, state in pairs(S.States) do
+			if state.Character == target and state.Moon and state.Moon.Piloting and cfg.Pilot.HitBreaks then
+				endPilot(S, player, state, "Hit")
+			end
+		end
+	end)
+end
+
+return CMoon
+end
+
+-- ======================================================================
+-- MODULE: GreenBabyService
+-- ======================================================================
+__modules["GreenBabyService"] = function()
+--[[
+	GreenBabyService  (ServerScriptService.SpinServer.GreenBabyService)
+
+	THE GREEN BABY. Every TuskConfig.GreenBaby.Every seconds (7 minutes) a
+	small green baby turns up somewhere on open, low ground on the map,
+	crawling. Only players playing ENRICO PUCCI (Whitesnake, Act 36) can
+	see it highlighted green and take it (their clients draw the highlight
+	and show the "hold E" prompt; CMoonVFX); the server refuses anyone else.
+	Taking it: the baby is gone, everyone near sees the cutscene start
+	(WorldFX "GreenBaby" Phase "Taken"), Pucci is untouchable while it
+	plays, then Whitesnake becomes C-MOON (Act 37) until he goes down.
+	A baby nobody takes vanishes when the next one turns up.
+	Started by the Pucci pack (TuskActs/Pucci Init), so it only runs in
+	games that have Pucci installed.
+]]
+
+local Players = game:GetService("Players")
+local CollectionService = game:GetService("CollectionService")
+local RunService = game:GetService("RunService")
+
+local Shared = nil -- (bundled: modules are inlined)
+local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local Net = __require("Net")
+
+local GreenBabyService = {}
+local cfg = TuskConfig.GreenBaby or {}
+local S
+local current -- { Model, Position, Spawned }
+local rng = Random.new()
+local WorldFX
+local PUCCI, CMOON = 36, 37
+
+local function now()
+	return workspace:GetServerTimeNow()
+end
+
+local function fx(data)
+	WorldFX = WorldFX or Net.get("WorldFX")
+	WorldFX:FireAllClients("GreenBaby", data)
+end
+
+function GreenBabyService.current()
+	return current
+end
+
+---------------------------------------------------------------------------
+-- The baby (blocky, matched to the art): green all over, a big domed
+-- head with ridged plates and a leaf emblem on the brow, pointed ears,
+-- red eyes with spiky black lashes, crawling on hands and knees.
+---------------------------------------------------------------------------
+local GREEN = Color3.fromRGB(130, 170, 100)
+local GREEN_SHADE = Color3.fromRGB(96, 134, 74)
+local GREEN_LINE = Color3.fromRGB(64, 92, 50)
+local RED = Color3.fromRGB(240, 90, 60)
+local LASH = Color3.fromRGB(20, 20, 24)
+
+local function part(model, name, size, cf, color, material, shape)
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanTouch = false
+	p.CanQuery = true
+	p.CastShadow = true
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Size = size
+	p.CFrame = cf
+	p.Color = color
+	p.Material = material or Enum.Material.SmoothPlastic
+	if shape then
+		p.Shape = shape
+	end
+	p.Parent = model
+	return p
+end
+
+local function egg(model, name, size, cf, color)
+	local p = part(model, name, size, cf, color)
+	local mesh = Instance.new("SpecialMesh")
+	mesh.MeshType = Enum.MeshType.Sphere
+	mesh.Parent = p
+	return p
+end
+
+-- `at` is the ground point; the baby faces `yaw`.
+local function buildBaby(at, yaw)
+	local model = Instance.new("Model")
+	model.Name = "GreenBaby"
+	local base = CFrame.new(at) * CFrame.Angles(0, yaw or 0, 0)
+	local function c(x, y, z)
+		return base * CFrame.new(x, y, z)
+	end
+	-- Body on hands and knees, tilted forward.
+	local body = egg(model, "Body", Vector3.new(1.1, 0.95, 1.5), c(0, 0.95, 0.2) * CFrame.Angles(-0.25, 0, 0), GREEN)
+	model.PrimaryPart = body
+	egg(model, "Belly", Vector3.new(0.9, 0.6, 1.1), c(0, 0.8, 0.15), GREEN_SHADE)
+	egg(model, "Bottom", Vector3.new(1.0, 0.8, 0.8), c(0, 1.0, 0.85), GREEN)
+	-- Arms down to the ground, legs folded under.
+	for _, side in ipairs({ -1, 1 }) do
+		part(model, "Arm", Vector3.new(0.3, 0.9, 0.3), c(side * 0.5, 0.5, -0.45) * CFrame.Angles(0.2, 0, side * 0.1), GREEN)
+		egg(model, "Hand", Vector3.new(0.38, 0.16, 0.42), c(side * 0.55, 0.08, -0.6), GREEN_SHADE)
+		part(model, "Thigh", Vector3.new(0.36, 0.36, 0.8), c(side * 0.42, 0.45, 0.7) * CFrame.Angles(0.5, 0, 0), GREEN)
+		egg(model, "Foot", Vector3.new(0.34, 0.2, 0.5), c(side * 0.45, 0.12, 1.05), GREEN_SHADE)
+	end
+	-- The big domed head with ridged plates and a leaf emblem.
+	local headCf = c(0, 1.55, -0.75)
+	local head = egg(model, "Head", Vector3.new(1.35, 1.3, 1.35), headCf, GREEN)
+	for k = -1, 1 do
+		part(model, "Ridge", Vector3.new(0.05, 0.04, 1.0), headCf * CFrame.new(k * 0.3, 0.6 - math.abs(k) * 0.12, 0.05) * CFrame.Angles(0, 0, k * 0.4), GREEN_LINE)
+	end
+	part(model, "BrowPlate", Vector3.new(0.9, 0.2, 0.08), headCf * CFrame.new(0, 0.18, -0.64), GREEN_SHADE)
+	part(model, "Leaf", Vector3.new(0.18, 0.28, 0.06), headCf * CFrame.new(0, 0.38, -0.64) * CFrame.Angles(0, 0, math.pi / 4), GREEN_LINE)
+	part(model, "LeafStem", Vector3.new(0.04, 0.22, 0.06), headCf * CFrame.new(0, 0.18, -0.66), GREEN_LINE)
+	for _, side in ipairs({ -1, 1 }) do
+		-- Pointed ears.
+		part(model, "Ear", Vector3.new(0.12, 0.25, 0.55), headCf * CFrame.new(side * 0.7, 0.1, 0.05) * CFrame.Angles(0.5, side * 0.6, side * -0.6), GREEN)
+		-- Red eyes with spiky black lashes.
+		local eyeCf = headCf * CFrame.new(side * 0.26, -0.02, -0.62)
+		egg(model, "EyeRim", Vector3.new(0.34, 0.24, 0.08), eyeCf, LASH)
+		part(model, "Eye", Vector3.new(0.26, 0.18, 0.1), eyeCf * CFrame.new(0, 0, -0.01), RED, Enum.Material.Neon, Enum.PartType.Ball).Size = Vector3.new(0.24, 0.24, 0.24)
+		for k = -1, 1 do
+			part(model, "Lash", Vector3.new(0.05, 0.16, 0.04), eyeCf * CFrame.new(side * 0.12 + k * 0.08, 0.16, -0.02) * CFrame.Angles(0, 0, side * (0.5 + k * 0.3)), LASH)
+		end
+	end
+	part(model, "Mouth", Vector3.new(0.18, 0.05, 0.04), headCf * CFrame.new(0, -0.35, -0.62), Color3.fromRGB(60, 50, 50))
+	for _, p in ipairs(model:GetDescendants()) do
+		if p:IsA("BasePart") and p ~= body then
+			local w = Instance.new("WeldConstraint")
+			w.Part0 = body
+			w.Part1 = p
+			w.Parent = p
+		end
+	end
+	-- Hold E: only Pucci's client shows it (CMoonVFX); the server checks too.
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "TakeGreenBaby"
+	prompt.ActionText = "Take in the green baby"
+	prompt.ObjectText = "GREEN BABY"
+	prompt.HoldDuration = cfg.TakeTime or 1.2
+	prompt.MaxActivationDistance = 10
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = head
+	CollectionService:AddTag(model, "GreenBaby")
+	return model, prompt
+end
+GreenBabyService.buildBaby = buildBaby
+
+---------------------------------------------------------------------------
+-- Where: random open, low ground
+---------------------------------------------------------------------------
+local function findSpot()
+	local map = workspace:FindFirstChild("SBRMap")
+	local origin = map and map:GetAttribute("Origin") or Vector3.new()
+	local radius = cfg.Radius or 340
+	local ignore = {}
+	for _, p in ipairs(Players:GetPlayers()) do
+		if p.Character then
+			table.insert(ignore, p.Character)
+		end
+	end
+	for _, m in ipairs(CollectionService:GetTagged("SpinFighter")) do
+		table.insert(ignore, m)
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = ignore
+	for _ = 1, 40 do
+		local a = rng:NextNumber(0, math.pi * 2)
+		local r = math.sqrt(rng:NextNumber(0.05, 1)) * radius
+		local x, z = origin.X + math.cos(a) * r, origin.Z + math.sin(a) * r
+		local hit = workspace:Raycast(Vector3.new(x, origin.Y + 250, z), Vector3.new(0, -400, 0), params)
+		if hit and hit.Normal.Y > 0.85 and hit.Position.Y < origin.Y + (cfg.MaxHeight or 10) and hit.Material ~= Enum.Material.Water then
+			return hit.Position
+		end
+	end
+	return origin
+end
+
+---------------------------------------------------------------------------
+-- Taking it (Pucci only)
+---------------------------------------------------------------------------
+local function take(player)
+	if not current or not current.Model or not current.Model.Parent then
+		return
+	end
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not humanoid or humanoid.Health <= 0 then
+		return
+	end
+	local state = S and S.States and S.States[player]
+	if not state or state.Act ~= PUCCI then
+		if S and S.tell then
+			S.tell(player, "Denied", { Reason = state and state.Act == CMOON and "AlreadyCMoon" or "OnlyPucci" })
+		end
+		return
+	end
+	local at = current.Position
+	current.Model:Destroy()
+	current = nil
+	-- Untouchable while the cutscene plays.
+	local iframes = S.Adapter and S.Adapter.Settings and S.Adapter.Settings.IFrameAttribute or "IFrames"
+	local time = cfg.CutsceneTime or 6.5
+	local token = tostring({})
+	character:SetAttribute("GreenBabyToken", token)
+	character:SetAttribute(iframes, true)
+	character:SetAttribute("Armored", true)
+	if S.lock then
+		S.lock(state, time)
+	end
+	fx({ Phase = "Taken", Player = player.UserId, Name = player.DisplayName, Character = character, Position = at, Time = time })
+	task.delay(time, function()
+		if character.Parent and character:GetAttribute("GreenBabyToken") == token then
+			character:SetAttribute("GreenBabyToken", nil)
+			character:SetAttribute(iframes, nil)
+			character:SetAttribute("Armored", nil)
+		end
+		if player.Character == character and humanoid.Health > 0 and S.select then
+			local st = S.States[player]
+			if st and st.Act == PUCCI then
+				S.select(player, CMOON, true)
+				fx({ Phase = "Awakened", Player = player.UserId, Name = player.DisplayName, Character = character })
+			end
+		end
+	end)
+end
+GreenBabyService.take = take
+
+local function spawnBaby()
+	if current and current.Model and current.Model.Parent then
+		current.Model:Destroy()
+		fx({ Phase = "Vanished" })
+	end
+	local at = findSpot()
+	local model, prompt = buildBaby(at, rng:NextNumber(0, math.pi * 2))
+	model.Parent = workspace:FindFirstChild("SBRMap") or workspace
+	current = { Model = model, Position = at, Spawned = now() }
+	prompt.Triggered:Connect(take)
+	fx({ Phase = "Spawned", Position = at })
+	-- It crawls slowly round where it turned up.
+	local me = current
+	local yaw = rng:NextNumber(0, math.pi * 2)
+	local pos = at
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { model }
+	task.spawn(function()
+		while current == me and model.Parent do
+			task.wait(0.25)
+			yaw = yaw + rng:NextNumber(-0.25, 0.35)
+			local step = Vector3.new(-math.sin(yaw), 0, -math.cos(yaw)) * 0.35
+			local want = pos + step
+			if (want - at).Magnitude > 8 then
+				yaw = math.atan2(-(at - pos).X, -(at - pos).Z)
+				want = pos + Vector3.new(-math.sin(yaw), 0, -math.cos(yaw)) * 0.35
+			end
+			local hit = workspace:Raycast(want + Vector3.new(0, 4, 0), Vector3.new(0, -12, 0), params)
+			if hit then
+				pos = hit.Position
+				model:PivotTo(CFrame.new(pos) * CFrame.Angles(0, yaw, 0) * CFrame.new(0, 0.95, 0.2) * CFrame.Angles(-0.25, 0, 0))
+				if current == me then
+					current.Position = pos
+				end
+			end
+		end
+	end)
+end
+GreenBabyService.spawnNow = spawnBaby
+
+local started = false
+function GreenBabyService.init(service)
+	if started then
+		return
+	end
+	started = true
+	S = service
+	if cfg.Enabled == false then
+		return
+	end
+	task.spawn(function()
+		local first = RunService:IsStudio() and (cfg.StudioFirstAfter or cfg.FirstAfter) or cfg.FirstAfter
+		task.wait(first or 90)
+		while true do
+			pcall(spawnBaby)
+			task.wait(cfg.Every or 420)
+		end
+	end)
+end
+
+return GreenBabyService
+end
 
 -- ======================================================================
 -- MODULE: Pucci
@@ -256,7 +1183,16 @@ function Pucci.Cleanup(S, player, state)
 	end
 end
 
-function Pucci.Init(S) end
+-- The Green Baby (which turns Whitesnake into C-Moon) only exists in games
+-- with Pucci installed, so his pack starts it.
+function Pucci.Init(S)
+	local ok, GreenBaby = pcall(function()
+		return __require("GreenBabyService")
+	end)
+	if ok and GreenBaby then
+		GreenBaby.init(S)
+	end
+end
 
 return Pucci
 end

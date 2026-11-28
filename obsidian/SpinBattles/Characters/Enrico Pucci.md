@@ -38,3 +38,5 @@ Whitesnake pulls discs out of people. Taking someone's Stand disc uses the exist
 | Corpse | MELTING DREAM | Everyone within 18 studs melts for a moment (6 damage, 1.2 s stun). |
 
 His animations are named `PU…`.
+
+**C-Moon:** every 7 minutes a [[Green Baby]] turns up on the map. Only Pucci sees it (highlighted green) and can take it in: a cutscene plays, then Whitesnake becomes [[C-Moon]] until he goes down.

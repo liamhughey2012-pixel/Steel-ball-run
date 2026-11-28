@@ -49,6 +49,14 @@ updated: 2026-11-22
 - [ ] Requiem: 2 then get hit: the attacker is thrown back and can't use abilities; 3 teleports in front of them; G (with someone in 60 studs) loops them 5 times then a last blow
 - [ ] Die as Requiem: back to Gold Experience
 
+## Green Baby + C-Moon
+- [ ] As Pucci: about 90 s in (20 s in Studio), "A GREEN BABY HAS APPEARED"; the baby glows green through walls and crawls about
+- [ ] As anyone else: no glow and no prompt at the baby
+- [ ] Hold E as Pucci: the 4-shot cutscene, then you're C-MOON (C-Moon behind you)
+- [ ] R: your camera follows C-Moon, WASD steers it as far as you like, R brings it back; getting hit snaps it back. R still charges Spin on other characters
+- [ ] 1 aiming at the sky / the ground / level: enemies fall up / are pinned / fall sideways, then crash; 2 turns someone inside out; 3 flings everyone away; G lifts everyone and slams them
+- [ ] Die as C-Moon: back to Whitesnake
+
 ## Enrico Pucci (Whitesnake)
 - [ ] Card ▼ → ENRICO PUCCI → SELECT: white hair, robe with the gold cross; Whitesnake with the spiked crown, vest and DNA letters behind him
 - [ ] 1 on someone: disc pops out, "NO STAND", they can't use abilities for 4 s; 2: fog, people melt and slow; 3: "STOP." and they freeze

@@ -152,6 +152,8 @@ TuskConfig.Cutscenes = {
 	KingCrimson = true, -- Diavolo's ultimate: a close-up of King Crimson with Epitaph on its brow, Diavolo behind it, crimson mist
 	ChariotRequiem = true, -- Polnareff taking the Requiem Arrow: the arrow pierces Silver Chariot, its armour shatters into shadow, night falls, Requiem rises
 	GER = true, -- Giorno taking the Requiem Arrow: Gold Experience is pierced and becomes Gold Experience Requiem
+	CMoon = true, -- Pucci taking in the GREEN BABY: it melts into him, Whitesnake turns green, C-MOON
+	CMoonUlt = true, -- C-Moon's ultimate: a short close-up, "NEW MOON"
 	Whitesnake = true, -- Pucci's ultimate: Whitesnake close up with the two discs it just pulled out, "DISC EXTRACTION"
 	HeavyWeather = true, -- Weather Report's ultimate: the sky darkens, the rainbow arcs over him, "HEAVY WEATHER"
 	StoneFree = true, -- Jolyne's ultimate: strings wrapping round her target, Stone Free close up behind her, "ORA ORA ORA"
@@ -1658,6 +1660,67 @@ TuskConfig.Pucci = {
 		Silence = 8, Slow = 0.55,
 	},
 	CorpseDream = { Radius = 18, Damage = 6, Stun = 1.2 }, -- corpse move MELTING DREAM: everyone near melts for a moment (stunned)
+}
+
+---------------------------------------------------------------------------
+-- THE GREEN BABY: every Every seconds it turns up somewhere on the map.
+-- Only a player playing PUCCI (Whitesnake) sees it highlighted green and
+-- can take it (hold E): a cutscene, then Whitesnake becomes C-MOON (Act 37)
+-- until he goes down. One left alone vanishes when the next one turns up.
+---------------------------------------------------------------------------
+TuskConfig.GreenBaby = {
+	Enabled = true,
+	Every = 420, -- 7 minutes
+	FirstAfter = 90, -- the first one, this long after the server starts
+	StudioFirstAfter = 20,
+	Radius = 340, -- how far from the map's middle it can turn up
+	MaxHeight = 10, -- never up on the mountains
+	TakeTime = 1.2, -- hold E this long
+	CutsceneTime = 6.5, -- he's untouchable this long while it plays; then he's C-Moon
+}
+
+---------------------------------------------------------------------------
+-- C-MOON (Pucci, Act 37): Whitesnake after the Green Baby. He becomes the
+-- centre of gravity. Back to Whitesnake when he goes down.
+---------------------------------------------------------------------------
+TuskConfig.CMoon = {
+	M1 = { -- C-MOON COMBO: strikes from wherever C-Moon is (even far away while you steer it)
+		Interval = 0.28, ResetAfter = 1.1, EndLag = 0.9, Reach = 6, Size = Vector3.new(6, 6, 7),
+		Hits = {
+			{ Damage = 4.2, Stun = 0.5, Knockback = 4 },
+			{ Damage = 4.2, Stun = 0.5, Knockback = 4 },
+			{ Damage = 4.6, Stun = 0.5, Knockback = 6 },
+			{ Damage = 8.5, Stun = 0.6, Knockback = 44, Launch = 22 },
+		},
+	},
+	Gravity = { -- 1: GRAVITY FLIP: a zone where gravity points the way you aim (sky = up, ground = pinned, level = sideways)
+		Cooldown = 14, Time = 4.5, TickEvery = 0.1,
+		Forward = 14, Radius = 13, Height = 40,
+		UpSpeed = 12, DownSpeed = 60, SideSpeed = 26, PinnedSpeed = 0.3,
+		EnterDamage = 4, EnterStun = 0.4,
+		TickDamage = 0.8, TickDamageEvery = 0.5,
+		CrashDamage = 9, CrashStun = 0.9, -- when gravity snaps back
+	},
+	Inversion = { -- 2: SURFACE INVERSION: the nearest enemy (to C-Moon) turned inside out
+		Cooldown = 13, MissCooldown = 3, Windup = 0.3,
+		Range = 10, Cone = 90,
+		Damage = 14, Stun = 1.0, Knockback = 10,
+		Slow = 0.6, SlowTime = 3,
+		BleedTicks = 3, BleedEvery = 0.7, BleedDamage = 2,
+	},
+	Repel = { -- 3: CENTER OF GRAVITY: everything near C-Moon is flung away
+		Cooldown = 10, Radius = 18,
+		Damage = 8, Stun = 0.7, Knockback = 60, Launch = 18,
+	},
+	Pilot = { -- R: REMOTE CONTROL: steer C-Moon at any distance (no range limit)
+		Speed = 36, Cooldown = 3,
+		HitBreaks = true, -- getting hit while steering snaps it back
+	},
+	Ultimate = { -- NEW MOON: everyone near C-Moon falls into the sky, then is slammed back down
+		Windup = 0.8, Radius = 40,
+		LiftDamage = 6, Rise = 1.8, RiseSpeed = 22,
+		SlamSpeed = 120, SlamDamage = 22, SlamStun = 1.2,
+	},
 }
 
 ---------------------------------------------------------------------------

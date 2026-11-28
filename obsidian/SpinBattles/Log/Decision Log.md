@@ -138,3 +138,9 @@ updated: 2026-11-22
 ## 2026-11-28: Enrico Pucci + Whitesnake (Act 36)
 - Disc theft uses the existing `SilencedUntil` attribute (from Josuke's corpse move), which TuskService and StandBots already respect, so no new combat code was needed.
 - Moveset: Stand Disc (silence), Melting Fog (an area slow + damage over time with a misty screen), Command Disc ("STOP." freeze), and Disc Extraction (a big hit + 8 s silence + slow).
+
+## 2026-11-28: Green Baby + C-Moon (Act 37)
+- The Green Baby spawner lives in the Pucci pack (started from Pucci.Init), so games without Pucci never spawn babies. The highlight and prompt are client-side and only for Pucci players, and the server re-checks that the taker is Act 36.
+- C-Moon's remote control reuses John Rod's server-owned steering (`Steer`, `StandRemotePos`) with no range limit, and floats over walls instead of stopping.
+- R needed a new input. A generic `Special` request was added to TuskService, and the Pucci client binds R only while you're C-Moon (priority 3000), so the Spin charge keeps R for everyone else.
+- Gravity Flip reads the aim: steep up = UP, steep down = DOWN, else SIDEWAYS along the aim. Each caught enemy gets a LinearVelocity, removed when they leave, then a crash hit when gravity snaps back.

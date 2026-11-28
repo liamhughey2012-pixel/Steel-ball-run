@@ -263,7 +263,16 @@ function Pucci.Cleanup(S, player, state)
 	end
 end
 
-function Pucci.Init(S) end
+-- The Green Baby (which turns Whitesnake into C-Moon) only exists in games
+-- with Pucci installed, so his pack starts it.
+function Pucci.Init(S)
+	local ok, GreenBaby = pcall(function()
+		return require(script.Parent.Parent.GreenBabyService)
+	end)
+	if ok and GreenBaby then
+		GreenBaby.init(S)
+	end
+end
 
 return Pucci
 ```

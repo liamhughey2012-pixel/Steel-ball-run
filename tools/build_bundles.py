@@ -170,8 +170,8 @@ PACKS = [
      "Jolyne Cujoh (Part 6): Stone Free."),
     ("WeatherReport", {"server": ["WeatherReport", "WeatherReportOutfit"], "client": ["WeatherReportVFX", "WeatherReportStand"]},
      "Weather Report (Part 6): Weather Report."),
-    ("Pucci", {"server": ["Pucci", "PucciOutfit"], "client": ["PucciVFX", "WhitesnakeStand"]},
-     "Enrico Pucci (Part 6): Whitesnake."),
+    ("Pucci", {"server": ["Pucci", "PucciOutfit", "CMoon", "GreenBabyService"], "client": ["PucciVFX", "WhitesnakeStand", "CMoonVFX", "CMoonStand"]},
+     "Enrico Pucci (Part 6): Whitesnake, and C-Moon from the Green Baby."),
 ]
 
 def deps(code):

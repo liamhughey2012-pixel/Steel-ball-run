@@ -6426,6 +6426,8 @@ local function onHit(data)
 		starColor = Color3.fromRGB(255, 240, 190)
 	elseif source:sub(1, 7) == "Diavolo" then
 		starColor = Color3.fromRGB(240, 70, 100)
+	elseif source:sub(1, 5) == "CMoon" then
+		starColor = Color3.fromRGB(150, 230, 110)
 	elseif source:sub(1, 5) == "Pucci" then
 		starColor = Color3.fromRGB(220, 214, 240)
 	elseif source:sub(1, 7) == "Weather" then
@@ -9175,6 +9177,7 @@ Common.Palettes = {
 	[28] = { Main = Color3.fromRGB(120, 200, 130), Second = Color3.fromRGB(240, 226, 180), Light = Color3.fromRGB(240, 255, 236) }, -- Rohan (Heaven's Door green + paper)
 	[33] = { Main = Color3.fromRGB(255, 236, 170), Second = Color3.fromRGB(236, 120, 170), Light = Color3.fromRGB(255, 252, 235) }, -- D4C -Love Train- (light + D4C pink)
 	[32] = { Main = Color3.fromRGB(220, 50, 85), Second = Color3.fromRGB(235, 235, 245), Light = Color3.fromRGB(255, 215, 225) }, -- Diavolo (King Crimson crimson + white)
+	[37] = { Main = Color3.fromRGB(120, 200, 90), Second = Color3.fromRGB(220, 220, 236), Light = Color3.fromRGB(220, 255, 200) }, -- C-Moon (green + white)
 	[36] = { Main = Color3.fromRGB(176, 172, 200), Second = Color3.fromRGB(220, 170, 70), Light = Color3.fromRGB(236, 232, 250) }, -- Pucci (Whitesnake grey-lavender + gold)
 	[35] = { Main = Color3.fromRGB(170, 200, 235), Second = Color3.fromRGB(240, 240, 250), Light = Color3.fromRGB(235, 245, 255) }, -- Weather Report (sky blue + cloud white)
 	[34] = { Main = Color3.fromRGB(110, 190, 240), Second = Color3.fromRGB(110, 200, 110), Light = Color3.fromRGB(215, 240, 255) }, -- Jolyne (Stone Free blue + Jolyne green)
@@ -10106,6 +10109,24 @@ TuskActRegistry.Acts = {
 		Module = "Pucci", -- server moves
 		ClientModule = "PucciVFX", -- client visuals (TuskActVFX.PucciVFX)
 		CardTitle = "STAND  ·  WHITESNAKE",
+	},
+	-- C-MOON: Whitesnake after Pucci takes in the Green Baby (back to Act 36
+	-- when he goes down).
+	[37] = {
+		Name = "C-MOON",
+		Character = "Pucci",
+		Tagline = "I am the centre of gravity",
+		Implemented = true,
+		Theme = { Primary = Color3.fromRGB(120, 200, 90), Secondary = Color3.fromRGB(220, 220, 236) },
+		M1 = "C-MOON COMBO",
+		Abilities = { "GRAVITY FLIP", "SURFACE INVERSION", "CENTER OF GRAVITY" },
+		AbilityKinds = { "Press", "Press", "Press" },
+		Special = "REMOTE CONTROL (R)",
+		Ultimate = "NEW MOON",
+		Next = nil,
+		Module = "CMoon", -- server moves
+		ClientModule = "CMoonVFX", -- client visuals (TuskActVFX.CMoonVFX)
+		CardTitle = "STAND  ·  C-MOON",
 	},
 }
 
@@ -15149,9 +15170,11 @@ local DENY_TEXT = {
 	Blocked = "NO ROOM TO MOVE THERE",
 	TooSoon = "TUSK ISN'T READY TO AWAKEN YET",
 	NeedCorpse = "FIND A SAINT'S CORPSE PART FIRST",
-	Silenced = "SILENCED: YOUR SOUND WAS PLUNDERED",
+	Silenced = "SILENCED: YOU CAN'T USE YOUR STAND RIGHT NOW",
 	NoBook = "NO BOOK TO WRITE IN: OPEN ONE WITH HEAVEN'S DOOR (1)",
 	NoThrowable = "NOTHING TO THROW: BUY A BALL ON THE BOUNTY BOARD",
+	OnlyPucci = "ONLY ENRICO PUCCI CAN TAKE THE GREEN BABY",
+	AlreadyCMoon = "YOU'RE ALREADY C-MOON",
 }
 
 -- Wobble a card (denied input).

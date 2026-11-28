@@ -632,6 +632,24 @@ TuskActRegistry.Acts = {
 		ClientModule = "PucciVFX", -- client visuals (TuskActVFX.PucciVFX)
 		CardTitle = "STAND  ·  WHITESNAKE",
 	},
+	-- C-MOON: Whitesnake after Pucci takes in the Green Baby (back to Act 36
+	-- when he goes down).
+	[37] = {
+		Name = "C-MOON",
+		Character = "Pucci",
+		Tagline = "I am the centre of gravity",
+		Implemented = true,
+		Theme = { Primary = Color3.fromRGB(120, 200, 90), Secondary = Color3.fromRGB(220, 220, 236) },
+		M1 = "C-MOON COMBO",
+		Abilities = { "GRAVITY FLIP", "SURFACE INVERSION", "CENTER OF GRAVITY" },
+		AbilityKinds = { "Press", "Press", "Press" },
+		Special = "REMOTE CONTROL (R)",
+		Ultimate = "NEW MOON",
+		Next = nil,
+		Module = "CMoon", -- server moves
+		ClientModule = "CMoonVFX", -- client visuals (TuskActVFX.CMoonVFX)
+		CardTitle = "STAND  ·  C-MOON",
+	},
 }
 
 -- Which character an Act belongs to ("Johnny" for Tusk Acts 1-4).

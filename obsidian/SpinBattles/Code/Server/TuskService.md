@@ -645,6 +645,17 @@ local function onRequest(player, action, a, b, c)
 		end
 		return
 	end
+	-- A Stand's special (R), for those that have one (C-Moon: remote control).
+	if action == "Special" then
+		if module and module.Special and Adapter.canAct(player) then
+			if TuskService.isSilenced(state.Character) and not (state.Moon and state.Moon.Piloting) then
+				TuskService.tell(player, "Denied", { Reason = "Silenced" })
+				return
+			end
+			module.Special(TuskService, player, state, a)
+		end
+		return
+	end
 	-- Block and Dash work for every character.
 	if action == "Block" then
 		Defense.block(player, state, a == true)
