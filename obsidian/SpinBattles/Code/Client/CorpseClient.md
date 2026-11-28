@@ -793,6 +793,20 @@ local function onMove(data)
 			local p = data.Position + Vector3.new(math.cos(a), 0, math.sin(a)) * (data.Radius or 18) * (0.3 + math.random() * 0.6) - Vector3.new(0, 2.6, 0)
 			VFXLib.burst(p, { Count = 4, Color = k % 2 == 0 and Color3.fromRGB(255, 120, 170) or Color3.fromRGB(110, 210, 90), Speed = 8, Lifetime = 0.6 })
 		end
+	elseif who == "WeatherReport" and data.Phase == "Storm" and data.Position then
+		-- THUNDERSTORM: a grey ring, and a bolt down onto everyone it hit.
+		ring(data.Position, data.Radius or 20, Color3.fromRGB(200, 215, 240), 0.5)
+		for _, target in ipairs(data.Targets or {}) do
+			local tr = typeof(target) == "Instance" and target:FindFirstChild("HumanoidRootPart")
+			if tr then
+				local bolt = VFXLib.part({ Size = Vector3.new(0.5, 40, 0.5), CFrame = CFrame.new(tr.Position + Vector3.new(0, 20, 0)), Color = Color3.fromRGB(230, 240, 255), Material = Enum.Material.Neon, Transparency = 0 })
+				VFXLib.animate(0.35, function(t)
+					bolt.Transparency = t
+				end, function()
+					bolt:Destroy()
+				end)
+			end
+		end
 	elseif who == "Jolyne" and data.Phase == "Cage" and data.Position then
 		-- STRING CAGE: strands of blue string snap down round her in a ring.
 		ring(data.Position, data.Radius or 16, Color3.fromRGB(120, 200, 245), 0.5)

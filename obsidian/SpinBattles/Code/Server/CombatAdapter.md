@@ -404,6 +404,10 @@ function Adapter.dealHit(attackerPlayer, targetCharacter, info)
 		damage = damage * (attackerCharacter:GetAttribute("ScanBonus") or 1)
 	end
 	-- D4C -Love Train-'s MISFORTUNE mark: they take more from everyone.
+	-- Weather Report's Cloud Suit: hits on him land softer.
+	if (targetCharacter:GetAttribute("CloudSuitUntil") or 0) > shopNow then
+		damage = damage * (targetCharacter:GetAttribute("CloudSuitResist") or 1)
+	end
 	if (targetCharacter:GetAttribute("MisfortuneUntil") or 0) > shopNow then
 		damage = damage * (targetCharacter:GetAttribute("MisfortuneMultiplier") or 1)
 	end

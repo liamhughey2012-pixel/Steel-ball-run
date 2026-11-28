@@ -49,6 +49,11 @@ updated: 2026-11-22
 - [ ] Requiem: 2 then get hit: the attacker is thrown back and can't use abilities; 3 teleports in front of them; G (with someone in 60 studs) loops them 5 times then a last blow
 - [ ] Die as Requiem: back to Gold Experience
 
+## Weather Report
+- [ ] Card ▼ → WEATHER REPORT → SELECT: cloud cap, ridged grey top; the cloud-puffed white Stand behind him
+- [ ] 1: cloud then bolt (in the rain: bigger, jumps to a second enemy); 2: cloud swirl, hits on you do about half; 3: whirlwind throws people
+- [ ] G with someone near: the cutscene, the dark sky and rainbow, snail shells, the rain starts (and stops 25 s later)
+
 ## Jolyne Cujoh (Stone Free)
 - [ ] Card ▼ → JOLYNE CUJOH → SELECT: hair buns and braid, green web top, butterfly tattoo; Stone Free (blue, string bands, visor) behind her
 - [ ] 1 at an enemy: hooked and reeled in, then ORA; 1 at a wall: she zips to it; 2: web on the ground catches and slows; 3: she unravels through someone and they're bound

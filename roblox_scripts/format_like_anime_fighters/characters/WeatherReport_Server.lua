@@ -1,0 +1,544 @@
+--[[
+	WeatherReport_Server  (ModuleScript)
+	PUT IT IN: ServerScriptService > SpinCharacters   (make a Folder named SpinCharacters there if it doesn't exist)
+
+	Weather Report (Part 6): Weather Report.
+	Its other half is WeatherReport_Client in ReplicatedStorage > SpinCharacters.
+	Loaded by Spin_Server: don't put any code in front of this.
+]]
+
+return function(__modules, __require, __hasModule, __expect)
+	-- Pasted into the wrong script? (e.g. Gyro_Client's code in Gyro_Server)
+	if type(__expect) == "table" and (string.lower(tostring(__expect.Name)) ~= "weatherreport" or __expect.Side ~= "server") then
+		error("this is the code for WeatherReport_Server, but it's in the ModuleScript named " .. tostring(__expect.Script) .. ". Paste " .. tostring(__expect.Script) .. "'s own code into it (or rename it to WeatherReport_Server and put it in ServerScriptService > SpinCharacters).", 0)
+	end
+
+-- ======================================================================
+-- MODULE: WeatherReport
+-- ======================================================================
+__modules["WeatherReport"] = function()
+--[[
+	WeatherReport  (ServerScriptService.SpinServer.TuskActs.WeatherReport)
+
+	Weather Report (Part 6, Stone Ocean): the Stand WEATHER REPORT.
+	Registered as "Act" 35. It controls the weather round him.
+	  M1        WEATHER REPORT COMBO: punches carried on gusts of wind; the
+	            4th is a GUST that blasts them away
+	  Ability 1 LIGHTNING: a thundercloud forms over the nearest enemy in
+	            front and a bolt comes down on them. While it's RAINING
+	            (the server's rain, or his ultimate's) it hits harder and
+	            jumps to one more enemy nearby
+	  Ability 2 CLOUD SUIT: he wraps himself in cloud for a few seconds:
+	            every hit on him lands much softer
+	  Ability 3 CYCLONE: a whirlwind tears forward along the ground; anyone
+	            it reaches is lifted, spun and thrown
+	  Ultimate  HEAVY WEATHER: a rainbow spreads across the sky and the rain
+	            comes. Everyone near who sees it starts turning into a SNAIL:
+	            crawling slowly and hurting for a while
+	Numbers: TuskConfig.WeatherReport. All damage goes through S.hit.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = nil -- (bundled: modules are inlined)
+local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local Moves = __require("TuskMoves")
+
+local WeatherReport = {}
+local cfg = TuskConfig.WeatherReport
+local ACT = 35
+
+local function alive(S, player)
+	return S.Adapter.getAlive(player)
+end
+
+local function now()
+	return workspace:GetServerTimeNow()
+end
+
+local function aliveModel(model)
+	local h = model and model.Parent and model:FindFirstChildOfClass("Humanoid")
+	return h ~= nil and h.Health > 0
+end
+
+local function ready(S, player, state, name, slot)
+	return not S.isBusy(state) and not state.Charging and S.cooldownReady(player, state, name, slot)
+end
+
+local function raining()
+	return ReplicatedStorage:GetAttribute("SpinRaining") == true
+end
+
+-- Slowed for a while (only the latest call ends it).
+local function slow(S, target, key, multiplier, seconds)
+	local humanoid = target:FindFirstChildOfClass("Humanoid")
+	if not humanoid then
+		return
+	end
+	S.Adapter.setMoveModifier(humanoid, key, multiplier)
+	local token = tostring({})
+	target:SetAttribute(key .. "Token", token)
+	task.delay(seconds, function()
+		if humanoid.Parent and target:GetAttribute(key .. "Token") == token then
+			S.Adapter.setMoveModifier(humanoid, key, nil)
+			target:SetAttribute(key .. "Token", nil)
+		end
+	end)
+end
+
+function WeatherReport.M1(S, player, state, aim)
+	Moves.m1(S, player, state, aim, cfg.M1, ACT)
+end
+
+---------------------------------------------------------------------------
+-- 1: LIGHTNING (stronger in the rain, and it jumps)
+---------------------------------------------------------------------------
+local function lightning(S, player, state, aim)
+	local c = cfg.Lightning
+	if not ready(S, player, state, "Lightning", 1) then
+		return
+	end
+	local character, _, root = alive(S, player)
+	local target = Moves.findTarget(S, character, root, c.Range, c.Cone, Moves.flat(S.aim(aim, root)))
+	if not target then
+		S.startCooldown(player, state, "Lightning", c.MissCooldown, 1)
+		S.fx("Ability", { Character = character, Act = ACT, Move = "Lightning", Phase = "Miss", Position = (root.CFrame * CFrame.new(0, 0, -12)).Position })
+		return
+	end
+	S.startCooldown(player, state, "Lightning", c.Cooldown, 1)
+	S.lock(state, 0.3)
+	local wet = raining()
+	local life = state.Life
+	S.fx("Ability", { Character = character, Act = ACT, Move = "Lightning", Phase = "Cloud", Target = target, Windup = c.Windup, Rain = wet })
+	task.delay(c.Windup, function()
+		if state.Life ~= life or not aliveModel(target) then
+			return
+		end
+		local mult = wet and c.RainMultiplier or 1
+		local tr = target:FindFirstChild("HumanoidRootPart")
+		if not tr then
+			return
+		end
+		local struck = { target }
+		S.hit(player, target, { Damage = c.Damage * mult, Stun = c.Stun, Knockback = c.Knockback, Launch = 4, Direction = Moves.flat(tr.Position - root.Position), Position = tr.Position, Source = "WeatherLightning" })
+		-- In the rain it jumps to the nearest other enemy.
+		local chained
+		if wet then
+			local char = alive(S, player)
+			local best, bestD
+			for _, other in ipairs(S.Hitbox.inRadius(char, tr.Position, c.ChainRange, 8)) do
+				local orr = other:FindFirstChild("HumanoidRootPart")
+				if other ~= target and orr and aliveModel(other) then
+					local d = (orr.Position - tr.Position).Magnitude
+					if not bestD or d < bestD then
+						best, bestD = other, d
+					end
+				end
+			end
+			if best then
+				local orr = best:FindFirstChild("HumanoidRootPart")
+				if S.hit(player, best, { Damage = c.ChainDamage, Stun = c.Stun, Knockback = c.Knockback * 0.5, Direction = Moves.flat(orr.Position - tr.Position), Position = orr.Position, Source = "WeatherLightning" }) then
+					chained = best
+					table.insert(struck, best)
+				end
+			end
+		end
+		S.fx("Ability", { Character = alive(S, player), Act = ACT, Move = "Lightning", Phase = "Strike", Target = target, Chain = chained, Rain = wet })
+	end)
+end
+
+---------------------------------------------------------------------------
+-- 2: CLOUD SUIT (hits on him land softer)
+---------------------------------------------------------------------------
+local function cloudSuit(S, player, state)
+	local c = cfg.CloudSuit
+	if not ready(S, player, state, "CloudSuit", 2) then
+		return
+	end
+	S.startCooldown(player, state, "CloudSuit", c.Cooldown, 2)
+	S.lock(state, 0.2)
+	local character = alive(S, player)
+	local untilT = now() + c.Time
+	character:SetAttribute("CloudSuitUntil", untilT)
+	character:SetAttribute("CloudSuitResist", c.Resist)
+	S.fx("Ability", { Character = character, Act = ACT, Move = "CloudSuit", Phase = "On", Time = c.Time })
+	task.delay(c.Time, function()
+		if character.Parent and character:GetAttribute("CloudSuitUntil") == untilT then
+			character:SetAttribute("CloudSuitUntil", nil)
+			character:SetAttribute("CloudSuitResist", nil)
+		end
+	end)
+end
+
+---------------------------------------------------------------------------
+-- 3: CYCLONE (a whirlwind along the ground)
+---------------------------------------------------------------------------
+local function cyclone(S, player, state, aim)
+	local c = cfg.Cyclone
+	if not ready(S, player, state, "Cyclone", 3) then
+		return
+	end
+	S.startCooldown(player, state, "Cyclone", c.Cooldown, 3)
+	S.lock(state, c.Windup + 0.2)
+	local character, _, root = alive(S, player)
+	local life = state.Life
+	local dir = Moves.flat(S.aim(aim, root))
+	local from = root.Position + dir * 3
+	S.fx("Ability", { Character = character, Act = ACT, Move = "Cyclone", Phase = "Wind", Windup = c.Windup })
+	task.delay(c.Windup, function()
+		if state.Life ~= life then
+			return
+		end
+		S.fx("Ability", { Character = character, Act = ACT, Move = "Cyclone", Phase = "Go", From = from, Direction = dir, Distance = c.Distance, Time = c.Time, Radius = c.Radius })
+		local caught = {}
+		local steps = 8
+		for k = 1, steps do
+			task.delay(c.Time * k / steps, function()
+				local char = alive(S, player)
+				if not char or state.Life ~= life then
+					return
+				end
+				local at = from + dir * (c.Distance * k / steps)
+				for _, target in ipairs(S.Hitbox.inRadius(char, at, c.Radius, 8)) do
+					local tr = target:FindFirstChild("HumanoidRootPart")
+					if tr and not caught[target] then
+						caught[target] = true
+						if S.hit(player, target, { Damage = c.Damage, Stun = c.Stun, Knockback = c.Knockback, Launch = c.Launch, Direction = dir, Position = tr.Position, Source = "WeatherCyclone" }) then
+							S.fx("Ability", { Act = ACT, Move = "Cyclone", Phase = "Lift", Target = target })
+						end
+					end
+				end
+			end)
+		end
+	end)
+end
+
+function WeatherReport.Ability(S, player, state, slot, phase, aim)
+	if phase ~= "Press" then
+		return
+	end
+	if slot == 1 then
+		lightning(S, player, state, aim)
+	elseif slot == 2 then
+		cloudSuit(S, player, state)
+	elseif slot == 3 then
+		cyclone(S, player, state, aim)
+	end
+end
+
+---------------------------------------------------------------------------
+-- HEAVY WEATHER (ultimate): the rainbow; everyone near turns into snails
+---------------------------------------------------------------------------
+local rainToken -- the rain his ultimate started (so it only ends its own)
+
+function WeatherReport.Ultimate(S, player, state)
+	local u = cfg.Ultimate
+	if S.isBusy(state) or state.Charging then
+		return
+	end
+	local character, _, root = alive(S, player)
+	local targets = {}
+	for _, target in ipairs(S.Hitbox.inRadius(character, root.Position, u.Radius, 20)) do
+		local tr = target:FindFirstChild("HumanoidRootPart")
+		if tr and aliveModel(target) and S.Hitbox.lineOfSight(root.Position + Vector3.new(0, 3, 0), tr.Position, { character, target }) then
+			table.insert(targets, target)
+		end
+	end
+	if #targets == 0 then
+		S.tell(player, "Denied", { Reason = "NoTarget" })
+		return
+	end
+	if not S.spendUlt(player) then
+		return
+	end
+	local life = state.Life
+	S.lock(state, u.Windup + 0.3)
+	character:SetAttribute("Armored", true)
+	S.fx("Ultimate", { Character = character, Act = ACT, Phase = "Rainbow", Windup = u.Windup, Position = root.Position, Radius = u.Radius })
+	task.delay(u.Windup, function()
+		if character.Parent then
+			character:SetAttribute("Armored", nil)
+		end
+		if state.Life ~= life or not alive(S, player) then
+			return
+		end
+		S.finishUltimate(player, state)
+		-- The rain comes (if it isn't raining already).
+		if not raining() then
+			local ends = now() + u.RainTime
+			local token = tostring({})
+			rainToken = token
+			ReplicatedStorage:SetAttribute("SpinRaining", true)
+			ReplicatedStorage:SetAttribute("SpinRainEnds", ends)
+			task.delay(u.RainTime, function()
+				if rainToken == token and ReplicatedStorage:GetAttribute("SpinRainEnds") == ends then
+					rainToken = nil
+					ReplicatedStorage:SetAttribute("SpinRaining", nil)
+					ReplicatedStorage:SetAttribute("SpinRainEnds", nil)
+				end
+			end)
+		end
+		local snails = {}
+		for _, target in ipairs(targets) do
+			local tr = target.Parent and target:FindFirstChild("HumanoidRootPart")
+			if tr and aliveModel(target) and S.hit(player, target, { Damage = u.Damage, Stun = u.Stun, Knockback = 0, Position = tr.Position, Source = "WeatherHeavy", Unblockable = true }) then
+				table.insert(snails, target)
+				slow(S, target, "HeavyWeather", u.Slow, u.Time)
+				target:SetAttribute("SnailUntil", now() + u.Time)
+				local ticks = math.floor(u.Time / u.TickEvery)
+				for k = 1, ticks do
+					task.delay(k * u.TickEvery, function()
+						local t2 = target.Parent and target:FindFirstChild("HumanoidRootPart")
+						if t2 and aliveModel(target) then
+							S.hit(player, target, { Damage = u.TickDamage, Stun = 0.05, Knockback = 0, Position = t2.Position, Source = "WeatherSnail", Unblockable = true })
+						end
+					end)
+				end
+				task.delay(u.Time, function()
+					if target.Parent and (target:GetAttribute("SnailUntil") or 0) <= now() + 0.05 then
+						target:SetAttribute("SnailUntil", nil)
+					end
+				end)
+			end
+		end
+		S.fx("Ultimate", { Character = character, Act = ACT, Phase = "Snails", Targets = snails, Time = u.Time })
+	end)
+end
+
+function WeatherReport.Cleanup(S, player, state)
+	local character = state.Character
+	if character then
+		character:SetAttribute("Armored", nil)
+		character:SetAttribute("CloudSuitUntil", nil)
+		character:SetAttribute("CloudSuitResist", nil)
+	end
+end
+
+function WeatherReport.Init(S) end
+
+return WeatherReport
+end
+
+-- ======================================================================
+-- MODULE: WeatherReportOutfit
+-- ======================================================================
+__modules["WeatherReportOutfit"] = function()
+--[[
+	WeatherReportOutfit  (ServerScriptService.SpinServer.WeatherReportOutfit)
+
+	Gives a character the look of Weather Report (Part 6) while they play
+	him (TuskAct 35), built from blocky parts (no catalog asset ids):
+	  * a big puffy CLOUD cap (a cluster of white-lavender puffs) over dark
+	    navy hair that falls to his neck at the sides and back
+	  * calm narrow eyes under straight brows
+	  * a pale grey sleeveless top with a high collar and navy ridges
+	    across it, a navy sash at the waist
+	  * dark slate trousers, dark boots; pale grey arm guards
+	The player's own hats/hair are hidden while they play him and come back
+	when they switch. Built on the server so every player sees it.
+]]
+
+local Players = game:GetService("Players")
+
+local WeatherReportOutfit = {}
+WeatherReportOutfit.Act = 35
+
+local C = {
+	Cloud = Color3.fromRGB(240, 242, 250),
+	CloudShade = Color3.fromRGB(200, 206, 230),
+	Hair = Color3.fromRGB(34, 40, 70),
+	HairShade = Color3.fromRGB(24, 28, 52),
+	Skin = Color3.fromRGB(236, 204, 176),
+	Top = Color3.fromRGB(222, 224, 234),
+	Ridge = Color3.fromRGB(56, 70, 120),
+	Sash = Color3.fromRGB(50, 64, 116),
+	Pants = Color3.fromRGB(70, 76, 100),
+	Boot = Color3.fromRGB(36, 38, 50),
+	Guard = Color3.fromRGB(190, 196, 214),
+	Eye = Color3.fromRGB(90, 120, 170),
+}
+
+local saved = setmetatable({}, { __mode = "k" })
+
+local function piece(parent, outfit, name, size, color, offset, material)
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Anchored = false
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.Massless = true
+	p.CastShadow = false
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Material = material or Enum.Material.SmoothPlastic
+	p.Size = size
+	p.Color = color
+	p.CFrame = parent.CFrame * offset
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = parent
+	weld.Part1 = p
+	weld.Parent = p
+	p.Parent = outfit
+	return p
+end
+
+local function ball(parent, outfit, name, d, color, offset)
+	local p = piece(parent, outfit, name, Vector3.new(d, d, d), color, offset)
+	p.Shape = Enum.PartType.Ball
+	return p
+end
+
+local function headPieces(head, outfit)
+	local s = head.Size.Y / 1.2
+	local w, h, d = head.Size.X / 2, head.Size.Y / 2, head.Size.Z / 2
+	-- Dark navy hair at the sides and back, to his neck.
+	piece(head, outfit, "HairBack", Vector3.new(head.Size.X + 0.12 * s, head.Size.Y * 0.95, 0.18 * s), C.Hair, CFrame.new(0, -0.1 * s, d + 0.07 * s))
+	for _, side in ipairs({ -1, 1 }) do
+		piece(head, outfit, "HairSide", Vector3.new(0.14 * s, 0.95 * s, head.Size.Z * 0.9), C.Hair, CFrame.new(side * (w + 0.05 * s), -0.1 * s, 0.04 * s))
+		piece(head, outfit, "HairFront", Vector3.new(0.16 * s, 0.6 * s, 0.1 * s), C.HairShade, CFrame.new(side * (w - 0.05 * s), -0.15 * s, -d - 0.02 * s))
+		-- Calm narrow eyes, straight brows.
+		piece(head, outfit, "Eye", Vector3.new(0.18 * s, 0.05 * s, 0.03 * s), C.Eye, CFrame.new(side * 0.2 * s, 0.06 * s, -d - 0.01 * s))
+		piece(head, outfit, "Lid", Vector3.new(0.22 * s, 0.035 * s, 0.03 * s), C.HairShade, CFrame.new(side * 0.2 * s, 0.1 * s, -d - 0.012 * s))
+		piece(head, outfit, "Brow", Vector3.new(0.24 * s, 0.04 * s, 0.03 * s), C.HairShade, CFrame.new(side * 0.2 * s, 0.2 * s, -d - 0.012 * s))
+	end
+	piece(head, outfit, "Mouth", Vector3.new(0.16 * s, 0.025 * s, 0.03 * s), Color3.fromRGB(150, 100, 100), CFrame.new(0, -0.25 * s, -d - 0.01 * s))
+	-- The big puffy cloud cap: a band round his brow and puffs piled on top.
+	piece(head, outfit, "CapBand", Vector3.new(head.Size.X + 0.16 * s, 0.22 * s, head.Size.Z + 0.16 * s), C.CloudShade, CFrame.new(0, h - 0.02 * s, 0))
+	for _, p in ipairs({
+		{ 0, 0.3, 0, 0.9 }, { -0.4, 0.2, -0.15, 0.6 }, { 0.4, 0.2, -0.15, 0.6 }, { -0.35, 0.22, 0.3, 0.62 }, { 0.35, 0.22, 0.3, 0.62 },
+		{ 0, 0.25, -0.4, 0.55 }, { 0, 0.3, 0.42, 0.6 }, { -0.18, 0.55, 0.05, 0.5 }, { 0.2, 0.52, -0.05, 0.48 }, { 0.62, 0.05, 0.05, 0.42 }, { -0.62, 0.05, 0.05, 0.42 },
+	}) do
+		ball(head, outfit, "CloudPuff", p[4] * s, (p[2] > 0.4 or math.abs(p[1]) > 0.5) and C.CloudShade or C.Cloud, CFrame.new(p[1] * s, h + p[2] * s, p[3] * s))
+	end
+end
+
+local function body(character, outfit)
+	local upper = character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso")
+	local lower = character:FindFirstChild("LowerTorso")
+	if upper then
+		local s = upper.Size
+		local hy = s.Y / 2
+		local tsize = s + Vector3.new(0.08, 0.02, 0.08)
+		piece(upper, outfit, "Top", tsize, C.Top, CFrame.new())
+		-- A high collar.
+		piece(upper, outfit, "Collar", Vector3.new(s.X * 0.55, 0.35, s.Z + 0.16), C.Top, CFrame.new(0, hy + 0.12, 0))
+		piece(upper, outfit, "CollarRim", Vector3.new(s.X * 0.57, 0.06, s.Z + 0.18), C.Ridge, CFrame.new(0, hy + 0.3, 0))
+		-- Navy ridges across the top, a seam down the front.
+		for k = 0, 3 do
+			piece(upper, outfit, "Ridge", Vector3.new(tsize.X + 0.02, 0.06, tsize.Z + 0.02), C.Ridge, CFrame.new(0, hy * 0.55 - k * s.Y * 0.22, 0))
+		end
+		piece(upper, outfit, "Seam", Vector3.new(0.06, s.Y, 0.03), C.Ridge, CFrame.new(0, 0, -tsize.Z / 2 - 0.01))
+	end
+	if lower then
+		local ls = lower.Size
+		piece(lower, outfit, "Trousers", ls + Vector3.new(0.08, 0.02, 0.08), C.Pants, CFrame.new())
+		piece(lower, outfit, "Sash", Vector3.new(ls.X + 0.14, 0.26, ls.Z + 0.14), C.Sash, CFrame.new(0, ls.Y / 2 - 0.05, 0))
+		piece(lower, outfit, "SashTail", Vector3.new(0.22, 0.6, 0.06), C.Sash, CFrame.new(ls.X / 2 - 0.2, -0.15, -ls.Z / 2 - 0.1) * CFrame.Angles(0, 0, 0.15))
+	end
+	for _, name in ipairs({ "LeftUpperArm", "RightUpperArm", "LeftLowerArm", "RightLowerArm", "Left Arm", "Right Arm" }) do
+		local arm = character:FindFirstChild(name)
+		if arm then
+			local as = arm.Size
+			piece(arm, outfit, "Skin", as + Vector3.new(0.03, 0.01, 0.03), C.Skin, CFrame.new())
+			if name:find("Lower") or name == "Left Arm" or name == "Right Arm" then
+				piece(arm, outfit, "Guard", Vector3.new(as.X + 0.1, as.Y * 0.5, as.Z + 0.1), C.Guard, CFrame.new(0, -as.Y * 0.2, 0))
+				piece(arm, outfit, "GuardBand", Vector3.new(as.X + 0.12, 0.06, as.Z + 0.12), C.Ridge, CFrame.new(0, as.Y * 0.04, 0))
+			end
+		end
+	end
+	for _, name in ipairs({ "LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg", "RightLowerLeg", "Left Leg", "Right Leg" }) do
+		local leg = character:FindFirstChild(name)
+		if leg then
+			piece(leg, outfit, "Trousers", leg.Size + Vector3.new(0.1, 0.02, 0.1), C.Pants, CFrame.new())
+		end
+	end
+	for _, name in ipairs({ "LeftFoot", "RightFoot" }) do
+		local foot = character:FindFirstChild(name)
+		if foot then
+			piece(foot, outfit, "Boot", foot.Size + Vector3.new(0.08, 0.1, 0.16), C.Boot, CFrame.new(0, 0.03, -0.04))
+		end
+	end
+end
+
+function WeatherReportOutfit.apply(character)
+	if character:FindFirstChild("WeatherReportOutfit") then
+		return
+	end
+	local head = character:FindFirstChild("Head")
+	if not head then
+		return
+	end
+	local store = { Hidden = {} }
+	saved[character] = store
+	for _, d in ipairs(character:GetChildren()) do
+		if d:IsA("Accessory") then
+			local handle = d:FindFirstChild("Handle")
+			local kind = d.AccessoryType
+			if handle and (kind == Enum.AccessoryType.Hat or kind == Enum.AccessoryType.Hair or kind == Enum.AccessoryType.Unknown) then
+				store.Hidden[handle] = handle.Transparency
+				handle.Transparency = 1
+			end
+		end
+	end
+	local outfit = Instance.new("Model")
+	outfit.Name = "WeatherReportOutfit"
+	outfit.Parent = character
+	headPieces(head, outfit)
+	body(character, outfit)
+end
+
+function WeatherReportOutfit.remove(character)
+	local outfit = character:FindFirstChild("WeatherReportOutfit")
+	if outfit then
+		outfit:Destroy()
+	end
+	local store = saved[character]
+	if not store then
+		return
+	end
+	saved[character] = nil
+	for thing, transparency in pairs(store.Hidden) do
+		if thing.Parent then
+			thing.Transparency = transparency
+		end
+	end
+end
+
+local function watch(character)
+	local function update()
+		if character:GetAttribute("TuskAct") == WeatherReportOutfit.Act then
+			task.delay(0.3, function()
+				if character.Parent and character:GetAttribute("TuskAct") == WeatherReportOutfit.Act then
+					WeatherReportOutfit.apply(character)
+				end
+			end)
+		else
+			WeatherReportOutfit.remove(character)
+		end
+	end
+	character:GetAttributeChangedSignal("TuskAct"):Connect(update)
+	update()
+end
+
+function WeatherReportOutfit.init()
+	local function onPlayer(player)
+		player.CharacterAppearanceLoaded:Connect(watch)
+		if player.Character then
+			watch(player.Character)
+		end
+	end
+	Players.PlayerAdded:Connect(onPlayer)
+	-- Stand-user NPCs (StandBots) wear the outfit too.
+	local CollectionService = game:GetService("CollectionService")
+	for _, model in ipairs(CollectionService:GetTagged("SpinFighter")) do
+		watch(model)
+	end
+	CollectionService:GetInstanceAddedSignal("SpinFighter"):Connect(watch)
+	for _, player in ipairs(Players:GetPlayers()) do
+		onPlayer(player)
+	end
+end
+
+return WeatherReportOutfit
+end
+end

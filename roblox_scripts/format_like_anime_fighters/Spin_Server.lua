@@ -2211,6 +2211,10 @@ function Adapter.dealHit(attackerPlayer, targetCharacter, info)
 		damage = damage * (attackerCharacter:GetAttribute("ScanBonus") or 1)
 	end
 	-- D4C -Love Train-'s MISFORTUNE mark: they take more from everyone.
+	-- Weather Report's Cloud Suit: hits on him land softer.
+	if (targetCharacter:GetAttribute("CloudSuitUntil") or 0) > shopNow then
+		damage = damage * (targetCharacter:GetAttribute("CloudSuitResist") or 1)
+	end
 	if (targetCharacter:GetAttribute("MisfortuneUntil") or 0) > shopNow then
 		damage = damage * (targetCharacter:GetAttribute("MisfortuneMultiplier") or 1)
 	end
@@ -2381,6 +2385,7 @@ __modules["CorpseMoves"] = function()
 	  Rohan        OPEN BOOK: everyone round him flaps open like a book for a moment
 	  Diavolo      TIME SKIP: he's suddenly far ahead; everyone he passed is hit
 	  Giorno       LIFE BLOOM: flowers and vines burst up round him: they're held and hurt, he heals
+	  WeatherReport THUNDERSTORM: lightning strikes everyone near him
 	  Jolyne       STRING CAGE: a cage of string snaps shut round her: everyone near is bound and hurt
 	  Okuyasu      SPACE PULL: The Hand yanks everyone near in next to him
 	  Kira         CONTACT DETONATION: Killer Queen blows up the ground round him
@@ -2906,6 +2911,20 @@ USE.Jolyne = function(S, player, state, character, root)
 		end
 	end
 	fx({ Character = character, Who = "Jolyne", Phase = "Cage", Position = root.Position, Radius = c.Radius, Targets = hit })
+end
+
+-- THUNDERSTORM: Weather Report calls lightning down on everyone near.
+USE.WeatherReport = function(S, player, state, character, root)
+	local c = TuskConfig.WeatherReport and TuskConfig.WeatherReport.CorpseStorm or { Radius = 20, Damage = 9, Stun = 1.0 }
+	S.lock(state, 0.4)
+	local hit = {}
+	for _, target in ipairs(S.Hitbox.inRadius(character, root.Position, c.Radius, 10)) do
+		local tr = target:FindFirstChild("HumanoidRootPart")
+		if tr and S.hit(player, target, { Damage = c.Damage, Stun = c.Stun, Knockback = 6, Direction = tr.Position - root.Position, Position = tr.Position, Source = "WeatherCorpse" }) then
+			table.insert(hit, target)
+		end
+	end
+	fx({ Character = character, Who = "WeatherReport", Phase = "Storm", Position = root.Position, Radius = c.Radius, Targets = hit })
 end
 
 -- SPACE PULL: The Hand erases the space round Okuyasu: everyone near is
@@ -10154,7 +10173,7 @@ __modules["StandBots"] = function()
 	StandBots  (ServerScriptService.SpinServer.StandBots)
 
 	Enemy NPCs that fight you with a Stand. Each one plays a real character
-	(Johnny / Tusk, Gyro, Diego, Pork Pie Hat Kid, Sandman, Mountain Tim, Hot Pants, Blackmore, Axl RO, Funny Valentine, Diego (AU), Josuke (8), Tooru, Jodio, John Rod, Ringo Roadagain, Jotaro, DIO, Joseph, Polnareff, Josuke (4), Kira, Okuyasu, Rohan, Giorno, Diavolo, Jolyne:
+	(Johnny / Tusk, Gyro, Diego, Pork Pie Hat Kid, Sandman, Mountain Tim, Hot Pants, Blackmore, Axl RO, Funny Valentine, Diego (AU), Josuke (8), Tooru, Jodio, John Rod, Ringo Roadagain, Jotaro, DIO, Joseph, Polnareff, Josuke (4), Kira, Okuyasu, Rohan, Giorno, Diavolo, Jolyne, Weather Report:
 	whichever are installed) through exactly the same move code as players, so their M1s,
 	abilities and ultimates hit, stun and look the same.
 	  * they're scattered round the map (TuskConfig.StandBots.Spots), chase
@@ -10218,6 +10237,7 @@ local LOOKS = {
 	Jotaro = { Skin = Color3.fromRGB(214, 170, 130), Torso = Color3.fromRGB(36, 36, 42), Legs = Color3.fromRGB(36, 36, 42) },
 	Rohan = { Skin = Color3.fromRGB(240, 210, 184), Torso = Color3.fromRGB(214, 232, 196), Legs = Color3.fromRGB(40, 70, 52) },
 	Diavolo = { Skin = Color3.fromRGB(232, 196, 166), Torso = Color3.fromRGB(232, 196, 166), Legs = Color3.fromRGB(130, 90, 190) },
+	WeatherReport = { Skin = Color3.fromRGB(236, 204, 176), Torso = Color3.fromRGB(226, 228, 236), Legs = Color3.fromRGB(70, 76, 100) },
 	Jolyne = { Skin = Color3.fromRGB(240, 206, 180), Torso = Color3.fromRGB(34, 54, 52), Legs = Color3.fromRGB(30, 46, 44) },
 	Giorno = { Skin = Color3.fromRGB(240, 206, 176), Torso = Color3.fromRGB(196, 96, 196), Legs = Color3.fromRGB(196, 96, 196) },
 	Okuyasu = { Skin = Color3.fromRGB(226, 184, 150), Torso = Color3.fromRGB(34, 40, 70), Legs = Color3.fromRGB(34, 40, 70) },
@@ -12552,6 +12572,22 @@ TuskActRegistry.Acts = {
 		ClientModule = "JolyneVFX", -- client visuals (TuskActVFX.JolyneVFX)
 		CardTitle = "STAND  ·  STONE FREE",
 	},
+	-- WEATHER REPORT (Part 6): the Stand WEATHER REPORT. Controls the weather.
+	[35] = {
+		Name = "WEATHER REPORT",
+		Character = "WeatherReport",
+		Tagline = "Heavy weather is coming",
+		Implemented = true,
+		Theme = { Primary = Color3.fromRGB(170, 200, 235), Secondary = Color3.fromRGB(240, 240, 250) },
+		M1 = "WEATHER REPORT COMBO",
+		Abilities = { "LIGHTNING", "CLOUD SUIT", "CYCLONE" },
+		AbilityKinds = { "Press", "Press", "Press" },
+		Ultimate = "HEAVY WEATHER",
+		Next = nil,
+		Module = "WeatherReport", -- server moves
+		ClientModule = "WeatherReportVFX", -- client visuals (TuskActVFX.WeatherReportVFX)
+		CardTitle = "STAND  ·  WEATHER REPORT",
+	},
 }
 
 -- Which character an Act belongs to ("Johnny" for Tusk Acts 1-4).
@@ -12561,7 +12597,7 @@ function TuskActRegistry.characterOf(act)
 end
 
 -- The Act a character starts on.
-TuskActRegistry.StartAct = { Johnny = 1, Gyro = 5, Diego = 6, PorkPie = 7, Sandman = 8, MountainTim = 9, HotPants = 10, Blackmore = 11, Axl = 12, Valentine = 13, DiegoAU = 14, Josuke = 15, Tooru = 16, Jodio = 17, JohnRod = 18, Ringo = 19, Jotaro = 20, Dio = 21, Joseph = 22, Polnareff = 23, Josuke4 = 25, Kira = 26, Okuyasu = 27, Rohan = 28, Giorno = 30, Diavolo = 32, Jolyne = 34 }
+TuskActRegistry.StartAct = { Johnny = 1, Gyro = 5, Diego = 6, PorkPie = 7, Sandman = 8, MountainTim = 9, HotPants = 10, Blackmore = 11, Axl = 12, Valentine = 13, DiegoAU = 14, Josuke = 15, Tooru = 16, Jodio = 17, JohnRod = 18, Ringo = 19, Jotaro = 20, Dio = 21, Joseph = 22, Polnareff = 23, Josuke4 = 25, Kira = 26, Okuyasu = 27, Rohan = 28, Giorno = 30, Diavolo = 32, Jolyne = 34, WeatherReport = 35 }
 
 function TuskActRegistry.get(act)
 	return TuskActRegistry.Acts[act]
@@ -14320,7 +14356,7 @@ __require("StandAssetLoader").init()
 
 ProjectileService.MaxActivePerPlayer = 20
 TuskService.init()
-for _, outfit in ipairs({ "JohnnyOutfit", "GyroOutfit", "DiegoOutfit", "PorkPieOutfit", "SandmanOutfit", "MountainTimOutfit", "HotPantsOutfit", "BlackmoreOutfit", "AxlOutfit", "ValentineOutfit", "DiegoAUOutfit", "JosukeOutfit", "TooruOutfit", "JodioOutfit", "RingoOutfit", "JotaroOutfit", "DioOutfit", "JosephOutfit", "PolnareffOutfit", "Josuke4Outfit", "KiraOutfit", "OkuyasuOutfit", "RohanOutfit", "GiornoOutfit", "DiavoloOutfit", "JolyneOutfit" }) do
+for _, outfit in ipairs({ "JohnnyOutfit", "GyroOutfit", "DiegoOutfit", "PorkPieOutfit", "SandmanOutfit", "MountainTimOutfit", "HotPantsOutfit", "BlackmoreOutfit", "AxlOutfit", "ValentineOutfit", "DiegoAUOutfit", "JosukeOutfit", "TooruOutfit", "JodioOutfit", "RingoOutfit", "JotaroOutfit", "DioOutfit", "JosephOutfit", "PolnareffOutfit", "Josuke4Outfit", "KiraOutfit", "OkuyasuOutfit", "RohanOutfit", "GiornoOutfit", "DiavoloOutfit", "JolyneOutfit", "WeatherReportOutfit" }) do
 	if __hasModule(outfit) then
 		__require(outfit).init()
 	end

@@ -168,6 +168,8 @@ PACKS = [
      "Diavolo (Part 5): King Crimson."),
     ("Jolyne", {"server": ["Jolyne", "JolyneOutfit"], "client": ["JolyneVFX", "StoneFreeStand"]},
      "Jolyne Cujoh (Part 6): Stone Free."),
+    ("WeatherReport", {"server": ["WeatherReport", "WeatherReportOutfit"], "client": ["WeatherReportVFX", "WeatherReportStand"]},
+     "Weather Report (Part 6): Weather Report."),
 ]
 
 def deps(code):
@@ -341,7 +343,7 @@ __require("StandAssetLoader").init()
 
 ProjectileService.MaxActivePerPlayer = 20
 TuskService.init()
-for _, outfit in ipairs({ "JohnnyOutfit", "GyroOutfit", "DiegoOutfit", "PorkPieOutfit", "SandmanOutfit", "MountainTimOutfit", "HotPantsOutfit", "BlackmoreOutfit", "AxlOutfit", "ValentineOutfit", "DiegoAUOutfit", "JosukeOutfit", "TooruOutfit", "JodioOutfit", "RingoOutfit", "JotaroOutfit", "DioOutfit", "JosephOutfit", "PolnareffOutfit", "Josuke4Outfit", "KiraOutfit", "OkuyasuOutfit", "RohanOutfit", "GiornoOutfit", "DiavoloOutfit", "JolyneOutfit" }) do
+for _, outfit in ipairs({ "JohnnyOutfit", "GyroOutfit", "DiegoOutfit", "PorkPieOutfit", "SandmanOutfit", "MountainTimOutfit", "HotPantsOutfit", "BlackmoreOutfit", "AxlOutfit", "ValentineOutfit", "DiegoAUOutfit", "JosukeOutfit", "TooruOutfit", "JodioOutfit", "RingoOutfit", "JotaroOutfit", "DioOutfit", "JosephOutfit", "PolnareffOutfit", "Josuke4Outfit", "KiraOutfit", "OkuyasuOutfit", "RohanOutfit", "GiornoOutfit", "DiavoloOutfit", "JolyneOutfit", "WeatherReportOutfit" }) do
 	if __hasModule(outfit) then
 		__require(outfit).init()
 	end

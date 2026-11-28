@@ -600,6 +600,22 @@ TuskActRegistry.Acts = {
 		ClientModule = "JolyneVFX", -- client visuals (TuskActVFX.JolyneVFX)
 		CardTitle = "STAND  ·  STONE FREE",
 	},
+	-- WEATHER REPORT (Part 6): the Stand WEATHER REPORT. Controls the weather.
+	[35] = {
+		Name = "WEATHER REPORT",
+		Character = "WeatherReport",
+		Tagline = "Heavy weather is coming",
+		Implemented = true,
+		Theme = { Primary = Color3.fromRGB(170, 200, 235), Secondary = Color3.fromRGB(240, 240, 250) },
+		M1 = "WEATHER REPORT COMBO",
+		Abilities = { "LIGHTNING", "CLOUD SUIT", "CYCLONE" },
+		AbilityKinds = { "Press", "Press", "Press" },
+		Ultimate = "HEAVY WEATHER",
+		Next = nil,
+		Module = "WeatherReport", -- server moves
+		ClientModule = "WeatherReportVFX", -- client visuals (TuskActVFX.WeatherReportVFX)
+		CardTitle = "STAND  ·  WEATHER REPORT",
+	},
 }
 
 -- Which character an Act belongs to ("Johnny" for Tusk Acts 1-4).
@@ -609,7 +625,7 @@ function TuskActRegistry.characterOf(act)
 end
 
 -- The Act a character starts on.
-TuskActRegistry.StartAct = { Johnny = 1, Gyro = 5, Diego = 6, PorkPie = 7, Sandman = 8, MountainTim = 9, HotPants = 10, Blackmore = 11, Axl = 12, Valentine = 13, DiegoAU = 14, Josuke = 15, Tooru = 16, Jodio = 17, JohnRod = 18, Ringo = 19, Jotaro = 20, Dio = 21, Joseph = 22, Polnareff = 23, Josuke4 = 25, Kira = 26, Okuyasu = 27, Rohan = 28, Giorno = 30, Diavolo = 32, Jolyne = 34 }
+TuskActRegistry.StartAct = { Johnny = 1, Gyro = 5, Diego = 6, PorkPie = 7, Sandman = 8, MountainTim = 9, HotPants = 10, Blackmore = 11, Axl = 12, Valentine = 13, DiegoAU = 14, Josuke = 15, Tooru = 16, Jodio = 17, JohnRod = 18, Ringo = 19, Jotaro = 20, Dio = 21, Joseph = 22, Polnareff = 23, Josuke4 = 25, Kira = 26, Okuyasu = 27, Rohan = 28, Giorno = 30, Diavolo = 32, Jolyne = 34, WeatherReport = 35 }
 
 function TuskActRegistry.get(act)
 	return TuskActRegistry.Acts[act]

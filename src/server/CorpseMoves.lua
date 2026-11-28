@@ -28,6 +28,7 @@
 	  Rohan        OPEN BOOK: everyone round him flaps open like a book for a moment
 	  Diavolo      TIME SKIP: he's suddenly far ahead; everyone he passed is hit
 	  Giorno       LIFE BLOOM: flowers and vines burst up round him: they're held and hurt, he heals
+	  WeatherReport THUNDERSTORM: lightning strikes everyone near him
 	  Jolyne       STRING CAGE: a cage of string snaps shut round her: everyone near is bound and hurt
 	  Okuyasu      SPACE PULL: The Hand yanks everyone near in next to him
 	  Kira         CONTACT DETONATION: Killer Queen blows up the ground round him
@@ -553,6 +554,20 @@ USE.Jolyne = function(S, player, state, character, root)
 		end
 	end
 	fx({ Character = character, Who = "Jolyne", Phase = "Cage", Position = root.Position, Radius = c.Radius, Targets = hit })
+end
+
+-- THUNDERSTORM: Weather Report calls lightning down on everyone near.
+USE.WeatherReport = function(S, player, state, character, root)
+	local c = TuskConfig.WeatherReport and TuskConfig.WeatherReport.CorpseStorm or { Radius = 20, Damage = 9, Stun = 1.0 }
+	S.lock(state, 0.4)
+	local hit = {}
+	for _, target in ipairs(S.Hitbox.inRadius(character, root.Position, c.Radius, 10)) do
+		local tr = target:FindFirstChild("HumanoidRootPart")
+		if tr and S.hit(player, target, { Damage = c.Damage, Stun = c.Stun, Knockback = 6, Direction = tr.Position - root.Position, Position = tr.Position, Source = "WeatherCorpse" }) then
+			table.insert(hit, target)
+		end
+	end
+	fx({ Character = character, Who = "WeatherReport", Phase = "Storm", Position = root.Position, Radius = c.Radius, Targets = hit })
 end
 
 -- SPACE PULL: The Hand erases the space round Okuyasu: everyone near is

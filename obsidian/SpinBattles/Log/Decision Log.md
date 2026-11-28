@@ -125,3 +125,9 @@ updated: 2026-11-22
 ## 2026-11-28: Jolyne + Stone Free restyled to the reference art
 - Jolyne: blonde hair with dark green buns, and a dark top and trousers covered in a pale diamond lattice (diagonal lines clipped to each face, so the part count stays low). Lime lips, wristbands.
 - Stone Free: glossy cyan with rivets, slate shoulder pads, grey striped joints and hands with gold rings, green sunglasses and a three-ridged helmet.
+
+## 2026-11-28: Weather Report (Act 35)
+- Built around the existing server rain: Lightning gets ×1.5 and chains while `SpinRaining`, and Heavy Weather starts a 25 s rain if none is falling (it only ever ends its own rain).
+- Heavy Weather is the snail rainbow: a slow + damage over time with a shell on the victim's back, rather than an outright stun.
+- Cloud Suit is a new damage-taken multiplier in `CombatAdapter.dealHit` (`CloudSuitUntil` / `CloudSuitResist`).
+- No reference images were sent, so the look is a first pass.
