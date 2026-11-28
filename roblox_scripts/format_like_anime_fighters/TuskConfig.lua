@@ -1545,7 +1545,7 @@ TuskConfig.Diavolo = {
 		BleedTicks = 4, BleedEvery = 0.6, BleedDamage = 2,
 	},
 	Ultimate = { -- ONLY THE RESULT REMAINS: time erased; behind each enemy near him in turn; every blow lands at once
-		Windup = 0.6, Radius = 40, MaxTargets = 4, Gap = 0.35,
+		Windup = 2.8, Radius = 40, MaxTargets = 4, Gap = 0.35, -- (Windup: the cutscene; everyone caught is held while it plays)
 		Damage = 18, Stun = 1.3, Knockback = 40, Launch = 18,
 	},
 	CorpseSkip = { Distance = 26, Damage = 9, Stun = 0.8, Radius = 5 }, -- corpse move TIME SKIP: he's suddenly 26 studs ahead; everyone he passed is hit

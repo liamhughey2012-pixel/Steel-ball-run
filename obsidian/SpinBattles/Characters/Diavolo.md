@@ -42,3 +42,11 @@ Time erase uses the character attributes `TimeEraseUntil` (iframes) and then `KC
 4. Wide and low: they fall ("KING CRIMSON · <NAME> HAS FALLEN").
 
 The server sends the Heart Punch phase `Finisher` when the punch leaves them at 0 health (no bleed after that).
+
+**ONLY THE RESULT REMAINS cutscene** (2026-11-28; the wind-up is now 2.8 s, skippable, toggle `TuskConfig.Cutscenes.KingCrimson`). Everyone caught is **held** while it plays, and Diavolo can't be hurt:
+1. Diavolo's glare, close: "KING CRIMSON!"
+2. **Epitaph** on King Crimson's brow glows: the cracked "future" frame, and red **ghosts of where everyone will be** ("EPITAPH · I'VE ALREADY SEEN IT").
+3. **Time is erased:** the screen shatters, the world turns into a **crimson void** (a red-black sky with crimson stars), and everyone caught is a frozen dark silhouette outlined in red, while the camera circles him.
+4. Low and wide: King Crimson towers over the field in crimson mist: "ONLY THE RESULT REMAINS".
+
+Then the erase plays out as before. Anyone within 70 studs who isn't Diavolo sees the shatter and the crimson void too.

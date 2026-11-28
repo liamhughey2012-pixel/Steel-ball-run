@@ -249,7 +249,9 @@ end
 
 -- Who the arrow pierces, and what their Stand becomes (until they go down).
 local REQUIEM_OF = {
-	Polnareff = { Act = 24, Stand = "SILVER CHARIOT", Becomes = "SILVER CHARIOT REQUIEM", Delay = 1.2 },
+	-- (Polnareff: Silver Chariot changes when its armour shatters in the
+	-- cutscene, 3.8 s in; he's protected while the whole 11.4 s cutscene plays.)
+	Polnareff = { Act = 24, Stand = "SILVER CHARIOT", Becomes = "SILVER CHARIOT REQUIEM", Delay = 3.8, Protect = 11.4 },
 	Giorno = { Act = 31, Stand = "GOLD EXPERIENCE", Becomes = "GOLD EXPERIENCE REQUIEM", Delay = 1.2 },
 }
 
@@ -274,7 +276,25 @@ local function take(player)
 	local requiem = who and REQUIEM_OF[who]
 	if requiem and act ~= requiem.Act and S.select then
 		-- The arrow pierces their Stand.
-		fx({ Phase = "Requiem", Player = player.UserId, Name = player.DisplayName, Character = character, Position = at, Who = who, Stand = requiem.Stand, Becomes = requiem.Becomes, Act = requiem.Act })
+		fx({ Phase = "Requiem", Player = player.UserId, Name = player.DisplayName, Character = character, Position = at, Who = who, Stand = requiem.Stand, Becomes = requiem.Becomes, Act = requiem.Act, Time = requiem.Protect })
+		if requiem.Protect then
+			-- Untouchable (and held) while the transformation plays.
+			local iframes = Adapter.Settings and Adapter.Settings.IFrameAttribute or "IFrames"
+			local token = tostring({})
+			character:SetAttribute("RequiemToken", token)
+			character:SetAttribute(iframes, true)
+			character:SetAttribute("Armored", true)
+			if S.lock and state then
+				S.lock(state, requiem.Protect)
+			end
+			task.delay(requiem.Protect, function()
+				if character.Parent and character:GetAttribute("RequiemToken") == token then
+					character:SetAttribute("RequiemToken", nil)
+					character:SetAttribute(iframes, nil)
+					character:SetAttribute("Armored", nil)
+				end
+			end)
+		end
 		task.delay(requiem.Delay, function()
 			if player.Character == character and humanoid.Health > 0 then
 				S.select(player, requiem.Act, true)

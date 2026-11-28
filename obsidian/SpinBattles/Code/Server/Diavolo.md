@@ -312,10 +312,17 @@ function Diavolo.Ultimate(S, player, state, aim)
 	local total = u.Windup + #targets * u.Gap + 0.3
 	S.lock(state, total + 0.3)
 	character:SetAttribute("Armored", true)
+	character:SetAttribute(S.Adapter.Settings.IFrameAttribute, true)
+	-- Everyone caught is held while the cutscene plays (Epitaph has seen them).
+	for _, target in ipairs(targets) do
+		local tr = target:FindFirstChild("HumanoidRootPart")
+		S.hit(player, target, { Damage = 0.1, Stun = u.Windup + 0.2, Knockback = 0, Position = tr and tr.Position or root.Position, Source = "DiavoloHold", Unblockable = true })
+	end
 	S.fx("Ultimate", { Character = character, Act = ACT, Phase = "Call", Windup = u.Windup, Targets = targets })
 	task.delay(u.Windup, function()
 		if character.Parent then
 			character:SetAttribute("Armored", nil)
+			character:SetAttribute(S.Adapter.Settings.IFrameAttribute, nil)
 		end
 		if state.Life ~= life or not alive(S, player) then
 			return

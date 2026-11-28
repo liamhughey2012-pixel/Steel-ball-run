@@ -368,7 +368,58 @@ end
 
 -- King Crimson close up (your ultimate): its face, Epitaph on its brow,
 -- Diavolo behind it, a crimson mist.
-local function ultCloseUp(character, time)
+-- A crimson void: the sky goes red-black and still, crimson stars.
+local function crimsonVoid(center, time)
+	local lighting = game:GetService("Lighting")
+	local cc = Instance.new("ColorCorrectionEffect")
+	cc.Name = "KingCrimsonVoid"
+	cc.Parent = lighting
+	local stars = {}
+	for k = 1, 40 do
+		local s = VFXLib.part({ Shape = Enum.PartType.Ball, Size = Vector3.new(1.2, 1.2, 1.2), Color = k % 4 == 0 and WHITE or RED, Material = Enum.Material.Neon, Transparency = 1 })
+		s.Shape = Enum.PartType.Ball
+		local a0 = k * 2.4
+		stars[k] = { Part = s, P = center + Vector3.new(math.cos(a0) * (50 + (k % 9) * 12), 40 + (k % 7) * 14, math.sin(a0) * (50 + (k % 9) * 12)) }
+	end
+	VFXLib.animate(time, function(a)
+		local k = a < 0.15 and a / 0.15 or (a > 0.85 and (1 - a) / 0.15 or 1)
+		cc.TintColor = Color3.new(1, 1, 1):Lerp(Color3.fromRGB(255, 110, 130), k)
+		cc.Saturation = -0.6 * k
+		cc.Contrast = 0.35 * k
+		cc.Brightness = -0.12 * k
+		for _, st in ipairs(stars) do
+			st.Part.CFrame = CFrame.new(st.P)
+			st.Part.Transparency = 1 - 0.8 * k
+		end
+	end, function()
+		cc:Destroy()
+		for _, st in ipairs(stars) do
+			st.Part:Destroy()
+		end
+	end)
+end
+
+-- Ghosts of where everyone WILL be (Epitaph's vision): red see-through copies.
+local function futureGhosts(targets, time)
+	for _, target in ipairs(targets or {}) do
+		local tr = typeof(target) == "Instance" and target:FindFirstChild("HumanoidRootPart")
+		if tr then
+			local ahead = tr.CFrame.LookVector
+			for k = 1, 3 do
+				local g = VFXLib.part({ Size = Vector3.new(2, 4.8, 1), CFrame = tr.CFrame + ahead * (k * 2.5), Color = RED, Material = Enum.Material.Neon, Transparency = 1 })
+				VFXLib.animate(time, function(a)
+					local fade = a < 0.2 and a / 0.2 or (a > 0.8 and (1 - a) / 0.2 or 1)
+					g.Transparency = 1 - (0.55 - k * 0.12) * fade
+				end, function()
+					g:Destroy()
+				end)
+			end
+		end
+	end
+end
+
+-- ONLY THE RESULT REMAINS: the cutscene (for Diavolo).
+local function ultCloseUp(character, time, targets)
 	local cc = TuskConfig.Cutscenes or {}
 	if cc.Enabled == false or cc.KingCrimson == false or (lastUltCut and os.clock() - lastUltCut < 8) then
 		return false
@@ -379,40 +430,108 @@ local function ultCloseUp(character, time)
 		return false
 	end
 	lastUltCut = os.clock()
+	local head = character:FindFirstChild("Head")
+	local function headPos()
+		return head and head.Parent and head.Position or root.Position + Vector3.new(0, 1.5, 0)
+	end
 	local function kcHead()
 		local h = stand.Model:FindFirstChild("Head", true)
 		return h and h.Position or (root.CFrame * CFrame.new(2, 3.5, 2.8)).Position
 	end
-	local function shot(a)
-		local h = kcHead()
-		local fwd = root.CFrame.LookVector
-		local side = -root.CFrame.RightVector
-		return CFrame.lookAt(h + fwd * (3.4 - a) + side * 0.9 - Vector3.new(0, 0.8, 0), h + Vector3.new(0, 0.1, 0))
+	local function epitaph()
+		local e = stand.Model:FindFirstChild("Epitaph", true)
+		return e and e.Position or kcHead() + Vector3.new(0, 0.5, 0)
 	end
+	local fwd, right = root.CFrame.LookVector, root.CFrame.RightVector
+	local T = { time * 0.18, time * 0.22, time * 0.32, time * 0.28 }
 	local ok = Cutscenes.play({
+		-- 1. Diavolo, close: the glare.
 		{ From = function()
-			return root.Parent and shot(0) or nil
+			local h = headPos()
+			return root.Parent and CFrame.lookAt(h + fwd * 2.8 - right * 0.6, h) or nil
 		end, To = function()
-			return root.Parent and shot(0.9) or nil
-		end, Time = time, FOV = { 46, 38 }, Title = "ONLY THE RESULT REMAINS", Subtitle = "KING CRIMSON", Color = RED },
+			local h = headPos()
+			return root.Parent and CFrame.lookAt(h + fwd * 2 - right * 0.4, h) or nil
+		end, Time = T[1], FOV = { 42, 34 }, Title = "KING CRIMSON!", Color = RED },
+		-- 2. Epitaph, on King Crimson's brow: it has seen what happens next.
+		{ From = function()
+			local e = epitaph()
+			return root.Parent and CFrame.lookAt(e + fwd * 2.4 + Vector3.new(0, 0.2, 0), e) or nil
+		end, To = function()
+			local e = epitaph()
+			return root.Parent and CFrame.lookAt(e + fwd * 1.4 + Vector3.new(0, 0.1, 0), e) or nil
+		end, Time = T[2], FOV = { 40, 30 }, Title = "EPITAPH", Subtitle = "I'VE ALREADY SEEN IT", Color = PINK },
+		-- 3. Time is erased: the crimson void, everyone frozen; the camera circles him.
+		{ From = function()
+			return root.Parent and CFrame.lookAt(root.Position + fwd * 12 + right * 6 + Vector3.new(0, 5, 0), root.Position + Vector3.new(0, 1, 0)) or nil
+		end, To = function()
+			return root.Parent and CFrame.lookAt(root.Position - fwd * 4 + right * 13 + Vector3.new(0, 6, 0), root.Position + Vector3.new(0, 1, 0)) or nil
+		end, Time = T[3], FOV = { 60, 56 } },
+		-- 4. Low and wide: King Crimson towers over the field.
+		{ From = function()
+			local k = kcHead()
+			return root.Parent and CFrame.lookAt(root.Position + fwd * 9 - Vector3.new(0, 2.2, 0) - right * 2, k) or nil
+		end, To = function()
+			local k = kcHead()
+			return root.Parent and CFrame.lookAt(root.Position + fwd * 7 - Vector3.new(0, 2.6, 0) - right * 1.5, k + Vector3.new(0, 1, 0)) or nil
+		end, Time = T[4], FOV = { 64, 54 }, Title = "ONLY THE RESULT REMAINS", Subtitle = "KING CRIMSON", Color = RED },
 	}, { Priority = 2, Skippable = true })
 	if not ok then
 		return false
 	end
 	TuskStand.action(character, "Loom", { Target = CFrame.new(-1.2, 1.2, -1.4), Duration = time + 0.2 })
-	-- The crimson mist billowing round them.
-	for _ = 1, 22 do
-		local at = kcHead() + Vector3.new((math.random() - 0.5) * 8, (math.random() - 0.7) * 5, (math.random() - 0.5) * 8)
-		local puff = VFXLib.part({ Shape = Enum.PartType.Ball, Size = Vector3.new(1, 1, 1) * (1.5 + math.random() * 2), Color = math.random() < 0.6 and Color3.fromRGB(230, 90, 150) or RED, CFrame = CFrame.new(at), Transparency = 1 })
-		puff.Shape = Enum.PartType.Ball
-		local drift = Vector3.new((math.random() - 0.5) * 2, 1 + math.random(), (math.random() - 0.5) * 2)
-		VFXLib.animate(time + 0.3, function(a)
-			puff.CFrame = CFrame.new(at + drift * a)
-			puff.Transparency = 0.45 + 0.55 * math.abs(a - 0.4) * 1.6
-		end, function()
-			puff:Destroy()
-		end)
-	end
+	-- 2: Epitaph glows; the future frame; ghosts of where they'll be.
+	task.delay(T[1], function()
+		futureFrame(T[2])
+		futureGhosts(targets, T[2] + T[3])
+		local e = stand.Model:FindFirstChild("Epitaph", true)
+		if e then
+			local light = Instance.new("PointLight")
+			light.Color = PINK
+			light.Range = 8
+			light.Brightness = 4
+			light.Parent = e
+			task.delay(T[2] + 0.2, function()
+				light:Destroy()
+			end)
+		end
+	end)
+	-- 3: the moment shatters; the crimson void; everyone outlined, frozen.
+	task.delay(T[1] + T[2], function()
+		shatterScreen(0.5, false)
+		CameraFX.impactFrame(Color3.fromRGB(255, 200, 210))
+		crimsonVoid(root.Position, T[3] + T[4] + 0.4)
+		for _, target in ipairs(targets or {}) do
+			if typeof(target) == "Instance" then
+				local hl = Instance.new("Highlight")
+				hl.FillColor = Color3.fromRGB(30, 0, 8)
+				hl.FillTransparency = 0.3
+				hl.OutlineColor = RED
+				hl.Adornee = target
+				hl.Parent = VFXLib.Folder
+				task.delay(T[3] + T[4] + 0.3, function()
+					hl:Destroy()
+				end)
+			end
+		end
+		afterimages(root.Position - fwd * 2, root.Position + fwd * 2, 6, RED)
+	end)
+	-- 4: crimson mist round King Crimson's head as it looms.
+	task.delay(T[1] + T[2] + T[3], function()
+		for _ = 1, 22 do
+			local at = kcHead() + Vector3.new((math.random() - 0.5) * 8, (math.random() - 0.7) * 5, (math.random() - 0.5) * 8)
+			local puff = VFXLib.part({ Shape = Enum.PartType.Ball, Size = Vector3.new(1, 1, 1) * (1.5 + math.random() * 2), Color = math.random() < 0.6 and Color3.fromRGB(230, 90, 150) or RED, CFrame = CFrame.new(at), Transparency = 1 })
+			puff.Shape = Enum.PartType.Ball
+			local drift = Vector3.new((math.random() - 0.5) * 2, 1 + math.random(), (math.random() - 0.5) * 2)
+			VFXLib.animate(T[4] + 0.4, function(a)
+				puff.CFrame = CFrame.new(at + drift * a)
+				puff.Transparency = 0.45 + 0.55 * math.abs(a - 0.4) * 1.6
+			end, function()
+				puff:Destroy()
+			end)
+		end
+		CameraFX.shake(0.4, T[4])
+	end)
 	return true
 end
 DiavoloVFX.ultCloseUp = ultCloseUp
@@ -676,9 +795,17 @@ local function onUltimate(data)
 	if data.Phase == "Call" and character and root then
 		TuskAnimation.play(character, "DIErase")
 		if isMe(character) then
-			ultCloseUp(character, data.Windup or 0.6)
+			ultCloseUp(character, data.Windup or 2.8, data.Targets)
 		else
 			label(character:FindFirstChild("Head"), "KING CRIMSON!!", RED, 1.2, 280)
+			-- Caught in it (or close by): the moment shatters into the crimson void.
+			if nearMe(root.Position, 70) then
+				local w = data.Windup or 2.8
+				task.delay(w * 0.4, function()
+					shatterScreen(0.5, false)
+					crimsonVoid(root.Position, w * 0.6 + 0.4)
+				end)
+			end
 		end
 	elseif data.Phase == "Chop" and typeof(data.Target) == "Instance" then
 		local tr = data.Target:FindFirstChild("HumanoidRootPart")

@@ -174,3 +174,8 @@ updated: 2026-11-22
 
 ## 2026-11-28: Green Baby cutscene rebuilt (6.5 s → 10 s)
 - Six beats following the story: the baby crawls in, he lifts it, it unwinds into a DNA helix into his chest, Whitesnake sheds its letter skin, the husk shatters to reveal C-Moon, then gravity turns over under the crescent moon. `GreenBaby.CutsceneTime` = 10 keeps the server's untouchable window and the switch to C-Moon in step with it.
+
+## 2026-11-28: Diavolo ultimate cutscene; Chariot Requiem cutscene rebuilt
+- Diavolo's ultimate wind-up went from 0.6 to 2.8 s for a 4-shot cutscene. The targets are held (a 0.1-damage, unblockable stun), so it can't be walked out of, and Diavolo has iframes during it.
+- Chariot Requiem: 7 shots, 11.4 s. ArrowService now delays Polnareff's switch to Act 24 until the armour shatters (3.8 s) and protects him (iframes, Armored, locked) for the whole cutscene. The cutscene length comes from the server (`Time` on the event).
+- Caught by the tests: a config edit had put a comment mid-line and commented out Diavolo's ultimate Radius / MaxTargets / Gap. Fixed.

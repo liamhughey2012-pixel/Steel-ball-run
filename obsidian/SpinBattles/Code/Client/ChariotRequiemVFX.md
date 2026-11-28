@@ -12,7 +12,7 @@ updated: 2026-11-22
 | **Put it in** | `StarterPlayer › StarterPlayerScripts › SpinClient › TuskActVFX` |
 | **Exact name** | `ChariotRequiemVFX` (capitals matter) |
 
-**What it does:** Client visuals for SILVER CHARIOT REQUIEM (Polnareff after the Requiem Arrow, Act 24). Dark, slow and strange: Chariot Requiem (ChariotRequiemStand) looms behind him, a dark wraith with a pale mask, with a violet aura REQUIEM STRIKES: heavy dark slashes edged in gold SOUL SWAP: two pale souls cross between him and the target as they swap places; a flash at both ends REQUIEM'S SLEEP: a violet mist spreads out round him; sleepers get a drifting "Z z z" (and if it's you, the screen goes dark) SHADOW STEP: a dark afterimage left behind, a trail of black smoke SOUL REVERSAL: everyone's soul (a pale see-through copy of them) rises out of them and hangs there, then slams back down THE TRANSFORMATION (a cutscene, when YOU take the Requiem Arrow as Polnareff, about 8.2 s, skippable; TuskConfig.Cutscenes.ChariotRequiem): 1. wide: Polnareff and Silver Chariot, rapier up; daylight fading 2. close on Silver Chariot's chest: the arrow strikes ("ズキュゥゥン") 3. its silver armour shatters off it and a whirl of black shadow rises, violet lightning; night falls (the sky really goes dark) 4. tilting up Chariot Requiem from its boots to its hat, as pale souls start to slip loose ("THE STAND HAS GONE BEYOND ITSELF") 5. low and wide: Requiem towers over Polnareff, collapsed on his knees, souls drifting round them: "SILVER CHARIOT REQUIEM" Anyone else near sees the shadow rise and darkness pulse out.
+**What it does:** Client visuals for SILVER CHARIOT REQUIEM (Polnareff after the Requiem Arrow, Act 24). Dark, slow and strange: Chariot Requiem (ChariotRequiemStand) looms behind him, a dark wraith with a pale mask, with a violet aura REQUIEM STRIKES: heavy dark slashes edged in gold SOUL SWAP: two pale souls cross between him and the target as they swap places; a flash at both ends REQUIEM'S SLEEP: a violet mist spreads out round him; sleepers get a drifting "Z z z" (and if it's you, the screen goes dark) SHADOW STEP: a dark afterimage left behind, a trail of black smoke SOUL REVERSAL: everyone's soul (a pale see-through copy of them) rises out of them and hangs there, then slams back down THE TRANSFORMATION (a cutscene, when YOU take the Requiem Arrow as Polnareff, about 11.4 s, skippable; you're protected while it plays; TuskConfig.Cutscenes.ChariotRequiem): 1. close: Polnareff holds up the Requiem Arrow, the gold glinting 2. over his shoulder: he drives it into Silver Chariot's chest ("ズキュゥゥン") 3. Silver Chariot convulses; violet cracks and lightning spread over its armour 4. the armour shatters, a whirl of black shadow rises and night falls (the server turns it into Requiem right here) 5. tilting up Chariot Requiem, boots to hat, as pale souls slip loose ("THE STAND HAS GONE BEYOND ITSELF") 6. from high above: darkness rolls out over the land and every fighter near has their soul lift out ("EVERYONE FALLS ASLEEP") 7. Requiem's pale mask, close, then low and wide as it towers over Polnareff on his knees: "SILVER CHARIOT REQUIEM" Anyone else near sees the shadow rise and darkness pulse out.
 
 ## How to add it
 1. In Studio's Explorer, find **TuskActVFX** (StarterPlayer › StarterPlayerScripts › SpinClient › TuskActVFX).
@@ -40,15 +40,21 @@ Back to [[Where To Put Code]]
 	  * SOUL REVERSAL: everyone's soul (a pale see-through copy of them)
 	    rises out of them and hangs there, then slams back down
 	  * THE TRANSFORMATION (a cutscene, when YOU take the Requiem Arrow as
-	    Polnareff, about 8.2 s, skippable; TuskConfig.Cutscenes.ChariotRequiem):
-	      1. wide: Polnareff and Silver Chariot, rapier up; daylight fading
-	      2. close on Silver Chariot's chest: the arrow strikes ("ズキュゥゥン")
-	      3. its silver armour shatters off it and a whirl of black shadow
-	         rises, violet lightning; night falls (the sky really goes dark)
-	      4. tilting up Chariot Requiem from its boots to its hat, as pale
-	         souls start to slip loose ("THE STAND HAS GONE BEYOND ITSELF")
-	      5. low and wide: Requiem towers over Polnareff, collapsed on his
-	         knees, souls drifting round them: "SILVER CHARIOT REQUIEM"
+	    Polnareff, about 11.4 s, skippable; you're protected while it plays;
+	    TuskConfig.Cutscenes.ChariotRequiem):
+	      1. close: Polnareff holds up the Requiem Arrow, the gold glinting
+	      2. over his shoulder: he drives it into Silver Chariot's chest
+	         ("ズキュゥゥン")
+	      3. Silver Chariot convulses; violet cracks and lightning spread
+	         over its armour
+	      4. the armour shatters, a whirl of black shadow rises and night
+	         falls (the server turns it into Requiem right here)
+	      5. tilting up Chariot Requiem, boots to hat, as pale souls slip
+	         loose ("THE STAND HAS GONE BEYOND ITSELF")
+	      6. from high above: darkness rolls out over the land and every
+	         fighter near has their soul lift out ("EVERYONE FALLS ASLEEP")
+	      7. Requiem's pale mask, close, then low and wide as it towers over
+	         Polnareff on his knees: "SILVER CHARIOT REQUIEM"
 	    Anyone else near sees the shadow rise and darkness pulse out.
 ]]
 
@@ -546,7 +552,57 @@ local function nightFall(time, total)
 	return cc
 end
 
-local function playRequiemCutscene(character)
+-- Violet cracks spreading over Silver Chariot (they follow it).
+local function crackUp(character, time)
+	local cracks = {}
+	for k = 1, 16 do
+		local off = Vector3.new((math.random() - 0.5) * 1.8, (math.random() - 0.4) * 4, -0.6 + (math.random() - 0.5) * 0.4)
+		local c = VFXLib.part({ Size = Vector3.new(0.07, 0.5 + math.random() * 1.1, 0.07), Color = k % 3 == 0 and SOUL or VIOLET, Material = Enum.Material.Neon, Transparency = 1 })
+		cracks[k] = { Part = c, Off = off, Tilt = (math.random() - 0.5) * 2.4, At = k / 16 }
+	end
+	VFXLib.animate(time, function(a)
+		local base = standAt(character)
+		for _, e in ipairs(cracks) do
+			e.Part.CFrame = base * CFrame.new(e.Off) * CFrame.Angles(0, 0, e.Tilt)
+			e.Part.Transparency = a >= e.At * 0.8 and 0.05 or 1
+		end
+	end, function()
+		for _, e in ipairs(cracks) do
+			e.Part:Destroy()
+		end
+	end)
+end
+
+-- A wave of darkness rolling out across the ground (and over everyone).
+local function darkWave(center, radius, time)
+	local segs = {}
+	for k = 1, 28 do
+		segs[k] = VFXLib.part({ Size = Vector3.new(3, 0.4, 1), Color = DARK, Material = Enum.Material.SmoothPlastic, Transparency = 0.2 })
+	end
+	local disc = VFXLib.part({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.2, 1, 1), Color = DARK:Lerp(VIOLET, 0.25), Transparency = 0.45 })
+	disc.Shape = Enum.PartType.Cylinder
+	VFXLib.animate(time, function(a)
+		local r = radius * VFXLib.easeOut(a)
+		for k, p in ipairs(segs) do
+			local a0, a1 = k / 28 * math.pi * 2, (k + 1) / 28 * math.pi * 2
+			local p0 = center + Vector3.new(math.cos(a0) * r, 0.3, math.sin(a0) * r)
+			local p1 = center + Vector3.new(math.cos(a1) * r, 0.3, math.sin(a1) * r)
+			p.Size = Vector3.new(3, 0.4 + 2 * (1 - a), (p1 - p0).Magnitude + 0.2)
+			p.CFrame = CFrame.lookAt((p0 + p1) / 2, p1)
+			p.Transparency = 0.2 + 0.8 * a
+		end
+		disc.Size = Vector3.new(0.2, r * 2, r * 2)
+		disc.CFrame = CFrame.new(center + Vector3.new(0, 0.15, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+		disc.Transparency = 0.45 + 0.55 * a
+	end, function()
+		for _, p in ipairs(segs) do
+			p:Destroy()
+		end
+		disc:Destroy()
+	end)
+end
+
+local function playRequiemCutscene(character, total)
 	local cc = TuskConfig.Cutscenes or {}
 	if cc.Enabled == false or cc.ChariotRequiem == false or (lastCutscene and os.clock() - lastCutscene < 20) then
 		return false
@@ -557,7 +613,6 @@ local function playRequiemCutscene(character)
 		return false
 	end
 	lastCutscene = os.clock()
-	TuskAnimation.play(character, "PNRequiem")
 	local ended = false
 	local up = Vector3.new(0, 1, 0)
 	local function rel(x, y, z)
@@ -572,7 +627,26 @@ local function playRequiemCutscene(character)
 	local function standTop()
 		return (standAt(character) * CFrame.new(0, 2.6, 0)).Position
 	end
-	local T = { 1.2, 1.0, 1.8, 2.2, 2.0 }
+	local function mask()
+		local model = standModel(character)
+		local h = model and model:FindFirstChild("Head", true)
+		return h and h.Position or standTop() - up * 0.6
+	end
+	local function hand()
+		local h = character:FindFirstChild("RightHand") or character:FindFirstChild("Right Arm")
+		return h and h.Position or rel(0.8, 0.5, -1)
+	end
+	-- Seven beats. Silver Chariot becomes Requiem (server) as beat 4 starts.
+	local T = { 1.4, 1.0, 1.4, 1.6, 2.0, 1.8, 2.2 }
+	if total and total > 0 then
+		local sum = 0
+		for _, d in ipairs(T) do
+			sum = sum + d
+		end
+		for k = 1, #T do
+			T[k] = T[k] * total / sum
+		end
+	end
 	local starts, acc = {}, 0
 	for i, d in ipairs(T) do
 		starts[i] = acc
@@ -585,42 +659,58 @@ local function playRequiemCutscene(character)
 		return root.CFrame.RightVector
 	end
 	local shots = {
-		-- 1. Wide from in front: Polnareff and Silver Chariot; daylight fading.
+		-- 1. Close: Polnareff holds up the Requiem Arrow; the gold catches the light.
 		{ From = function()
-			return root.Parent and CFrame.lookAt(rel(-3, 1, -13), rel(1, 2, 1)) or nil
+			local h = hand()
+			return root.Parent and CFrame.lookAt(h + fwd() * 3 - side() * 1.2 + up * 0.4, h + up * 0.6) or nil
 		end, To = function()
-			return root.Parent and CFrame.lookAt(rel(-2.5, 0.8, -11.5), rel(1, 2.2, 1)) or nil
-		end, Time = T[1], FOV = { 55, 50 }, Title = "THE REQUIEM ARROW", Subtitle = "JEAN PIERRE POLNAREFF", Color = Color3.fromRGB(200, 180, 255) },
-		-- 2. Close on Silver Chariot's chest as the arrow goes in.
+			local h = hand()
+			return root.Parent and CFrame.lookAt(head.Position + fwd() * 2.6 - side() * 0.9, (h + head.Position) / 2) or nil
+		end, Time = T[1], FOV = { 46, 40 }, Title = "THE REQUIEM ARROW", Subtitle = "JEAN PIERRE POLNAREFF", Color = Color3.fromRGB(200, 180, 255) },
+		-- 2. Over his shoulder: he drives it into Silver Chariot's chest.
 		{ From = function()
 			local c = chest()
-			return root.Parent and CFrame.lookAt(c + fwd() * 5 + up * 0.5 + side() * 0.6, c) or nil
+			return root.Parent and CFrame.lookAt(rel(-1.6, 2, 3.2), c) or nil
 		end, To = function()
 			local c = chest()
-			return root.Parent and CFrame.lookAt(c + fwd() * 3.4 + up * 0.3 + side() * 0.4, c) or nil
-		end, Time = T[2], FOV = { 40, 34 } },
-		-- 3. Pulling back: the armour shatters, the shadow rises, night falls.
+			return root.Parent and CFrame.lookAt(rel(-1.2, 1.8, 2.2), c) or nil
+		end, Time = T[2], FOV = { 44, 36 } },
+		-- 3. Silver Chariot convulses; violet cracks spread over its armour.
+		{ From = function()
+			local c = chest()
+			return root.Parent and CFrame.lookAt(c + fwd() * 4.5 + side() * 1 + up * 0.2, c) or nil
+		end, To = function()
+			local c = chest()
+			return root.Parent and CFrame.lookAt(c + fwd() * 3.2 + side() * 0.6 + up * 0.3, c + up * 0.4) or nil
+		end, Time = T[3], FOV = { 42, 36 } },
+		-- 4. The armour shatters; the shadow rises; night falls (pulling back).
 		{ From = function()
 			local c = chest()
 			return root.Parent and CFrame.lookAt(c + fwd() * 6 + side() * 3 + up * 0.5, c + up * 1.5) or nil
 		end, To = function()
 			local c = chest()
 			return root.Parent and CFrame.lookAt(c + fwd() * 13 + side() * 6 + up * 3, c + up * 3) or nil
-		end, Time = T[3], FOV = { 50, 62 } },
-		-- 4. Tilting up Chariot Requiem, from its boots to its hat.
+		end, Time = T[4], FOV = { 50, 62 } },
+		-- 5. Tilting up Chariot Requiem, from its boots to its hat; souls slip loose.
 		{ From = function()
 			local b = standBase()
 			return root.Parent and CFrame.lookAt(b + fwd() * 4.5 + up * 0.4, b + up * 0.8) or nil
 		end, To = function()
-			local tp = standTop()
-			return root.Parent and CFrame.lookAt(standBase() + fwd() * 4.5 + up * 0.4, tp) or nil
-		end, Time = T[4], FOV = { 46, 46 }, Linear = true },
-		-- 5. Low and wide: Requiem towers over him, collapsed on his knees.
+			return root.Parent and CFrame.lookAt(standBase() + fwd() * 4.5 + up * 0.4, standTop()) or nil
+		end, Time = T[5], FOV = { 46, 46 }, Linear = true },
+		-- 6. From high above: darkness rolls out over the land; everyone sleeps.
 		{ From = function()
-			return root.Parent and CFrame.lookAt(rel(2, -2, -9), rel(1, 3, 1)) or nil
+			return root.Parent and CFrame.lookAt(root.Position + Vector3.new(0, 40, 0) + fwd() * 20, root.Position) or nil
+		end, To = function()
+			return root.Parent and CFrame.lookAt(root.Position + Vector3.new(0, 60, 0) + fwd() * 28, root.Position) or nil
+		end, Time = T[6], FOV = { 60, 70 } },
+		-- 7. Requiem's pale mask, close; then low: it towers over Polnareff on his knees.
+		{ From = function()
+			local m = mask()
+			return root.Parent and CFrame.lookAt(m + fwd() * 2.6 + up * 0.1, m) or nil
 		end, To = function()
 			return root.Parent and CFrame.lookAt(rel(3, -2.3, -11), rel(1, 4, 1)) or nil
-		end, Time = T[5], FOV = { 58, 64 }, Title = "SILVER CHARIOT REQUIEM", Subtitle = "UNTIL YOU GO DOWN", Color = Color3.fromRGB(190, 160, 255) },
+		end, Time = T[7], FOV = { 40, 62 }, Title = "SILVER CHARIOT REQUIEM", Subtitle = "THE STAND HAS GONE BEYOND ITSELF", Color = Color3.fromRGB(190, 160, 255) },
 	}
 	local night
 	local started = Cutscenes.play(shots, { Priority = 3, Skippable = true, OnEnd = function()
@@ -632,7 +722,7 @@ local function playRequiemCutscene(character)
 	if not started then
 		return false
 	end
-	night = nightFall(starts[4], acc + 0.6)
+	night = nightFall(starts[4] + T[4], acc + 0.6)
 	VFXLib.sound(sounds.AwakeningBuild, root, 0.6, 0.6)
 	local function at(time, fn)
 		task.delay(time, function()
@@ -641,9 +731,24 @@ local function playRequiemCutscene(character)
 			end
 		end)
 	end
-	-- 1-2. The arrow out of the sky into Silver Chariot's chest.
-	at(0.3, function()
-		flyingArrow(rel(-12, 40, -24), chest, starts[2] + 0.45 - 0.3, function()
+	-- 1. The arrow in his hand, glinting gold.
+	local held = VFXLib.part({ Size = Vector3.new(0.16, 0.16, 2.4), Color = Color3.fromRGB(150, 110, 70), Material = Enum.Material.Wood })
+	local tip = VFXLib.part({ Size = Vector3.new(0.7, 0.7, 0.16), Color = GOLD, Material = Enum.Material.Metal })
+	VFXLib.animate(starts[2] + T[2] * 0.4, function()
+		local h = hand()
+		local cf = CFrame.lookAt(h, h + up + fwd() * 0.4)
+		held.CFrame = cf * CFrame.new(0, 0, -0.6)
+		tip.CFrame = cf * CFrame.new(0, 0, -1.9) * CFrame.Angles(0, 0, math.pi / 4)
+	end, function()
+		held:Destroy()
+		tip:Destroy()
+	end)
+	at(T[1] * 0.4, function()
+		VFXLib.burst(hand() + up * 1.6, { Count = 10, Color = GOLD, Speed = 4, Lifetime = 0.4 })
+	end)
+	-- 2. Into Silver Chariot's chest.
+	at(starts[2] + T[2] * 0.35, function()
+		flyingArrow(hand(), chest, T[2] * 0.35, function()
 			if ended then
 				return
 			end
@@ -659,23 +764,53 @@ local function playRequiemCutscene(character)
 			VFXLib.sound(sounds.AwakeningBurst or sounds.Swing, root, 0.8, 0.9)
 		end)
 	end)
-	-- 3. The armour shatters; the shadow whirls up (the Stand changes in it).
+	-- 3. It convulses; violet cracks spread; lightning crawls over it.
 	at(starts[3], function()
+		crackUp(character, T[3] + 0.2)
+		TuskStand.action(character, "Loom", { Target = CFrame.new(0, 0.4, 0.4), Duration = T[3] })
+		for k = 1, 8 do
+			task.delay(k * T[3] / 8, function()
+				if not ended then
+					local c = chest()
+					bolt(c + Vector3.new((math.random() - 0.5) * 2, (math.random() - 0.5) * 3, 0), c + Vector3.new((math.random() - 0.5) * 4, (math.random() - 0.5) * 4, (math.random() - 0.5) * 2), k % 2 == 0 and VIOLET or SOUL)
+				end
+			end)
+		end
+		CameraFX.shake(0.3, T[3])
+	end)
+	-- 4. The armour shatters; the shadow whirls up (the Stand changes in it).
+	at(starts[4], function()
 		shatter(chest())
 		shadowWhirl(function()
 			return standAt(character).Position
-		end, T[3] + 0.6, 14)
+		end, T[4] + 0.6, 14)
+		CameraFX.impactFrame(Color3.fromRGB(40, 20, 70))
 		CameraFX.shake(0.5, 0.6)
 	end)
-	-- 4. The souls start slipping loose.
-	at(starts[4], function()
+	-- 5. The souls start slipping loose.
+	at(starts[5], function()
+		TuskAnimation.play(character, "PNRequiem")
 		looseSouls(function()
 			return root.Position
-		end, T[4] + T[5], 8)
-		screenLine('THE STAND HAS GONE <font color="#C8B4FF">BEYOND ITSELF</font>', T[4])
+		end, T[5] + T[6] + T[7], 8)
+		screenLine('THE STAND HAS GONE <font color="#C8B4FF">BEYOND ITSELF</font>', T[5])
 	end)
-	-- 5. Requiem towers: a ring of darkness rolls out.
-	at(starts[5], function()
+	-- 6. Darkness rolls out over the land; every fighter near's soul lifts out.
+	at(starts[6], function()
+		darkWave(root.Position - up * 2.8, 70, T[6])
+		for _, fighter in ipairs(Fighters.list()) do
+			local c = fighter.Character
+			local r = c and c ~= character and c:FindFirstChild("HumanoidRootPart")
+			if r and (r.Position - root.Position).Magnitude < 70 then
+				looseSouls(function()
+					return r.Position
+				end, T[6] + T[7], 2)
+			end
+		end
+		screenLine('EVERYONE FALLS <font color="#C8B4FF">ASLEEP</font>', T[6])
+	end)
+	-- 7. The mask; a ring of darkness rolls out as it towers over him.
+	at(starts[7] + T[7] * 0.4, function()
 		TuskVFX.CreateRotationalShockwave(CFrame.new(root.Position - Vector3.new(0, 2.8, 0)), { Radius = 22, Layers = 3, Color = VIOLET, Color2 = DARK, Ground = true, Particles = 2, Width = 0.6 })
 		CameraFX.shake(0.5, 0.5)
 	end)
@@ -690,7 +825,7 @@ local function onArrow(data)
 		return
 	end
 	local character = data.Character
-	if data.Player == (localPlayer and localPlayer.UserId) and playRequiemCutscene(character) then
+	if data.Player == (localPlayer and localPlayer.UserId) and playRequiemCutscene(character, data.Time) then
 		return
 	end
 	task.delay(1.0, function()

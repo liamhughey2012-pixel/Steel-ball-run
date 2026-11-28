@@ -45,3 +45,12 @@ See [[Requiem Arrow]]. Only Polnareff can get it, by taking the arrow, and it la
 | 2 | REQUIEM'S SLEEP | a violet mist spreads out: everyone within 26 studs **falls asleep** for 2.2 s ("Z z z"; a sleeper's screen goes dark). 16 s |
 | 3 | SHADOW STEP | he slips 24 studs forward like a shadow (can't be hit for a moment), leaving a dark afterimage and black smoke. 6 s |
 | G | SOUL REVERSAL | everyone within 35 studs has their **soul pulled out**: a pale see-through copy of them rises and hangs. They're held and drained for 2.2 s, then the souls slam back (18) |
+
+**Requiem cutscene rebuilt (2026-11-28; about 11.4 s, skippable, you're protected while it plays):**
+1. Close: he holds up the Requiem Arrow, the gold glinting.
+2. Over his shoulder: he drives it into Silver Chariot's chest ("ズキュゥゥン").
+3. Silver Chariot **convulses**, with violet cracks and lightning spreading over its armour.
+4. The armour **shatters**, black shadow whirls up and night falls. The server turns it into Requiem right here (`ArrowService` Delay 3.8), so you see Silver Chariot until it breaks.
+5. Tilting up Requiem from boots to hat as souls slip loose: "THE STAND HAS GONE BEYOND ITSELF".
+6. From high above: **darkness rolls out over the land** and every fighter near has their **soul lift out**: "EVERYONE FALLS ASLEEP".
+7. Requiem's pale **mask**, close, then low as it towers over Polnareff on his knees: "SILVER CHARIOT REQUIEM".
