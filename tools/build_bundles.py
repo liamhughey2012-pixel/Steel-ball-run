@@ -132,7 +132,7 @@ PACKS = [
      "Blackmore: Catch the Rainbow."),
     ("Axl", {"server": ["Axl", "AxlOutfit"], "client": ["AxlVFX", "CivilWarStand"]},
      "Axl RO: Civil War."),
-    ("Valentine", {"server": ["Valentine", "ValentineOutfit", "LoveTrain"], "client": ["ValentineVFX", "D4CStand", "LoveTrainVFX"]},
+    ("Valentine", {"server": ["Valentine", "ValentineOutfit", "LoveTrain"], "client": ["ValentineVFX", "D4CStand", "LoveTrainVFX", "LoveTrainStand"]},
      "Funny Valentine: D4C (Dirty Deeds Done Dirt Cheap), and D4C -Love Train- with the complete Saint's Corpse."),
     ("DiegoAU", {"server": ["DiegoAU", "DiegoAUOutfit"], "client": ["DiegoAUVFX", "TheWorldStand"]},
      "Diego Brando from another world: The World."),

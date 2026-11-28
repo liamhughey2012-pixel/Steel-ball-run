@@ -3,7 +3,8 @@
 
 	Client visuals for D4C -LOVE TRAIN- (Funny Valentine with the complete
 	Saint's Corpse, Act 33). Blocky. Gold-white light with D4C's pink.
-	  * D4C (D4CStand) behind him, glowing, a halo of light at its back
+	  * D4C -Love Train- (LoveTrainStand) behind him: pale silver, pink at
+	    the joints (no glow of its own: it was too bright)
 	  * THE GAP OF LIGHT (always on, everyone sees it): two tall thin walls
 	    of light either side of him, light falling between them, gold motes;
 	    when a hit is shed, a beam of light carries the misfortune off to
@@ -40,7 +41,7 @@ local Common = require(script.Parent.Parent.TuskActCommon)
 local Fighters = require(script.Parent.Parent.Fighters)
 local TuskStand = require(script.Parent.Parent.TuskStand)
 local Cutscenes = require(script.Parent.Parent.Cutscenes)
-local D4CStand = require(script.Parent.D4CStand)
+local LoveTrainStand = require(script.Parent.LoveTrainStand)
 
 local LoveTrainVFX = {}
 local ACT = 33
@@ -54,41 +55,9 @@ local GOLD = Color3.fromRGB(255, 214, 110)
 local PINK = Color3.fromRGB(236, 120, 170)
 local DARK = Color3.fromRGB(40, 20, 50)
 
--- D4C, glowing, with a halo of light at its back.
-local function buildLoveTrainD4C(scale)
-	local model, rig = D4CStand.build(scale)
-	if not model then
-		return model, rig
-	end
-	local body = rig and rig.Body or model.PrimaryPart
-	if body then
-		local halo = Instance.new("Part")
-		halo.Name = "Halo"
-		halo.Shape = Enum.PartType.Cylinder
-		halo.Size = Vector3.new(0.08, 3.2, 3.2) * (scale or 1)
-		halo.Color = LIGHT
-		halo.Material = Enum.Material.Neon
-		halo.Transparency = 0.35
-		halo.CanCollide = false
-		halo.CanQuery = false
-		halo.CanTouch = false
-		halo.Massless = true
-		halo.CastShadow = false
-		halo.CFrame = body.CFrame * CFrame.new(0, 1.2 * (scale or 1), 0.8 * (scale or 1)) * CFrame.Angles(0, math.pi / 2, 0)
-		local w = Instance.new("WeldConstraint")
-		w.Part0 = body
-		w.Part1 = halo
-		w.Parent = halo
-		halo.Parent = model
-		local light = Instance.new("PointLight")
-		light.Color = GOLD
-		light.Range = 10
-		light.Brightness = 1.5
-		light.Parent = body
-	end
-	return model, rig
-end
-TuskStandModels.register(ACT, buildLoveTrainD4C, { Aura = GOLD, AuraLight = LIGHT, Offset = D4CStand.Offset })
+-- D4C -Love Train-'s own model (matched to the user's art: pale silver,
+-- pink at the joints, no glow of its own).
+TuskStandModels.register(ACT, LoveTrainStand.build, { Aura = LoveTrainStand.Aura, AuraLight = LoveTrainStand.AuraLight, Offset = LoveTrainStand.Offset })
 
 local stanced = {}
 local gaps = {} -- [character] = { parts }
@@ -137,9 +106,9 @@ local function beam(from, to, color, width, time)
 	if len < 0.1 then
 		return
 	end
-	local p = VFXLib.part({ Size = Vector3.new(width or 0.2, width or 0.2, len), CFrame = CFrame.lookAt((from + to) / 2, to), Color = color or LIGHT, Material = Enum.Material.Neon, Transparency = 0.1 })
+	local p = VFXLib.part({ Size = Vector3.new(width or 0.2, width or 0.2, len), CFrame = CFrame.lookAt((from + to) / 2, to), Color = color or LIGHT, Material = Enum.Material.Neon, Transparency = 0.35 })
 	VFXLib.animate(time or 0.3, function(a)
-		p.Transparency = 0.1 + 0.9 * a
+		p.Transparency = 0.35 + 0.65 * a
 	end, function()
 		p:Destroy()
 	end)
@@ -164,7 +133,7 @@ end
 local function makeGap(character)
 	local parts = {}
 	for k = 1, 2 do
-		local wall = VFXLib.part({ Size = Vector3.new(0.12, 14, 5), Color = LIGHT, Material = Enum.Material.Neon, Transparency = 0.7 })
+		local wall = VFXLib.part({ Size = Vector3.new(0.08, 14, 5), Color = Color3.fromRGB(255, 236, 190), Material = Enum.Material.Neon, Transparency = 0.9 })
 		parts[k] = wall
 	end
 	return parts
@@ -180,7 +149,7 @@ local function placeGap(character, parts, strength)
 	for k, wall in ipairs(parts) do
 		local side = k == 1 and -1 or 1
 		wall.CFrame = base * CFrame.new(side * (2.4 + math.sin(t * 1.5 + k) * 0.1), 0, 0)
-		wall.Transparency = 1 - (0.25 + 0.1 * math.sin(t * 3 + k)) * strength
+		wall.Transparency = 1 - (0.09 + 0.03 * math.sin(t * 3 + k)) * strength
 	end
 end
 
@@ -353,7 +322,7 @@ local function playCutscene(character)
 				end
 			end
 		end
-		look.Brightness = -0.15 + 0.2 * math.clamp((t - starts[2]) / T[2], 0, 1)
+		look.Brightness = -0.15 + 0.12 * math.clamp((t - starts[2]) / T[2], 0, 1)
 	end)
 	-- 3. The walls of light come down from the sky.
 	task.delay(starts[3], function()
@@ -376,9 +345,9 @@ local function playCutscene(character)
 				beam(p, p - up * 12, LIGHT, 0.06, 0.35)
 			end
 		end)
-		look.TintColor = Color3.fromRGB(255, 240, 200)
-		look.Brightness = 0.12
-		look.Saturation = 0.05
+		look.TintColor = Color3.fromRGB(250, 238, 212)
+		look.Brightness = 0.02
+		look.Saturation = 0
 		TuskStand.action(character, "Loom", { Target = CFrame.new(0, 2.4, 2.4), Duration = acc - starts[3] })
 		CameraFX.shake(0.4, 0.5)
 	end)
@@ -433,10 +402,10 @@ local function onAbility(data)
 				TuskAnimation.play(character, "VHop")
 			end
 			local mid = (data.From + data.To) / 2
-			local rail = VFXLib.part({ Size = Vector3.new(2.2, 0.08, (data.To - data.From).Magnitude), CFrame = CFrame.lookAt(mid - Vector3.new(0, 2.8, 0), data.To - Vector3.new(0, 2.8, 0)), Color = LIGHT, Material = Enum.Material.Neon, Transparency = 0.2 })
+			local rail = VFXLib.part({ Size = Vector3.new(2.2, 0.08, (data.To - data.From).Magnitude), CFrame = CFrame.lookAt(mid - Vector3.new(0, 2.8, 0), data.To - Vector3.new(0, 2.8, 0)), Color = LIGHT, Material = Enum.Material.Neon, Transparency = 0.5 })
 			local wall = VFXLib.part({ Size = Vector3.new(0.1, 6, (data.To - data.From).Magnitude), CFrame = CFrame.lookAt(mid + Vector3.new(0, 0.5, 0), data.To + Vector3.new(0, 0.5, 0)), Color = GOLD, Material = Enum.Material.Neon, Transparency = 0.5 })
 			VFXLib.animate(0.9, function(a)
-				rail.Transparency = 0.2 + 0.8 * a
+				rail.Transparency = 0.5 + 0.5 * a
 				wall.Transparency = 0.5 + 0.5 * a
 			end, function()
 				rail:Destroy()
@@ -530,7 +499,7 @@ local function onUltimate(data)
 				return
 			end
 			column.CFrame = CFrame.new(r.Position + Vector3.new(0, 16, 0)) * CFrame.Angles(0, 0, math.pi / 2)
-			column.Transparency = 0.75 + 0.1 * math.sin(os.clock() * 6) + (a > 0.9 and (a - 0.9) * 2.5 or 0)
+			column.Transparency = 0.88 + 0.04 * math.sin(os.clock() * 6) + (a > 0.9 and (a - 0.9) * 1.2 or 0)
 			if math.random() < 0.3 then
 				motes(r.Position + Vector3.new(0, 1, 0), 1, 4)
 			end
@@ -549,7 +518,7 @@ local function onUltimate(data)
 			end
 		end
 	elseif data.Phase == "Burst" and data.Position then
-		VFXLib.flash(data.Position, LIGHT, 12, 40, 0.5)
+		VFXLib.flash(data.Position, LIGHT, 8, 28, 0.4)
 		TuskVFX.CreateRotationalShockwave(CFrame.new(data.Position - Vector3.new(0, 2.8, 0)), { Radius = data.Radius or 22, Layers = 4, Color = LIGHT, Color2 = PINK, Ground = true, Particles = 2, Width = 0.7 })
 		motes(data.Position + Vector3.new(0, 2, 0), 30, 8)
 		CameraFX.shakeAt(data.Position, 1, 70)

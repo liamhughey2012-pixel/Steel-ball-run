@@ -62,7 +62,15 @@ While Valentine holds the **complete Saint's Corpse** (all 8 parts), D4C becomes
 4. His face in the gold light: "ALL MISFORTUNE GOES ELSEWHERE".
 5. Wide: Valentine in the gap of light with D4C ("D4C -LOVE TRAIN- · WHILE YOU HOLD THE CORPSE").
 
-**Look:** D4C glows, with a halo of light at its back and a gold aura. Two thin walls of light stand either side of Valentine the whole time, with gold motes rising (everyone sees them).
+**Look** (remade 2026-11-28 from the user's art, and toned down: the first version was too bright). D4C -Love Train- has its own model, `TuskActVFX/LoveTrainStand`:
+- Pale, metallic silver-blue, more sculpted than everyday D4C: pecs, a segmented stomach, rounded shoulder caps with pink rims.
+- A rounded helmet head with a dark ring round the face like a visor, a ridge down the middle, two round pink dots on the face, and dark navy rabbit ears swept far back.
+- Pink only at the joints: wrist cuffs, knee rings and caps, ankle bands, and a band at the hips.
+- No glow of its own, just a soft lilac aura.
+
+Two faint walls of light stand either side of Valentine the whole time, with gold motes rising (everyone sees them). The beams, the rail, the ultimate's column and its burst are all softer than before.
+
+![[d4c_love_train_preview.png]]
 
 | Input | Move | What it does |
 |---|---|---|
