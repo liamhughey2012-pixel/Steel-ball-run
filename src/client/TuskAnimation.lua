@@ -63,6 +63,20 @@ local JOINTS = {
 }
 
 TuskAnimation.Poses = {
+	-- JOJO POSES (the emote wheel, EmoteClient)
+	PoseJotaro = { Root = { 4, 10, 0 }, Waist = { 6, 12, 0 }, Neck = { 8, -10, 0 }, RightArm = { 96, 0, 8 }, RightElbow = { 0, 0, 0 }, LeftArm = { -12, 0, -12 }, LeftElbow = { 42, 0, 0 }, RightHip = { 8, 0, 0 }, LeftHip = { -8, 0, 0 }, LeftKnee = { -6, 0, 0 } },
+	PoseJosuke4 = { Root = { 0, -16, 0 }, Waist = { -4, -12, 8 }, Neck = { -8, 14, 0 }, RightArm = { 152, 0, 32 }, RightElbow = { 112, 0, 0 }, LeftArm = { 18, 0, -34 }, LeftElbow = { 84, 0, 0 }, RightHip = { 16, 0, 0 }, LeftHip = { -6, 0, 0 }, LeftKnee = { -16, 0, 0 } },
+	PoseJosuke8 = { Root = { -4, 24, 0, -0.35 }, Waist = { 12, 28, -10 }, Neck = { -12, -22, 0 }, RightArm = { 165, 0, 18 }, RightElbow = { 62, 0, 0 }, LeftArm = { 64, 0, 14 }, LeftElbow = { 104, 0, 0 }, RightHip = { 42, 0, 0 }, RightKnee = { -52, 0, 0 }, LeftHip = { -12, 0, 0 }, LeftKnee = { -32, 0, 0 } },
+	PoseJoseph = { Root = { 6, -12, 0 }, Waist = { 10, -16, 0 }, Neck = { 12, 12, 0 }, RightArm = { 84, 0, -22 }, RightElbow = { 0, 0, 0 }, LeftArm = { 28, 0, -42 }, LeftElbow = { 92, 0, 0 }, RightHip = { 10, 0, 0 }, LeftHip = { -6, 0, 0 } },
+	PoseGiorno = { Root = { 0, -22, 0 }, Waist = { 6, -16, 0 }, Neck = { 4, 18, 0 }, RightArm = { 100, 0, -52 }, RightElbow = { 92, 0, 0 }, LeftArm = { 124, 0, -8 }, LeftElbow = { 44, 0, 0 }, LeftHip = { 16, 0, 0 }, LeftKnee = { -22, 0, 0 }, RightHip = { -4, 0, 0 } },
+	PoseDio = { Root = { 16, 0, 0 }, Waist = { 24, 0, 0 }, Neck = { 32, 0, 0 }, RightArm = { 80, 0, 72 }, RightElbow = { 22, 0, 0 }, LeftArm = { 80, 0, -72 }, LeftElbow = { 22, 0, 0 }, RightHip = { -6, 0, 0 }, LeftHip = { -6, 0, 0 } },
+	PosePucci = { Root = { 2, 0, 0 }, Waist = { 8, 0, 0 }, Neck = { 26, 0, 0 }, RightArm = { 172, 0, 8 }, RightElbow = { 0, 0, 0 }, LeftArm = { 62, 0, -28 }, LeftElbow = { 102, 0, 0 } },
+	-- Kars rising from the ground (KarsRise below): face down, pushing up, kneeling, standing, head back.
+	KarsProne = { Root = { -86, 0, 0, -2.3, 0.3 }, Waist = { -4, 0, 0 }, Neck = { 30, 0, 0 }, RightArm = { 40, 0, 70 }, RightElbow = { 20, 0, 0 }, LeftArm = { 40, 0, -70 }, LeftElbow = { 20, 0, 0 }, RightHip = { 0, 0, 0 }, LeftHip = { 0, 0, 0 } },
+	KarsPushUp = { Root = { -55, 0, 0, -1.7, 0.2 }, Waist = { -10, 0, 0 }, Neck = { 26, 0, 0 }, RightArm = { 70, 0, 18 }, RightElbow = { 30, 0, 0 }, LeftArm = { 70, 0, -18 }, LeftElbow = { 30, 0, 0 }, RightHip = { 70, 0, 0 }, RightKnee = { -100, 0, 0 }, LeftHip = { 40, 0, 0 }, LeftKnee = { -90, 0, 0 } },
+	KarsKneelUp = { Root = { -10, 0, 0, -1.1, 0.1 }, Waist = { -16, 0, 0 }, Neck = { -10, 0, 0 }, RightArm = { 20, 0, 20 }, RightElbow = { 40, 0, 0 }, LeftArm = { 20, 0, -20 }, LeftElbow = { 40, 0, 0 }, RightHip = { 92, 0, 0 }, RightKnee = { -95, 0, 0 }, LeftHip = { -12, 0, 0 }, LeftKnee = { -100, 0, 0 } },
+	KarsStandTall = { Root = { 4, 0, 0, 0.1 }, Waist = { 8, 0, 0 }, Neck = { 6, 0, 0 }, RightArm = { 8, 0, 22 }, RightElbow = { 12, 0, 0 }, LeftArm = { 8, 0, -22 }, LeftElbow = { 12, 0, 0 } },
+	KarsHeadBack = { Root = { 6, 0, 0, 0.15 }, Waist = { 14, 0, 0 }, Neck = { 34, 0, 0 }, RightArm = { 12, 0, 30 }, RightElbow = { 18, 0, 0 }, LeftArm = { 12, 0, -30 }, LeftElbow = { 18, 0, 0 } },
 	Rest = {},
 	Point = { Root = { 0, -12, 0 }, RightArm = { 92, 0, 0 }, LeftArm = { 15, 0, -10 }, Waist = { 0, -18, 0 }, Neck = { 0, 12, 0 } },
 	PointRecoil = { Root = { 6, -8, 0 }, RightArm = { 112, 0, 0 }, RightElbow = { 10, 0, 0 }, Waist = { 8, -14, 0 }, Neck = { 4, 10, 0 } },
@@ -541,6 +555,15 @@ TuskAnimation.Actions = {
 	DIODrain = { { 0, "DIOStance" }, { 0.15, "DIODrainPose", "Back", 3 }, { 1.5, "DIODrainPose", "Linear" }, { 1.8, "DIOStance", "Sine" } },
 	DIOEyes = { { 0, "DIOStance" }, { 0.2, "DIOEyesPose", "Out" }, { 0.6, "DIOEyesPose", "Linear", 2 }, { 0.85, "DIOStance", "Sine" } },
 	DIOThrow = { { 0, "DIOStance" }, { 0.1, "DIOThrowPose", "Back", 3 }, { 0.4, "DIOThrowPose", "Linear" }, { 0.6, "DIOStance", "Sine" } },
+	-- JOJO POSES: snap into the pose (with an overshoot); EmoteClient then holds it.
+	EmoteJotaro = { { 0, "Idle" }, { 0.35, "PoseJotaro", "Back" } },
+	EmoteJosuke4 = { { 0, "Idle" }, { 0.4, "PoseJosuke4", "Back" } },
+	EmoteJosuke8 = { { 0, "Idle" }, { 0.45, "PoseJosuke8", "Back" } },
+	EmoteJoseph = { { 0, "Idle" }, { 0.35, "PoseJoseph", "Back" } },
+	EmoteGiorno = { { 0, "Idle" }, { 0.4, "PoseGiorno", "Back" } },
+	EmoteDio = { { 0, "Idle" }, { 0.5, "PoseDio", "Back" } },
+	EmotePucci = { { 0, "Idle" }, { 0.45, "PosePucci", "Back" } },
+	KarsRise = { { 0, "KarsProne" }, { 0.15, "KarsProne", "Out" }, { 1.0, "KarsProne", "Linear" }, { 1.8, "KarsPushUp", "Sine" }, { 2.7, "KarsKneelUp", "Sine" }, { 3.6, "KarsStandTall", "Sine" }, { 4.4, "KarsHeadBack", "Out" } },
 	DIOZaWarudo = { { 0, "DIOStance" }, { 0.25, "DIOWorldPose", "Out" }, { 1.1, "DIOWorldPose", "Linear" }, { 1.4, "DIOStance", "Sine" } },
 	JT_M1_1 = { { 0, "JTStance" }, { 0.07, "JabStrike", "Back", 4 }, { 0.15, "JabStrike", "Linear" }, { 0.3, "JTStance", "Sine" } },
 	JT_M1_2 = { { 0, "JTStance" }, { 0.07, "JabStrikeL", "Back", 4 }, { 0.15, "JabStrikeL", "Linear" }, { 0.3, "JTStance", "Sine" } },

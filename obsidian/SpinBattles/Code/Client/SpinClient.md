@@ -52,6 +52,7 @@ local JohnnyArmCutscene = require(script.JohnnyArmCutscene)
 local OutfitClient = require(script.UI.OutfitClient)
 local DevilsPalmClient = require(script.DevilsPalmClient)
 local RaidUI = require(script.UI.RaidUI)
+local EmoteClient = require(script.UI.EmoteClient)
 
 SettingsUI.init()
 HitFX.init()
@@ -75,4 +76,5 @@ JohnnyArmCutscene.init()
 OutfitClient.init()
 DevilsPalmClient.init()
 RaidUI.init()
+EmoteClient.init()
 ```

@@ -482,6 +482,21 @@ TuskConfig.Dio = {
 	},
 	CorpseDrain = { Radius = 18, Damage = 7, Stun = 0.6, HealPerDamage = 0.6 }, -- corpse move WRYYY: drains everyone round him
 }
+TuskConfig.Emotes = {
+	Enabled = true,
+	Key = Enum.KeyCode.B, Gamepad = Enum.KeyCode.ButtonSelect,
+	Cooldown = 1,
+	List = { -- (clockwise from the top)
+		{ Id = "Jotaro", Name = "JOTARO", Line = "YARE YARE DAZE", Seq = "EmoteJotaro", Pose = "PoseJotaro", Color = Color3.fromRGB(150, 120, 255) },
+		{ Id = "Josuke4", Name = "JOSUKE (PART 4)", Line = "DON'T TALK ABOUT MY HAIR", Seq = "EmoteJosuke4", Pose = "PoseJosuke4", Color = Color3.fromRGB(150, 110, 220) },
+		{ Id = "Josuke8", Name = "JOSUKE (PART 8)", Line = "WHO AM I?", Seq = "EmoteJosuke8", Pose = "PoseJosuke8", Color = Color3.fromRGB(120, 200, 240) },
+		{ Id = "Joseph", Name = "JOSEPH", Line = "YOUR NEXT LINE IS...", Seq = "EmoteJoseph", Pose = "PoseJoseph", Color = Color3.fromRGB(160, 90, 200) },
+		{ Id = "Kars", Name = "KARS RISES", Line = "THE ULTIMATE BEING", Seq = "KarsRise", Pose = "KarsHeadBack", Color = Color3.fromRGB(230, 50, 60), Rise = true },
+		{ Id = "Giorno", Name = "GIORNO", Line = "I HAVE A DREAM", Seq = "EmoteGiorno", Pose = "PoseGiorno", Color = Color3.fromRGB(240, 200, 80) },
+		{ Id = "Dio", Name = "DIO", Line = "WRYYYYY!", Seq = "EmoteDio", Pose = "PoseDio", Color = Color3.fromRGB(255, 210, 70) },
+		{ Id = "Pucci", Name = "PUCCI", Line = "HEAVEN IS NEAR", Seq = "EmotePucci", Pose = "PosePucci", Color = Color3.fromRGB(176, 172, 200) },
+	},
+}
 TuskConfig.Giorno = {
 	M1 = { -- MUDA COMBO: Gold Experience punches with him; the 4th is a heavy straight that launches
 		Interval = 0.26, ResetAfter = 1.1, EndLag = 0.85, Windup = 0.07,
@@ -6187,6 +6202,69 @@ return DevilsPalmService
 end
 
 -- ======================================================================
+-- MODULE: EmoteService
+-- ======================================================================
+__modules["EmoteService"] = function()
+--[[
+	EmoteService  (ServerScriptService.SpinServer.EmoteService)
+
+	The JOJO POSE EMOTE WHEEL's server side: a player asks to pose (remote
+	"Emote", an Id from TuskConfig.Emotes.List); if they're alive and not
+	posing too often, every client is told to play it on their character
+	(EmoteClient does the posing and the ゴゴゴ letters).
+]]
+
+local Players = game:GetService("Players")
+
+local Shared = nil -- (bundled: modules are inlined)
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
+local Net = __require("Net")
+
+local EmoteService = {}
+local cfg = TuskConfig.Emotes or {}
+local last = setmetatable({}, { __mode = "k" })
+
+local function valid(id)
+	for _, e in ipairs(cfg.List or {}) do
+		if e.Id == id then
+			return true
+		end
+	end
+	return false
+end
+
+local started = false
+function EmoteService.init()
+	if started or cfg.Enabled == false then
+		return
+	end
+	started = true
+	local Remote = Net.get("Emote")
+	Remote.OnServerEvent:Connect(function(player, id)
+		if typeof(id) ~= "string" or not valid(id) then
+			return
+		end
+		local t = os.clock()
+		if (last[player] or 0) + (cfg.Cooldown or 1) > t then
+			return
+		end
+		local character = player.Character
+		local hum = character and character:FindFirstChildOfClass("Humanoid")
+		if not hum or hum.Health <= 0 or character:GetAttribute("TimeStopped") then
+			return
+		end
+		last[player] = t
+		Remote:FireAllClients("Pose", { Character = character, Id = id, UserId = player.UserId })
+	end)
+	Players.PlayerRemoving:Connect(function(player)
+		last[player] = nil
+	end)
+end
+
+return EmoteService
+end
+
+-- ======================================================================
 -- MODULE: HorseModel
 -- ======================================================================
 __modules["HorseModel"] = function()
@@ -6943,7 +7021,7 @@ __modules["Net"] = function()
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
-local REMOTES = { "SpinRequest", "SpinFX", "TuskRequest", "TuskFX", "WorldFX", "Bounty", "Race", "Outfit", "Raid" }
+local REMOTES = { "SpinRequest", "SpinFX", "TuskRequest", "TuskFX", "WorldFX", "Bounty", "Race", "Outfit", "Raid", "Emote" }
 
 local Net = {}
 local folder
@@ -18655,6 +18733,7 @@ __start("ArrowService", TuskService)
 __start("OutfitService", TuskService)
 __start("DevilsPalmService", TuskService)
 __start("RaidService", TuskService)
+__start("EmoteService")
 __start("ShopBalls", TuskService)
 __start("RaceService")
 __start("NPCService")

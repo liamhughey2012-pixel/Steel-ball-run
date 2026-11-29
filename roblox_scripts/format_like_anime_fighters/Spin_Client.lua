@@ -349,6 +349,21 @@ TuskConfig.DevilsPalm = {
 		TuskAwaken = true, -- Johnny on Tusk Acts 1-3 awakens one Act higher
 	},
 }
+TuskConfig.Emotes = {
+	Enabled = true,
+	Key = Enum.KeyCode.B, Gamepad = Enum.KeyCode.ButtonSelect,
+	Cooldown = 1,
+	List = { -- (clockwise from the top)
+		{ Id = "Jotaro", Name = "JOTARO", Line = "YARE YARE DAZE", Seq = "EmoteJotaro", Pose = "PoseJotaro", Color = Color3.fromRGB(150, 120, 255) },
+		{ Id = "Josuke4", Name = "JOSUKE (PART 4)", Line = "DON'T TALK ABOUT MY HAIR", Seq = "EmoteJosuke4", Pose = "PoseJosuke4", Color = Color3.fromRGB(150, 110, 220) },
+		{ Id = "Josuke8", Name = "JOSUKE (PART 8)", Line = "WHO AM I?", Seq = "EmoteJosuke8", Pose = "PoseJosuke8", Color = Color3.fromRGB(120, 200, 240) },
+		{ Id = "Joseph", Name = "JOSEPH", Line = "YOUR NEXT LINE IS...", Seq = "EmoteJoseph", Pose = "PoseJoseph", Color = Color3.fromRGB(160, 90, 200) },
+		{ Id = "Kars", Name = "KARS RISES", Line = "THE ULTIMATE BEING", Seq = "KarsRise", Pose = "KarsHeadBack", Color = Color3.fromRGB(230, 50, 60), Rise = true },
+		{ Id = "Giorno", Name = "GIORNO", Line = "I HAVE A DREAM", Seq = "EmoteGiorno", Pose = "PoseGiorno", Color = Color3.fromRGB(240, 200, 80) },
+		{ Id = "Dio", Name = "DIO", Line = "WRYYYYY!", Seq = "EmoteDio", Pose = "PoseDio", Color = Color3.fromRGB(255, 210, 70) },
+		{ Id = "Pucci", Name = "PUCCI", Line = "HEAVEN IS NEAR", Seq = "EmotePucci", Pose = "PosePucci", Color = Color3.fromRGB(176, 172, 200) },
+	},
+}
 TuskConfig.Horses = {
 	Enabled = true,
 	RideSpeed = 2.8, -- walk speed multiplier on your own horse (races use Race.HorseSpeed)
@@ -7337,6 +7352,312 @@ return DevilsPalmClient
 end
 
 -- ======================================================================
+-- MODULE: EmoteClient
+-- ======================================================================
+__modules["EmoteClient"] = function()
+--[[
+	EmoteClient  (StarterPlayerScripts.SpinClient.UI.EmoteClient)
+
+	THE JOJO POSE EMOTE WHEEL (server: EmoteService, remote "Emote";
+	the poses: TuskConfig.Emotes.List, TuskAnimation "Pose..." / "KarsRise").
+	  * hold B (or tap POSES at the top right; ButtonSelect on a gamepad):
+	    a wheel of 8 poses: JOTARO, JOSUKE (PART 4), JOSUKE (PART 8), JOSEPH,
+	    KARS RISES, GIORNO, DIO, PUCCI. Point at one and let go (or click /
+	    tap it)
+	  * the pose plays on your character for everyone: a snap into the pose
+	    with an overshoot. KARS RISES is the whole clip: face down on the
+	    ground, pushing up, kneeling, standing tall, head back
+	  * ゴゴゴゴ letters float round whoever is posing, and their line shows
+	    over their head ("YARE YARE DAZE")
+	  * moving, jumping or attacking ends it (their old stance comes back)
+]]
+
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+
+local Shared = nil -- (bundled: modules are inlined)
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
+local Net = __require("Net")
+local UITheme = __require("UITheme")
+local TuskAnimation = __require("TuskAnimation")
+local VFXLib = __require("VFXLib")
+
+local EmoteClient = {}
+local cfg = TuskConfig.Emotes or {}
+local C = UITheme.C
+local F = UITheme.Font
+local player = Players.LocalPlayer
+local PURPLE = Color3.fromRGB(150, 70, 200)
+
+local Remote
+local gui, wheel, centerName, centerLine, button
+local slots = {}
+local hovered
+local wheelOpen = false
+local posing = {} -- [character] = { Entry, Prev, Start, Letters, Root }
+
+local function entryOf(id)
+	for _, e in ipairs(cfg.List or {}) do
+		if e.Id == id then
+			return e
+		end
+	end
+	return nil
+end
+
+---------------------------------------------------------------------------
+-- Posing (on every client, for every character)
+---------------------------------------------------------------------------
+local function stopPose(character)
+	local p = posing[character]
+	if not p then
+		return
+	end
+	posing[character] = nil
+	pcall(TuskAnimation.stopHold, character, p.Entry.Pose)
+	if p.Prev and p.Prev ~= p.Entry.Pose then
+		pcall(TuskAnimation.hold, character, p.Prev)
+	end
+	if p.Letters then
+		p.Letters:Destroy()
+	end
+end
+EmoteClient.stop = stopPose
+
+local function menacing(root, color)
+	local bb = Instance.new("BillboardGui")
+	bb.Name = "Menacing"
+	bb.Size = UDim2.fromOffset(260, 260)
+	bb.AlwaysOnTop = false
+	bb.LightInfluence = 0
+	bb.Adornee = root
+	local spots = { { 0.05, 0.1, 1.1 }, { 0.78, 0.04, 1.3 }, { 0.0, 0.55, 0.9 }, { 0.82, 0.5, 1.0 }, { 0.12, 0.82, 0.8 }, { 0.72, 0.8, 0.9 } }
+	local labels = {}
+	for k, s in ipairs(spots) do
+		local t = Instance.new("TextLabel")
+		t.BackgroundTransparency = 1
+		t.Position = UDim2.fromScale(s[1], s[2])
+		t.Size = UDim2.fromOffset(44 * s[3], 44 * s[3])
+		t.Font = Enum.Font.GothamBlack
+		t.TextScaled = true
+		t.Text = "ゴ"
+		t.TextColor3 = k % 2 == 0 and color or PURPLE
+		t.TextStrokeColor3 = Color3.fromRGB(30, 10, 40)
+		t.TextStrokeTransparency = 0
+		t.Rotation = (k % 2 == 0 and 1 or -1) * 12
+		t.TextTransparency = 1
+		t.Parent = bb
+		labels[k] = { Label = t, Base = s }
+	end
+	bb.Parent = VFXLib.Folder
+	return bb, labels
+end
+
+local function line(character, text, color)
+	local head = character:FindFirstChild("Head")
+	if not head then
+		return
+	end
+	local bb = Instance.new("BillboardGui")
+	bb.Size = UDim2.fromOffset(300, 50)
+	bb.StudsOffset = Vector3.new(0, 3.4, 0)
+	bb.AlwaysOnTop = true
+	bb.Adornee = head
+	local t = Instance.new("TextLabel")
+	t.BackgroundTransparency = 1
+	t.Size = UDim2.fromScale(1, 1)
+	t.Font = Enum.Font.Bangers
+	t.TextScaled = true
+	t.Text = text
+	t.TextColor3 = color
+	t.TextStrokeTransparency = 0.1
+	t.Parent = bb
+	bb.Parent = VFXLib.Folder
+	VFXLib.animate(2.2, function(a)
+		bb.StudsOffset = Vector3.new(0, 3.4 + a * 0.8, 0)
+		t.TextTransparency = math.max(0, a * 1.6 - 0.6)
+		t.TextStrokeTransparency = 0.1 + 0.9 * a
+	end, function()
+		bb:Destroy()
+	end)
+end
+
+local function startPose(character, id)
+	local entry = entryOf(id)
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not entry or not root then
+		return
+	end
+	stopPose(character)
+	local prev = TuskAnimation.currentHold and TuskAnimation.currentHold(character)
+	TuskAnimation.hold(character, entry.Pose)
+	TuskAnimation.play(character, entry.Seq)
+	local letters, labels = menacing(root, entry.Color or PURPLE)
+	posing[character] = { Entry = entry, Prev = prev, Start = os.clock(), Letters = letters, Labels = labels, Root = root }
+	task.delay(entry.Rise and 3.6 or 0.3, function()
+		if posing[character] and posing[character].Letters == letters then
+			line(character, entry.Line, entry.Color or PURPLE)
+		end
+	end)
+end
+EmoteClient.start = startPose
+
+local function stepPoses()
+	local t = os.clock()
+	for character, p in pairs(posing) do
+		local root = p.Root
+		if not character.Parent or not root.Parent then
+			stopPose(character)
+		else
+			-- The letters fade in (after the rise for Kars) and throb.
+			local since = t - p.Start
+			local delay = p.Entry.Rise and 3.4 or 0.2
+			local show = math.clamp((since - delay) / 0.5, 0, 1)
+			for k, l in ipairs(p.Labels) do
+				l.Label.TextTransparency = 1 - show
+				l.Label.TextStrokeTransparency = 1 - show
+				l.Label.Position = UDim2.new(l.Base[1], 0, l.Base[2], math.sin(t * 3 + k) * 6)
+			end
+			-- Moving or jumping ends it (after a moment, so the pose can start).
+			local v = root.AssemblyLinearVelocity
+			if since > 0.4 and (Vector3.new(v.X, 0, v.Z).Magnitude > 2.5 or v.Y > 6) then
+				stopPose(character)
+			end
+		end
+	end
+end
+
+---------------------------------------------------------------------------
+-- The wheel
+---------------------------------------------------------------------------
+local function setHover(i)
+	hovered = i
+	for k, s in ipairs(slots) do
+		local on = k == i
+		s.Frame.BackgroundColor3 = on and (cfg.List[k].Color or C.GOLD) or C.WOOD
+		s.Frame.Size = on and UDim2.fromOffset(122, 64) or UDim2.fromOffset(110, 56)
+	end
+	local e = i and cfg.List[i]
+	centerName.Text = e and e.Name or "POSE"
+	centerLine.Text = e and e.Line or "PICK ONE"
+end
+
+local function choose(i)
+	local e = i and cfg.List[i]
+	if e then
+		Remote:FireServer(e.Id)
+	end
+end
+
+local function openWheel(v)
+	wheelOpen = v
+	wheel.Visible = v
+	if v then
+		setHover(nil)
+		UITheme.pop(wheel)
+	end
+end
+
+local function buildWheel()
+	wheel = UITheme.new("Frame", { Name = "PoseWheel", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(420, 420), BackgroundTransparency = 1, Visible = false, ZIndex = 50 }, gui)
+	local hub = UITheme.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(150, 150), BackgroundColor3 = Color3.fromRGB(40, 20, 50), BackgroundTransparency = 0.15, ZIndex = 50 }, wheel)
+	UITheme.corner(hub, 75)
+	UITheme.stroke(hub, C.GOLD, 3)
+	centerName = UITheme.label(hub, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromOffset(130, 34), Text = "POSE", Font = F.Title, TextColor3 = C.GOLD, ZIndex = 51 })
+	centerLine = UITheme.label(hub, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.66), Size = UDim2.fromOffset(120, 22), Text = "PICK ONE", Font = F.Body, TextColor3 = C.PAPER, ZIndex = 51 })
+	for i, e in ipairs(cfg.List or {}) do
+		local a = (i - 1) / #cfg.List * math.pi * 2
+		local x, y = math.sin(a) * 150, -math.cos(a) * 150
+		local f = UITheme.new("TextButton", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, x, 0.5, y), Size = UDim2.fromOffset(110, 56), BackgroundColor3 = C.WOOD, AutoButtonColor = false, Text = "", ZIndex = 52 }, wheel)
+		UITheme.corner(f, 10)
+		UITheme.stroke(f, e.Color or C.GOLD, 3)
+		UITheme.label(f, { Position = UDim2.fromOffset(6, 4), Size = UDim2.new(1, -12, 0, 26), Text = e.Name, Font = F.Title, TextColor3 = C.PAPER, ZIndex = 53 })
+		UITheme.label(f, { Position = UDim2.fromOffset(6, 30), Size = UDim2.new(1, -12, 0, 18), Text = "ゴゴゴ", Font = Enum.Font.GothamBlack, TextColor3 = e.Color or C.GOLD, ZIndex = 53 })
+		f.MouseEnter:Connect(function()
+			setHover(i)
+		end)
+		f.Activated:Connect(function()
+			choose(i)
+			openWheel(false)
+		end)
+		slots[i] = { Frame = f, Angle = a }
+	end
+end
+
+-- Hold B: point with the mouse; let go to pose.
+local function stepWheel()
+	if not wheelOpen or not UserInputService.KeyboardEnabled then
+		return
+	end
+	local m = UserInputService:GetMouseLocation()
+	local cam = workspace.CurrentCamera
+	if not cam then
+		return
+	end
+	local c = cam.ViewportSize / 2
+	local d = m - c
+	if d.Magnitude < 60 then
+		return
+	end
+	local a = math.atan2(d.X, -d.Y) % (math.pi * 2)
+	local n = #cfg.List
+	local i = math.floor(a / (math.pi * 2) * n + 0.5) % n + 1
+	if i ~= hovered then
+		setHover(i)
+	end
+end
+
+function EmoteClient.init()
+	if cfg.Enabled == false then
+		return
+	end
+	Remote = Net.get("Emote")
+	gui = UITheme.new("ScreenGui", { Name = "SpinPoses", ResetOnSpawn = false, DisplayOrder = 11 }, player:WaitForChild("PlayerGui"))
+	-- Top right, under OUTFITS, VFX and RAID.
+	button = UITheme.button(gui, "POSES (B)", Color3.fromRGB(110, 50, 150), { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 120), Size = UDim2.fromOffset(130, 30), ZIndex = 30 })
+	button.MouseButton1Click:Connect(function()
+		openWheel(not wheelOpen)
+	end)
+	buildWheel()
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if processed then
+			return
+		end
+		if input.KeyCode == (cfg.Key or Enum.KeyCode.B) then
+			openWheel(true)
+		elseif input.KeyCode == (cfg.Gamepad or Enum.KeyCode.ButtonSelect) then
+			openWheel(not wheelOpen)
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input)
+		if input.KeyCode == (cfg.Key or Enum.KeyCode.B) and wheelOpen then
+			local pick = hovered
+			openWheel(false)
+			choose(pick)
+		end
+	end)
+	Remote.OnClientEvent:Connect(function(kind, data)
+		if kind == "Pose" and typeof(data) == "table" and typeof(data.Character) == "Instance" then
+			startPose(data.Character, data.Id)
+		end
+	end)
+	-- Any move (M1, ability, ultimate) by someone posing ends their pose.
+	Net.get("TuskFX").OnClientEvent:Connect(function(_, data)
+		if typeof(data) == "table" and typeof(data.Character) == "Instance" and posing[data.Character] then
+			stopPose(data.Character)
+		end
+	end)
+	RunService.RenderStepped:Connect(function()
+		stepWheel()
+		stepPoses()
+	end)
+end
+
+return EmoteClient
+end
+
+-- ======================================================================
 -- MODULE: Fighters
 -- ======================================================================
 __modules["Fighters"] = function()
@@ -8447,7 +8768,7 @@ local CONFIG = {
 		Block = { -350, -52, 54 },
 		Dash = { -352, -128, 54 },
 	},
-	Menu = { -14, 160, 44 }, -- the T button: from the TOP-right corner (under OUTFITS, VFX and RAID)
+	Menu = { -14, 196, 44 }, -- the T button: from the TOP-right corner (under OUTFITS, VFX, RAID and POSES)
 	-- Aim assist (touch only).
 	AssistTouch = true,
 	AssistGamepad = false,
@@ -9069,7 +9390,7 @@ __modules["Net"] = function()
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
-local REMOTES = { "SpinRequest", "SpinFX", "TuskRequest", "TuskFX", "WorldFX", "Bounty", "Race", "Outfit", "Raid" }
+local REMOTES = { "SpinRequest", "SpinFX", "TuskRequest", "TuskFX", "WorldFX", "Bounty", "Race", "Outfit", "Raid", "Emote" }
 
 local Net = {}
 local folder
@@ -9574,7 +9895,7 @@ local function buildUI()
 	inkOutline(countdownLabel, 5)
 	new("UIScale", { Scale = 1 }, countdownLabel)
 	-- Race card (top right): a framed board with a parchment standings sheet.
-	card = new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 160), Size = UDim2.fromOffset(230, 200), Visible = false }, gui)
+	card = new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 196), Size = UDim2.fromOffset(230, 200), Visible = false }, gui)
 	UITheme.wood(card, { Planks = 4, Border = 5, Brackets = true, BracketSize = 14 })
 	label(card, { Name = "Title", Position = UDim2.fromOffset(12, 6), Size = UDim2.new(1, -84, 0, 22), Text = "STEEL BALL RUN", Font = UITheme.Font.Title, TextColor3 = C.GOLD, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3 })
 	local sheet = new("Frame", { Name = "Sheet", Position = UDim2.fromOffset(9, 32), Size = UDim2.new(1, -18, 1, -46), ZIndex = 2 }, card)
@@ -12598,6 +12919,20 @@ local JOINTS = {
 }
 
 TuskAnimation.Poses = {
+	-- JOJO POSES (the emote wheel, EmoteClient)
+	PoseJotaro = { Root = { 4, 10, 0 }, Waist = { 6, 12, 0 }, Neck = { 8, -10, 0 }, RightArm = { 96, 0, 8 }, RightElbow = { 0, 0, 0 }, LeftArm = { -12, 0, -12 }, LeftElbow = { 42, 0, 0 }, RightHip = { 8, 0, 0 }, LeftHip = { -8, 0, 0 }, LeftKnee = { -6, 0, 0 } },
+	PoseJosuke4 = { Root = { 0, -16, 0 }, Waist = { -4, -12, 8 }, Neck = { -8, 14, 0 }, RightArm = { 152, 0, 32 }, RightElbow = { 112, 0, 0 }, LeftArm = { 18, 0, -34 }, LeftElbow = { 84, 0, 0 }, RightHip = { 16, 0, 0 }, LeftHip = { -6, 0, 0 }, LeftKnee = { -16, 0, 0 } },
+	PoseJosuke8 = { Root = { -4, 24, 0, -0.35 }, Waist = { 12, 28, -10 }, Neck = { -12, -22, 0 }, RightArm = { 165, 0, 18 }, RightElbow = { 62, 0, 0 }, LeftArm = { 64, 0, 14 }, LeftElbow = { 104, 0, 0 }, RightHip = { 42, 0, 0 }, RightKnee = { -52, 0, 0 }, LeftHip = { -12, 0, 0 }, LeftKnee = { -32, 0, 0 } },
+	PoseJoseph = { Root = { 6, -12, 0 }, Waist = { 10, -16, 0 }, Neck = { 12, 12, 0 }, RightArm = { 84, 0, -22 }, RightElbow = { 0, 0, 0 }, LeftArm = { 28, 0, -42 }, LeftElbow = { 92, 0, 0 }, RightHip = { 10, 0, 0 }, LeftHip = { -6, 0, 0 } },
+	PoseGiorno = { Root = { 0, -22, 0 }, Waist = { 6, -16, 0 }, Neck = { 4, 18, 0 }, RightArm = { 100, 0, -52 }, RightElbow = { 92, 0, 0 }, LeftArm = { 124, 0, -8 }, LeftElbow = { 44, 0, 0 }, LeftHip = { 16, 0, 0 }, LeftKnee = { -22, 0, 0 }, RightHip = { -4, 0, 0 } },
+	PoseDio = { Root = { 16, 0, 0 }, Waist = { 24, 0, 0 }, Neck = { 32, 0, 0 }, RightArm = { 80, 0, 72 }, RightElbow = { 22, 0, 0 }, LeftArm = { 80, 0, -72 }, LeftElbow = { 22, 0, 0 }, RightHip = { -6, 0, 0 }, LeftHip = { -6, 0, 0 } },
+	PosePucci = { Root = { 2, 0, 0 }, Waist = { 8, 0, 0 }, Neck = { 26, 0, 0 }, RightArm = { 172, 0, 8 }, RightElbow = { 0, 0, 0 }, LeftArm = { 62, 0, -28 }, LeftElbow = { 102, 0, 0 } },
+	-- Kars rising from the ground (KarsRise below): face down, pushing up, kneeling, standing, head back.
+	KarsProne = { Root = { -86, 0, 0, -2.3, 0.3 }, Waist = { -4, 0, 0 }, Neck = { 30, 0, 0 }, RightArm = { 40, 0, 70 }, RightElbow = { 20, 0, 0 }, LeftArm = { 40, 0, -70 }, LeftElbow = { 20, 0, 0 }, RightHip = { 0, 0, 0 }, LeftHip = { 0, 0, 0 } },
+	KarsPushUp = { Root = { -55, 0, 0, -1.7, 0.2 }, Waist = { -10, 0, 0 }, Neck = { 26, 0, 0 }, RightArm = { 70, 0, 18 }, RightElbow = { 30, 0, 0 }, LeftArm = { 70, 0, -18 }, LeftElbow = { 30, 0, 0 }, RightHip = { 70, 0, 0 }, RightKnee = { -100, 0, 0 }, LeftHip = { 40, 0, 0 }, LeftKnee = { -90, 0, 0 } },
+	KarsKneelUp = { Root = { -10, 0, 0, -1.1, 0.1 }, Waist = { -16, 0, 0 }, Neck = { -10, 0, 0 }, RightArm = { 20, 0, 20 }, RightElbow = { 40, 0, 0 }, LeftArm = { 20, 0, -20 }, LeftElbow = { 40, 0, 0 }, RightHip = { 92, 0, 0 }, RightKnee = { -95, 0, 0 }, LeftHip = { -12, 0, 0 }, LeftKnee = { -100, 0, 0 } },
+	KarsStandTall = { Root = { 4, 0, 0, 0.1 }, Waist = { 8, 0, 0 }, Neck = { 6, 0, 0 }, RightArm = { 8, 0, 22 }, RightElbow = { 12, 0, 0 }, LeftArm = { 8, 0, -22 }, LeftElbow = { 12, 0, 0 } },
+	KarsHeadBack = { Root = { 6, 0, 0, 0.15 }, Waist = { 14, 0, 0 }, Neck = { 34, 0, 0 }, RightArm = { 12, 0, 30 }, RightElbow = { 18, 0, 0 }, LeftArm = { 12, 0, -30 }, LeftElbow = { 18, 0, 0 } },
 	Rest = {},
 	Point = { Root = { 0, -12, 0 }, RightArm = { 92, 0, 0 }, LeftArm = { 15, 0, -10 }, Waist = { 0, -18, 0 }, Neck = { 0, 12, 0 } },
 	PointRecoil = { Root = { 6, -8, 0 }, RightArm = { 112, 0, 0 }, RightElbow = { 10, 0, 0 }, Waist = { 8, -14, 0 }, Neck = { 4, 10, 0 } },
@@ -13076,6 +13411,15 @@ TuskAnimation.Actions = {
 	DIODrain = { { 0, "DIOStance" }, { 0.15, "DIODrainPose", "Back", 3 }, { 1.5, "DIODrainPose", "Linear" }, { 1.8, "DIOStance", "Sine" } },
 	DIOEyes = { { 0, "DIOStance" }, { 0.2, "DIOEyesPose", "Out" }, { 0.6, "DIOEyesPose", "Linear", 2 }, { 0.85, "DIOStance", "Sine" } },
 	DIOThrow = { { 0, "DIOStance" }, { 0.1, "DIOThrowPose", "Back", 3 }, { 0.4, "DIOThrowPose", "Linear" }, { 0.6, "DIOStance", "Sine" } },
+	-- JOJO POSES: snap into the pose (with an overshoot); EmoteClient then holds it.
+	EmoteJotaro = { { 0, "Idle" }, { 0.35, "PoseJotaro", "Back" } },
+	EmoteJosuke4 = { { 0, "Idle" }, { 0.4, "PoseJosuke4", "Back" } },
+	EmoteJosuke8 = { { 0, "Idle" }, { 0.45, "PoseJosuke8", "Back" } },
+	EmoteJoseph = { { 0, "Idle" }, { 0.35, "PoseJoseph", "Back" } },
+	EmoteGiorno = { { 0, "Idle" }, { 0.4, "PoseGiorno", "Back" } },
+	EmoteDio = { { 0, "Idle" }, { 0.5, "PoseDio", "Back" } },
+	EmotePucci = { { 0, "Idle" }, { 0.45, "PosePucci", "Back" } },
+	KarsRise = { { 0, "KarsProne" }, { 0.15, "KarsProne", "Out" }, { 1.0, "KarsProne", "Linear" }, { 1.8, "KarsPushUp", "Sine" }, { 2.7, "KarsKneelUp", "Sine" }, { 3.6, "KarsStandTall", "Sine" }, { 4.4, "KarsHeadBack", "Out" } },
 	DIOZaWarudo = { { 0, "DIOStance" }, { 0.25, "DIOWorldPose", "Out" }, { 1.1, "DIOWorldPose", "Linear" }, { 1.4, "DIOStance", "Sine" } },
 	JT_M1_1 = { { 0, "JTStance" }, { 0.07, "JabStrike", "Back", 4 }, { 0.15, "JabStrike", "Linear" }, { 0.3, "JTStance", "Sine" } },
 	JT_M1_2 = { { 0, "JTStance" }, { 0.07, "JabStrikeL", "Back", 4 }, { 0.15, "JabStrikeL", "Linear" }, { 0.3, "JTStance", "Sine" } },
@@ -17265,7 +17609,7 @@ function TuskUI.init(cb)
 
 	-- MOVESET button (opens the Act menu), Studio only in Awaken mode.
 	if TuskUI.menuAllowed() then
-		local moveset = UITheme.button(gui, "TUSK ACTS (T)", C.WOOD_LIGHT, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 120), Size = UDim2.fromOffset(130, 30) })
+		local moveset = UITheme.button(gui, "TUSK ACTS (T)", C.WOOD_LIGHT, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 156), Size = UDim2.fromOffset(130, 30) })
 		moveset.Activated:Connect(TuskUI.toggleMenu)
 
 		buildMenu()
@@ -20391,7 +20735,7 @@ local function __start(name)
 		warn("[Spin] " .. name .. " failed to start: " .. tostring(err))
 	end
 end
-for _, name in ipairs({ "SettingsUI", "HitFX", "TuskStand", "TuskProjectiles", "TuskSneakController", "TuskController", "WorldClient", "CharacterCard", "CombatUI", "DefenseClient", "BountyUI", "WeatherClient", "CorpseClient", "RaceClient", "Cutscenes", "Cinematic", "RequiemClient", "ShopBallClient", "JohnnyArmCutscene", "OutfitClient", "DevilsPalmClient", "RaidUI" }) do
+for _, name in ipairs({ "SettingsUI", "HitFX", "TuskStand", "TuskProjectiles", "TuskSneakController", "TuskController", "WorldClient", "CharacterCard", "CombatUI", "DefenseClient", "BountyUI", "WeatherClient", "CorpseClient", "RaceClient", "Cutscenes", "Cinematic", "RequiemClient", "ShopBallClient", "JohnnyArmCutscene", "OutfitClient", "DevilsPalmClient", "RaidUI", "EmoteClient" }) do
 	__start(name)
 end
 print("[Spin] Client ready")

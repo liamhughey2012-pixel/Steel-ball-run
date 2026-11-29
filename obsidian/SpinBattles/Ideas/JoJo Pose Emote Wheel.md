@@ -1,6 +1,6 @@
 ---
 tags: [idea, cosmetic]
-status: idea
+status: built
 updated: 2026-11-29
 kind: cosmetic
 effort: S
@@ -8,6 +8,8 @@ impact: High
 pitch: "Hold a key for a wheel of famous JoJo poses; posing shows the ゴゴゴゴ menacing letters around you."
 ---
 # JoJo Pose Emote Wheel
+> **BUILT 2026-11-29**: see [[Pose Emote Wheel]] (Systems).
+>
 > Hold a key for a wheel of famous JoJo poses; posing shows the ゴゴゴゴ menacing letters around you.
 
 ## How it would work

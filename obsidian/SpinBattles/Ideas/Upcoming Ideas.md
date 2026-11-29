@@ -8,13 +8,13 @@ Ideas for what SPIN BATTLEGROUNDS could get next, each built on systems the game
 
 **Checked against the game on 2026-11-29.** Every idea marked "Idea" was searched for in the code and is not in the game yet.
 - **Removed:** "Horses in the Open World" was already in the game. You call your horse with **M**, and coats and blankets are sold in the shop (`TuskConfig.Horses`).
-- **Already built:** [[Boss Raid - DIO's Mansion]], [[Kira Bites the Dust]], [[Mobile and Gamepad Controls]], [[Alternate Outfits]], [[Kars and the Red Stone of Aja]].
+- **Already built:** [[JoJo Pose Emote Wheel]], [[Boss Raid - DIO's Mansion]], [[Kira Bites the Dust]], [[Mobile and Gamepad Controls]], [[Alternate Outfits]], [[Kars and the Red Stone of Aja]].
 
 | # | Idea | Kind | Effort | Impact | Status | Pitch |
 |---|---|---|---|---|---|---|
 | 1 | [[Daily and Weekly Challenges]] | Progression | Small | High | Idea | Three daily and three weekly challenges ("KO 5 players as Jotaro", "finish a race in the top 3", "take a Requiem Arrow") for cash and cosmetics. |
 | 2 | [[Death Recap]] | Polish | Small | High | Idea | When you go down: who got you, with which moves, and a damage breakdown, so new players learn what hit them. |
-| 3 | [[JoJo Pose Emote Wheel]] | Cosmetic | Small | High | Idea | Hold a key for a wheel of famous JoJo poses; posing shows the ゴゴゴゴ menacing letters around you. |
+| 3 | [[JoJo Pose Emote Wheel]] | Cosmetic | Small | High | ✓ Built | Hold a key for a wheel of famous JoJo poses; posing shows the ゴゴゴゴ menacing letters around you. |
 | 4 | [[Leaderboards]] | Progression | Small | High | Idea | Boards in the town showing the server's (and all-time) best: most KOs, highest bounty survived, fastest Steel Ball Run, most race wins. |
 | 5 | [[Training Dojo]] | Mode | Small | High | Idea | A training room with frame data, a combo counter, damage numbers and dummies you can set to block, dodge or counter. |
 | 6 | [[Bucciarati and Sticky Fingers]] | Character | Medium | High | Idea | Bruno Bucciarati (Part 5): zippers on anything: zip into walls and the ground, split enemies apart, and an Arrivederci barrage. |
@@ -45,7 +45,6 @@ Ideas for what SPIN BATTLEGROUNDS could get next, each built on systems the game
 ## Quick wins (small effort, high impact)
 - [[Training Dojo]]
 - [[Leaderboards]]
-- [[JoJo Pose Emote Wheel]]
 - [[Daily and Weekly Challenges]]
 - [[Death Recap]]
 

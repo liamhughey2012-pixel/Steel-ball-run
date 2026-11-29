@@ -245,3 +245,12 @@ updated: 2026-11-22
   - A bounty board contract (`Kind = "Stone"`) and a bounty bonus on the Ultimate Lifeform were added.
   - The channel's timing uses server time, not `os.clock` (a test caught it).
 - **Top-right button column:** OUTFITS, then VFX, then RAID. OUTFITS no longer overlaps the "Choose your fighter" list. TUSK ACTS, the race card and the phone menu pill moved below the column.
+
+## 2026-11-29: JoJo Pose Emote Wheel
+- There are 8 poses on a wheel: hold B (or the POSES button, or Select on a gamepad).
+  - The poses are procedural TuskAnimation poses, so no uploads are needed.
+  - Kars's rise is a 5-key sequence (prone → push-up → kneel → stand → head back) copied from the user's clip.
+- Poses replicate through `EmoteService` (validated, 1 s cooldown) to every client.
+- A pose is held, and the character's previous stance (`TuskAnimation.currentHold`) is restored afterwards.
+- It ends on movement or a jump (root velocity, which replicates, unlike MoveDirection) or on any TuskFX event from that character. Otherwise the hold would snap back after an attack.
+- The top-right column is now OUTFITS, VFX, RAID, POSES (B). TUSK ACTS, the race card and the phone menu pill moved below it.

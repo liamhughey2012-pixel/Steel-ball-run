@@ -2603,6 +2603,27 @@ TuskConfig.Raid = {
 	KeepOut = true, -- anyone not in the raid is put outside the gate while it's on
 }
 
+---------------------------------------------------------------------------
+-- JOJO POSE EMOTE WHEEL (EmoteClient / EmoteService): hold B (or tap POSES)
+-- for a wheel of 8 poses; posing shows ゴゴゴ letters round you, and any
+-- move, jump or attack ends it. Everyone sees it.
+---------------------------------------------------------------------------
+TuskConfig.Emotes = {
+	Enabled = true,
+	Key = Enum.KeyCode.B, Gamepad = Enum.KeyCode.ButtonSelect,
+	Cooldown = 1,
+	List = { -- (clockwise from the top)
+		{ Id = "Jotaro", Name = "JOTARO", Line = "YARE YARE DAZE", Seq = "EmoteJotaro", Pose = "PoseJotaro", Color = Color3.fromRGB(150, 120, 255) },
+		{ Id = "Josuke4", Name = "JOSUKE (PART 4)", Line = "DON'T TALK ABOUT MY HAIR", Seq = "EmoteJosuke4", Pose = "PoseJosuke4", Color = Color3.fromRGB(150, 110, 220) },
+		{ Id = "Josuke8", Name = "JOSUKE (PART 8)", Line = "WHO AM I?", Seq = "EmoteJosuke8", Pose = "PoseJosuke8", Color = Color3.fromRGB(120, 200, 240) },
+		{ Id = "Joseph", Name = "JOSEPH", Line = "YOUR NEXT LINE IS...", Seq = "EmoteJoseph", Pose = "PoseJoseph", Color = Color3.fromRGB(160, 90, 200) },
+		{ Id = "Kars", Name = "KARS RISES", Line = "THE ULTIMATE BEING", Seq = "KarsRise", Pose = "KarsHeadBack", Color = Color3.fromRGB(230, 50, 60), Rise = true },
+		{ Id = "Giorno", Name = "GIORNO", Line = "I HAVE A DREAM", Seq = "EmoteGiorno", Pose = "PoseGiorno", Color = Color3.fromRGB(240, 200, 80) },
+		{ Id = "Dio", Name = "DIO", Line = "WRYYYYY!", Seq = "EmoteDio", Pose = "PoseDio", Color = Color3.fromRGB(255, 210, 70) },
+		{ Id = "Pucci", Name = "PUCCI", Line = "HEAVEN IS NEAR", Seq = "EmotePucci", Pose = "PosePucci", Color = Color3.fromRGB(176, 172, 200) },
+	},
+}
+
 TuskConfig.Save = {
 	Enabled = true,
 	StoreName = "SpinPlayerData_v1", -- change the name to start everyone fresh

@@ -85,7 +85,7 @@ local CONFIG = {
 		Block = { -350, -52, 54 },
 		Dash = { -352, -128, 54 },
 	},
-	Menu = { -14, 160, 44 }, -- the T button: from the TOP-right corner (under OUTFITS, VFX and RAID)
+	Menu = { -14, 196, 44 }, -- the T button: from the TOP-right corner (under OUTFITS, VFX, RAID and POSES)
 	-- Aim assist (touch only).
 	AssistTouch = true,
 	AssistGamepad = false,
