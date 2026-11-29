@@ -224,6 +224,8 @@ TuskConfig.Roster = {
 	{ Id = "WeatherReport", Name = "WEATHER REPORT", Stand = "WEATHER REPORT", Available = true, Color = Color3.fromRGB(170, 200, 235) },
 	{ Id = "Pucci", Name = "ENRICO PUCCI", Stand = "WHITESNAKE", Available = true, Color = Color3.fromRGB(176, 172, 200) },
 	{ Id = "Kars", Name = "KARS", Stand = "LIGHT MODE (NO STAND)", Available = true, Color = Color3.fromRGB(120, 200, 230) },
+	{ Id = "YoungJoseph", Name = "JOSEPH JOESTAR (PART 2)", Stand = "HAMON (NO STAND)", Available = true, Color = Color3.fromRGB(255, 196, 70) },
+	{ Id = "Caesar", Name = "CAESAR ZEPPELI", Stand = "BUBBLE HAMON (NO STAND)", Available = true, Color = Color3.fromRGB(150, 220, 240) },
 }
 
 ---------------------------------------------------------------------------
@@ -2091,6 +2093,78 @@ TuskConfig.Joseph = {
 }
 
 ---------------------------------------------------------------------------
+-- JOSEPH JOESTAR (PART 2): young Joseph, no Stand, Hamon and tricks
+-- (TuskActs/YoungJoseph). His ultimate: a plane you fly and crash.
+---------------------------------------------------------------------------
+TuskConfig.YoungJoseph = {
+	M1 = { -- HAMON COMBO; the 4th is a SUNLIGHT YELLOW OVERDRIVE
+		Interval = 0.26, ResetAfter = 1.1, EndLag = 0.8, Windup = 0.07,
+		HitboxSize = Vector3.new(5, 5, 6), HitboxForward = 3.4, MaxTargets = 3,
+		Hits = {
+			{ Damage = 3.6, Stun = 0.45, Knockback = 3 },
+			{ Damage = 3.6, Stun = 0.45, Knockback = 3 },
+			{ Damage = 4.2, Stun = 0.45, Knockback = 5 },
+			{ Damage = 8.5, Stun = 0.6, Knockback = 38, Launch = 12, ShockwaveRadius = 7, AoeRadius = 6.5 },
+		},
+	},
+	Clackers = { -- 1: Hamon clackers fly out and swing back; hit on the way out and back
+		Cooldown = 7, Windup = 0.2, Range = 26, Speed = 70, Radius = 4.5,
+		Damage = 6, Stun = 0.6, Knockback = 10,
+	},
+	NextLine = { -- 2: "YOUR NEXT LINE IS...!": the next attack in the window misses; he counters
+		Cooldown = 12, Window = 1.6, CounterDelay = 0.15,
+		Damage = 12, Stun = 1.4, Knockback = 26, UltGain = 10,
+	},
+	Nigerundayo = { -- 3: run! faster for a while, can't be hit for half a second
+		Cooldown = 14, Time = 3.5, Speed = 1.7, IFrames = 0.5,
+	},
+	Ultimate = { -- I'M CRASHING THIS PLANE!: fly a plane (camera steers) and crash it into them
+		Windup = 0.7, StartHeight = 6, Takeoff = 0.9,
+		Speed = 75, DiveSpeed = 110, TurnRate = 2.6,
+		FlyTime = 9, DiveLimit = 4, -- (out of fuel: it dives; then it crashes wherever it is)
+		HitRadius = 7, Radius = 22, Damage = 40, DirectBonus = 20,
+		Stun = 1.4, Knockback = 60, Launch = 30,
+		EjectDistance = 8, EjectIFrames = 1.5, WreckTime = 6,
+	},
+	CorpseHamon = { Radius = 16, Damage = 8, Stun = 1.0 },
+}
+
+---------------------------------------------------------------------------
+-- CAESAR ZEPPELI (Part 2): no Stand, Hamon through soap bubbles
+-- (TuskActs/Caesar).
+---------------------------------------------------------------------------
+TuskConfig.Caesar = {
+	M1 = { -- HAMON COMBO; the 4th is a Hamon kick
+		Interval = 0.25, ResetAfter = 1.1, EndLag = 0.8, Windup = 0.07,
+		HitboxSize = Vector3.new(5, 5, 6), HitboxForward = 3.4, MaxTargets = 3,
+		Hits = {
+			{ Damage = 3.5, Stun = 0.45, Knockback = 3 },
+			{ Damage = 3.5, Stun = 0.45, Knockback = 3 },
+			{ Damage = 4, Stun = 0.45, Knockback = 5 },
+			{ Damage = 8, Stun = 0.6, Knockback = 34, Launch = 14, ShockwaveRadius = 6, AoeRadius = 6 },
+		},
+	},
+	BubbleLauncher = { -- 1: a fan of Hamon bubbles that pop on whoever they touch
+		Cooldown = 6, Windup = 0.25, Count = 5, Spread = 9,
+		Speed = 45, Radius = 1.4, Range = 45, Damage = 4, Stun = 0.5, Knockback = 6, MaxPerTarget = 2,
+	},
+	BubbleCutter = { -- 2: spinning bubble discs rip forward in a line
+		Cooldown = 9, Windup = 0.3, Range = 40, Speed = 90, Width = 4,
+		Damage = 11, Stun = 0.7, Knockback = 14,
+	},
+	BubbleBarrier = { -- 3: a ring of bubbles round him; anyone close pops one
+		Cooldown = 15, Time = 7, Tick = 0.15, Radius = 7, Bubbles = 8, PerTargetGap = 0.8,
+		Damage = 6, Stun = 0.9, Knockback = 16,
+	},
+	Ultimate = { -- BUBBLE LENS: a sunlight beam focused through bubbles
+		Windup = 0.9, Range = 70, Width = 5,
+		Damage = 32, Stun = 1.2, Knockback = 40, Launch = 10,
+		UndeadFactor = 2, LifeformFactor = 0.25, -- (Pillar Men and vampires take double; the Ultimate Lifeform shrugs it off)
+	},
+	CorpseHamon = { Radius = 16, Damage = 8, Stun = 1.0 },
+}
+
+---------------------------------------------------------------------------
 -- JEAN PIERRE POLNAREFF: SILVER CHARIOT (a visitor from another world:
 -- Part 3). A knight with a rapier; faster still with its armour off.
 ---------------------------------------------------------------------------
@@ -2646,6 +2720,24 @@ TuskConfig.VoidRescue = {
 	LowestY = -150, -- (below this you're in the void)
 	HighestY = 3000,
 	MaxDistance = 20000, -- (the race track is at +6000, the raid mansion at -6000)
+}
+
+---------------------------------------------------------------------------
+-- CREWS (CrewService / UI/CrewUI): up to 4 together; a name and colour over
+-- your heads, no friendly fire, a shared bounty pot, crew chat. Saved.
+---------------------------------------------------------------------------
+TuskConfig.Crews = {
+	Enabled = true,
+	MaxSize = 4,
+	NameMax = 20,
+	InviteTimeout = 30,
+	Share = 0.25, -- when a crewmate claims a bounty, each other crewmate online gets this much of it too
+	TagDistance = 90,
+	RestoreDelay = 3,
+	Colors = {
+		Color3.fromRGB(220, 60, 60), Color3.fromRGB(60, 140, 230), Color3.fromRGB(70, 190, 90), Color3.fromRGB(240, 190, 50),
+		Color3.fromRGB(170, 90, 220), Color3.fromRGB(240, 130, 180), Color3.fromRGB(60, 200, 200), Color3.fromRGB(240, 140, 50),
+	},
 }
 
 TuskConfig.Save = {

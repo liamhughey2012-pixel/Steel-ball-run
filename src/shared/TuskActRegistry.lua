@@ -708,6 +708,38 @@ TuskActRegistry.Acts = {
 		ClientModule = "UltimateKarsVFX", -- client visuals (TuskActVFX.UltimateKarsVFX)
 		CardTitle = "ULTIMATE LIFEFORM  ·  KARS",
 	},
+	-- JOSEPH JOESTAR (PART 2): young Joseph, no Stand, Hamon and tricks.
+	[43] = {
+		Name = "HAMON",
+		Character = "YoungJoseph",
+		Tagline = "Your next line is...!",
+		Implemented = true,
+		Theme = { Primary = Color3.fromRGB(255, 196, 70), Secondary = Color3.fromRGB(60, 60, 70) },
+		M1 = "HAMON COMBO",
+		Abilities = { "CLACKER VOLLEY", "YOUR NEXT LINE IS...!", "NIGERUNDAYO!" },
+		AbilityKinds = { "Press", "Press", "Press" },
+		Ultimate = "I'M CRASHING THIS PLANE!",
+		Next = nil,
+		Module = "YoungJoseph", -- server moves (and the plane)
+		ClientModule = "YoungJosephVFX", -- client visuals (TuskActVFX.YoungJosephVFX)
+		CardTitle = "HAMON  ·  JOSEPH JOESTAR (PART 2)",
+	},
+	-- CAESAR ZEPPELI: no Stand, Hamon through soap bubbles.
+	[44] = {
+		Name = "BUBBLE HAMON",
+		Character = "Caesar",
+		Tagline = "Shabon Launcher!",
+		Implemented = true,
+		Theme = { Primary = Color3.fromRGB(150, 220, 240), Secondary = Color3.fromRGB(240, 130, 180) },
+		M1 = "HAMON COMBO",
+		Abilities = { "BUBBLE LAUNCHER", "BUBBLE CUTTER", "BUBBLE BARRIER" },
+		AbilityKinds = { "Press", "Press", "Press" },
+		Ultimate = "BUBBLE LENS",
+		Next = nil,
+		Module = "Caesar", -- server moves
+		ClientModule = "CaesarVFX", -- client visuals (TuskActVFX.CaesarVFX)
+		CardTitle = "BUBBLE HAMON  ·  CAESAR ZEPPELI",
+	},
 }
 
 -- Which character an Act belongs to ("Johnny" for Tusk Acts 1-4).
@@ -717,7 +749,7 @@ function TuskActRegistry.characterOf(act)
 end
 
 -- The Act a character starts on.
-TuskActRegistry.StartAct = { Johnny = 1, Gyro = 5, Diego = 6, PorkPie = 7, Sandman = 8, MountainTim = 9, HotPants = 10, Blackmore = 11, Axl = 12, Valentine = 13, DiegoAU = 14, Josuke = 15, Tooru = 16, Jodio = 17, JohnRod = 18, Ringo = 19, Jotaro = 20, Dio = 21, Joseph = 22, Polnareff = 23, Josuke4 = 25, Kira = 26, Okuyasu = 27, Rohan = 28, Giorno = 30, Diavolo = 32, Jolyne = 34, WeatherReport = 35, Pucci = 36, Kars = 41 }
+TuskActRegistry.StartAct = { Johnny = 1, Gyro = 5, Diego = 6, PorkPie = 7, Sandman = 8, MountainTim = 9, HotPants = 10, Blackmore = 11, Axl = 12, Valentine = 13, DiegoAU = 14, Josuke = 15, Tooru = 16, Jodio = 17, JohnRod = 18, Ringo = 19, Jotaro = 20, Dio = 21, Joseph = 22, Polnareff = 23, Josuke4 = 25, Kira = 26, Okuyasu = 27, Rohan = 28, Giorno = 30, Diavolo = 32, Jolyne = 34, WeatherReport = 35, Pucci = 36, Kars = 41, YoungJoseph = 43, Caesar = 44 }
 
 function TuskActRegistry.get(act)
 	return TuskActRegistry.Acts[act]

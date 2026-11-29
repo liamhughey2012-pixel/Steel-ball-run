@@ -69,7 +69,7 @@ CHAR_NOTE = {
     "Jotaro": "Jotaro Kujo", "Dio": "DIO", "Joseph": "Joseph Joestar", "Polnareff": "Jean Pierre Polnareff",
     "Josuke4": "Josuke Higashikata (4)", "Kira": "Yoshikage Kira", "Okuyasu": "Okuyasu Nijimura",
     "Rohan": "Rohan Kishibe", "Giorno": "Giorno Giovanna", "Diavolo": "Diavolo", "Jolyne": "Jolyne Cujoh",
-    "WeatherReport": "Weather Report", "Pucci": "Enrico Pucci", "Kars": "Kars",
+    "WeatherReport": "Weather Report", "Pucci": "Enrico Pucci", "Kars": "Kars", "YoungJoseph": "Joseph Joestar (Part 2)", "Caesar": "Caesar Antonio Zeppeli",
 }
 PART_OVERRIDE = {"JohnRod": 9}
 

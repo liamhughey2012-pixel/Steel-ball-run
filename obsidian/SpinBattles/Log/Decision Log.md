@@ -303,3 +303,21 @@ updated: 2026-11-22
 - **The train:** `RaidArena.ensure("Train")` builds the President's Train from the user's panels: a sunset railroad, a steam train with the flag on the rear car, mesas and covered wagons.
 - **Valentine's kit:** `RaidBoss.forRaid("Valentine")` gives him Flag Hop, DOJYAAAN~ clones (spawned through `RaidService.spawnClone`) and Love Train (`LoveTrainKeep` 0.2).
 - **The rest:** Gyro is the solo ally, the minions are Parallel Soldiers, and he gets his own death cutscene. The sunset tint is client-side (ColorCorrection + Bloom) and is removed afterwards.
+
+## 2026-11-29: Caesar Zeppeli, Joseph (Part 2) and his plane, Crews
+- **Two new characters, not forms:** Caesar (44) and young Joseph (43), so old Joseph (22, Hermit Purple) stays as he is. Neither has a Stand: both are Hamon users.
+  - **Caesar's bubbles** are real server projectiles (`Projectiles.fire`, Kind "CaesarBubble"), drawn by CaesarVFX.
+  - **Bubble Lens damage** depends on who it hits: x2 on Pillar Men and vampires, x0.25 on the Ultimate Lifeform.
+- **"Your next line is...!"** uses `Adapter.DodgeHandlers` (like Axl's): an attack during the window is negated and countered.
+- **THE PLANE:**
+  - **Built by the server:** an anchored model moved every Heartbeat, with the pilot anchored in the cockpit.
+  - **Steering:** the client sends its camera's look direction through the existing "Steer" request (as C-Moon and John Rod do), and the plane turns towards it at a limited rate.
+  - **Crashing:** it crashes on a fighter near the nose or on a raycast hit ahead.
+  - **R and DIVE:** they go through "Special".
+  - **Safety:** NaN or odd steering input is ignored, and Cleanup crashes the plane, so a dead pilot is never left anchored.
+- **Crews:**
+  - **Names:** filtered with `TextService:FilterStringAsync`, and chat is filtered per reader (`GetChatForUserAsync`).
+  - **Saving:** the crew is saved as JSON on the `Crew` attribute (DataService) with string member keys, because JSON can't hold sparse number keys.
+  - **No friendly fire** comes from `CrewId` on characters, checked in `canBeHit`.
+  - **Bounty share:** BountyService calls `CrewService.onBountyPaid`.
+- **Layout:** the top-right column is now OUTFITS, VFX, RAID, POSES (B), TUSK ACTS, CREW. The race card and the phone menu pill moved to y=232.

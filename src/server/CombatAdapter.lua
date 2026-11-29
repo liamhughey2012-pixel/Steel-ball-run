@@ -116,6 +116,14 @@ function Adapter.canBeHit(attackerPlayer, targetCharacter)
 			return false
 		end
 	end
+	-- CREWS: crewmates can't hurt each other (CrewService sets CrewId).
+	local crewId = targetCharacter:GetAttribute("CrewId")
+	if crewId and attackerPlayer then
+		local ac = attackerPlayer.Character
+		if ac and ac.GetAttribute and ac:GetAttribute("CrewId") == crewId then
+			return false
+		end
+	end
 	-- BOSS RAID: teammates (and their ally Jonathan) share a RaidTeam tag and
 	-- can't hurt each other; nor can DIO and his zombies.
 	local team = targetCharacter:GetAttribute("RaidTeam")

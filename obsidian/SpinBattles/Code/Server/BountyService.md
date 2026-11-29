@@ -444,6 +444,20 @@ local function pay(player, amount)
 	end
 end
 
+-- CREWS: a claimed bounty pays the hunter's crewmates a share too.
+local CrewService
+local function crewShare(hunter, amount)
+	if CrewService == nil then
+		local ok, mod = pcall(function()
+			return require(script.Parent.CrewService)
+		end)
+		CrewService = ok and mod or false
+	end
+	if CrewService and CrewService.onBountyPaid then
+		pcall(CrewService.onBountyPaid, hunter, amount)
+	end
+end
+
 local function spend(player, amount)
 	local cash = leaderstats(player):FindFirstChild("Cash")
 	if not cash or cash.Value < amount then
@@ -1021,6 +1035,7 @@ local function onDeath(model)
 			holder:SetAttribute("PlacedBounty", nil)
 			local paid = bonusPay(killer, placed)
 			pay(killer, paid)
+			crewShare(killer, paid)
 			send(killer, "Complete", { Name = name, Reward = paid, Price = true })
 			if key then
 				settled(key)
@@ -1042,6 +1057,7 @@ local function onDeath(model)
 				if cash then
 					cash.Value = cash.Value + reward
 				end
+				crewShare(hunter, reward)
 				if claimed then
 					claimed.Value = claimed.Value + 1
 				end

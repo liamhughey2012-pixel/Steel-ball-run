@@ -53,6 +53,7 @@ local OutfitClient = require(script.UI.OutfitClient)
 local DevilsPalmClient = require(script.DevilsPalmClient)
 local RaidUI = require(script.UI.RaidUI)
 local EmoteClient = require(script.UI.EmoteClient)
+local CrewUI = require(script.UI.CrewUI)
 
 SettingsUI.init()
 HitFX.init()
@@ -77,4 +78,5 @@ OutfitClient.init()
 DevilsPalmClient.init()
 RaidUI.init()
 EmoteClient.init()
+CrewUI.init()
 ```

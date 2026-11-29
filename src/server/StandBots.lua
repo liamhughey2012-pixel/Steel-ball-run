@@ -62,6 +62,8 @@ local LOOKS = {
 	Josuke = { Skin = Color3.fromRGB(214, 168, 130), Torso = Color3.fromRGB(240, 240, 236), Legs = Color3.fromRGB(236, 236, 232) },
 	Polnareff = { Skin = Color3.fromRGB(236, 200, 170), Torso = Color3.fromRGB(30, 32, 44), Legs = Color3.fromRGB(228, 222, 202) },
 	Joseph = { Skin = Color3.fromRGB(226, 186, 150), Torso = Color3.fromRGB(40, 52, 84), Legs = Color3.fromRGB(178, 152, 110) },
+	YoungJoseph = { Skin = Color3.fromRGB(226, 186, 150), Torso = Color3.fromRGB(28, 28, 32), Legs = Color3.fromRGB(96, 130, 180) },
+	Caesar = { Skin = Color3.fromRGB(236, 200, 166), Torso = Color3.fromRGB(60, 160, 170), Legs = Color3.fromRGB(40, 44, 64) },
 	Dio = { Skin = Color3.fromRGB(240, 210, 180), Torso = Color3.fromRGB(26, 26, 30), Legs = Color3.fromRGB(214, 164, 72) },
 	Jotaro = { Skin = Color3.fromRGB(214, 170, 130), Torso = Color3.fromRGB(36, 36, 42), Legs = Color3.fromRGB(36, 36, 42) },
 	Rohan = { Skin = Color3.fromRGB(240, 210, 184), Torso = Color3.fromRGB(214, 232, 196), Legs = Color3.fromRGB(40, 70, 52) },

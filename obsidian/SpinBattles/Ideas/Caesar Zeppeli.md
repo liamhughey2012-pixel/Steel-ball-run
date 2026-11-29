@@ -1,6 +1,6 @@
 ---
 tags: [idea, character]
-status: idea
+status: built
 updated: 2026-11-29
 kind: character
 effort: M
@@ -21,5 +21,7 @@ pitch: "Caesar Zeppeli (Part 2): Hamon through soap bubbles, bubble launchers an
 | Kind | Effort | Impact |
 |---|---|---|
 | Character | Medium | Medium |
+
+**Built** (2026-11-29): see [[Caesar Antonio Zeppeli]].
 
 Back to [[Upcoming Ideas]].

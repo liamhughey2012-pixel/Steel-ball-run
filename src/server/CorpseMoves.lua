@@ -438,6 +438,10 @@ USE.Joseph = function(S, player, state, character, root)
 	end
 end
 
+-- Part 2's Hamon users (young Joseph, Caesar) beat the ground the same way.
+USE.YoungJoseph = USE.Joseph
+USE.Caesar = USE.Joseph
+
 -- WRYYY: DIO drains everyone round him at once; he heals from it.
 USE.Dio = function(S, player, state, character, root)
 	local c = TuskConfig.Dio and TuskConfig.Dio.CorpseDrain or { Radius = 18, Damage = 7, Stun = 0.6, HealPerDamage = 0.6 }

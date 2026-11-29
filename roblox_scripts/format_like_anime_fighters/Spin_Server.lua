@@ -313,6 +313,19 @@ TuskConfig.Corpse = {
 		Miracle = "THE SAINT'S MIRACLE", -- with the complete corpse (any character)
 	},
 }
+TuskConfig.Crews = {
+	Enabled = true,
+	MaxSize = 4,
+	NameMax = 20,
+	InviteTimeout = 30,
+	Share = 0.25, -- when a crewmate claims a bounty, each other crewmate online gets this much of it too
+	TagDistance = 90,
+	RestoreDelay = 3,
+	Colors = {
+		Color3.fromRGB(220, 60, 60), Color3.fromRGB(60, 140, 230), Color3.fromRGB(70, 190, 90), Color3.fromRGB(240, 190, 50),
+		Color3.fromRGB(170, 90, 220), Color3.fromRGB(240, 130, 180), Color3.fromRGB(60, 200, 200), Color3.fromRGB(240, 140, 50),
+	},
+}
 TuskConfig.Defense = {
 	-- BLOCK (hold F): blocked hits do 35% damage, no stun, less knockback.
 	BlockWalkSpeed = 0.45, -- walk speed multiplier while blocking
@@ -1409,6 +1422,8 @@ TuskConfig.Roster = {
 	{ Id = "WeatherReport", Name = "WEATHER REPORT", Stand = "WEATHER REPORT", Available = true, Color = Color3.fromRGB(170, 200, 235) },
 	{ Id = "Pucci", Name = "ENRICO PUCCI", Stand = "WHITESNAKE", Available = true, Color = Color3.fromRGB(176, 172, 200) },
 	{ Id = "Kars", Name = "KARS", Stand = "LIGHT MODE (NO STAND)", Available = true, Color = Color3.fromRGB(120, 200, 230) },
+	{ Id = "YoungJoseph", Name = "JOSEPH JOESTAR (PART 2)", Stand = "HAMON (NO STAND)", Available = true, Color = Color3.fromRGB(255, 196, 70) },
+	{ Id = "Caesar", Name = "CAESAR ZEPPELI", Stand = "BUBBLE HAMON (NO STAND)", Available = true, Color = Color3.fromRGB(150, 220, 240) },
 }
 TuskConfig.Save = {
 	Enabled = true,
@@ -2618,6 +2633,20 @@ local function pay(player, amount)
 	end
 end
 
+-- CREWS: a claimed bounty pays the hunter's crewmates a share too.
+local CrewService
+local function crewShare(hunter, amount)
+	if CrewService == nil then
+		local ok, mod = pcall(function()
+			return __require("CrewService")
+		end)
+		CrewService = ok and mod or false
+	end
+	if CrewService and CrewService.onBountyPaid then
+		pcall(CrewService.onBountyPaid, hunter, amount)
+	end
+end
+
 local function spend(player, amount)
 	local cash = leaderstats(player):FindFirstChild("Cash")
 	if not cash or cash.Value < amount then
@@ -3195,6 +3224,7 @@ local function onDeath(model)
 			holder:SetAttribute("PlacedBounty", nil)
 			local paid = bonusPay(killer, placed)
 			pay(killer, paid)
+			crewShare(killer, paid)
 			send(killer, "Complete", { Name = name, Reward = paid, Price = true })
 			if key then
 				settled(key)
@@ -3216,6 +3246,7 @@ local function onDeath(model)
 				if cash then
 					cash.Value = cash.Value + reward
 				end
+				crewShare(hunter, reward)
 				if claimed then
 					claimed.Value = claimed.Value + 1
 				end
@@ -3674,6 +3705,14 @@ function Adapter.canBeHit(attackerPlayer, targetCharacter)
 	if not Adapter.Settings.FriendlyFire and attackerPlayer then
 		local targetPlayer = Players:GetPlayerFromCharacter(targetCharacter)
 		if targetPlayer and not attackerPlayer.Neutral and not targetPlayer.Neutral and targetPlayer.Team == attackerPlayer.Team then
+			return false
+		end
+	end
+	-- CREWS: crewmates can't hurt each other (CrewService sets CrewId).
+	local crewId = targetCharacter:GetAttribute("CrewId")
+	if crewId and attackerPlayer then
+		local ac = attackerPlayer.Character
+		if ac and ac.GetAttribute and ac:GetAttribute("CrewId") == crewId then
 			return false
 		end
 	end
@@ -4569,6 +4608,10 @@ USE.Joseph = function(S, player, state, character, root)
 	end
 end
 
+-- Part 2's Hamon users (young Joseph, Caesar) beat the ground the same way.
+USE.YoungJoseph = USE.Joseph
+USE.Caesar = USE.Joseph
+
 -- WRYYY: DIO drains everyone round him at once; he heals from it.
 USE.Dio = function(S, player, state, character, root)
 	local c = TuskConfig.Dio and TuskConfig.Dio.CorpseDrain or { Radius = 18, Damage = 7, Stun = 0.6, HealPerDamage = 0.6 }
@@ -5404,6 +5447,431 @@ return CorpseService
 end
 
 -- ======================================================================
+-- MODULE: CrewService
+-- ======================================================================
+__modules["CrewService"] = function()
+--[[
+	CrewService  (ServerScriptService.SpinServer.CrewService)
+
+	CREWS: band together with up to 3 friends (TuskConfig.Crews.MaxSize = 4).
+	The client side is UI/CrewUI (the CREW button); remote "Crew".
+	  * MAKE ONE: pick a name (filtered by Roblox's text filter) and a colour.
+	    You lead it. Invite anyone in the server (they get ACCEPT / DECLINE),
+	    kick, or leave (the next member leads when the leader goes).
+	  * EVERYONE SEES IT: "[CREW NAME]" in the crew's colour over each
+	    member's head.
+	  * NO FRIENDLY FIRE: crewmates can't hurt each other (CombatAdapter
+	    refuses a hit between two characters with the same CrewId).
+	  * A SHARED BOUNTY POT: when a crewmate claims a bounty, everyone else
+	    in the crew who's online gets a share on top (TuskConfig.Crews.Share).
+	  * CREW CHAT: a chat box in the crew panel, only for the crew (every
+	    message goes through Roblox's text filter, per reader).
+	  * SAVED: your crew (its id, name, colour, and who's in it) is saved
+	    with your data (DataService, the "Crew" attribute); when crewmates
+	    are online together again they're back in the same crew.
+]]
+
+local Players = game:GetService("Players")
+local HttpService = game:GetService("HttpService")
+local TextService = game:GetService("TextService")
+
+local Shared = nil -- (bundled: modules are inlined)
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
+local Net = __require("Net")
+
+local CrewService = {}
+local cfg = TuskConfig.Crews or {}
+local Remote
+local crews = {} -- [id] = { Id, Name, Color (index), Leader (UserId), Members = { [UserId] = name } }
+local invites = {} -- [player] = { [crewId] = expires }
+
+local function now()
+	return os.clock()
+end
+
+local function colors()
+	return cfg.Colors or { Color3.fromRGB(220, 60, 60), Color3.fromRGB(60, 140, 230), Color3.fromRGB(70, 190, 90), Color3.fromRGB(240, 190, 50), Color3.fromRGB(170, 90, 220), Color3.fromRGB(240, 130, 180), Color3.fromRGB(60, 200, 200), Color3.fromRGB(240, 140, 50) }
+end
+local function colorOf(crew)
+	local list = colors()
+	return list[crew.Color] or list[1]
+end
+
+local function send(player, kind, data)
+	if Remote and typeof(player) == "Instance" and player.Parent then
+		Remote:FireClient(player, kind, data or {})
+	end
+end
+
+local function onlineMembers(crew)
+	local out = {}
+	for userId in pairs(crew.Members) do
+		local p = Players:GetPlayerByUserId(userId)
+		if p then
+			table.insert(out, p)
+		end
+	end
+	return out
+end
+
+local function crewOf(player)
+	local id = player:GetAttribute("CrewId")
+	return id and crews[id] or nil
+end
+CrewService.crewOf = crewOf
+
+-- Save it on every online member (DataService saves the "Crew" attribute).
+local function save(crew)
+	-- (String keys: JSON can't hold a table keyed by scattered numbers.)
+	local members = {}
+	for userId, name in pairs(crew.Members) do
+		members[tostring(userId)] = name
+	end
+	local data = HttpService:JSONEncode({ Id = crew.Id, Name = crew.Name, Color = crew.Color, Leader = crew.Leader, Members = members })
+	for _, p in ipairs(onlineMembers(crew)) do
+		p:SetAttribute("Crew", data)
+	end
+end
+
+-- The tag over their head, and the CrewId the combat check reads.
+local function tagCharacter(player)
+	local character = player.Character
+	if not character then
+		return
+	end
+	local crew = crewOf(player)
+	character:SetAttribute("CrewId", crew and crew.Id or nil)
+	local head = character:FindFirstChild("Head")
+	local old = head and head:FindFirstChild("CrewTag")
+	if old then
+		old:Destroy()
+	end
+	if crew and head then
+		local bb = Instance.new("BillboardGui")
+		bb.Name = "CrewTag"
+		bb.Size = UDim2.fromOffset(200, 26)
+		bb.StudsOffset = Vector3.new(0, 3.2, 0)
+		bb.MaxDistance = cfg.TagDistance or 90
+		bb.AlwaysOnTop = false
+		local t = Instance.new("TextLabel")
+		t.BackgroundTransparency = 1
+		t.Size = UDim2.fromScale(1, 1)
+		t.Font = Enum.Font.GothamBlack
+		t.TextScaled = true
+		t.Text = "[" .. crew.Name .. "]"
+		t.TextColor3 = colorOf(crew)
+		t.TextStrokeTransparency = 0.3
+		t.Parent = bb
+		bb.Parent = head
+	end
+end
+
+local function sync(crew)
+	local list = {}
+	for userId, name in pairs(crew.Members) do
+		table.insert(list, { UserId = userId, Name = name, Leader = userId == crew.Leader, Online = Players:GetPlayerByUserId(userId) ~= nil })
+	end
+	table.sort(list, function(a, b)
+		return (a.Leader and 0 or 1) < (b.Leader and 0 or 1) or ((a.Leader == b.Leader) and a.Name < b.Name)
+	end)
+	for _, p in ipairs(onlineMembers(crew)) do
+		send(p, "Crew", { Id = crew.Id, Name = crew.Name, Color = crew.Color, Leader = crew.Leader, Members = list, Max = cfg.MaxSize or 4 })
+		tagCharacter(p)
+	end
+end
+
+local function count(crew)
+	local n = 0
+	for _ in pairs(crew.Members) do
+		n = n + 1
+	end
+	return n
+end
+
+-- A crew name: 3 to 20 letters/numbers/spaces, through Roblox's filter.
+local function cleanName(player, raw)
+	if typeof(raw) ~= "string" then
+		return nil, "CrewNameBad"
+	end
+	local name = raw:gsub("[^%w ]", ""):gsub("^%s+", ""):gsub("%s+$", ""):gsub("%s+", " ")
+	if #name < 3 or #name > (cfg.NameMax or 20) then
+		return nil, "CrewNameLength"
+	end
+	local ok, filtered = pcall(function()
+		local result = TextService:FilterStringAsync(name, player.UserId)
+		return result:GetNonChatStringForBroadcastAsync()
+	end)
+	if not ok or type(filtered) ~= "string" or filtered:find("#") then
+		return nil, "CrewNameFiltered"
+	end
+	return string.upper(filtered)
+end
+
+local function leave(player)
+	local crew = crewOf(player)
+	player:SetAttribute("CrewId", nil)
+	player:SetAttribute("Crew", nil)
+	tagCharacter(player)
+	send(player, "Closed", {})
+	if not crew then
+		return
+	end
+	crew.Members[player.UserId] = nil
+	if count(crew) == 0 then
+		crews[crew.Id] = nil
+		return
+	end
+	if crew.Leader == player.UserId then
+		-- The next member (online first) leads.
+		local nextLeader
+		for _, p in ipairs(onlineMembers(crew)) do
+			nextLeader = p.UserId
+			break
+		end
+		if not nextLeader then
+			nextLeader = next(crew.Members)
+		end
+		crew.Leader = nextLeader
+	end
+	save(crew)
+	sync(crew)
+end
+CrewService.leave = leave
+
+local function create(player, name, color)
+	if crewOf(player) then
+		return
+	end
+	local clean, why = cleanName(player, name)
+	if not clean then
+		send(player, "Denied", { Reason = why })
+		return
+	end
+	local id = HttpService:GenerateGUID(false)
+	local crew = { Id = id, Name = clean, Color = math.clamp(math.floor(tonumber(color) or 1), 1, #colors()), Leader = player.UserId, Members = { [player.UserId] = player.DisplayName } }
+	crews[id] = crew
+	player:SetAttribute("CrewId", id)
+	save(crew)
+	sync(crew)
+end
+CrewService.create = create
+
+local function invite(leader, target)
+	local crew = crewOf(leader)
+	if not crew or crew.Leader ~= leader.UserId or not target or target == leader or crewOf(target) == crew then
+		return
+	end
+	if count(crew) >= (cfg.MaxSize or 4) then
+		send(leader, "Denied", { Reason = "CrewFull" })
+		return
+	end
+	invites[target] = invites[target] or {}
+	invites[target][crew.Id] = now() + (cfg.InviteTimeout or 30)
+	send(target, "Invite", { Crew = crew.Id, Name = crew.Name, Color = crew.Color, From = leader.DisplayName, Timeout = cfg.InviteTimeout or 30 })
+	send(leader, "Invited", { Name = target.DisplayName })
+end
+CrewService.invite = invite
+
+local function accept(player, crewId)
+	local crew = typeof(crewId) == "string" and crews[crewId]
+	local mine = invites[player]
+	if not crew or not mine or not mine[crewId] or mine[crewId] < now() then
+		return
+	end
+	mine[crewId] = nil
+	if count(crew) >= (cfg.MaxSize or 4) then
+		send(player, "Denied", { Reason = "CrewFull" })
+		return
+	end
+	if crewOf(player) then
+		leave(player)
+	end
+	crew.Members[player.UserId] = player.DisplayName
+	player:SetAttribute("CrewId", crew.Id)
+	save(crew)
+	sync(crew)
+end
+CrewService.accept = accept
+
+local function kick(leader, userId)
+	local crew = crewOf(leader)
+	if not crew or crew.Leader ~= leader.UserId or userId == leader.UserId or not crew.Members[userId] then
+		return
+	end
+	crew.Members[userId] = nil
+	local p = Players:GetPlayerByUserId(userId)
+	if p then
+		p:SetAttribute("CrewId", nil)
+		p:SetAttribute("Crew", nil)
+		tagCharacter(p)
+		send(p, "Closed", { Kicked = true })
+	end
+	save(crew)
+	sync(crew)
+end
+CrewService.kick = kick
+
+-- CREW CHAT: filtered for each reader.
+local lastChat = setmetatable({}, { __mode = "k" })
+local function chat(player, text)
+	local crew = crewOf(player)
+	if not crew or typeof(text) ~= "string" or #text == 0 or #text > 200 then
+		return
+	end
+	if (lastChat[player] or 0) > now() then
+		return
+	end
+	lastChat[player] = now() + 0.8
+	local ok, result = pcall(function()
+		return TextService:FilterStringAsync(text, player.UserId, Enum.TextFilterContext.PrivateChat)
+	end)
+	if not ok or not result then
+		return
+	end
+	for _, p in ipairs(onlineMembers(crew)) do
+		local ok2, msg = pcall(function()
+			return result:GetChatForUserAsync(p.UserId)
+		end)
+		if ok2 and type(msg) == "string" then
+			send(p, "Chat", { From = player.DisplayName, Text = msg })
+		end
+	end
+end
+CrewService.chat = chat
+
+-- A crewmate claimed a bounty: everyone else in the crew online gets a share.
+function CrewService.onBountyPaid(hunter, amount)
+	local crew = typeof(hunter) == "Instance" and crewOf(hunter)
+	if not crew or type(amount) ~= "number" or amount <= 0 then
+		return
+	end
+	local share = math.floor(amount * (cfg.Share or 0.25) + 0.5)
+	if share <= 0 then
+		return
+	end
+	for _, p in ipairs(onlineMembers(crew)) do
+		if p ~= hunter then
+			local ls = p:FindFirstChild("leaderstats")
+			local cash = ls and ls:FindFirstChild("Cash")
+			if cash then
+				cash.Value = cash.Value + share
+				send(p, "Share", { From = hunter.DisplayName, Amount = share })
+			end
+		end
+	end
+end
+
+-- Back in the server: rejoin your saved crew (or bring it back).
+local function restore(player)
+	local raw = player:GetAttribute("Crew")
+	if typeof(raw) ~= "string" or raw == "" then
+		return
+	end
+	local ok, data = pcall(function()
+		return HttpService:JSONDecode(raw)
+	end)
+	if not ok or typeof(data) ~= "table" or typeof(data.Id) ~= "string" or typeof(data.Name) ~= "string" then
+		return
+	end
+	local crew = crews[data.Id]
+	if not crew then
+		-- (The first member back brings it back, as it was saved.)
+		local members = {}
+		for k, v in pairs(data.Members or {}) do
+			local userId = tonumber(k)
+			if userId and typeof(v) == "string" then
+				members[userId] = v
+			end
+		end
+		crew = { Id = data.Id, Name = string.sub(data.Name, 1, 24), Color = tonumber(data.Color) or 1, Leader = tonumber(data.Leader) or player.UserId, Members = members }
+		crews[crew.Id] = crew
+	end
+	if not crew.Members[player.UserId] then
+		-- (They were kicked while away.)
+		player:SetAttribute("Crew", nil)
+		return
+	end
+	crew.Members[player.UserId] = player.DisplayName
+	player:SetAttribute("CrewId", crew.Id)
+	sync(crew)
+end
+CrewService.restore = restore
+
+local started = false
+function CrewService.init()
+	if started or cfg.Enabled == false then
+		return
+	end
+	started = true
+	Remote = Net.get("Crew")
+	Remote.OnServerEvent:Connect(function(player, action, a, b)
+		if action == "Create" then
+			create(player, a, b)
+		elseif action == "Invite" then
+			local target = typeof(a) == "number" and Players:GetPlayerByUserId(a)
+			if target then
+				invite(player, target)
+			end
+		elseif action == "Accept" then
+			accept(player, a)
+		elseif action == "Decline" then
+			if invites[player] and typeof(a) == "string" then
+				invites[player][a] = nil
+			end
+		elseif action == "Leave" then
+			leave(player)
+		elseif action == "Kick" then
+			if typeof(a) == "number" then
+				kick(player, a)
+			end
+		elseif action == "Chat" then
+			chat(player, a)
+		elseif action == "Refresh" then
+			local crew = crewOf(player)
+			if crew then
+				sync(crew)
+			else
+				send(player, "Closed", {})
+			end
+		end
+	end)
+	local function onPlayer(player)
+		player.CharacterAdded:Connect(function()
+			task.wait(0.5)
+			tagCharacter(player)
+		end)
+		-- (DataService loads the saved "Crew" attribute a moment after joining.)
+		task.delay(cfg.RestoreDelay or 3, function()
+			if player.Parent then
+				restore(player)
+			end
+		end)
+		player:GetAttributeChangedSignal("Crew"):Connect(function()
+			if not player:GetAttribute("CrewId") then
+				restore(player)
+			end
+		end)
+	end
+	Players.PlayerAdded:Connect(onPlayer)
+	for _, p in ipairs(Players:GetPlayers()) do
+		onPlayer(p)
+	end
+	Players.PlayerRemoving:Connect(function(player)
+		invites[player] = nil
+		local crew = crewOf(player)
+		if crew then
+			-- (Still in it: the crew just shows them offline.)
+			task.defer(function()
+				sync(crew)
+			end)
+		end
+	end)
+end
+
+return CrewService
+end
+
+-- ======================================================================
 -- MODULE: DataService
 -- ======================================================================
 __modules["DataService"] = function()
@@ -5418,6 +5886,7 @@ __modules["DataService"] = function()
 	    and their horse's name
 	  * Steel Ball Run records: best time (RaceBest) and wins (RaceWins)
 	  * alternate outfits: KOs per character and the look chosen (OutfitKOs / OutfitChoice)
+	  * their crew (Crew: its id, name, colour and members, as JSON)
 	When: it loads when they join; it saves every AutosaveEvery seconds,
 	when they leave, and when the server shuts down (BindToClose).
 	Safety: if their data can't be loaded (DataStore down, or Studio without
@@ -5489,7 +5958,9 @@ local function snapshot(player)
 			outfits[attr] = v
 		end
 	end
+	local crew = player:GetAttribute("Crew")
 	return {
+		Crew = (typeof(crew) == "string" and #crew < 4000) and crew or nil, -- (CrewService)
 		Outfits = outfits,
 		Version = VERSION,
 		Cash = cash and cash.Value or 0,
@@ -5518,6 +5989,10 @@ local function apply(player, data)
 				player:SetAttribute(attr, v)
 			end
 		end
+	end
+	-- Their crew (CrewService brings it back).
+	if typeof(data.Crew) == "string" and #data.Crew < 4000 then
+		player:SetAttribute("Crew", data.Crew)
 	end
 	-- Alternate outfits: KOs per character and the look chosen (OutfitService).
 	if typeof(data.Outfits) == "table" then
@@ -7107,7 +7582,7 @@ __modules["Net"] = function()
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
-local REMOTES = { "SpinRequest", "SpinFX", "TuskRequest", "TuskFX", "WorldFX", "Bounty", "Race", "Outfit", "Raid", "Emote" }
+local REMOTES = { "SpinRequest", "SpinFX", "TuskRequest", "TuskFX", "WorldFX", "Bounty", "Race", "Outfit", "Raid", "Emote", "Crew" }
 
 local Net = {}
 local folder
@@ -16066,6 +16541,8 @@ local LOOKS = {
 	Josuke = { Skin = Color3.fromRGB(214, 168, 130), Torso = Color3.fromRGB(240, 240, 236), Legs = Color3.fromRGB(236, 236, 232) },
 	Polnareff = { Skin = Color3.fromRGB(236, 200, 170), Torso = Color3.fromRGB(30, 32, 44), Legs = Color3.fromRGB(228, 222, 202) },
 	Joseph = { Skin = Color3.fromRGB(226, 186, 150), Torso = Color3.fromRGB(40, 52, 84), Legs = Color3.fromRGB(178, 152, 110) },
+	YoungJoseph = { Skin = Color3.fromRGB(226, 186, 150), Torso = Color3.fromRGB(28, 28, 32), Legs = Color3.fromRGB(96, 130, 180) },
+	Caesar = { Skin = Color3.fromRGB(236, 200, 166), Torso = Color3.fromRGB(60, 160, 170), Legs = Color3.fromRGB(40, 44, 64) },
 	Dio = { Skin = Color3.fromRGB(240, 210, 180), Torso = Color3.fromRGB(26, 26, 30), Legs = Color3.fromRGB(214, 164, 72) },
 	Jotaro = { Skin = Color3.fromRGB(214, 170, 130), Torso = Color3.fromRGB(36, 36, 42), Legs = Color3.fromRGB(36, 36, 42) },
 	Rohan = { Skin = Color3.fromRGB(240, 210, 184), Torso = Color3.fromRGB(214, 232, 196), Legs = Color3.fromRGB(40, 70, 52) },
@@ -18673,6 +19150,38 @@ TuskActRegistry.Acts = {
 		ClientModule = "UltimateKarsVFX", -- client visuals (TuskActVFX.UltimateKarsVFX)
 		CardTitle = "ULTIMATE LIFEFORM  ·  KARS",
 	},
+	-- JOSEPH JOESTAR (PART 2): young Joseph, no Stand, Hamon and tricks.
+	[43] = {
+		Name = "HAMON",
+		Character = "YoungJoseph",
+		Tagline = "Your next line is...!",
+		Implemented = true,
+		Theme = { Primary = Color3.fromRGB(255, 196, 70), Secondary = Color3.fromRGB(60, 60, 70) },
+		M1 = "HAMON COMBO",
+		Abilities = { "CLACKER VOLLEY", "YOUR NEXT LINE IS...!", "NIGERUNDAYO!" },
+		AbilityKinds = { "Press", "Press", "Press" },
+		Ultimate = "I'M CRASHING THIS PLANE!",
+		Next = nil,
+		Module = "YoungJoseph", -- server moves (and the plane)
+		ClientModule = "YoungJosephVFX", -- client visuals (TuskActVFX.YoungJosephVFX)
+		CardTitle = "HAMON  ·  JOSEPH JOESTAR (PART 2)",
+	},
+	-- CAESAR ZEPPELI: no Stand, Hamon through soap bubbles.
+	[44] = {
+		Name = "BUBBLE HAMON",
+		Character = "Caesar",
+		Tagline = "Shabon Launcher!",
+		Implemented = true,
+		Theme = { Primary = Color3.fromRGB(150, 220, 240), Secondary = Color3.fromRGB(240, 130, 180) },
+		M1 = "HAMON COMBO",
+		Abilities = { "BUBBLE LAUNCHER", "BUBBLE CUTTER", "BUBBLE BARRIER" },
+		AbilityKinds = { "Press", "Press", "Press" },
+		Ultimate = "BUBBLE LENS",
+		Next = nil,
+		Module = "Caesar", -- server moves
+		ClientModule = "CaesarVFX", -- client visuals (TuskActVFX.CaesarVFX)
+		CardTitle = "BUBBLE HAMON  ·  CAESAR ZEPPELI",
+	},
 }
 
 -- Which character an Act belongs to ("Johnny" for Tusk Acts 1-4).
@@ -18682,7 +19191,7 @@ function TuskActRegistry.characterOf(act)
 end
 
 -- The Act a character starts on.
-TuskActRegistry.StartAct = { Johnny = 1, Gyro = 5, Diego = 6, PorkPie = 7, Sandman = 8, MountainTim = 9, HotPants = 10, Blackmore = 11, Axl = 12, Valentine = 13, DiegoAU = 14, Josuke = 15, Tooru = 16, Jodio = 17, JohnRod = 18, Ringo = 19, Jotaro = 20, Dio = 21, Joseph = 22, Polnareff = 23, Josuke4 = 25, Kira = 26, Okuyasu = 27, Rohan = 28, Giorno = 30, Diavolo = 32, Jolyne = 34, WeatherReport = 35, Pucci = 36, Kars = 41 }
+TuskActRegistry.StartAct = { Johnny = 1, Gyro = 5, Diego = 6, PorkPie = 7, Sandman = 8, MountainTim = 9, HotPants = 10, Blackmore = 11, Axl = 12, Valentine = 13, DiegoAU = 14, Josuke = 15, Tooru = 16, Jodio = 17, JohnRod = 18, Ringo = 19, Jotaro = 20, Dio = 21, Joseph = 22, Polnareff = 23, Josuke4 = 25, Kira = 26, Okuyasu = 27, Rohan = 28, Giorno = 30, Diavolo = 32, Jolyne = 34, WeatherReport = 35, Pucci = 36, Kars = 41, YoungJoseph = 43, Caesar = 44 }
 
 function TuskActRegistry.get(act)
 	return TuskActRegistry.Acts[act]
@@ -20568,7 +21077,7 @@ __require("StandAssetLoader").init()
 
 ProjectileService.MaxActivePerPlayer = 20
 TuskService.init()
-for _, outfit in ipairs({ "JohnnyOutfit", "GyroOutfit", "DiegoOutfit", "PorkPieOutfit", "SandmanOutfit", "MountainTimOutfit", "HotPantsOutfit", "BlackmoreOutfit", "AxlOutfit", "ValentineOutfit", "DiegoAUOutfit", "JosukeOutfit", "TooruOutfit", "JodioOutfit", "RingoOutfit", "JotaroOutfit", "DioOutfit", "OverHeavenOutfit", "JosephOutfit", "PolnareffOutfit", "Josuke4Outfit", "KiraOutfit", "OkuyasuOutfit", "RohanOutfit", "GiornoOutfit", "DiavoloOutfit", "JolyneOutfit", "WeatherReportOutfit", "PucciOutfit", "KarsOutfit" }) do
+for _, outfit in ipairs({ "JohnnyOutfit", "GyroOutfit", "DiegoOutfit", "PorkPieOutfit", "SandmanOutfit", "MountainTimOutfit", "HotPantsOutfit", "BlackmoreOutfit", "AxlOutfit", "ValentineOutfit", "DiegoAUOutfit", "JosukeOutfit", "TooruOutfit", "JodioOutfit", "RingoOutfit", "JotaroOutfit", "DioOutfit", "OverHeavenOutfit", "JosephOutfit", "PolnareffOutfit", "Josuke4Outfit", "KiraOutfit", "OkuyasuOutfit", "RohanOutfit", "GiornoOutfit", "DiavoloOutfit", "JolyneOutfit", "WeatherReportOutfit", "PucciOutfit", "KarsOutfit", "YoungJosephOutfit", "CaesarOutfit" }) do
 	if __hasModule(outfit) then
 		__require(outfit).init()
 	end
@@ -20616,6 +21125,7 @@ __start("DevilsPalmService", TuskService)
 __start("RaidService", TuskService)
 __start("EmoteService")
 __start("VoidRescue")
+__start("CrewService")
 __start("ShopBalls", TuskService)
 __start("RaceService")
 __start("NPCService")

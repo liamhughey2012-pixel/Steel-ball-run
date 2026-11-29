@@ -8,7 +8,7 @@ Ideas for what SPIN BATTLEGROUNDS could get next, each built on systems the game
 
 **Checked against the game on 2026-11-29.** Every idea marked "Idea" was searched for in the code and is not in the game yet.
 - **Removed:** "Horses in the Open World" was already in the game. You call your horse with **M**, and coats and blankets are sold in the shop (`TuskConfig.Horses`).
-- **Already built:** [[JoJo Pose Emote Wheel]], [[Boss Raid - DIO's Mansion]], [[Kira Bites the Dust]], [[Mobile and Gamepad Controls]], [[Alternate Outfits]], [[Kars and the Red Stone of Aja]].
+- **Already built:** [[JoJo Pose Emote Wheel]], [[Boss Raid - DIO's Mansion]], [[Kira Bites the Dust]], [[Mobile and Gamepad Controls]], [[Alternate Outfits]], [[Kars and the Red Stone of Aja]], [[Caesar Zeppeli]], [[Crews]].
 
 | # | Idea | Kind | Effort | Impact | Status | Pitch |
 |---|---|---|---|---|---|---|
@@ -18,14 +18,14 @@ Ideas for what SPIN BATTLEGROUNDS could get next, each built on systems the game
 | 4 | [[Leaderboards]] | Progression | Small | High | Idea | Boards in the town showing the server's (and all-time) best: most KOs, highest bounty survived, fastest Steel Ball Run, most race wins. |
 | 5 | [[Training Dojo]] | Mode | Small | High | Idea | A training room with frame data, a combo counter, damage numbers and dummies you can set to block, dodge or counter. |
 | 6 | [[Bucciarati and Sticky Fingers]] | Character | Medium | High | Idea | Bruno Bucciarati (Part 5): zippers on anything: zip into walls and the ground, split enemies apart, and an Arrivederci barrage. |
-| 7 | [[Crews]] | Social | Medium | High | Idea | Form a crew of up to 4: a crew name and colour over your heads, no friendly fire, a shared bounty pot and crew chat. |
+| 7 | [[Crews]] | Social | Medium | High | ✓ Built | Form a crew of up to 4: a crew name and colour over your heads, no friendly fire, a shared bounty pot and crew chat. |
 | 8 | [[Day and Night Cycle]] | World | Medium | High | Idea | A real day/night cycle: vampires (DIO) are weaker in the sun and stronger at night, and Hamon users the other way round. |
 | 9 | [[Kakyoin and Hierophant Green]] | Character | Medium | High | Idea | Noriaki Kakyoin (Part 3): a long-range Stand that unravels into tentacles and fires Emerald Splash; his ultimate is the 20-metre Emerald barrier. |
 | 10 | [[Avdol and Magician's Red]] | Character | Large | High | Idea | Mohammed Avdol (Part 3): Magician's Red throws fire: Crossfire Hurricane ankhs, a flame lasso, and a Red Bind ultimate that ties enemies in burning ropes. |
 | 11 | [[Colosseum Ranked Arena]] | Mode | Large | High | Idea | 1v1 ranked duels in the Colosseum: a queue, ELO, ranks from Bronze to Stand Master, and a leaderboard on a board in town. |
 | 12 | [[Stand Codex]] | Progression | Small | Medium | Idea | A collection book: every character and form you've played or seen fills in a page with its render, moves and how to unlock its secret forms. |
 | 13 | [[Achievements and Titles]] | Progression | Medium | Medium | Idea | Dozens of achievements (win a race, read DIO's Diary, survive the Devil's Palm, 100 KOs as Kars) that unlock titles shown over your head. |
-| 14 | [[Caesar Zeppeli]] | Character | Medium | Medium | Idea | Caesar Zeppeli (Part 2): Hamon through soap bubbles, bubble launchers and a bubble-lens beam; a Part 2 rival for Kars. |
+| 14 | [[Caesar Zeppeli]] | Character | Medium | Medium | ✓ Built | Caesar Zeppeli (Part 2): Hamon through soap bubbles, bubble launchers and a bubble-lens beam; a Part 2 rival for Kars. |
 | 15 | [[Mista and Sex Pistols]] | Character | Medium | Medium | Idea | Guido Mista (Part 5): a six-shooter whose bullets are steered by six tiny Stands; shots curve round corners into enemies. |
 | 16 | [[Prison Escape Event]] | Mode | Medium | Medium | Idea | Every 20 minutes the Green Dolphin Street Prison locks down. Players inside must reach the gate before the guards (NPCs) catch them. |
 | 17 | [[Quests from the NPCs]] | World | Medium | Medium | Idea | Every NPC on the map gets a short quest line (the Butler, the Prison Guard, the Launch Engineer, the Prospector...) with rewards. |

@@ -1,6 +1,6 @@
 ---
 tags: [idea, social]
-status: idea
+status: built
 updated: 2026-11-29
 kind: social
 effort: M
@@ -22,5 +22,7 @@ pitch: "Form a crew of up to 4: a crew name and colour over your heads, no frien
 | Kind | Effort | Impact |
 |---|---|---|
 | Social | Medium | High |
+
+**Built** (2026-11-29): see [[Crew System]].
 
 Back to [[Upcoming Ideas]].

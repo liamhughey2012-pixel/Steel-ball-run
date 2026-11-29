@@ -77,6 +77,8 @@ local OutfitService = require(script.OutfitService)
 local DevilsPalmService = require(script.DevilsPalmService)
 local RaidService = require(script.RaidService)
 local EmoteService = require(script.EmoteService)
+local VoidRescue = require(script.VoidRescue)
+local CrewService = require(script.CrewService)
 
 -- Shared projectile budget (barrages and wrecking balls fire several at once).
 ProjectileService.MaxActivePerPlayer = 20
@@ -122,6 +124,8 @@ OutfitService.init(TuskService)
 DevilsPalmService.init(TuskService)
 RaidService.init(TuskService)
 EmoteService.init()
+VoidRescue.init()
+CrewService.init()
 RaceService.init()
 NPCService.init()
 TestDummies.init()
