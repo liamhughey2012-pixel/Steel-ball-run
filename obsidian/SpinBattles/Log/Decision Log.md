@@ -375,3 +375,11 @@ The user asked for it to be easier to get.
   - **Saving:** progress is saved as JSON on the `SpeedwagonQuest` attribute (DataService).
 - `UI/QuestUI` shows his dialogue panel (typed lines; ACCEPT / TURN IN / GOODBYE), a quest tracker on the left, toasts, and a per-player ! or ? marker over his head.
 - **Testing:** the old bounty_server test harness fails the same way without this change, so that's a stale harness, not this feature.
+
+## 2026-11-29: The Gallery, rebuilt as a showpiece
+- **Look:** a starfield and nebula background, glowing orbs, characters as emblem tiles, curved links with gradients and light flowing along the selected page's links, labels that never overlap, and big section names.
+- **Layout:** a grid-bucketed force layout with collision and distinct section clusters. It's seeded per page, so it's the same every visit, and runs about 2-3 ms a frame with all 350 pages.
+- **The side panel** (a bottom sheet on phones): Open page, Local graph, the linked pages (click to fly to them), and pin/unpin.
+- **Modes:** Global, Local (depth 1-3) and Characters web, plus section chips, Orphans, and a timeline that grows the vault in creation order (Play).
+- **Tools:** fuzzy search with fly-to, a minimap, zoom/fit/fullscreen buttons, keyboard shortcuts, settings saved in the browser, and `#/gallery/<page>` deep links.
+- **Build data:** the build now gives the graph directed links (745) and each page's first-commit time (`born`).

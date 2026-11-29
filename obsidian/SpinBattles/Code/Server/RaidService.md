@@ -647,6 +647,10 @@ local function endRaid(won)
 			if cash then
 				cash.Value = cash.Value + reward
 			end
+			-- (A raid cleared counts for Speedwagon's quests.)
+			pcall(function()
+				require(script.Parent.QuestService).progress(p, "Raids", 1)
+			end)
 		end
 		for _, p in ipairs(party.Members) do
 			send(p, "Victory", { Members = order, Center = r.Arena.VictoryCenter or (r.Arena.Center + Vector3.new(0, 0, -30)), Facing = Vector3.new(0, 0, 1), Reward = reward, Names = listOf(party), Raid = r.Def.Id, RaidName = r.Def.Name, Boss = r.Def.Boss, Achievement = r.Def.Achievement })

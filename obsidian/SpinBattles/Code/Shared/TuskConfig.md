@@ -2775,6 +2775,43 @@ TuskConfig.Crews = {
 	},
 }
 
+---------------------------------------------------------------------------
+-- QUESTS (QuestService / UI/QuestUI): ROBERT E. O. SPEEDWAGON stands by
+-- the bounty board and hands out these quests in order. Type is what
+-- counts: Damage, NPCKills, PlayerKills, PerfectBlocks, PerfectDodges,
+-- Bounties, Raids.
+---------------------------------------------------------------------------
+TuskConfig.Quests = {
+	Enabled = true,
+	TurnInRange = 18, SpawnDelay = 4,
+	Speedwagon = {
+		List = {
+			{ Id = "Welcome", Name = "A GENTLEMAN'S WELCOME", Type = "Damage", Goal = 250, Reward = 150, Text = "Deal 250 damage",
+				Line = "Name's Speedwagon! Robert E. O. Speedwagon. Out here a body needs to handle themselves. Go on, show me what you've got!",
+				DoneLine = "Hah! Now that's a fighter. I could smell it on you from a mile off!" },
+			{ Id = "Resolve", Name = "PROVE YOUR RESOLVE", Type = "NPCKills", Goal = 3, Reward = 200, Text = "Take down 3 Stand users",
+				Line = "There are Stand users roaming these parts who'd rob a man blind. Take three of 'em down and I'll know you've got resolve.",
+				DoneLine = "Three of 'em! You've got the same look in your eyes Jojo had. That's a compliment!" },
+			{ Id = "Gentleman", Name = "A TRUE GENTLEMAN", Type = "PerfectBlocks", Goal = 3, Reward = 200, Text = "Land 3 perfect blocks",
+				Line = "Any brute can swing a fist. A true gentleman knows when to take a blow. Block three hits right as they land!",
+				DoneLine = "Perfect form! Ol' Zeppeli himself would tip his hat." },
+			{ Id = "Hunter", Name = "THE BOUNTY HUNTER", Type = "Bounties", Goal = 1, Reward = 300, Text = "Claim a bounty from the board",
+				Line = "See that board behind me? Wanted posters, every one. Pick one, hunt 'em down, and get paid. Easy money for someone like you.",
+				DoneLine = "Collected already? You're a natural. Speedwagon withdraws... impressed!" },
+			{ Id = "Dodge", Name = "SLIPPERY AS A SNAKE", Type = "PerfectDodges", Goal = 3, Reward = 250, Text = "Land 3 perfect dodges",
+				Line = "Sometimes the best fight is the one that never touches you. Dash right as they strike, three times!",
+				DoneLine = "Like smoke in the wind! Not even DIO could lay a finger on you." },
+			{ Id = "Mansion", Name = "INTO THE MANSION", Type = "Raids", Goal = 1, Reward = 600, Text = "Clear a boss raid",
+				Line = "I've seen that mansion, friend. I've seen what lives in it. If you mean to go in, take friends, and come back alive. Clear a raid!",
+				DoneLine = "You... you actually came back! Ha ha! Drinks are on Speedwagon tonight!" },
+			{ Id = "Foundation", Name = "THE SPEEDWAGON FOUNDATION", Type = "Damage", Goal = 3000, Reward = 1000, Text = "Deal 3,000 damage",
+				Line = "One last job. I'm starting something big: the Speedwagon Foundation. I need someone who can fight like a storm. Show me 3,000 damage worth!",
+				DoneLine = "That's it! You're Speedwagon Foundation through and through. I'll never forget this, friend!" },
+		},
+		Finished = "You've done everything I could ask, and more! The Speedwagon Foundation's doors are always open to you.",
+	},
+}
+
 TuskConfig.Save = {
 	Enabled = true,
 	StoreName = "SpinPlayerData_v1", -- change the name to start everyone fresh
