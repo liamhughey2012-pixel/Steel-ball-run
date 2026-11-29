@@ -325,3 +325,9 @@ updated: 2026-11-22
 ## 2026-11-29: Ultimates are never locked
 - The user asked that ultimates not be locked when they get them. `TuskConfig.Ultimate.MinSecondsPerAct` went from 45 to **0**, so a full meter is READY at once, for every character, right after switching or awakening.
 - **Side effect:** Johnny can now chain Act 1 to Act 4 as fast as he fills the meter (each Act's meter still fills slower: `GainByAct`). Set it back to 45 to bring the lock back.
+
+## 2026-11-29: Funny Valentine raid made easier
+The user found him too hard.
+- **Per-raid settings:** each raid in `TuskConfig.Raid.List` can now set its own `Health`, `HealthPerPlayer`, `WalkSpeed`, `Minions` and `ChargeUlt` (whether a phase change fills the boss's ultimate). DIO keeps the old defaults.
+- **Valentine's base numbers:** 1100 to 750 HP, +500 to +350 per extra player, walk speed 17 to 15, soldiers {2, 4} to {1, 2}, and his ultimate is no longer refilled each phase.
+- **His moves:** Flag Hop 26 dmg every 8 s to 16 every 11 s (a longer warning); clones 2 to 1, with 160 to 100 HP; Love Train 20% taken for 5 s to 50% for 3 s, less often; phase 3 speed-up 35% to 15%.

@@ -610,20 +610,27 @@ local function watch(r)
 			if hum and not r.Ending then -- (DIO down: the cutscene, then victory)
 				local frac = hum.Health / math.max(1, hum.MaxHealth)
 				local extra = math.max(0, #r.Party.Members - 1)
+				-- (Each raid can set its own minion counts, speed, and whether a
+				-- phase change fills the boss's ultimate.)
+				local minions = r.Def.Minions or cfg.Minions or { 2, 4 }
 				if r.Phase == 1 and frac <= 0.66 then
 					r.Phase = 2
-					standBots().chargeUlt(boss)
-					spawnMinions(r, (cfg.Minions or { 2, 4 })[1] + extra)
+					if r.Def.ChargeUlt ~= false then
+						standBots().chargeUlt(boss)
+					end
+					spawnMinions(r, minions[1] + extra)
 				elseif r.Phase == 2 and frac <= 0.33 then
 					r.Phase = 3
-					standBots().chargeUlt(boss)
-					hum.WalkSpeed = (cfg.BossWalkSpeed or 17) * 1.2
+					if r.Def.ChargeUlt ~= false then
+						standBots().chargeUlt(boss)
+					end
+					hum.WalkSpeed = (r.Def.WalkSpeed or cfg.BossWalkSpeed or 17) * 1.2
 					local RB = raidBoss()
 					local BS = RB and RB.forRaid(r.Def.Id)
 					if BS then
 						BS.enrage(boss.Model)
 					end
-					spawnMinions(r, (cfg.Minions or { 2, 4 })[2] + extra)
+					spawnMinions(r, minions[2] + extra)
 				end
 				local ally = r.Ally and r.Ally.Humanoid
 				for p in pairs(r.Alive) do
@@ -835,8 +842,8 @@ local function begin(party)
 		local boss = B and B.spawnCustom({
 			Act = act, Who = who, Name = def.Boss,
 			Position = spots.Boss,
-			Health = (def.Health or cfg.BossHealth or 900) + (cfg.HealthPerPlayer or 500) * math.max(0, aliveCount(r) - 1),
-			Scale = cfg.BossScale or 1.45, WalkSpeed = cfg.BossWalkSpeed or 17,
+			Health = (def.Health or cfg.BossHealth or 900) + (def.HealthPerPlayer or cfg.HealthPerPlayer or 500) * math.max(0, aliveCount(r) - 1),
+			Scale = cfg.BossScale or 1.45, WalkSpeed = def.WalkSpeed or cfg.BossWalkSpeed or 17,
 			Look = BS and BS.Look or nil, SkipOutfits = BS ~= nil and BS.Look ~= nil,
 			Attack = BS and BS.attack(raidTargets(r), function(bot, character, info)
 				return raid == r and S.hit(bot.Player, character, info)

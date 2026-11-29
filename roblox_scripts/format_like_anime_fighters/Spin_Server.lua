@@ -1276,7 +1276,11 @@ TuskConfig.Raid = {
 			Id = "Valentine", Name = "THE PRESIDENT'S TRAIN", Boss = "FUNNY VALENTINE", Who = "Valentine", Arena = "Train",
 			Ally = "Gyro", AllyName = "GYRO ZEPPELI", Minion = "Parallel Soldier",
 			Tagline = "DIRTY DEEDS DONE DIRT CHEAP", Reward = 500, Achievement = "Dirty Deeds Done Dirt Cheap",
-			Health = 1100, Color = Color3.fromRGB(40, 70, 150), Accent = Color3.fromRGB(255, 170, 70),
+			Color = Color3.fromRGB(40, 70, 150), Accent = Color3.fromRGB(255, 170, 70),
+			-- (Made easier 2026-11-29: was 1100 HP, +500 per player, 2/4 minions, ultimate refilled each phase.)
+			Health = 750, HealthPerPlayer = 350, WalkSpeed = 15,
+			Minions = { 1, 2 }, -- Parallel Soldiers at phase 2 and phase 3 (plus one per extra player)
+			ChargeUlt = false, -- a phase change doesn't fill his ultimate
 		},
 	},
 	SoloAlly = true, -- going alone? Jonathan Joestar fights with you
@@ -1288,10 +1292,11 @@ TuskConfig.Raid = {
 		EnragedCooldown = 0.65,
 	},
 	Valentine = { -- FUNNY VALENTINE's own moves (RaidBoss); each is warned first
-		HopRange = 45, HopEvery = 8, HopWindup = 0.8, HopDamage = 26, -- FLAG HOP: a flag behind you, he steps out of it
-		ClonesEvery = 16, ClonesCount = 2, CloneHealth = 160, -- DOJYAAAN~: parallel-world Valentines
-		LoveTrainEvery = 18, LoveTrainTime = 5, LoveTrainKeep = 0.2, -- LOVE TRAIN (phase 2+): he only takes 20% of damage
-		EnragedCooldown = 0.65,
+		-- (Made easier 2026-11-29: weaker, slower moves; one clone; a softer, shorter Love Train.)
+		HopRange = 40, HopEvery = 11, HopWindup = 1.1, HopDamage = 16, -- FLAG HOP: a flag behind you, he steps out of it
+		ClonesEvery = 24, ClonesCount = 1, CloneHealth = 100, -- DOJYAAAN~: parallel-world Valentines
+		LoveTrainEvery = 26, LoveTrainTime = 3, LoveTrainKeep = 0.5, -- LOVE TRAIN (phase 2+): he only takes half the damage
+		EnragedCooldown = 0.85,
 	},
 	Ally = { -- Jonathan: Hamon punches, plus SUNLIGHT YELLOW OVERDRIVE every few seconds
 		WalkSpeed = 19, OverdriveRange = 9, OverdriveEvery = 4.5, OverdriveDamage = 30, -- (x2 on DIO and his zombies)
@@ -13013,20 +13018,27 @@ local function watch(r)
 			if hum and not r.Ending then -- (DIO down: the cutscene, then victory)
 				local frac = hum.Health / math.max(1, hum.MaxHealth)
 				local extra = math.max(0, #r.Party.Members - 1)
+				-- (Each raid can set its own minion counts, speed, and whether a
+				-- phase change fills the boss's ultimate.)
+				local minions = r.Def.Minions or cfg.Minions or { 2, 4 }
 				if r.Phase == 1 and frac <= 0.66 then
 					r.Phase = 2
-					standBots().chargeUlt(boss)
-					spawnMinions(r, (cfg.Minions or { 2, 4 })[1] + extra)
+					if r.Def.ChargeUlt ~= false then
+						standBots().chargeUlt(boss)
+					end
+					spawnMinions(r, minions[1] + extra)
 				elseif r.Phase == 2 and frac <= 0.33 then
 					r.Phase = 3
-					standBots().chargeUlt(boss)
-					hum.WalkSpeed = (cfg.BossWalkSpeed or 17) * 1.2
+					if r.Def.ChargeUlt ~= false then
+						standBots().chargeUlt(boss)
+					end
+					hum.WalkSpeed = (r.Def.WalkSpeed or cfg.BossWalkSpeed or 17) * 1.2
 					local RB = raidBoss()
 					local BS = RB and RB.forRaid(r.Def.Id)
 					if BS then
 						BS.enrage(boss.Model)
 					end
-					spawnMinions(r, (cfg.Minions or { 2, 4 })[2] + extra)
+					spawnMinions(r, minions[2] + extra)
 				end
 				local ally = r.Ally and r.Ally.Humanoid
 				for p in pairs(r.Alive) do
@@ -13238,8 +13250,8 @@ local function begin(party)
 		local boss = B and B.spawnCustom({
 			Act = act, Who = who, Name = def.Boss,
 			Position = spots.Boss,
-			Health = (def.Health or cfg.BossHealth or 900) + (cfg.HealthPerPlayer or 500) * math.max(0, aliveCount(r) - 1),
-			Scale = cfg.BossScale or 1.45, WalkSpeed = cfg.BossWalkSpeed or 17,
+			Health = (def.Health or cfg.BossHealth or 900) + (def.HealthPerPlayer or cfg.HealthPerPlayer or 500) * math.max(0, aliveCount(r) - 1),
+			Scale = cfg.BossScale or 1.45, WalkSpeed = def.WalkSpeed or cfg.BossWalkSpeed or 17,
 			Look = BS and BS.Look or nil, SkipOutfits = BS ~= nil and BS.Look ~= nil,
 			Attack = BS and BS.attack(raidTargets(r), function(bot, character, info)
 				return raid == r and S.hit(bot.Player, character, info)

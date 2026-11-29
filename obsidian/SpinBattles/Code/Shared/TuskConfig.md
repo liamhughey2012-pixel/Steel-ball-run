@@ -2691,7 +2691,11 @@ TuskConfig.Raid = {
 			Id = "Valentine", Name = "THE PRESIDENT'S TRAIN", Boss = "FUNNY VALENTINE", Who = "Valentine", Arena = "Train",
 			Ally = "Gyro", AllyName = "GYRO ZEPPELI", Minion = "Parallel Soldier",
 			Tagline = "DIRTY DEEDS DONE DIRT CHEAP", Reward = 500, Achievement = "Dirty Deeds Done Dirt Cheap",
-			Health = 1100, Color = Color3.fromRGB(40, 70, 150), Accent = Color3.fromRGB(255, 170, 70),
+			Color = Color3.fromRGB(40, 70, 150), Accent = Color3.fromRGB(255, 170, 70),
+			-- (Made easier 2026-11-29: was 1100 HP, +500 per player, 2/4 minions, ultimate refilled each phase.)
+			Health = 750, HealthPerPlayer = 350, WalkSpeed = 15,
+			Minions = { 1, 2 }, -- Parallel Soldiers at phase 2 and phase 3 (plus one per extra player)
+			ChargeUlt = false, -- a phase change doesn't fill his ultimate
 		},
 	},
 	SoloAlly = true, -- going alone? Jonathan Joestar fights with you
@@ -2703,10 +2707,11 @@ TuskConfig.Raid = {
 		EnragedCooldown = 0.65,
 	},
 	Valentine = { -- FUNNY VALENTINE's own moves (RaidBoss); each is warned first
-		HopRange = 45, HopEvery = 8, HopWindup = 0.8, HopDamage = 26, -- FLAG HOP: a flag behind you, he steps out of it
-		ClonesEvery = 16, ClonesCount = 2, CloneHealth = 160, -- DOJYAAAN~: parallel-world Valentines
-		LoveTrainEvery = 18, LoveTrainTime = 5, LoveTrainKeep = 0.2, -- LOVE TRAIN (phase 2+): he only takes 20% of damage
-		EnragedCooldown = 0.65,
+		-- (Made easier 2026-11-29: weaker, slower moves; one clone; a softer, shorter Love Train.)
+		HopRange = 40, HopEvery = 11, HopWindup = 1.1, HopDamage = 16, -- FLAG HOP: a flag behind you, he steps out of it
+		ClonesEvery = 24, ClonesCount = 1, CloneHealth = 100, -- DOJYAAAN~: parallel-world Valentines
+		LoveTrainEvery = 26, LoveTrainTime = 3, LoveTrainKeep = 0.5, -- LOVE TRAIN (phase 2+): he only takes half the damage
+		EnragedCooldown = 0.85,
 	},
 	Ally = { -- Jonathan: Hamon punches, plus SUNLIGHT YELLOW OVERDRIVE every few seconds
 		WalkSpeed = 19, OverdriveRange = 9, OverdriveEvery = 4.5, OverdriveDamage = 30, -- (x2 on DIO and his zombies)

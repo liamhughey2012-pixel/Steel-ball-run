@@ -87,7 +87,7 @@ The RAID board starts with **one card per raid** (`TuskConfig.Raid.List`).
 
 | | DIO'S MANSION | THE PRESIDENT'S TRAIN |
 |---|---|---|
-| Boss | Vampire DIO (900 HP) | **Funny Valentine** with D4C (1100 HP), in his own outfit |
+| Boss | Vampire DIO (900 HP) | **Funny Valentine** with D4C (750 HP, +350 per extra player), in his own outfit |
 | Place | The huge mansion at (-6000, 0, 0) | A **sunset railroad** at (-6000, 0, -3000) |
 | Minions | Zombies from the graveyard | **Parallel Soldiers** (pale white figures) beside the cars |
 | Solo ally | Jonathan Joestar (Hamon) | **Gyro Zeppeli** (his own outfit and steel balls) |
@@ -108,9 +108,13 @@ The RAID board starts with **one card per raid** (`TuskConfig.Raid.List`).
 ![[raid_train_map.png]]
 
 **Funny Valentine's moves:** these come on top of D4C's own, and each is warned first.
-- **FLAG HOP ("D4C!"):** a flag unfurls right behind someone. After 0.8 s he steps out of it behind them and strikes for 26 damage. Every 8 s.
-- **DOJYAAAN~:** flags drop beside him and **two parallel-world Valentines** step out and fight. Each has 160 HP and is on his team. Every 16 s.
-- **LOVE TRAIN** (from 66% health): a golden shell and a pillar of light wrap him for 5 s, and he takes only **20%** of the damage. Every 18 s.
-- **Phase 3:** every move comes back 35% faster, and the other-world motes round him thicken.
+- **FLAG HOP ("D4C!"):** a flag unfurls right behind someone. After 1.1 s he steps out of it behind them and strikes for 16 damage. Every 11 s.
+- **DOJYAAAN~:** a flag drops beside him and **one parallel-world Valentine** steps out and fights. It has 100 HP and is on his team. Every 24 s.
+- **LOVE TRAIN** (from 66% health): a golden shell and a pillar of light wrap him for 3 s, and he takes only **half** the damage. Every 26 s.
+- **Phase 3:** every move comes back 15% faster, and the other-world motes round him thicken.
+- **Easier than DIO:**
+  - **Speed and minions:** he walks a little slower (15) and brings fewer Parallel Soldiers (1, then 2).
+  - **His ultimate:** a phase change does **not** fill it.
+  - **History:** he was made easier on 2026-11-29 after the user found him too hard.
 
 Numbers: `TuskConfig.Raid.Valentine`.
