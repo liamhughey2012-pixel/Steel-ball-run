@@ -6,7 +6,7 @@ updated: 2026-11-29
 # Crews
 Server: `CrewService`. Client: `UI/CrewUI`. Remote: `Crew`. Numbers: `TuskConfig.Crews`. (The idea was [[Crews]].)
 
-**The button:** **CREW** at the top right, under TUSK ACTS. The race card and the phone menu pill moved down to make room.
+**The button:** **CREW** at the top right, right under POSES (TUSK ACTS is under it). The race card and the phone menu pill moved down to make room.
 
 **Making a crew:**
 - **Name and colour:** type a name (3-20 letters, passed through **Roblox's text filter**) and pick one of 8 colours.
