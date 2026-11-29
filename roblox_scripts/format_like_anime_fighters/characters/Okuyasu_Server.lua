@@ -8,6 +8,64 @@
 ]]
 
 return function(__modules, __require, __hasModule, __expect)
+local __withTuskDefaults
+do
+	local defaults = (function()
+		local TuskConfig = {}
+TuskConfig.Okuyasu = {
+	M1 = { -- HAND COMBO: The Hand swings with him; the 4th is a heavy backhand that launches
+		Interval = 0.27, ResetAfter = 1.1, EndLag = 0.85, Windup = 0.08,
+		HitboxSize = Vector3.new(5.5, 5, 6.5), HitboxForward = 3.6, MaxTargets = 3,
+		Hits = {
+			{ Damage = 3.9, Stun = 0.45, Knockback = 3 },
+			{ Damage = 3.9, Stun = 0.45, Knockback = 3 },
+			{ Damage = 4.3, Stun = 0.45, Knockback = 5 },
+			{ Damage = 7.8, Stun = 0.6, Knockback = 44, Launch = 14, ShockwaveRadius = 7, AoeRadius = 6.5 },
+		},
+	},
+	Erase = { -- 1: SPACE ERASE: a swipe of the right palm erases everything in front ("GAOON"); can't be blocked
+		Cooldown = 10, Windup = 0.35,
+		HitboxSize = Vector3.new(8, 6, 7), HitboxForward = 4, MaxTargets = 4,
+		Damage = 13, Stun = 0.7, Knockback = 6,
+	},
+	ErasePull = { -- 2: erase the space between him and someone far off: they're yanked right up to him
+		Cooldown = 11, MissCooldown = 3, Windup = 0.3,
+		Range = 40, Cone = 50,
+		Damage = 4, Stun = 0.9, -- landing in front of him, dazed
+		PullTo = 4, -- studs in front of him
+	},
+	EraseDash = { -- 3: erase the space in front of himself: he's suddenly further along
+		Cooldown = 7, Windup = 0.12,
+		Distance = 26, IFrames = 0.3,
+	},
+	Ultimate = { -- ZA HANDO: GREAT ERASURE: The Hand swipes again and again, pulling everyone in front in, then one huge erase
+		Windup = 0.6,
+		Swipes = 6, Gap = 0.24,
+		HitboxSize = Vector3.new(14, 7, 14), HitboxForward = 6, MaxTargets = 6,
+		Damage = 4, Stun = 0.5, Pull = 0.6, -- each swipe drags them this fraction of the way to him
+		FinalDamage = 18, FinalKnockback = 60, FinalLaunch = 16,
+	},
+	CorpsePull = { Radius = 26, Damage = 6, Stun = 0.8 }, -- corpse move SPACE PULL: everyone near is yanked in
+}
+		return TuskConfig
+	end)()
+	local warned = false
+	__withTuskDefaults = function(cfg)
+		if type(cfg) ~= "table" then
+			return defaults
+		end
+		for k, v in pairs(defaults) do
+			if cfg[k] == nil then
+				cfg[k] = v
+				if not warned then
+					warned = true
+					warn("[Spin] ReplicatedStorage.TuskConfig is older than this script (it has no TuskConfig." .. tostring(k) .. "). Using the defaults built into the script for now: replace TuskConfig with the newest version.")
+				end
+			end
+		end
+		return cfg
+	end
+end
 	-- Pasted into the wrong script? (e.g. Gyro_Client's code in Gyro_Server)
 	if type(__expect) == "table" and (string.lower(tostring(__expect.Name)) ~= "okuyasu" or __expect.Side ~= "server") then
 		error("this is the code for Okuyasu_Server, but it's in the ModuleScript named " .. tostring(__expect.Script) .. ". Paste " .. tostring(__expect.Script) .. "'s own code into it (or rename it to Okuyasu_Server and put it in ServerScriptService > SpinCharacters).", 0)
@@ -39,7 +97,7 @@ Numbers: TuskConfig.Okuyasu. All damage goes through S.hit (CombatAdapter).
 ]]
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Moves = __require("TuskMoves")
 
 local Okuyasu = {}

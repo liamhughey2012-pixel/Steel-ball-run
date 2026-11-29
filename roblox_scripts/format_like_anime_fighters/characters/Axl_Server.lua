@@ -8,6 +8,77 @@
 ]]
 
 return function(__modules, __require, __hasModule, __expect)
+local __withTuskDefaults
+do
+	local defaults = (function()
+		local TuskConfig = {}
+TuskConfig.Axl = {
+	M1 = { -- GUILT COMBO: Civil War's long arms strike with him
+		Interval = 0.29, ResetAfter = 1.1, EndLag = 0.85, Windup = 0.09,
+		HitboxSize = Vector3.new(5, 5, 6.5), HitboxForward = 3.6, MaxTargets = 3,
+		Hits = {
+			{ Damage = 3.5, Stun = 0.45, Knockback = 3 },
+			{ Damage = 3.5, Stun = 0.45, Knockback = 3 },
+			{ Damage = 4, Stun = 0.45, Knockback = 6 },
+			{ Damage = 7, Stun = 0.5, Knockback = 40, Launch = 12, ShockwaveRadius = 7, AoeRadius = 6.5 },
+		},
+	},
+	Guilt = { -- PASSIVE: every hit he lands marks the target with guilt; his moves feed on it
+		Max = 5, FadeAfter = 8, -- stacks fade this long after the last one
+	},
+	GuiltSpecter = { -- ghosts rise from his shadow and hunt the nearest enemy, grabbing on contact
+		Cooldown = 8, MissCooldown = 3, Windup = 0.25,
+		Range = 45, -- picks the nearest enemy this close (any direction)
+		Count = 1, GuiltPerExtra = 2, MaxCount = 3, -- +1 specter per 2 guilt on the target
+		Speed = 24, Life = 3.2, GrabRadius = 3.5, Spread = 4,
+		Damage = 5, Stun = 0.6, Knockback = 4, Launch = 8,
+	},
+	AbandonedJunk = { -- things they threw away fly at them and stick to their body
+		Cooldown = 7, Startup = 0.3,
+		Count = 6, Spread = 40,
+		Speed = 110, Radius = 1.1, Range = 60,
+		Damage = 2.5, Stun = 0.35, Knockback = 4, MaxHitsPerTarget = 3,
+		StickTime = 4, SlowPerPiece = 0.1, -- each stuck piece slows them a bit more
+	},
+	GuiltMembrane = { -- their guilt wraps them in a membrane that shrinks and crushes; uses up their guilt
+		Cooldown = 13, MissCooldown = 3, Windup = 0.3,
+		Range = 16, Cone = 60,
+		Damage = 4, Stun = 0.6,
+		Time = 3, Tick = 0.5, TickDamage = 1, TickGrowth = 0.25, -- each squeeze hurts more
+		Slow = 0.5, FinalDamage = 4,
+		PerGuilt = 0.15, -- +15% squeeze damage per guilt used up
+		FlattenStun = 1.2, FlattenLaunch = 16, -- at max guilt they're flattened
+		RainMultiplier = 0.5, -- water washes guilt away: in the rain it lasts half as long
+	},
+	Ultimate = { -- CIVIL WAR: the junkyard rises; specters engulf everyone near; he breaks apart when hit
+		Windup = 1.0, Radius = 20, Specters = 7,
+		SpecterDamage = 4, SpecterStun = 0.8,
+		Time = 3, Tick = 0.5, TickDamage = 1.5, Slow = 0.4,
+		FinalDamage = 10, FinalKnockback = 45, FinalLaunch = 22, FinalStun = 0.7, -- the crush grows with their guilt
+		ScatterDistance = 9, -- Civil War breaks apart and he reforms this far away
+		GuiltAdded = 3, -- everyone caught is loaded with guilt; the crush uses it up
+		RainMultiplier = 0.5,
+	},
+}
+		return TuskConfig
+	end)()
+	local warned = false
+	__withTuskDefaults = function(cfg)
+		if type(cfg) ~= "table" then
+			return defaults
+		end
+		for k, v in pairs(defaults) do
+			if cfg[k] == nil then
+				cfg[k] = v
+				if not warned then
+					warned = true
+					warn("[Spin] ReplicatedStorage.TuskConfig is older than this script (it has no TuskConfig." .. tostring(k) .. "). Using the defaults built into the script for now: replace TuskConfig with the newest version.")
+				end
+			end
+		end
+		return cfg
+	end
+end
 	-- Pasted into the wrong script? (e.g. Gyro_Client's code in Gyro_Server)
 	if type(__expect) == "table" and (string.lower(tostring(__expect.Name)) ~= "axl" or __expect.Side ~= "server") then
 		error("this is the code for Axl_Server, but it's in the ModuleScript named " .. tostring(__expect.Script) .. ". Paste " .. tostring(__expect.Script) .. "'s own code into it (or rename it to Axl_Server and put it in ServerScriptService > SpinCharacters).", 0)
@@ -43,7 +114,7 @@ Numbers: TuskConfig.Axl. All damage goes through S.hit (CombatAdapter).
 ]]
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Moves = __require("TuskMoves")
 
 local Axl = {}

@@ -8,6 +8,113 @@
 ]]
 
 return function(__modules, __require, __hasModule, __expect)
+local __withTuskDefaults
+do
+	local defaults = (function()
+		local TuskConfig = {}
+TuskConfig.Cutscenes = {
+	Enabled = true,
+	Intro = true, IntroDelay = 2, -- a fly-over of the map when you first spawn (once a session)
+	RaceStages = true, -- a sweep over each Steel Ball Run stage start during its countdown
+	RaceWinner = true, -- circle the overall winner at the end of the race
+	Ultimates = true, -- a quick close-up with your ultimate's name (under a second)
+	CorpseComplete = true, -- a golden orbit when you complete the Saint's Corpse
+	LoveTrain = true, -- Funny Valentine completing the Saint's Corpse: the parts fly into him, the wall of light comes down, D4C -LOVE TRAIN-
+	JohnnyArm = true, -- Johnny taking the Saint's Corpse LEFT ARM: Tusk Act 1's first appearance, out of his palm (the anime clip)
+	KarsUlt = true, -- Kars: Shining Blade Storm
+	UltimateLifeform = true, -- the Red Stone of Aja: Kars becomes the Ultimate Lifeform
+	RedStoneBeam = true, -- the Ultimate Lifeform's Red Stone Beam
+	BitesTheDustArrow = true, -- the Requiem Arrow pierces Killer Queen: the clock tower, the loop beginning
+	BitesTheDustUlt = true, -- Another One Bites the Dust: the morning repeating
+	OverHeaven = true, -- DIO reaching Heaven: the corpse parts, the light, The World turning white
+	OverHeavenUlt = true, -- The World Over Heaven's ultimate
+	StarPlatinumTheWorld = true, -- Jotaro's ultimate: his face, Star Platinum's eyes, the world inverts and a clock's hands stop, everything frozen: "THE WORLD!"
+	ZaWarudo = true, -- DIO's ultimate: the same for The World, "ZA WARUDO! TOKI WO TOMARE!"
+	RoadRoller = true, -- DIO's road roller: looking up from the ground as it comes down
+	KingCrimsonFinisher = true, -- Diavolo's Heart Punch killing someone: King Crimson's fist through them, Epitaph, "HAS FALLEN" (for him and for them)
+	KingCrimson = true, -- Diavolo's ultimate: a close-up of King Crimson with Epitaph on its brow, Diavolo behind it, crimson mist
+	ChariotRequiem = true, -- Polnareff taking the Requiem Arrow: the arrow pierces Silver Chariot, its armour shatters into shadow, night falls, Requiem rises
+	GER = true, -- Giorno taking the Requiem Arrow: Gold Experience is pierced and becomes Gold Experience Requiem
+	MadeInHeaven = true, -- C-Moon after the fourteen words: the new moon rises, gravity spirals, MADE IN HEAVEN gallops out of the light
+	MadeInHeavenUlt = true, -- Made in Heaven's ultimate: time races to the end of the universe (the sun streaking across the sky), then the reset
+	CMoon = true, -- Pucci taking in the GREEN BABY (10 s): it crawls to him, melts into green DNA that winds into his chest, Whitesnake sheds its skin of letters, C-MOON emerges, rocks fall into the sky under a green crescent moon
+	CMoonUlt = true, -- C-Moon's ultimate: a short close-up, "NEW MOON"
+	Whitesnake = true, -- Pucci's ultimate: Whitesnake close up with the two discs it just pulled out, "DISC EXTRACTION"
+	HeavyWeather = true, -- Weather Report's ultimate: the sky darkens, the rainbow arcs over him, "HEAVY WEATHER"
+	StoneFree = true, -- Jolyne's ultimate: strings wrapping round her target, Stone Free close up behind her, "ORA ORA ORA"
+	GyroEyes = true, -- Gyro taking the Saint's Eyes: kneeling with the eye, the camera down over his hat, the eye in his cheek
+}
+TuskConfig.Jolyne = {
+	M1 = { -- STONE FREE COMBO: ORA punches; the 4th is a string lash that reaches further and launches
+		Interval = 0.26, ResetAfter = 1.1, EndLag = 0.85, Windup = 0.07,
+		HitboxSize = Vector3.new(5.5, 5.5, 8), HitboxForward = 4.4, MaxTargets = 3,
+		Hits = {
+			{ Damage = 3.8, Stun = 0.5, Knockback = 4 },
+			{ Damage = 3.8, Stun = 0.5, Knockback = 4 },
+			{ Damage = 4.2, Stun = 0.5, Knockback = 6 },
+			{ Damage = 8, Stun = 0.6, Knockback = 44, Launch = 14, ShockwaveRadius = 6, AoeRadius = 7 },
+		},
+	},
+	Lasso = { -- 1: STRING LASSO: hooks the first enemy in line and yanks them in (then a punch); hits a wall: pulls HER there
+		Cooldown = 9, MissCooldown = 3, ZipCooldown = 5, Windup = 0.2,
+		Range = 38, Width = 4,
+		Damage = 4, Stun = 1.0,
+		PullTime = 0.4, StopDistance = 4,
+		PunchDamage = 8, PunchStun = 0.7, PunchKnockback = 22,
+		MinZip = 8, ZipTime = 0.35,
+	},
+	Web = { -- 2: STRING WEB: a web on the ground in front; anyone in it is stopped once, then slowed and cut
+		Cooldown = 15, Windup = 0.3,
+		Forward = 9, Radius = 9, Time = 5, TickEvery = 0.5,
+		CatchDamage = 6, CatchStun = 1.2, TickDamage = 1.2, Slow = 0.45,
+	},
+	Unravel = { -- 3: UNRAVEL: string-form dash; untouchable; everyone passed through is bound and hurt
+		Cooldown = 10, Distance = 26, Time = 0.35, ExtraIFrames = 0.15,
+		Width = 5, Damage = 9, Stun = 1.3, Knockback = 6,
+	},
+	Ultimate = { -- ORA ORA STRING RUSH: bind the nearest enemy in front, reel them in, a rush of punches, a final ORA
+		Windup = 0.5, Range = 40, Cone = 120,
+		BindDamage = 4, PullTime = 0.45, StopDistance = 3.5,
+		Hits = 12, HitEvery = 0.11, HitDamage = 2.2,
+		FinalDamage = 16, FinalStun = 1.2, FinalKnockback = 60, FinalLaunch = 24,
+	},
+	CorpseCage = { Radius = 16, Damage = 8, Stun = 1.4 }, -- corpse move STRING CAGE: a cage of string round her binds everyone near
+}
+TuskConfig.Sounds = {
+	Rain = "", -- a looping rain sound id (optional)
+	Swing = "", -- tusk_swing.ogg
+	Hit = "", -- tusk_hit.ogg
+	Finisher = "", -- tusk_finisher.ogg
+	NailFire = "", -- tusk_nail_fire.ogg
+	NailImpact = "", -- tusk_nail_impact.ogg
+	ChargeLoop = "", -- tusk_charge_loop.ogg
+	ChargeFull = "", -- tusk_charge_full.ogg
+	AwakeningBuild = "", -- tusk_awakening_build.ogg
+	AwakeningBurst = "", -- tusk_awakening_burst.ogg
+	SneakIn = "", -- tusk_sneak_in.ogg
+	Burrow = "", -- tusk_burrow.ogg
+	Warning = "", -- tusk_warning.ogg
+	Emerge = "", -- tusk_emerge.ogg
+}
+		return TuskConfig
+	end)()
+	local warned = false
+	__withTuskDefaults = function(cfg)
+		if type(cfg) ~= "table" then
+			return defaults
+		end
+		for k, v in pairs(defaults) do
+			if cfg[k] == nil then
+				cfg[k] = v
+				if not warned then
+					warned = true
+					warn("[Spin] ReplicatedStorage.TuskConfig is older than this script (it has no TuskConfig." .. tostring(k) .. "). Using the defaults built into the script for now: replace TuskConfig with the newest version.")
+				end
+			end
+		end
+		return cfg
+	end
+end
 	-- Pasted into the wrong script? (e.g. Gyro_Client's code in Gyro_Server)
 	if type(__expect) == "table" and (string.lower(tostring(__expect.Name)) ~= "jolyne" or __expect.Side ~= "client") then
 		error("this is the code for Jolyne_Client, but it's in the ModuleScript named " .. tostring(__expect.Script) .. ". Paste " .. tostring(__expect.Script) .. "'s own code into it (or rename it to Jolyne_Client and put it in ReplicatedStorage > SpinCharacters).", 0)
@@ -41,7 +148,7 @@ __modules["JolyneVFX"] = function()
 local Players = game:GetService("Players")
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local TuskStandModels = __require("TuskStandModels")
 local VFXLib = __require("VFXLib")
 local CameraFX = __require("CameraFX")

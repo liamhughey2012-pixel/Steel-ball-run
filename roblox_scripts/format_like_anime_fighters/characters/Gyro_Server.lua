@@ -8,6 +8,100 @@
 ]]
 
 return function(__modules, __require, __hasModule, __expect)
+local __withTuskDefaults
+do
+	local defaults = (function()
+		local TuskConfig = {}
+TuskConfig.Gyro = {
+	M1 = {
+		Interval = 0.3, ResetAfter = 1.1, EndLag = 0.9, Windup = 0.1,
+		HitboxSize = Vector3.new(5, 5, 5.5), HitboxForward = 3.2, MaxTargets = 3,
+		Hits = {
+			{ Damage = 3.5, Stun = 0.45, Knockback = 3 },
+			{ Damage = 3.5, Stun = 0.45, Knockback = 4 },
+			{ Damage = 4, Stun = 0.45, Knockback = 5 },
+			{ Damage = 7, Stun = 0.5, Knockback = 45, Launch = 12, ShockwaveRadius = 8, AoeRadius = 7 },
+		},
+	},
+	SteelBallThrow = {
+		Cooldown = 6, Startup = 0.22, Damage = 10, ReturnDamage = 4, Speed = 140, ReturnSpeed = 120, Radius = 1.1, Range = 120, Stun = 0.4, Knockback = 18,
+		MaxBounces = 3, -- bounces off walls this many times before returning (0 = no bounces)
+		BounceBonusDamage = 1.5, -- extra damage per bounce (bank shots hit harder)
+	},
+	SpinTornado = {
+		Cooldown = 11, Startup = 0.28,
+		Speed = 22, -- studs per second along the ground
+		Duration = 2.2, -- how long the tornado travels
+		Radius = 6.5, Tick = 0.2, -- pull / hit every Tick seconds
+		TickDamage = 1.2, Pull = 16, Lift = 20, -- sucks enemies in and juggles them
+		BurstDamage = 6, BurstKnockback = 45, BurstLaunch = 25,
+	},
+	SpinVibration = { Cooldown = 8, Windup = 0.2, Damage = 9, Stun = 0.9, Knockback = 10, Launch = 16, HitboxSize = Vector3.new(5, 6, 6), HitboxForward = 3 },
+	Ultimate = { -- BALL BREAKER
+		Windup = 1.8, Speed = 85, Radius = 3, Range = 170, Damage = 14,
+		VortexRadius = 14, VortexTime = 2.4, PullStrength = 22, TickDamage = 1.5, TickInterval = 0.3,
+		BurstDamage = 12, BurstKnockback = 70, Launch = 30, Stun = 0.7,
+	},
+}
+TuskConfig.GyroEyes = {
+	M1 = TuskConfig.Gyro.M1, -- the same steel ball combo
+	ScanShot = { -- 1: he tosses the eye-ball up, throws a second ball into it, and knocks it DOWN onto his target (over cover); they're left revealed
+		Cooldown = 7,
+		LockRange = 110, Cone = 160, -- the eye picks the nearest enemy in front this close
+		TossHeight = 14, TossForward = 3, TossTime = 0.5, -- the first ball goes up...
+		StrikeTime = 0.14, -- ...the second ball meets it at the top...
+		Speed = 130, Turn = 9, Life = 2, HitRadius = 3.5, -- ...and it dives down onto them, steering
+		Damage = 13, Stun = 0.7, Knockback = 18, Launch = 6,
+		SplashRadius = 6, SplashDamage = 5, -- where it lands
+		RevealTime = 6,
+	},
+	Scan = { -- 2: the eyes see through everything: every enemy near is revealed (through walls) and takes more from him
+		Cooldown = 14, Range = 130, Time = 8,
+		BonusDamage = 1.2, -- his hits on someone he's scanned
+	},
+	Ricochet = { -- 3: the eye-ball picks its path: it hops from enemy to enemy (bouncing off the ground between), harder each time, then back to his hand
+		Cooldown = 9, Windup = 0.25,
+		FirstRange = 60, Cone = 100, -- the first one in front
+		Range = 40, Bounces = 5, Gap = 0.22, -- then the nearest one it hasn't hit, up to this many; seconds per hop
+		Damage = 6, BounceBonus = 2, -- each hit does this much more than the last
+		Stun = 0.5, Knockback = 8,
+		FinalKnockback = 40, FinalLaunch = 12, -- the last one it hits is sent flying
+		ReturnTime = 0.35, -- flying back to his hand
+	},
+	Variants = { -- the moves change in the air, and while his Scan is active
+		SkySpeed = 1.25, SkyBonusDamage = 2, SkySplash = 1.6, -- 1 in the air: SKY SCAN
+		SplitCount = 3, SplitDamage = 9, -- 1 while scanning: SPLIT SHOT (each eye-ball)
+		SkyEyeRange = 1.4, SkyEyeSlamRadius = 11, SkyEyeSlamDamage = 4, SkyEyeSlamStun = 1.0, -- 2 in the air: SKY EYE
+		DownwardRadius = 7, DownwardDamage = 6, -- 3 in the air: DOWNWARD RICOCHET (the ground smash)
+		TrackingRange = 60, -- 3 while scanning: TRACKING RICOCHET (hops this far, scanned only, +1 hop, unblockable)
+		FullScanDamage = 1.35, FullScanStun = 1, -- G on a scanned target: FULL SCAN
+	},
+	Ultimate = { -- SCAN: GOLDEN SPIN: the eyes find the nearest enemy anywhere; a golden-spinning ball goes straight through everything to them
+		Windup = 1.0,
+		Range = 200, Width = 4,
+		Damage = 26, Stun = 2.0, Knockback = 30, -- the target (Spin paralysis)
+		PassDamage = 10, -- anyone else in its path
+	},
+}
+		return TuskConfig
+	end)()
+	local warned = false
+	__withTuskDefaults = function(cfg)
+		if type(cfg) ~= "table" then
+			return defaults
+		end
+		for k, v in pairs(defaults) do
+			if cfg[k] == nil then
+				cfg[k] = v
+				if not warned then
+					warned = true
+					warn("[Spin] ReplicatedStorage.TuskConfig is older than this script (it has no TuskConfig." .. tostring(k) .. "). Using the defaults built into the script for now: replace TuskConfig with the newest version.")
+				end
+			end
+		end
+		return cfg
+	end
+end
 	-- Pasted into the wrong script? (e.g. Gyro_Client's code in Gyro_Server)
 	if type(__expect) == "table" and (string.lower(tostring(__expect.Name)) ~= "gyro" or __expect.Side ~= "server") then
 		error("this is the code for Gyro_Server, but it's in the ModuleScript named " .. tostring(__expect.Script) .. ". Paste " .. tostring(__expect.Script) .. "'s own code into it (or rename it to Gyro_Server and put it in ServerScriptService > SpinCharacters).", 0)
@@ -56,7 +150,7 @@ __modules["GyroEyes"] = function()
 local RunService = game:GetService("RunService")
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Registry = __require("TuskActRegistry")
 local Moves = __require("TuskMoves")
 
@@ -756,7 +850,7 @@ __modules["GyroZeppeli"] = function()
 ]]
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Moves = __require("TuskMoves")
 
 local Gyro = {}

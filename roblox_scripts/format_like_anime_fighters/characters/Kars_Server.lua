@@ -8,6 +8,92 @@
 ]]
 
 return function(__modules, __require, __hasModule, __expect)
+local __withTuskDefaults
+do
+	local defaults = (function()
+		local TuskConfig = {}
+TuskConfig.Kars = {
+	M1 = { -- LIGHT MODE COMBO: blades of light from his forearms; the 4th is a rising slash
+		Interval = 0.24, ResetAfter = 1.1, EndLag = 0.8, Windup = 0.06,
+		HitboxSize = Vector3.new(6, 5, 7.5), HitboxForward = 4, MaxTargets = 3,
+		Hits = {
+			{ Damage = 3.8, Stun = 0.45, Knockback = 3 },
+			{ Damage = 3.8, Stun = 0.45, Knockback = 3 },
+			{ Damage = 4.2, Stun = 0.45, Knockback = 5 },
+			{ Damage = 7.5, Stun = 0.6, Knockback = 30, Launch = 22, ShockwaveRadius = 7, AoeRadius = 6.5 },
+		},
+	},
+	BladeDash = { -- 1: he's through them in a flash of light: everyone on the line is cut
+		Cooldown = 9, Windup = 0.18, Distance = 26, Width = 5,
+		Damage = 11, Stun = 0.8, Knockback = 14,
+	},
+	Absorb = { -- 2: grab the nearest enemy; his flesh absorbs theirs (held, hurt, he heals)
+		Cooldown = 13, MissCooldown = 3, Windup = 0.2, Range = 8, Cone = 80,
+		Time = 1.5, Tick = 0.3, TickDamage = 3, HealPerDamage = 0.9,
+		EndKnockback = 32, EndStun = 0.6,
+	},
+	Ambush = { -- 3: he melts into the ground and bursts up behind the nearest enemy with an uppercut
+		Cooldown = 12, MissCooldown = 3, Windup = 0.45, Range = 40, Cone = 80, Behind = 3,
+		Damage = 10, Stun = 0.9, Launch = 26, Knockback = 8,
+	},
+	Ultimate = { -- SHINING BLADE STORM: a whirlwind of light blades round him, then a burst
+		Windup = 2.2, -- (a short cutscene; he's untouchable)
+		Radius = 13, Time = 3, Tick = 0.25, TickDamage = 2.5, Pull = 6,
+		BurstDamage = 14, BurstStun = 1.1, BurstKnockback = 46, BurstLaunch = 18,
+	},
+	Stone = { -- THE RED STONE OF AJA: hidden in Fort Dust; Kars takes it to become the Ultimate Lifeform
+		FirstSpawn = 20, Respawn = 240, CutsceneTime = 8,
+	},
+}
+TuskConfig.UltimateKars = {
+	Passive = { Regen = 2, Speed = 1.15 }, -- health per second, and always a little faster
+	M1 = { -- ULTIMATE COMBO: heavier blows
+		Interval = 0.23, ResetAfter = 1.1, EndLag = 0.75, Windup = 0.05,
+		HitboxSize = Vector3.new(6.5, 5.5, 8), HitboxForward = 4.2, MaxTargets = 4,
+		Hits = {
+			{ Damage = 4.4, Stun = 0.45, Knockback = 4 },
+			{ Damage = 4.4, Stun = 0.45, Knockback = 4 },
+			{ Damage = 5, Stun = 0.5, Knockback = 6 },
+			{ Damage = 9, Stun = 0.65, Knockback = 44, Launch = 22, ShockwaveRadius = 8, AoeRadius = 7.5 },
+		},
+	},
+	Hamon = { -- 1: HAMON OF THE ULTIMATE: a cone of golden Hamon lightning
+		Cooldown = 10, Windup = 0.35, Range = 28, Cone = 55,
+		Damage = 16, Stun = 1.0, Knockback = 24, Launch = 8,
+	},
+	Feathers = { -- 2: FEATHER BLADES: a fan of razor feathers from his wings
+		Cooldown = 9, Windup = 0.25, Count = 9, Spread = 6, Range = 46, Width = 2.2,
+		Damage = 4, MaxPerTarget = 3, Stun = 0.35, Knockback = 6,
+	},
+	Spikes = { -- 3: FLESH SPIKES: bone spikes burst from the ground in a line
+		Cooldown = 11, Windup = 0.3, Gap = 0.08, Distances = { 5, 10, 15, 20, 25, 30, 35 }, Radius = 4.5,
+		Damage = 6, Stun = 0.6, Launch = 20, Knockback = 6,
+	},
+	Ultimate = { -- RED STONE BEAM: the Stone of Aja focuses the sun into a beam
+		Windup = 2.8, -- (the cutscene plays in this; he's untouchable)
+		Length = 95, Width = 6,
+		Damage = 30, Stun = 1.4, Knockback = 40, Launch = 12,
+	},
+}
+		return TuskConfig
+	end)()
+	local warned = false
+	__withTuskDefaults = function(cfg)
+		if type(cfg) ~= "table" then
+			return defaults
+		end
+		for k, v in pairs(defaults) do
+			if cfg[k] == nil then
+				cfg[k] = v
+				if not warned then
+					warned = true
+					warn("[Spin] ReplicatedStorage.TuskConfig is older than this script (it has no TuskConfig." .. tostring(k) .. "). Using the defaults built into the script for now: replace TuskConfig with the newest version.")
+				end
+			end
+		end
+		return cfg
+	end
+end
 	-- Pasted into the wrong script? (e.g. Gyro_Client's code in Gyro_Server)
 	if type(__expect) == "table" and (string.lower(tostring(__expect.Name)) ~= "kars" or __expect.Side ~= "server") then
 		error("this is the code for Kars_Server, but it's in the ModuleScript named " .. tostring(__expect.Script) .. ". Paste " .. tostring(__expect.Script) .. "'s own code into it (or rename it to Kars_Server and put it in ServerScriptService > SpinCharacters).", 0)
@@ -41,7 +127,7 @@ __modules["Kars"] = function()
 local CollectionService = game:GetService("CollectionService")
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Net = __require("Net")
 local Moves = __require("TuskMoves")
 
@@ -807,7 +893,7 @@ __modules["UltimateKars"] = function()
 ]]
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Moves = __require("TuskMoves")
 
 local UK = {}

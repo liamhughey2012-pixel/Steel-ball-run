@@ -8,6 +8,83 @@
 ]]
 
 return function(__modules, __require, __hasModule, __expect)
+local __withTuskDefaults
+do
+	local defaults = (function()
+		local TuskConfig = {}
+TuskConfig.Diego = {
+	M1 = { -- CLAW COMBO: claw, claw, tail whip, bite
+		Interval = 0.28, ResetAfter = 1.1, EndLag = 0.85, Windup = 0.09,
+		HitboxSize = Vector3.new(5.5, 5, 5.5), HitboxForward = 3.2, MaxTargets = 3,
+		Hits = {
+			{ Damage = 3.5, Stun = 0.45, Knockback = 3 },
+			{ Damage = 3.5, Stun = 0.45, Knockback = 3 },
+			{ Damage = 4.5, Stun = 0.45, Knockback = 8 },
+			{ Damage = 7, Stun = 0.5, Knockback = 40, Launch = 10, ShockwaveRadius = 7, AoeRadius = 6.5 },
+		},
+	},
+	-- Same combo with bigger numbers while transformed (Scary Monsters).
+	DinoM1 = {
+		Interval = 0.24, ResetAfter = 1.1, EndLag = 0.75, Windup = 0.08,
+		HitboxSize = Vector3.new(7, 6, 7), HitboxForward = 4, MaxTargets = 4,
+		Hits = {
+			{ Damage = 4.5, Stun = 0.45, Knockback = 4 },
+			{ Damage = 4.5, Stun = 0.45, Knockback = 4 },
+			{ Damage = 6, Stun = 0.5, Knockback = 14 },
+			{ Damage = 9, Stun = 0.55, Knockback = 50, Launch = 14, ShockwaveRadius = 9, AoeRadius = 8 },
+		},
+	},
+	RaptorPounce = {
+		Cooldown = 7, Windup = 0.18, Distance = 32, LeapTime = 0.36, LeapHeight = 7,
+		TargetCone = 70, -- leaps at the nearest enemy inside this cone
+		Damage = 9, Stun = 0.6, Knockback = 14, HitRadius = 6.5,
+	},
+	DinoInfection = { -- the bite turns the victim into a dinosaur Diego commands
+		Cooldown = 25, -- after a hit
+		MissCooldown = 4, -- after a miss
+		Windup = 0.2, Damage = 7, Stun = 0.5, Knockback = 6,
+		HitboxSize = Vector3.new(5, 6, 6), HitboxForward = 3,
+		SpreadTime = 0.8, -- scales spread over the victim before they turn
+		ThrallTime = 10, -- seconds Diego commands the dinosaur
+		ThrallSpeed = 1.3, -- dinosaur walk speed multiplier
+		ThrallTick = 0.15, ThrallAggroRange = 14, ThrallBiteRange = 4.5, ThrallBiteInterval = 0.9,
+		ThrallDamage = 5, -- bites on nearby enemies
+		CommandDamage = 7, CommandRange = 60, CommandCone = 50, CommandTime = 4, -- press again: "sic 'em"
+	},
+	ScaryMonsters = { -- turn into a full raptor
+		Cooldown = 14, -- starts when the transformation ends
+		Duration = 8, Transform = 0.5,
+		SpeedMultiplier = 1.35, -- walk speed while transformed
+		PounceMultiplier = 1.3, -- Raptor Pounce damage while transformed
+		KineticVision = 90, -- studs: moving enemies glow for Diego while transformed
+	},
+	Ultimate = { -- RAPTOR PACK: roar, then a pack of raptors charges out
+		Windup = 1.2, RoarRadius = 16, RoarDamage = 3, RoarStun = 0.9,
+		Count = 5, Spread = 14, -- raptors, degrees between them
+		Speed = 48, Range = 75, Tick = 0.08, HitRadius = 5,
+		Damage = 12, Stun = 0.5, Knockback = 35, Launch = 14,
+		MaxHitsPerTarget = 2, -- one enemy can be bitten by at most this many raptors
+	},
+}
+		return TuskConfig
+	end)()
+	local warned = false
+	__withTuskDefaults = function(cfg)
+		if type(cfg) ~= "table" then
+			return defaults
+		end
+		for k, v in pairs(defaults) do
+			if cfg[k] == nil then
+				cfg[k] = v
+				if not warned then
+					warned = true
+					warn("[Spin] ReplicatedStorage.TuskConfig is older than this script (it has no TuskConfig." .. tostring(k) .. "). Using the defaults built into the script for now: replace TuskConfig with the newest version.")
+				end
+			end
+		end
+		return cfg
+	end
+end
 	-- Pasted into the wrong script? (e.g. Gyro_Client's code in Gyro_Server)
 	if type(__expect) == "table" and (string.lower(tostring(__expect.Name)) ~= "diego" or __expect.Side ~= "server") then
 		error("this is the code for Diego_Server, but it's in the ModuleScript named " .. tostring(__expect.Script) .. ". Paste " .. tostring(__expect.Script) .. "'s own code into it (or rename it to Diego_Server and put it in ServerScriptService > SpinCharacters).", 0)
@@ -40,7 +117,7 @@ __modules["DiegoBrando"] = function()
 ]]
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Moves = __require("TuskMoves")
 
 local Diego = {}
@@ -492,7 +569,7 @@ __modules["DiegoOutfit"] = function()
 
 local Players = game:GetService("Players")
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Blockify = __require("Blockify")
 
 local DiegoOutfit = {}

@@ -4,7 +4,7 @@ status: built
 updated: 2026-11-26
 ---
 # JOSEPH JOESTAR (HERMIT PURPLE)
-Old Joseph (Part 3), a visitor from another world. He's last in the character list. Numbers: `TuskConfig.Joseph`. Act 22.
+Old Joseph (Part 3), a visitor from another world. He's last in the character list. Numbers: `TuskConfig.Joseph`. id 22.
 Server moves: `TuskActs/Joseph`. Outfit: `JosephOutfit`. Visuals: `TuskActVFX/JosephVFX`. Stand model: `TuskActVFX/HermitPurpleStand`. Scripts: `Joseph_Server` + `Joseph_Client`.
 (No reference images were sent; designed from the Part 3 look.)
 

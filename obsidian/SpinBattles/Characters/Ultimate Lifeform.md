@@ -3,14 +3,14 @@ tags: [character, kars, form]
 status: built
 updated: 2026-11-29
 ---
-# ULTIMATE LIFEFORM (Kars, Act 42)
-[[Kars]] after the Red Stone of Aja. It lasts until he goes down; then he's back to Kars (Act 41). Numbers: `TuskConfig.UltimateKars`.
+# ULTIMATE LIFEFORM (Kars, id 42)
+[[Kars]] after the Red Stone of Aja. It lasts until he goes down; then he's back to Kars (id 41). Numbers: `TuskConfig.UltimateKars`.
 
 | Part | Code |
 |---|---|
 | Server moves | `TuskActs/UltimateKars` |
 | Visuals | `TuskActVFX/UltimateKarsVFX` (reuses KarsVFX pieces) |
-| Look | `KarsOutfit` adds great white **feathered wings**, gold **horns** at his temples, glowing **red eyes** and red markings on his chest |
+| Look | `KarsOutfit`: Kars's look, plus glowing **red eyes**, small white **wings at his temples**, glowing streaks in his hair and a soft light on him (2026-11-29, from the art) |
 
 **Passive, ULTIMATE BODY:** he heals 2 health a second and is always 15% faster. Feathers drift off him.
 

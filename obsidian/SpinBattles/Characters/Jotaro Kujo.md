@@ -4,7 +4,7 @@ status: built
 updated: 2026-11-25
 ---
 # JOTARO KUJO (STAR PLATINUM)
-A visitor from another world (Part 3). He's last in the character list. Numbers: `TuskConfig.Jotaro`. Act 20.
+A visitor from another world (Part 3). He's last in the character list. Numbers: `TuskConfig.Jotaro`. id 20.
 Server moves: `TuskActs/Jotaro`. Outfit: `JotaroOutfit`. Visuals: `TuskActVFX/JotaroVFX`. Stand model: `TuskActVFX/StarPlatinumStand`. Scripts: `Jotaro_Server` + `Jotaro_Client`.
 Matched to the reference art the user sent (2026-11-25).
 

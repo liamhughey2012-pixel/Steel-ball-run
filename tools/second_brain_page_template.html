@@ -899,14 +899,14 @@ figure.vid figcaption{padding:10px 14px;font:600 11px var(--mono);letter-spacing
     if (n) (n.tags || "").split(",").forEach(function(tg){ tg = tg.trim(); if (tg) meta.push('<span class="chip">' + esc(tg) + "</span>"); });
     h += '<div class="nh-meta">' + meta.join("") + "</div>";
     if (inf.kind === "char" || inf.kind === "form") {
-      h += '<div class="nh-stats"><div class="nh-stat"><small>Act</small><b class="big">' + inf.act + "</b></div>" +
+      h += '<div class="nh-stats">' + (inf.isAct ? '<div class="nh-stat"><small>Tusk Act</small><b class="big">' + inf.act + "</b></div>" : "") +
         '<div class="nh-stat"><small>' + (inf.kind === "form" ? "Form" : "Stand") + "</small><b>" + esc(inf.stand) + "</b></div>" +
         (inf.user ? '<div class="nh-stat"><small>User</small><b>' + esc(inf.user) + "</b></div>" : "") +
         '<div class="nh-stat"><small>Part</small><b>' + esc(inf.part) + "</b></div>" +
         '<div class="nh-stat"><small>Ships in</small><b><code>' + esc(inf.ships) + "</code></b></div></div>";
       if (inf.forms && inf.forms.length) {
         h += '<div class="nh-forms"><span class="lbl">' + (inf.kind === "form" ? "Also" : "Becomes") + "</span>" + inf.forms.map(function(f){
-          return (f[1] ? '<a href="#' + esc(f[1]) + '">' : '<a>') + '<i style="background:' + esc(f[3]) + '"></i>' + esc(f[0]) + " <small>Act " + f[2] + "</small></a>";
+          return (f[1] ? '<a href="#' + esc(f[1]) + '">' : '<a>') + '<i style="background:' + esc(f[3]) + '"></i>' + esc(f[0]) + " <small>" + esc(f[2]) + "</small></a>";
         }).join("") + "</div>";
       }
     } else if (inf.kind === "code") {

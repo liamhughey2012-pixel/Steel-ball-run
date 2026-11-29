@@ -8,6 +8,45 @@
 ]]
 
 return function(__modules, __require, __hasModule, __expect)
+local __withTuskDefaults
+do
+	local defaults = (function()
+		local TuskConfig = {}
+TuskConfig.Sounds = {
+	Rain = "", -- a looping rain sound id (optional)
+	Swing = "", -- tusk_swing.ogg
+	Hit = "", -- tusk_hit.ogg
+	Finisher = "", -- tusk_finisher.ogg
+	NailFire = "", -- tusk_nail_fire.ogg
+	NailImpact = "", -- tusk_nail_impact.ogg
+	ChargeLoop = "", -- tusk_charge_loop.ogg
+	ChargeFull = "", -- tusk_charge_full.ogg
+	AwakeningBuild = "", -- tusk_awakening_build.ogg
+	AwakeningBurst = "", -- tusk_awakening_burst.ogg
+	SneakIn = "", -- tusk_sneak_in.ogg
+	Burrow = "", -- tusk_burrow.ogg
+	Warning = "", -- tusk_warning.ogg
+	Emerge = "", -- tusk_emerge.ogg
+}
+		return TuskConfig
+	end)()
+	local warned = false
+	__withTuskDefaults = function(cfg)
+		if type(cfg) ~= "table" then
+			return defaults
+		end
+		for k, v in pairs(defaults) do
+			if cfg[k] == nil then
+				cfg[k] = v
+				if not warned then
+					warned = true
+					warn("[Spin] ReplicatedStorage.TuskConfig is older than this script (it has no TuskConfig." .. tostring(k) .. "). Using the defaults built into the script for now: replace TuskConfig with the newest version.")
+				end
+			end
+		end
+		return cfg
+	end
+end
 	-- Pasted into the wrong script? (e.g. Gyro_Client's code in Gyro_Server)
 	if type(__expect) == "table" and (string.lower(tostring(__expect.Name)) ~= "axl" or __expect.Side ~= "client") then
 		error("this is the code for Axl_Client, but it's in the ModuleScript named " .. tostring(__expect.Script) .. ". Paste " .. tostring(__expect.Script) .. "'s own code into it (or rename it to Axl_Client and put it in ReplicatedStorage > SpinCharacters).", 0)
@@ -39,7 +78,7 @@ __modules["AxlVFX"] = function()
 ]]
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Net = __require("Net")
 local TuskStandModels = __require("TuskStandModels")
 local VFXLib = __require("VFXLib")

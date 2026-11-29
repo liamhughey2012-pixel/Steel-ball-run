@@ -4,7 +4,7 @@ status: built
 updated: 2026-11-27
 ---
 # ROHAN KISHIBE (HEAVEN'S DOOR)
-A visitor from another world (Part 4). He's last in the character list. Numbers: `TuskConfig.Rohan`. Act 28.
+A visitor from another world (Part 4). He's last in the character list. Numbers: `TuskConfig.Rohan`. id 28.
 Server moves: `TuskActs/Rohan`. Outfit: `RohanOutfit`. Visuals: `TuskActVFX/RohanVFX`. Stand model: `TuskActVFX/HeavensDoorStand`. Scripts: `Rohan_Server` + `Rohan_Client`.
 Matched to the reference art the user sent (2026-11-27).
 

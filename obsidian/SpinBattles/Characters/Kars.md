@@ -4,7 +4,7 @@ status: built
 updated: 2026-11-29
 ---
 # KARS (Part 2)
-The leader of the Pillar Men (Part 2, Battle Tendency). He has **no Stand**: blades of light grow from his forearms. Act 41. Numbers: `TuskConfig.Kars`.
+The leader of the Pillar Men (Part 2, Battle Tendency). He has **no Stand**: blades of light grow from his forearms. id 41. Numbers: `TuskConfig.Kars`.
 
 | Part | Code |
 |---|---|
@@ -15,13 +15,16 @@ The leader of the Pillar Men (Part 2, Battle Tendency). He has **no Stand**: bla
 
 ![[kars_preview.png]]
 
-**Look:**
-- pale skin and long wavy black hair with a blue sheen;
-- a white headwrap with a gold ornament and curling side pieces;
-- big gold hoop earrings;
-- a crossed leather harness with a gold disc;
-- violet arm guards and gold armbands;
-- a white hip wrap with a long hanging cloth, leg wraps and sandals.
+**Look** (restyled 2026-11-29 to match his art):
+- pale skin and a huge, muscled bare torso;
+- very long, wild **purple-black hair**: a mane spilling out to both sides, locks flung back, and a heavy mass down his back to the waist;
+- a **leopard-print headwrap** (pink-violet with dark spots) trailing back, a pointed ornament on his forehead, and gold earrings;
+- a **purple scarf** round his neck;
+- big ribbed **purple bracers** and armlets;
+- a **purple loincloth** with a drape, bare legs and sandals;
+- his light blades are violet-blue.
+
+As the [[Ultimate Lifeform]] his eyes glow red, small white wings sit at his temples, streaks of his hair glow, and soft light comes off him.
 
 ## Moves
 | Key | Move | What it does |

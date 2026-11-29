@@ -4,7 +4,7 @@ status: built
 updated: 2026-11-28
 ---
 # GIORNO GIOVANNA (GOLD EXPERIENCE · GOLD EXPERIENCE REQUIEM)
-A visitor from another world (Part 5). He's last in the character list. Act 30 (Gold Experience); the [[Requiem Arrow]] makes it Act 31 (Gold Experience Requiem) until he goes down. Numbers: `TuskConfig.Giorno` and `TuskConfig.GER`.
+A visitor from another world (Part 5). He's last in the character list. id 30 (Gold Experience); the [[Requiem Arrow]] makes it id 31 (Gold Experience Requiem) until he goes down. Numbers: `TuskConfig.Giorno` and `TuskConfig.GER`.
 Server moves: `TuskActs/Giorno` and `TuskActs/GoldExperienceRequiem`. Outfit: `GiornoOutfit` (both acts). Visuals: `TuskActVFX/GiornoVFX` and `TuskActVFX/GERVFX`. Stand models: `TuskActVFX/GoldExperienceStand` and `TuskActVFX/GERStand`. Scripts: `Giorno_Server` + `Giorno_Client` (both acts are in the one pack).
 Matched to the three reference images the user sent (2026-11-28).
 
@@ -28,7 +28,7 @@ Matched to the three reference images the user sent (2026-11-28).
 - A purple face with orange dots, and the Requiem Arrow's head stuck in its forehead with its beetle eye open.
 - A high golden collar, a body dotted with orange spots, huge angular shoulder wings. Violet star sparkles drift round him and his Stand the whole time.
 
-## Gold Experience (Act 30)
+## Gold Experience (id 30)
 | Input | Move | What it does |
 |---|---|---|
 | M1 | MUDA COMBO | golden fists with him; "MUDA!" and a launch on the 4th |
@@ -38,7 +38,7 @@ Matched to the three reference images the user sent (2026-11-28).
 | G | LIFE BURST | a ring of trees bursts up round him (28 studs); vines coil round everyone caught and hold them 2.4 s while snakes bite (2.5 every 0.4 s), he heals 30, then the trees burst and throw them (14 damage) |
 | Corpse | LIFE BLOOM | flowers and vines burst up round him (18 studs): 8 damage, held 1 s, and he heals 12 |
 
-## Gold Experience Requiem (Act 31, from the arrow)
+## Gold Experience Requiem (id 31, from the arrow)
 **Becoming it:** take the Requiem Arrow while playing Giorno. You get a skippable cutscene (about 7.7 s, toggle `TuskConfig.Cutscenes.GER`):
 1. Wide: Giorno and Gold Experience; the arrow streaks down out of the sky.
 2. Close on Gold Experience's chest: the arrow pierces it ("ズキュゥゥン", flash, shake).
@@ -46,7 +46,7 @@ Matched to the three reference images the user sent (2026-11-28).
 4. In profile: Giorno's face with Requiem's head beside it, a cosmic violet sky and white lightning behind them, and the line across the screen: "WHAT YOU ARE **SEEING** IS **CERTAINLY** THE **TRUTH.**" (as in the third image).
 5. Low and wide: Requiem towers over him in a burst of gold ("GOLD EXPERIENCE REQUIEM · UNTIL YOU GO DOWN").
 
-Everyone else near sees the pillar of light. Going down sends him back to Act 30.
+Everyone else near sees the pillar of light. Going down sends him back to id 30.
 
 | Input | Move | What it does |
 |---|---|---|

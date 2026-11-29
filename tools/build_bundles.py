@@ -72,6 +72,9 @@ def rewrite(name, code):
     # Static requires: require(<path ending in .Name>) -> __require("Name")
     def sub(m):
         target = m.group(1).split(".")[-1].strip()
+        if target == "TuskConfig":
+            # (filled in from the copy built into this script if the place's TuskConfig is older)
+            return '__withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))'
         if target in EXTERNAL:
             return f'require(game:GetService("ReplicatedStorage"):WaitForChild("{target}"))'
         return f'__require("{target}")'
@@ -772,6 +775,76 @@ for name, where in (("SpinConfig", "src/shared/SpinConfig.lua"), ("TuskConfig", 
     code = code.replace(f"({name}  (ReplicatedStorage.SpinShared.{name})", f"{name}  (ModuleScript in ReplicatedStorage)")
     code = code.replace(f"	{name}  (ReplicatedStorage.SpinShared.{name})", f"	{name}  (ModuleScript)\n	PUT IT IN: ReplicatedStorage")
     open(f"{out}/{name}.lua", "w").write(code)
+# TuskConfig defaults: every script carries a copy of the TuskConfig sections
+# it reads. If the place's ReplicatedStorage.TuskConfig is older than the
+# script (a section missing), the copy fills it in and the Output window says
+# to replace TuskConfig, instead of the script crashing on a nil section.
+def _tusk_blocks():
+    lines = open("src/shared/TuskConfig.lua").read().split("\n")
+    blocks, cur, buf = {}, None, []
+    for l in lines:
+        m = re.match(r'^TuskConfig\.([A-Za-z_]\w*) = (.*)$', l)
+        if cur is None and m:
+            cur, buf = m.group(1), [l]
+            if not m.group(2).rstrip().endswith("{"):
+                blocks[cur] = "\n".join(buf)
+                cur = None
+            continue
+        if cur is not None:
+            buf.append(l)
+            if l == "}":
+                blocks[cur] = "\n".join(buf)
+                cur = None
+    return blocks
+_TUSK_BLOCKS = _tusk_blocks()
+
+def _defaults_helper(code):
+    used, todo = set(), set(re.findall(r'TuskConfig\.([A-Za-z_]\w*)', code)) | set(re.findall(r'\bcfg\s*=\s*TuskConfig\.([A-Za-z_]\w*)', code))
+    while todo:
+        k = todo.pop()
+        if k in used or k not in _TUSK_BLOCKS:
+            continue
+        used.add(k)
+        todo |= set(re.findall(r'TuskConfig\.([A-Za-z_]\w*)', _TUSK_BLOCKS[k].split("=", 1)[1]))
+    body = "\n".join(_TUSK_BLOCKS[k] for k in sorted(used))
+    return (
+        "local __withTuskDefaults\n"
+        "do\n"
+        "\tlocal defaults = (function()\n\t\tlocal TuskConfig = {}\n" + body + "\n\t\treturn TuskConfig\n\tend)()\n"
+        "\tlocal warned = false\n"
+        "\t__withTuskDefaults = function(cfg)\n"
+        "\t\tif type(cfg) ~= \"table\" then\n\t\t\treturn defaults\n\t\tend\n"
+        "\t\tfor k, v in pairs(defaults) do\n"
+        "\t\t\tif cfg[k] == nil then\n"
+        "\t\t\t\tcfg[k] = v\n"
+        "\t\t\t\tif not warned then\n"
+        "\t\t\t\t\twarned = true\n"
+        "\t\t\t\t\twarn(\"[Spin] ReplicatedStorage.TuskConfig is older than this script (it has no TuskConfig.\" .. tostring(k) .. \"). Using the defaults built into the script for now: replace TuskConfig with the newest version.\")\n"
+        "\t\t\t\tend\n"
+        "\t\t\tend\n"
+        "\t\tend\n"
+        "\t\treturn cfg\n"
+        "\tend\n"
+        "end\n")
+
+for d in [out] + ([f"{out}/core"] if SPLIT_CORE else []) + [f"{out}/characters"]:
+    for f in sorted(os.listdir(d)):
+        path = os.path.join(d, f)
+        if not f.endswith(".lua") or f in ("TuskConfig.lua", "SpinConfig.lua"):
+            continue
+        code = open(path).read()
+        if "__withTuskDefaults(" not in code:
+            continue
+        helper = _defaults_helper(code)
+        m = re.search(r'^return function\(__modules, __require, __hasModule(?:, __expect)?\)\n', code, re.M)
+        if m:
+            code = code[:m.end()] + helper + code[m.end():]
+        else:
+            anchor = "local __modules = {}\n"
+            assert anchor in code, f
+            code = code.replace(anchor, anchor + helper, 1)
+        open(path, "w").write(code)
+
 for d in [out] + ([f"{out}/core"] if SPLIT_CORE else []) + [f"{out}/characters"]:
     for f in sorted(os.listdir(d)):
         if f.endswith(".lua"):

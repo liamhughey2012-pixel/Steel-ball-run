@@ -8,6 +8,63 @@
 ]]
 
 return function(__modules, __require, __hasModule, __expect)
+local __withTuskDefaults
+do
+	local defaults = (function()
+		local TuskConfig = {}
+TuskConfig.Sandman = {
+	M1 = { -- SOUND CUT COMBO: chop, chop, spinning kick, a written sound that bursts
+		Interval = 0.27, ResetAfter = 1.1, EndLag = 0.8, Windup = 0.08,
+		HitboxSize = Vector3.new(5, 5, 6), HitboxForward = 3.4, MaxTargets = 3,
+		Hits = {
+			{ Damage = 3.5, Stun = 0.45, Knockback = 3 },
+			{ Damage = 3.5, Stun = 0.45, Knockback = 3 },
+			{ Damage = 4, Stun = 0.45, Knockback = 6 },
+			{ Damage = 7, Stun = 0.5, Knockback = 42, Launch = 12, ShockwaveRadius = 7, AoeRadius = 6.5 },
+		},
+	},
+	SoundSlash = { -- a written sound ("ZBAAK!") flies along the ground and cuts
+		Cooldown = 6, Startup = 0.2,
+		Speed = 95, Radius = 1.8, Range = 65,
+		Damage = 9, Stun = 0.55, Knockback = 16,
+	},
+	SoundTrap = { -- plant a written explosion ("DOGOOON") on the ground; stepping on it sets it off
+		Cooldown = 7, Startup = 0.25,
+		Distance = 12, MaxTraps = 3, Lifetime = 15,
+		TriggerRadius = 5, CheckEvery = 0.15,
+		Radius = 8, Damage = 10, Stun = 0.6, Knockback = 30, Launch = 25,
+		ChainBonus = 2, -- traps in the blast go off together: one hit, +2 damage each
+	},
+	SandRun = { -- sprint straight through enemies, leaving sand and sound behind
+		Cooldown = 7, Windup = 0.12,
+		Distance = 38, Width = 6,
+		Damage = 7, Stun = 0.6, Knockback = 12,
+	},
+	Ultimate = { -- SILENT SYMPHONY: gathers sound, then rains written sounds down, last one explodes
+		Windup = 1.0, Distance = 16, Radius = 13,
+		Waves = 4, WaveEvery = 0.3, WaveDamage = 5, WaveStun = 0.6,
+		FinalDamage = 14, FinalKnockback = 55, FinalLaunch = 30, FinalStun = 0.8,
+	},
+}
+		return TuskConfig
+	end)()
+	local warned = false
+	__withTuskDefaults = function(cfg)
+		if type(cfg) ~= "table" then
+			return defaults
+		end
+		for k, v in pairs(defaults) do
+			if cfg[k] == nil then
+				cfg[k] = v
+				if not warned then
+					warned = true
+					warn("[Spin] ReplicatedStorage.TuskConfig is older than this script (it has no TuskConfig." .. tostring(k) .. "). Using the defaults built into the script for now: replace TuskConfig with the newest version.")
+				end
+			end
+		end
+		return cfg
+	end
+end
 	-- Pasted into the wrong script? (e.g. Gyro_Client's code in Gyro_Server)
 	if type(__expect) == "table" and (string.lower(tostring(__expect.Name)) ~= "sandman" or __expect.Side ~= "server") then
 		error("this is the code for Sandman_Server, but it's in the ModuleScript named " .. tostring(__expect.Script) .. ". Paste " .. tostring(__expect.Script) .. "'s own code into it (or rename it to Sandman_Server and put it in ServerScriptService > SpinCharacters).", 0)
@@ -35,7 +92,7 @@ __modules["Sandman"] = function()
 ]]
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Moves = __require("TuskMoves")
 
 local Sandman = {}

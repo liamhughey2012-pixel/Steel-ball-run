@@ -4,7 +4,7 @@ status: built
 updated: 2026-11-24
 ---
 # Tooru (JoJolion): WONDER OF U
-Tooru from Part 8. Pick him from the character dropdown (TOORU). Numbers: `TuskConfig.Tooru`. Act 16.
+Tooru from Part 8. Pick him from the character dropdown (TOORU). Numbers: `TuskConfig.Tooru`. id 16.
 Server moves: `TuskActs/Tooru`. Visuals: `TuskActVFX/TooruVFX`. Stand model: `TuskActVFX/WonderOfUStand`. Look: `TooruOutfit`. Scripts: `Tooru_Server` + `Tooru_Client`.
 Matched to the reference art the user sent (2026-11-24).
 

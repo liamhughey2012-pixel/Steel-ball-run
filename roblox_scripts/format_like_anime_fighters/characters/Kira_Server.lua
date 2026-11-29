@@ -8,6 +8,85 @@
 ]]
 
 return function(__modules, __require, __hasModule, __expect)
+local __withTuskDefaults
+do
+	local defaults = (function()
+		local TuskConfig = {}
+TuskConfig.BitesTheDust = {
+	Plant = { -- 2: a tiny Killer Queen in the nearest enemy's eye; it goes off if THEY hit Kira
+		Cooldown = 14, MissCooldown = 3, Windup = 0.2,
+		Range = 35, Cone = 70,
+		Time = 10, -- seconds it stays in them; then it goes off on its own (smaller)
+		TriggerDamage = 18, TriggerStun = 1.2, -- when they hit Kira (and what they did to him is undone)
+		ExpireDamage = 8, ExpireStun = 0.5,
+		Knockback = 30, Launch = 12,
+	},
+	Ultimate = { -- ANOTHER ONE BITES THE DUST: a 5 s loop; then time rewinds for everyone but Kira and his hits land again
+		Windup = 3.0, -- (the cutscene plays in this; he's untouchable)
+		Range = 60, LoopTime = 5,
+		MaxRepeat = 40, -- the most damage fate repeats on one target
+		RepeatStun = 1.0, RepeatKnockback = 20, RepeatLaunch = 10,
+	},
+}
+TuskConfig.Kira = {
+	M1 = { -- KILLER QUEEN COMBO: Killer Queen strikes with him; the 4th is a chop that launches
+		Interval = 0.26, ResetAfter = 1.1, EndLag = 0.85, Windup = 0.07,
+		HitboxSize = Vector3.new(5, 5, 6.5), HitboxForward = 3.6, MaxTargets = 3,
+		Hits = {
+			{ Damage = 3.6, Stun = 0.45, Knockback = 3 },
+			{ Damage = 3.6, Stun = 0.45, Knockback = 3 },
+			{ Damage = 4.0, Stun = 0.45, Knockback = 5 },
+			{ Damage = 7.0, Stun = 0.55, Knockback = 40, Launch = 14, ShockwaveRadius = 7, AoeRadius = 6.5 },
+		},
+	},
+	FirstBomb = { -- 1: touch the nearest enemy in front: they're a bomb. Press 1 again to detonate (click)
+		Windup = 0.2, Range = 8, Cone = 80,
+		TouchDamage = 3, TouchStun = 0.3,
+		PrimeTime = 8, -- seconds to press it again before the bomb fizzles
+		Damage = 15, Knockback = 50, Launch = 14, Stun = 0.8, -- the bomb going off
+		SplashRadius = 7, SplashDamage = 5, -- anyone standing next to them
+		Cooldown = 12, -- after it goes off
+		MissCooldown = 2, FizzleCooldown = 5,
+	},
+	SheerHeartAttack = { -- 2: a little tank that rolls out after the nearest enemy and explodes ("LOOK HERE!")
+		Cooldown = 16, Windup = 0.3,
+		Speed = 24, SeekRange = 70, Life = 8,
+		HitRadius = 3.5, ExplodeRadius = 9,
+		Damage = 12, Knockback = 40, Launch = 12, Stun = 0.7,
+	},
+	StrayCat = { -- 3: three air bubbles (Stray Cat's air bombs) drift out in a fan; they burst on whoever they touch
+		Cooldown = 9, Windup = 0.25,
+		Count = 3, Spread = 14, Speed = 18, Life = 3,
+		HitRadius = 3, ExplodeRadius = 6,
+		Damage = 7, Knockback = 25, Stun = 0.5,
+	},
+	Ultimate = { -- BITES THE DUST: everyone near is marked; they blow up; then time rewinds for Kira (his health and where he stood)
+		Windup = 0.8,
+		Range = 45, Delay = 3,
+		Damage = 18, Knockback = 30, Launch = 10, Stun = 1.0,
+		RewindHealth = true, RewindPosition = true,
+	},
+	CorpseBlast = { Radius = 15, Damage = 10, Stun = 0.7, Knockback = 40 }, -- corpse move CONTACT DETONATION: an explosion round him
+}
+		return TuskConfig
+	end)()
+	local warned = false
+	__withTuskDefaults = function(cfg)
+		if type(cfg) ~= "table" then
+			return defaults
+		end
+		for k, v in pairs(defaults) do
+			if cfg[k] == nil then
+				cfg[k] = v
+				if not warned then
+					warned = true
+					warn("[Spin] ReplicatedStorage.TuskConfig is older than this script (it has no TuskConfig." .. tostring(k) .. "). Using the defaults built into the script for now: replace TuskConfig with the newest version.")
+				end
+			end
+		end
+		return cfg
+	end
+end
 	-- Pasted into the wrong script? (e.g. Gyro_Client's code in Gyro_Server)
 	if type(__expect) == "table" and (string.lower(tostring(__expect.Name)) ~= "kira" or __expect.Side ~= "server") then
 		error("this is the code for Kira_Server, but it's in the ModuleScript named " .. tostring(__expect.Script) .. ". Paste " .. tostring(__expect.Script) .. "'s own code into it (or rename it to Kira_Server and put it in ServerScriptService > SpinCharacters).", 0)
@@ -40,7 +119,7 @@ __modules["BitesTheDust"] = function()
 ]]
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Moves = __require("TuskMoves")
 local Kira = __require("Kira")
 
@@ -293,7 +372,7 @@ Numbers: TuskConfig.Kira. All damage goes through S.hit (CombatAdapter).
 ]]
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Moves = __require("TuskMoves")
 
 local Kira = {}

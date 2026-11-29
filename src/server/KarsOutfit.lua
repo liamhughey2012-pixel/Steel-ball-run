@@ -1,17 +1,20 @@
 --[[
 	KarsOutfit  (ServerScriptService.SpinServer.KarsOutfit)
 
-	Gives a character the look of KARS (Part 2) while they play him (TuskAct
-	41) and as the ULTIMATE LIFEFORM (TuskAct 42), built from blocky parts:
-	  * pale skin; long, wavy BLACK hair with a blue sheen down his back
-	  * a white HEADWRAP with a gold ornament in front and curling side
-	    pieces; big gold hoop earrings
-	  * bare chest with a crossed leather HARNESS and a gold disc at the
-	    middle; violet arm guards
-	  * a white WRAP round his hips with a long hanging cloth, dark
-	    trousers with leg wraps, sandals
-	  * as the ULTIMATE LIFEFORM: great white feathered WINGS, gold horns
-	    at his temples, glowing red eyes, and red markings on his chest
+	Gives a character the look of KARS (Part 2) while they play him and as
+	the ULTIMATE LIFEFORM, built from blocky parts, matched to his art
+	(2026-11-29):
+	  * pale skin and a huge muscled torso (pecs, a line down the middle,
+	    eight abs drawn on)
+	  * very long, wild PURPLE-BLACK hair: a heavy mass down his back to his
+	    waist, locks at the sides, spikes flung back
+	  * a LEOPARD-PRINT headwrap (pink-violet, dark spots) trailing back,
+	    a pointed ornament on his forehead, gold earrings
+	  * a purple SCARF round his neck, an end over his shoulder
+	  * big ribbed purple BRACERS on his forearms, purple armlets
+	  * a purple LOINCLOTH with a drape; bare legs; ankle wraps and sandals
+	  * as the ULTIMATE LIFEFORM: red glowing eyes, small white wings at his
+	    temples, glowing streaks in his hair, and a soft light on him
 	The player's own hats/hair are hidden while they play him.
 ]]
 
@@ -23,26 +26,28 @@ local KarsOutfit = {}
 KarsOutfit.Acts = { [41] = true, [42] = true }
 
 local C = {
-	Skin = Color3.fromRGB(232, 210, 186),
-	SkinShade = Color3.fromRGB(200, 176, 150),
-	Hair = Color3.fromRGB(26, 26, 40),
-	HairSheen = Color3.fromRGB(52, 70, 120),
-	Wrap = Color3.fromRGB(240, 236, 222),
-	WrapShade = Color3.fromRGB(206, 200, 184),
-	Gold = Color3.fromRGB(226, 184, 70),
-	GoldDark = Color3.fromRGB(160, 120, 40),
-	Leather = Color3.fromRGB(96, 60, 40),
-	Guard = Color3.fromRGB(110, 80, 150),
-	Pants = Color3.fromRGB(40, 36, 52),
-	Sandal = Color3.fromRGB(120, 84, 50),
-	Feather = Color3.fromRGB(246, 244, 240),
-	FeatherShade = Color3.fromRGB(210, 206, 214),
-	Horn = Color3.fromRGB(236, 200, 110),
-	Mark = Color3.fromRGB(210, 40, 50),
-	Eye = Color3.fromRGB(60, 140, 170),
-	EyeUltimate = Color3.fromRGB(255, 60, 50),
-	Lips = Color3.fromRGB(150, 90, 90),
-	Brow = Color3.fromRGB(30, 28, 40),
+	Skin = Color3.fromRGB(238, 208, 182),
+	SkinShade = Color3.fromRGB(196, 158, 134),
+	Hair = Color3.fromRGB(46, 28, 60),
+	HairSheen = Color3.fromRGB(120, 64, 150),
+	HairDeep = Color3.fromRGB(28, 18, 38),
+	Leopard = Color3.fromRGB(206, 118, 196),
+	LeopardSpot = Color3.fromRGB(70, 24, 80),
+	Ornament = Color3.fromRGB(222, 190, 236),
+	Scarf = Color3.fromRGB(104, 44, 146),
+	ScarfShade = Color3.fromRGB(74, 30, 110),
+	Bracer = Color3.fromRGB(150, 60, 170),
+	BracerRim = Color3.fromRGB(200, 120, 210),
+	Loin = Color3.fromRGB(78, 28, 96),
+	LoinShade = Color3.fromRGB(54, 18, 70),
+	Sandal = Color3.fromRGB(90, 40, 100),
+	Earring = Color3.fromRGB(226, 184, 70),
+	Feather = Color3.fromRGB(250, 246, 240),
+	Glow = Color3.fromRGB(255, 200, 240),
+	Eye = Color3.fromRGB(70, 40, 90),
+	EyeUltimate = Color3.fromRGB(255, 70, 60),
+	Lips = Color3.fromRGB(150, 90, 100),
+	Brow = Color3.fromRGB(46, 28, 60),
 }
 
 local saved = setmetatable({}, { __mode = "k" })
@@ -76,41 +81,73 @@ local function ring(parent, outfit, name, d, depth, color, offset)
 	return p
 end
 
+-- Leopard spots scattered over one face of a piece.
+local function spots(base, outfit, size, face, count, seed)
+	local rnd = Random.new(seed)
+	for _ = 1, count do
+		local u, v = rnd:NextNumber(-0.42, 0.42), rnd:NextNumber(-0.4, 0.4)
+		local d = rnd:NextNumber(0.07, 0.13)
+		local off
+		if face == "Front" then
+			off = CFrame.new(u * size.X, v * size.Y, -size.Z / 2 - 0.006)
+		elseif face == "Back" then
+			off = CFrame.new(u * size.X, v * size.Y, size.Z / 2 + 0.006)
+		elseif face == "Top" then
+			off = CFrame.new(u * size.X, size.Y / 2 + 0.006, v * size.Z)
+		elseif face == "Left" then
+			off = CFrame.new(-size.X / 2 - 0.006, v * size.Y, u * size.Z)
+		else
+			off = CFrame.new(size.X / 2 + 0.006, v * size.Y, u * size.Z)
+		end
+		local thin = (face == "Front" or face == "Back") and Vector3.new(d, d * 0.8, 0.02) or (face == "Top" and Vector3.new(d, 0.02, d * 0.8) or Vector3.new(0.02, d * 0.8, d))
+		piece(base, outfit, "LeopardSpot", thin, C.LeopardSpot, off)
+	end
+end
+
 local function headPieces(head, outfit, ultimate)
 	local s = head.Size.Y / 1.2
 	local w, h, d = head.Size.X / 2, head.Size.Y / 2, head.Size.Z / 2
 	piece(head, outfit, "HeadSkin", head.Size + Vector3.new(0.02, 0.01, 0.02), C.Skin, CFrame.new())
 	local zf = -d - 0.012 * s
 	for _, side in ipairs({ -1, 1 }) do
-		piece(head, outfit, "Brow", Vector3.new(0.26 * s, 0.06 * s, 0.03 * s), C.Brow, CFrame.new(side * 0.2 * s, 0.17 * s, zf) * CFrame.Angles(0, 0, side * -0.32))
-		piece(head, outfit, "EyeWhite", Vector3.new(0.18 * s, 0.07 * s, 0.025 * s), Color3.fromRGB(250, 246, 236), CFrame.new(side * 0.2 * s, 0.06 * s, zf + 0.004 * s))
-		piece(head, outfit, "Eye", Vector3.new(0.08 * s, 0.065 * s, 0.03 * s), ultimate and C.EyeUltimate or C.Eye, CFrame.new(side * 0.19 * s, 0.055 * s, zf - 0.002 * s), ultimate and Enum.Material.Neon or Enum.Material.SmoothPlastic)
-		-- Big gold hoop earrings.
-		ring(head, outfit, "Earring", 0.36 * s, 0.05 * s, C.Gold, CFrame.new(side * (w + 0.04 * s), -0.28 * s, 0) * CFrame.Angles(0, math.pi / 2, 0))
+		piece(head, outfit, "Brow", Vector3.new(0.26 * s, 0.06 * s, 0.03 * s), C.Brow, CFrame.new(side * 0.2 * s, 0.15 * s, zf) * CFrame.Angles(0, 0, side * -0.28))
+		piece(head, outfit, "EyeWhite", Vector3.new(0.18 * s, 0.07 * s, 0.025 * s), Color3.fromRGB(250, 246, 236), CFrame.new(side * 0.2 * s, 0.05 * s, zf + 0.004 * s))
+		piece(head, outfit, "Eye", Vector3.new(0.07 * s, 0.065 * s, 0.03 * s), ultimate and C.EyeUltimate or C.Eye, CFrame.new(side * 0.19 * s, 0.045 * s, zf - 0.002 * s), ultimate and Enum.Material.Neon or Enum.Material.SmoothPlastic)
+		piece(head, outfit, "Cheekbone", Vector3.new(0.12 * s, 0.03 * s, 0.03 * s), C.SkinShade, CFrame.new(side * 0.26 * s, -0.12 * s, zf) * CFrame.Angles(0, 0, side * 0.5))
+		ring(head, outfit, "Earring", 0.3 * s, 0.05 * s, C.Earring, CFrame.new(side * (w + 0.04 * s), -0.3 * s, 0) * CFrame.Angles(0, math.pi / 2, 0))
 	end
-	piece(head, outfit, "Nose", Vector3.new(0.06 * s, 0.16 * s, 0.05 * s), C.SkinShade, CFrame.new(0, -0.06 * s, zf - 0.01 * s))
+	piece(head, outfit, "Nose", Vector3.new(0.06 * s, 0.18 * s, 0.05 * s), C.SkinShade, CFrame.new(0, -0.06 * s, zf - 0.01 * s))
 	piece(head, outfit, "Lips", Vector3.new(0.2 * s, 0.05 * s, 0.03 * s), C.Lips, CFrame.new(0, -0.27 * s, zf))
-	-- The headwrap: a white band and crown, a gold ornament in front, curling side pieces.
-	piece(head, outfit, "Headwrap", Vector3.new(head.Size.X + 0.16 * s, 0.34 * s, head.Size.Z + 0.16 * s), C.Wrap, CFrame.new(0, h - 0.16 * s, 0), Enum.Material.Fabric)
-	piece(head, outfit, "WrapCrown", Vector3.new(head.Size.X * 0.8, 0.3 * s, head.Size.Z * 0.85), C.WrapShade, CFrame.new(0, h + 0.12 * s, 0.03 * s), Enum.Material.Fabric)
-	piece(head, outfit, "Ornament", Vector3.new(0.26 * s, 0.3 * s, 0.06 * s), C.Gold, CFrame.new(0, h - 0.12 * s, -d - 0.1 * s) * CFrame.Angles(0, 0, math.pi / 4), Enum.Material.Metal)
-	piece(head, outfit, "OrnamentGem", Vector3.new(0.12 * s, 0.12 * s, 0.07 * s), Color3.fromRGB(80, 200, 220), CFrame.new(0, h - 0.12 * s, -d - 0.13 * s), Enum.Material.Neon)
-	for _, side in ipairs({ -1, 1 }) do
-		for k = 0, 2 do
-			piece(head, outfit, "WrapCurl", Vector3.new(0.12 * s, 0.22 * s, 0.22 * s), k % 2 == 0 and C.Wrap or C.WrapShade, CFrame.new(side * (w + 0.12 * s + k * 0.06 * s), h - 0.12 * s + k * 0.12 * s, 0.05 * s) * CFrame.Angles(0, 0, side * (0.4 + k * 0.4)), Enum.Material.Fabric)
-		end
-		if ultimate then
-			-- Gold horns at his temples, curving up and back.
-			for k = 0, 3 do
-				piece(head, outfit, "Horn", Vector3.new((0.14 - k * 0.025) * s, 0.24 * s, (0.14 - k * 0.025) * s), C.Horn, CFrame.new(side * (w * 0.7 + k * 0.06 * s), h + 0.2 * s + k * 0.18 * s, -0.05 * s + k * 0.08 * s) * CFrame.Angles(math.rad(-15 * k), 0, side * -0.35), Enum.Material.Metal)
+	-- The LEOPARD-PRINT headwrap: a band round his brow and a wrap over the crown that trails back.
+	local band = piece(head, outfit, "Headwrap", Vector3.new(head.Size.X + 0.16 * s, 0.32 * s, head.Size.Z + 0.16 * s), C.Leopard, CFrame.new(0, h - 0.14 * s, 0), Enum.Material.Fabric)
+	spots(band, outfit, band.Size, "Front", 6, 1)
+	spots(band, outfit, band.Size, "Left", 4, 2)
+	spots(band, outfit, band.Size, "Right", 4, 3)
+	local crown = piece(head, outfit, "WrapCrown", Vector3.new(head.Size.X * 0.85, 0.3 * s, head.Size.Z * 1.05), C.Leopard, CFrame.new(0, h + 0.12 * s, 0.1 * s), Enum.Material.Fabric)
+	spots(crown, outfit, crown.Size, "Top", 7, 4)
+	local tail = piece(head, outfit, "WrapTail", Vector3.new(0.5 * s, 0.9 * s, 0.22 * s), C.Leopard, CFrame.new(0, h - 0.1 * s, d + 0.3 * s) * CFrame.Angles(math.rad(-35), 0, 0), Enum.Material.Fabric)
+	spots(tail, outfit, tail.Size, "Back", 5, 5)
+	-- The ornament on his forehead, rising to a point.
+	piece(head, outfit, "Ornament", Vector3.new(0.2 * s, 0.34 * s, 0.06 * s), C.Ornament, CFrame.new(0, h + 0.02 * s, -d - 0.1 * s), Enum.Material.Metal)
+	piece(head, outfit, "OrnamentTip", Vector3.new(0.14 * s, 0.14 * s, 0.06 * s), C.Ornament, CFrame.new(0, h + 0.2 * s, -d - 0.1 * s) * CFrame.Angles(0, 0, math.pi / 4), Enum.Material.Metal)
+	if ultimate then
+		-- Small white wings at his temples, and a glow.
+		for _, side in ipairs({ -1, 1 }) do
+			for k = 0, 2 do
+				piece(head, outfit, "HeadWing", Vector3.new(0.08 * s, (0.5 - k * 0.1) * s, 0.22 * s), C.Feather, CFrame.new(side * (w + 0.14 * s), h - 0.05 * s + k * 0.12 * s, 0.05 * s + k * 0.08 * s) * CFrame.Angles(math.rad(-20 - k * 15), 0, side * -0.6), Enum.Material.Fabric)
 			end
 		end
 	end
-	-- Long wavy black hair: from under the wrap, past his shoulders.
-	piece(head, outfit, "HairBack", Vector3.new(head.Size.X + 0.2 * s, 1.2 * s, 0.3 * s), C.Hair, CFrame.new(0, -0.1 * s, d + 0.14 * s))
+	-- Long, wild hair: a heavy mass behind, locks at the sides, spikes flung back.
+	piece(head, outfit, "HairBack", Vector3.new(head.Size.X + 0.3 * s, 1.3 * s, 0.4 * s), C.Hair, CFrame.new(0, -0.05 * s, d + 0.18 * s))
 	for _, side in ipairs({ -1, 1 }) do
-		piece(head, outfit, "HairSide", Vector3.new(0.18 * s, 1.0 * s, head.Size.Z * 0.85), C.Hair, CFrame.new(side * (w + 0.08 * s), -0.18 * s, 0.1 * s))
-		piece(head, outfit, "HairSheen", Vector3.new(0.05 * s, 0.7 * s, 0.1 * s), C.HairSheen, CFrame.new(side * (w + 0.18 * s), -0.1 * s, 0.25 * s))
+		piece(head, outfit, "HairSide", Vector3.new(0.22 * s, 1.15 * s, head.Size.Z * 0.9), C.Hair, CFrame.new(side * (w + 0.1 * s), -0.22 * s, 0.1 * s))
+		piece(head, outfit, "HairSheen", Vector3.new(0.05 * s, 0.8 * s, 0.12 * s), C.HairSheen, CFrame.new(side * (w + 0.22 * s), -0.15 * s, 0.25 * s))
+		for k = 0, 2 do
+			local cf = CFrame.new(side * (0.2 + k * 0.15) * s, h + 0.05 * s, (0.3 + k * 0.1) * s) * CFrame.Angles(math.rad(-55 - k * 10), 0, side * math.rad(20 + k * 15))
+			local tip = (ultimate and k == 1) and C.Glow or (k % 2 == 0 and C.Hair or C.HairSheen)
+			piece(head, outfit, "HairSpike", Vector3.new(0.26 * s, (0.8 + k * 0.15) * s, 0.22 * s), tip, cf * CFrame.new(0, 0.4 * s, 0), (ultimate and k == 1) and Enum.Material.Neon or Enum.Material.SmoothPlastic)
+		end
 	end
 end
 
@@ -120,70 +157,92 @@ local function body(character, outfit, ultimate)
 	if upper then
 		local s = upper.Size
 		local top, front, back = s.Y / 2, -s.Z / 2, s.Z / 2
-		piece(upper, outfit, "ChestSkin", s + Vector3.new(0.04, 0.01, 0.04), C.Skin, CFrame.new())
-		piece(upper, outfit, "PecLine", Vector3.new(s.X * 0.5, 0.04, 0.03), C.SkinShade, CFrame.new(0, 0.12, front - 0.03))
-		for k = 0, 2 do
-			piece(upper, outfit, "AbLine", Vector3.new(0.4, 0.035, 0.03), C.SkinShade, CFrame.new(0, -0.15 - k * 0.2, front - 0.03))
-		end
-		-- The crossed harness and its gold disc.
+		local chest = piece(upper, outfit, "ChestSkin", s + Vector3.new(0.04, 0.01, 0.04), C.Skin, CFrame.new())
+		-- Muscles drawn on: pecs, a deep line down the middle, eight abs.
 		for _, side in ipairs({ -1, 1 }) do
-			piece(upper, outfit, "Harness", Vector3.new(0.16, s.Y * 1.25, 0.05), C.Leather, CFrame.new(0, 0, front - 0.05) * CFrame.Angles(0, 0, side * 0.62))
-			piece(upper, outfit, "HarnessBack", Vector3.new(0.16, s.Y * 1.25, 0.05), C.Leather, CFrame.new(0, 0, back + 0.05) * CFrame.Angles(0, 0, side * 0.62))
+			piece(upper, outfit, "PecLine", Vector3.new(s.X * 0.32, 0.05, 0.03), C.SkinShade, CFrame.new(side * s.X * 0.2, 0.08, front - 0.03) * CFrame.Angles(0, 0, side * 0.18))
+			for k = 0, 3 do
+				piece(upper, outfit, "Ab", Vector3.new(0.26, 0.04, 0.03), C.SkinShade, CFrame.new(side * 0.16, -0.12 - k * 0.15, front - 0.03))
+			end
 		end
-		ring(upper, outfit, "HarnessDisc", 0.42, 0.08, C.Gold, CFrame.new(0, 0, front - 0.09))
-		-- His long hair falling down his back.
-		for k = -2, 2 do
-			local len = 2.0 - math.abs(k) * 0.2
-			piece(upper, outfit, "LongHair", Vector3.new(0.26, len, 0.14), math.abs(k) == 1 and C.HairSheen or C.Hair, CFrame.new(k * 0.22, top + 0.4, back + 0.2) * CFrame.Angles(math.rad(5), 0, math.rad(k * -3)) * CFrame.new(0, -len / 2, 0))
+		piece(upper, outfit, "MidLine", Vector3.new(0.04, s.Y * 0.75, 0.03), C.SkinShade, CFrame.new(0, -0.12, front - 0.03))
+		-- The purple SCARF wrapped round his neck, one end over his shoulder.
+		piece(upper, outfit, "Scarf", Vector3.new(s.X * 0.62, 0.42, s.Z + 0.24), C.Scarf, CFrame.new(0, top + 0.08, 0), Enum.Material.Fabric)
+		piece(upper, outfit, "ScarfFold", Vector3.new(s.X * 0.66, 0.1, s.Z + 0.28), C.ScarfShade, CFrame.new(0, top - 0.08, 0), Enum.Material.Fabric)
+		piece(upper, outfit, "ScarfEnd", Vector3.new(0.4, 1.1, 0.08), C.Scarf, CFrame.new(-s.X * 0.28, top - 0.5, back + 0.08) * CFrame.Angles(0, 0, 0.15), Enum.Material.Fabric)
+		piece(upper, outfit, "ScarfEnd2", Vector3.new(0.34, 0.7, 0.08), C.ScarfShade, CFrame.new(s.X * 0.2, top - 0.3, front - 0.06) * CFrame.Angles(0, 0, -0.25), Enum.Material.Fabric)
+		-- His long hair falling down his back, wild and wide.
+		for k = -4, 4 do
+			local len = 2.8 - math.abs(k) * 0.22
+			local col = math.abs(k) % 2 == 1 and C.HairSheen or (k == 0 and C.HairDeep or C.Hair)
+			if ultimate and math.abs(k) == 2 then
+				col = C.Glow
+			end
+			piece(upper, outfit, "LongHair", Vector3.new(0.26, len, 0.16), col, CFrame.new(k * 0.2, top + 0.5, back + 0.26 + math.abs(k) * 0.03) * CFrame.Angles(math.rad(8), 0, math.rad(k * -6)) * CFrame.new(0, -len / 2, 0), (ultimate and math.abs(k) == 2) and Enum.Material.Neon or Enum.Material.SmoothPlastic)
+		end
+		-- The MANE: big wild locks spilling out to both sides and back, past his shoulders.
+		for _, side in ipairs({ -1, 1 }) do
+			for k = 0, 4 do
+				local len = 2.3 - k * 0.12
+				local cf = CFrame.new(side * (0.5 + k * 0.07), top + 1.05 - k * 0.08, 0.15 + k * 0.12) * CFrame.Angles(math.rad(-10 + k * 7), 0, side * math.rad(22 + k * 10)) * CFrame.new(0, -len / 2, 0)
+				local col = k % 2 == 0 and C.Hair or C.HairSheen
+				local glow = ultimate and k == 2
+				piece(upper, outfit, "Mane", Vector3.new(0.32, len, 0.46 - k * 0.04), glow and C.Glow or col, cf, glow and Enum.Material.Neon or Enum.Material.SmoothPlastic)
+				piece(upper, outfit, "ManeTip", Vector3.new(0.18, 0.4, 0.22), col, cf * CFrame.new(side * 0.05, -len / 2 - 0.14, 0) * CFrame.Angles(0, 0, side * 0.4))
+			end
+			-- and locks flung up and back over his head, as if in a wind
+			for k = 0, 2 do
+				local len = 1.4 + k * 0.2
+				local cf = CFrame.new(side * (0.25 + k * 0.2), top + 1.4, back + 0.1) * CFrame.Angles(math.rad(-40 - k * 12), 0, side * math.rad(25 + k * 15)) * CFrame.new(0, len / 2, 0)
+				piece(upper, outfit, "WindLock", Vector3.new(0.3, len, 0.3), k == 1 and C.HairSheen or C.Hair, cf)
+			end
 		end
 		if ultimate then
-			-- Red markings across his chest.
-			for _, side in ipairs({ -1, 1 }) do
-				piece(upper, outfit, "Mark", Vector3.new(0.5, 0.06, 0.03), C.Mark, CFrame.new(side * 0.45, 0.35, front - 0.04) * CFrame.Angles(0, 0, side * -0.4), Enum.Material.Neon)
-			end
-			-- The wings: three long feather rows each side, fanning out.
-			for _, side in ipairs({ -1, 1 }) do
-				for k = 1, 4 do
-					local len = 3.3 - k * 0.35
-					local base = CFrame.new(side * 0.4, top - 0.2, back + 0.25) * CFrame.Angles(math.rad(10), side * math.rad(18), side * -math.rad(25 + k * 18))
-					piece(upper, outfit, "Wing", Vector3.new(0.5, len, 0.1), k % 2 == 0 and C.FeatherShade or C.Feather, base * CFrame.new(0, len / 2, 0), Enum.Material.Fabric)
-					piece(upper, outfit, "WingTip", Vector3.new(0.3, 0.4, 0.11), C.Feather, base * CFrame.new(0, len + 0.1, 0) * CFrame.Angles(0, 0, math.pi / 4), Enum.Material.Fabric)
-				end
-			end
+			-- The Ultimate Lifeform glows.
+			local light = Instance.new("PointLight")
+			light.Color = C.Glow
+			light.Range = 14
+			light.Brightness = 1.6
+			light.Parent = chest
 		end
 	end
 	if lower then
 		local ls = lower.Size
-		piece(lower, outfit, "Trousers", ls + Vector3.new(0.06, 0.02, 0.06), C.Pants, CFrame.new())
-		-- The white wrap and its long hanging cloth.
-		piece(lower, outfit, "Wrap", Vector3.new(ls.X + 0.24, 0.5, ls.Z + 0.24), C.Wrap, CFrame.new(0, 0, 0), Enum.Material.Fabric)
-		piece(lower, outfit, "WrapKnot", Vector3.new(0.3, 0.3, 0.12), C.WrapShade, CFrame.new(-ls.X * 0.3, 0.05, -ls.Z / 2 - 0.14), Enum.Material.Fabric)
-		piece(lower, outfit, "Cloth", Vector3.new(0.6, 1.8, 0.06), C.Wrap, CFrame.new(0, -0.9, -ls.Z / 2 - 0.15), Enum.Material.Fabric)
-		piece(lower, outfit, "ClothBack", Vector3.new(0.7, 1.6, 0.06), C.WrapShade, CFrame.new(0, -0.8, ls.Z / 2 + 0.15), Enum.Material.Fabric)
-		piece(lower, outfit, "Belt", Vector3.new(ls.X + 0.26, 0.12, ls.Z + 0.26), C.Gold, CFrame.new(0, ls.Y / 2 + 0.02, 0), Enum.Material.Metal)
+		piece(lower, outfit, "HipSkin", ls + Vector3.new(0.04, 0.01, 0.04), C.Skin, CFrame.new())
+		-- The purple loincloth, a drape hanging in front.
+		piece(lower, outfit, "Loincloth", Vector3.new(ls.X + 0.1, ls.Y * 0.7, ls.Z + 0.1), C.Loin, CFrame.new(0, -ls.Y * 0.15, 0), Enum.Material.Fabric)
+		piece(lower, outfit, "LoinBand", Vector3.new(ls.X + 0.12, 0.08, ls.Z + 0.12), C.LoinShade, CFrame.new(0, ls.Y * 0.18, 0), Enum.Material.Fabric)
+		piece(lower, outfit, "Drape", Vector3.new(0.5, 0.9, 0.06), C.Loin, CFrame.new(-ls.X * 0.12, -0.5, -ls.Z / 2 - 0.1) * CFrame.Angles(0, 0, 0.08), Enum.Material.Fabric)
 	end
 	for _, name in ipairs({ "LeftUpperArm", "RightUpperArm", "LeftLowerArm", "RightLowerArm", "LeftHand", "RightHand", "Left Arm", "Right Arm" }) do
 		local arm = character:FindFirstChild(name)
 		if arm then
 			local as = arm.Size
 			piece(arm, outfit, "ArmSkin", as + Vector3.new(0.03, 0.01, 0.03), C.Skin, CFrame.new())
-			if name:find("Upper") or name == "Left Arm" or name == "Right Arm" then
-				piece(arm, outfit, "Armband", Vector3.new(as.X + 0.14, 0.16, as.Z + 0.14), C.Gold, CFrame.new(0, as.Y * 0.2, 0), Enum.Material.Metal)
+			if name:find("Upper") then
+				piece(arm, outfit, "Armlet", Vector3.new(as.X + 0.14, 0.18, as.Z + 0.14), C.Bracer, CFrame.new(0, as.Y * 0.25, 0), Enum.Material.Fabric)
 			end
-			if name:find("Lower") then
-				piece(arm, outfit, "Guard", Vector3.new(as.X + 0.12, as.Y * 0.7, as.Z + 0.12), C.Guard, CFrame.new(0, -as.Y * 0.05, 0))
-				piece(arm, outfit, "GuardRim", Vector3.new(as.X + 0.14, 0.08, as.Z + 0.14), C.Gold, CFrame.new(0, as.Y * 0.3, 0), Enum.Material.Metal)
+			-- Big ribbed purple bracers on his forearms.
+			if name:find("Lower") or name == "Left Arm" or name == "Right Arm" then
+				local y0 = name:find("Lower") and -as.Y * 0.05 or -as.Y * 0.25
+				for k = 0, 4 do
+					piece(arm, outfit, "Bracer", Vector3.new(as.X + (k % 2 == 0 and 0.2 or 0.14), 0.12, as.Z + (k % 2 == 0 and 0.2 or 0.14)), k % 2 == 0 and C.BracerRim or C.Bracer, CFrame.new(0, y0 - 0.25 + k * 0.13, 0), Enum.Material.Fabric)
+				end
 			end
 		end
 	end
+	-- Bare legs; purple ankle wraps and sandals.
 	for _, name in ipairs({ "LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg", "RightLowerLeg", "Left Leg", "Right Leg" }) do
 		local leg = character:FindFirstChild(name)
 		if leg then
 			local ls = leg.Size
-			piece(leg, outfit, "Trousers", ls + Vector3.new(0.06, 0.02, 0.06), C.Pants, CFrame.new())
+			piece(leg, outfit, "LegSkin", ls + Vector3.new(0.03, 0.01, 0.03), C.Skin, CFrame.new())
+			if name:find("Upper") then
+				piece(leg, outfit, "LoinLeg", Vector3.new(ls.X + 0.08, ls.Y * 0.22, ls.Z + 0.08), C.Loin, CFrame.new(0, ls.Y * 0.38, 0), Enum.Material.Fabric)
+			end
 			if name:find("Lower") or name == "Left Leg" or name == "Right Leg" then
-				for k = 0, 3 do
-					piece(leg, outfit, "LegWrap", Vector3.new(ls.X + 0.1, 0.1, ls.Z + 0.1), C.WrapShade, CFrame.new(0, -ls.Y / 2 + 0.2 + k * 0.18, 0) * CFrame.Angles(0, 0, (k % 2 == 0 and 1 or -1) * 0.12), Enum.Material.Fabric)
+				for k = 0, 1 do
+					piece(leg, outfit, "AnkleWrap", Vector3.new(ls.X + 0.08, 0.1, ls.Z + 0.08), C.Sandal, CFrame.new(0, -ls.Y / 2 + 0.12 + k * 0.14, 0), Enum.Material.Fabric)
 				end
 			end
 		end
@@ -192,9 +251,8 @@ local function body(character, outfit, ultimate)
 		local foot = character:FindFirstChild(name)
 		if foot then
 			local fs = foot.Size
-			piece(foot, outfit, "Sandal", Vector3.new(fs.X + 0.08, 0.1, fs.Z + 0.14), C.Sandal, CFrame.new(0, -fs.Y / 2 + 0.03, -0.04))
-			piece(foot, outfit, "SandalStrap", Vector3.new(fs.X + 0.1, 0.08, 0.1), C.Sandal, CFrame.new(0, 0, -fs.Z * 0.2))
 			piece(foot, outfit, "Foot", fs + Vector3.new(0.02, 0, 0.02), C.Skin, CFrame.new())
+			piece(foot, outfit, "Sandal", Vector3.new(fs.X + 0.08, 0.1, fs.Z + 0.14), C.Sandal, CFrame.new(0, -fs.Y / 2 + 0.03, -0.04))
 		end
 	end
 end

@@ -4,7 +4,7 @@ status: built
 updated: 2026-11-24
 ---
 # Jodio Joestar (The JOJOLands): NOVEMBER RAIN
-Jodio from Part 9. Pick him from the character dropdown (JODIO JOESTAR). Numbers: `TuskConfig.Jodio`. Act 17.
+Jodio from Part 9. Pick him from the character dropdown (JODIO JOESTAR). Numbers: `TuskConfig.Jodio`. id 17.
 Server moves: `TuskActs/Jodio`. Visuals: `TuskActVFX/JodioVFX`. Stand model: `TuskActVFX/NovemberRainStand`. Look: `JodioOutfit`. Scripts: `Jodio_Server` + `Jodio_Client`.
 Matched to the reference art the user sent (2026-11-24).
 

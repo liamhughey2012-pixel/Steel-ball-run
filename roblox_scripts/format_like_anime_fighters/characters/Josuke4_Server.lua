@@ -8,6 +8,74 @@
 ]]
 
 return function(__modules, __require, __hasModule, __expect)
+local __withTuskDefaults
+do
+	local defaults = (function()
+		local TuskConfig = {}
+TuskConfig.Josuke4 = {
+	M1 = { -- DORA COMBO: Crazy Diamond punches with him; the 4th is a heavy straight that launches
+		Interval = 0.26, ResetAfter = 1.1, EndLag = 0.85, Windup = 0.07,
+		HitboxSize = Vector3.new(5, 5, 6.5), HitboxForward = 3.6, MaxTargets = 3,
+		Hits = {
+			{ Damage = 3.7, Stun = 0.45, Knockback = 3 },
+			{ Damage = 3.7, Stun = 0.45, Knockback = 3 },
+			{ Damage = 4.2, Stun = 0.45, Knockback = 5 },
+			{ Damage = 7.5, Stun = 0.55, Knockback = 42, Launch = 14, ShockwaveRadius = 7, AoeRadius = 6.5 },
+		},
+	},
+	DoraRush = { -- 1: DORARARA: a storm of punches in front of him, dragging them along
+		Cooldown = 11, Windup = 0.15,
+		Duration = 1.4, Tick = 0.09,
+		Damage = 0.95, Stun = 0.35, Knockback = 0,
+		HitboxSize = Vector3.new(6, 6, 7), HitboxForward = 4, MaxTargets = 4,
+		Drag = 6,
+		WalkMultiplier = 0.55,
+		FinalDamage = 8, FinalKnockback = 70, FinalLaunch = 12, FinalStun = 0.7, -- "DORA!"
+		ShockwaveRadius = 8, ShockwaveDamage = 3,
+	},
+	RockFusion = { -- 2: BREAK & RESTORE: punch the nearest enemy in front, then "fix" them into a lump of rock
+		Cooldown = 13, MissCooldown = 3, Windup = 0.25,
+		Range = 9, Cone = 80,
+		Damage = 7, -- the punch
+		EncaseTime = 2.2, -- stuck in the rock (can't move or act)
+		BurstDamage = 7, BurstKnockback = 40, BurstLaunch = 10, -- the rock breaks off
+	},
+	HomingShard = { -- 3: a bloodied glass shard; Crazy Diamond restores it, so it flies back to the blood (the nearest enemy)
+		Cooldown = 8, Windup = 0.25,
+		LockRange = 90, Cone = 120, -- picks the nearest enemy in front this close
+		Speed = 75, Turn = 7, -- studs/s, how hard it steers
+		Life = 2.2, HitRadius = 3,
+		Damage = 8, Stun = 0.6, Knockback = 10,
+	},
+	Ultimate = { -- "WHAT DID YOU SAY ABOUT MY HAIR?!": he snaps. Hits harder, moves faster, rush and fusion ready at once
+		Windup = 0.9,
+		Duration = 10, BotDuration = 7,
+		DamageMultiplier = 1.3,
+		SpeedMultiplier = 1.2,
+		ShoutRadius = 14, ShoutDamage = 6, ShoutKnockback = 45, -- the outburst blows people back
+		ResetCooldowns = { "DoraRush", "RockFusion" },
+	},
+	CorpseDora = { Radius = 16, Hits = 6, Gap = 0.08, Damage = 2, FinalDamage = 6, Stun = 0.6 }, -- corpse move DORA BARRAGE: a 360 rush
+}
+		return TuskConfig
+	end)()
+	local warned = false
+	__withTuskDefaults = function(cfg)
+		if type(cfg) ~= "table" then
+			return defaults
+		end
+		for k, v in pairs(defaults) do
+			if cfg[k] == nil then
+				cfg[k] = v
+				if not warned then
+					warned = true
+					warn("[Spin] ReplicatedStorage.TuskConfig is older than this script (it has no TuskConfig." .. tostring(k) .. "). Using the defaults built into the script for now: replace TuskConfig with the newest version.")
+				end
+			end
+		end
+		return cfg
+	end
+end
 	-- Pasted into the wrong script? (e.g. Gyro_Client's code in Gyro_Server)
 	if type(__expect) == "table" and (string.lower(tostring(__expect.Name)) ~= "josuke4" or __expect.Side ~= "server") then
 		error("this is the code for Josuke4_Server, but it's in the ModuleScript named " .. tostring(__expect.Script) .. ". Paste " .. tostring(__expect.Script) .. "'s own code into it (or rename it to Josuke4_Server and put it in ServerScriptService > SpinCharacters).", 0)
@@ -41,7 +109,7 @@ Numbers: TuskConfig.Josuke4. All damage goes through S.hit (CombatAdapter).
 ]]
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Moves = __require("TuskMoves")
 
 local Josuke4 = {}

@@ -24,6 +24,1516 @@ local MAP_ORIGIN = Vector3.new(0, 0, 0) -- move the map away from an existing on
 -- Private copies of the built-ins we print with, so nothing loaded later can break them.
 local print, warn = print, warn
 local __modules = {}
+local __withTuskDefaults
+do
+	local defaults = (function()
+		local TuskConfig = {}
+TuskConfig.Act1 = {
+	M1 = {
+		Interval = 0.3, -- min time between hits
+		ResetAfter = 1.1, -- combo resets after this long without hitting
+		EndLag = 0.9, -- recovery after the 4th hit
+		Windup = 0.11, -- hitbox delay after the swing starts
+		HitboxSize = Vector3.new(5, 5, 5.5),
+		HitboxForward = 3.2,
+		MaxTargets = 3,
+		Hits = {
+			{ Name = "Tusk Jab", Damage = 3.5, Stun = 0.45, Knockback = 3 },
+			{ Name = "Nail Strike", Damage = 3.5, Stun = 0.45, Knockback = 4 },
+			{ Name = "Spinning Assist", Damage = 3, Stun = 0.45, Knockback = 5, Projectile = { Speed = 160, Radius = 0.9, Range = 22 } },
+			{ Name = "Shock Finisher", Damage = 6, Stun = 0.5, Knockback = 42, Launch = 10, ShockwaveRadius = 7 },
+		},
+	},
+	NailShot = {
+		Cooldown = 4,
+		Startup = 0.35, -- hand up, fingers up, nails whirling... then he levels it and fires
+		Damage = 8,
+		Speed = 150,
+		Radius = 0.7,
+		Range = 160,
+		Stun = 0.35,
+		Knockback = 10,
+	},
+	NailBarrage = {
+		Cooldown = 9,
+		Startup = 0.3,
+		Count = 5,
+		Interval = 0.09,
+		SpreadDegrees = 7,
+		Damage = 3,
+		Speed = 170,
+		Radius = 0.6,
+		Range = 140,
+		Stun = 0.25,
+		Knockback = 4,
+	},
+	SpinningNail = {
+		Cooldown = 10,
+		FullChargeAt = 1.2, -- seconds to full charge (golden-blue trail)
+		MaxHold = 3, -- auto-release
+		WalkSpeedMultiplier = 0.6,
+		MinDamage = 8,
+		MaxDamage = 19,
+		MinSpeed = 120,
+		MaxSpeed = 190,
+		MinRadius = 0.8,
+		MaxRadius = 1.6,
+		Range = 200,
+		Stun = 0.55,
+		Knockback = 38,
+	},
+	Ultimate = { -- TUSK AWAKENING -> evolves to Act 2
+		Windup = 1.7, -- cinematic buildup (armored, can't be stunned)
+		Radius = 18,
+		Damage = 15,
+		Stun = 0.6,
+		Knockback = 55,
+		Launch = 25,
+		Duration = 20, -- (Menu mode only) Awakened buff length
+		CooldownMultiplier = 0.6,
+		DamageMultiplier = 1.25,
+	},
+}
+TuskConfig.Act2 = {
+	M1 = {
+		Interval = 0.28, ResetAfter = 1.1, EndLag = 0.85, Windup = 0.1,
+		HitboxSize = Vector3.new(5.5, 5, 6), HitboxForward = 3.4, MaxTargets = 3,
+		Hits = {
+			{ Damage = 3.5, Stun = 0.45, Knockback = 3 },
+			{ Damage = 3.5, Stun = 0.45, Knockback = 4, Portal = true },
+			{ Damage = 3.5, Stun = 0.45, Knockback = 5 },
+			{ Damage = 7, Stun = 0.5, Knockback = 45, Launch = 14, Portal = true, ShockwaveRadius = 8 },
+		},
+	},
+	WormholeNail = { Cooldown = 6, Startup = 0.35, Damage = 8, ExitDamage = 7, Speed = 160, Radius = 0.75, Range = 170, ExitDelay = 0.4, ExitSearch = 12, Stun = 0.4, Knockback = 14 },
+	UndergroundPursuit = { Cooldown = 11, Range = 45, ConeDegrees = 100, BurrowTime = 0.55, WarningTime = 0.35, Damage = 11, Stun = 0.55, Knockback = 20, Launch = 30, HitRadius = 7 },
+	NailDimension = { Cooldown = 13, Range = 70, ConeDegrees = 50, Portals = 3, PortalRadius = 11, OpenTime = 0.4, Damage = 5, Speed = 140, Stun = 0.35, Knockback = 8, FinalRadius = 9, FinalDamage = 6 },
+	Ultimate = { -- DIMENSIONAL STORM -> evolves to Act 3
+		Windup = 1.5, Radius = 24, Portals = 6, Waves = 3, WaveInterval = 0.35,
+		NailDamage = 3, NailSpeed = 150, BurstRadius = 22, BurstDamage = 14, Stun = 0.6, Knockback = 55, Launch = 25,
+	},
+}
+TuskConfig.Act3 = {
+	M1 = {
+		Interval = 0.24, ResetAfter = 1.0, EndLag = 0.8, Windup = 0.08,
+		HitboxSize = Vector3.new(5.5, 5, 6), HitboxForward = 3.4, MaxTargets = 3,
+		Hits = {
+			{ Damage = 3.5, Stun = 0.42, Knockback = 3 },
+			{ Damage = 3.5, Stun = 0.42, Knockback = 3, Portal = true },
+			{ Damage = 4, Stun = 0.42, Knockback = 4, Portal = true },
+			{ Damage = 7.5, Stun = 0.5, Knockback = 30, Launch = 42, Portal = true, ShockwaveRadius = 9 },
+		},
+	},
+	DimensionalStep = { Cooldown = 5, Distance = 28, IFrames = 0.25 },
+	SpatialPursuit = { Cooldown = 12, Range = 75, ConeDegrees = 60, Portals = 4, PortalRadius = 12, OpenTime = 0.35, Stagger = 0.14, Damage = 4.5, Speed = 170, Stun = 0.35, Knockback = 8 },
+	DimensionalBreak = { Cooldown = 14, Charge = 0.75, Length = 34, Width = 12, Damage = 16, Stun = 0.6, Knockback = 60, Launch = 18 },
+	Ultimate = { -- INFINITE DIMENSION -> evolves to Act 4
+		Windup = 1.9, Radius = 26, Portals = 8, Damage = 20, Stun = 0.65, Knockback = 65, Launch = 35,
+	},
+}
+TuskConfig.Act4 = {
+	M1 = {
+		Interval = 0.33, ResetAfter = 1.2, EndLag = 1.0, Windup = 0.13,
+		HitboxSize = Vector3.new(6.5, 6, 7), HitboxForward = 3.8, MaxTargets = 3,
+		Hits = {
+			{ Damage = 5, Stun = 0.5, Knockback = 6 },
+			{ Damage = 5, Stun = 0.5, Knockback = 6 },
+			{ Damage = 2.5, Stun = 0.5, Knockback = 2, Repeat = 3, RepeatInterval = 0.08 },
+			{ Damage = 10, Stun = 0.55, Knockback = 60, Launch = 22, ShockwaveRadius = 13, AoeRadius = 9 },
+		},
+	},
+	GoldenSpinNail = { Cooldown = 7, Startup = 0.4, Damage = 16, Speed = 175, Radius = 1.4, Range = 210, Stun = 0.5, Knockback = 40, ImpactRadius = 6, ImpactDamage = 5 },
+	InfiniteRotation = {
+		Cooldown = 15, WalkSpeedMultiplier = 0.4, MaxHold = 3.5,
+		Stages = { 0.6, 1.3, 2.0 }, -- seconds of charge for stage 1 / 2 / 3
+		Damage = { 12, 20, 30 }, Radius = { 1.6, 2.4, 3.4 }, Speed = { 140, 150, 160 },
+		ImpactRadius = { 6, 10, 16 }, ImpactDamage = { 4, 8, 12 }, Range = 220, Stun = 0.6, Knockback = 55,
+	},
+	GoldenPursuit = { Cooldown = 12, Distance = 32, Hits = 3, HitInterval = 0.13, HitDamage = 4, FinalDamage = 12, Stun = 0.5, Knockback = 65, Launch = 25, FinalRadius = 12 },
+	Ultimate = { -- INFINITE ROTATION (Act 4 stays Act 4)
+		Windup = 2.6, ProjectileRadius = 4, Speed = 95, Range = 180, Damage = 32,
+		BlastRadius = 18, BlastDamage = 14, Stun = 0.8, Knockback = 80, Launch = 40,
+	},
+}
+TuskConfig.Awakening = {
+	Windup = { 1.4, 1.6, 1.8 },
+	Damage = { 14, 19, 24 },
+	ProjectileRadius = { 2, 2.6, 3.2 },
+	BlastRadius = { 10, 13, 16 },
+	BlastDamage = { 6, 8, 11 },
+	Speed = 110, Range = 180,
+	Stun = 0.7, Knockback = 55, Launch = 25,
+}
+TuskConfig.Blackmore = {
+	M1 = { -- RAINDROP COMBO: shard strikes, the finisher fans out hardened drops
+		Interval = 0.28, ResetAfter = 1.1, EndLag = 0.8, Windup = 0.08,
+		HitboxSize = Vector3.new(5, 5, 6.5), HitboxForward = 3.6, MaxTargets = 3,
+		Hits = {
+			{ Damage = 3.5, Stun = 0.45, Knockback = 3 },
+			{ Damage = 3.5, Stun = 0.45, Knockback = 3 },
+			{ Damage = 4, Stun = 0.45, Knockback = 5 },
+			{ Damage = 7, Stun = 0.5, Knockback = 40, Launch = 10, ShockwaveRadius = 7, AoeRadius = 7 },
+		},
+	},
+	RaindropBlades = { -- drops freeze in a fan, then fire as a volley
+		Cooldown = 6, Startup = 0.3,
+		Drops = 7, Spread = 34, -- degrees across the fan
+		Speed = 140, Radius = 0.8, Range = 55,
+		Damage = 3, Stun = 0.35, Knockback = 4, MaxHitsPerTarget = 3,
+	},
+	RaindropStep = { -- dash along a stair of frozen drops; the hanging drops cut anyone who walks through
+		Cooldown = 7, Windup = 0.08, Distance = 28, Travel = 0.25,
+		TrailTime = 3, TrailWidth = 4, TrailTick = 0.25, TrailDamage = 2, TrailStun = 0.3, TrailHitEvery = 0.5,
+	},
+	RaindropCage = { -- a dome of frozen drops round the nearest enemy: moving cuts them
+		Cooldown = 11, MissCooldown = 3, Windup = 0.22,
+		Range = 16, Cone = 60,
+		Damage = 5, Stun = 0.6,
+		CageTime = 2.5, Slow = 0.45, Tick = 0.3, MoveDamage = 2, MoveThreshold = 0.8,
+	},
+	RainWalk = { -- while it rains (or in his own storm): double-jump to step on frozen raindrops in mid-air
+		FloatTime = 6, -- seconds he can stay up per float
+		MaxSteps = 8, -- jump again in the air to step higher, this many times
+		Cooldown = 3, -- after the float ends
+	},
+	Ultimate = { -- CATCH THE RAINBOW: a downpour round him; the rain slices everyone, he scatters from the first hit, then every drop fires inward
+		Windup = 0.8, Radius = 18, Duration = 5, Tick = 0.5, TickDamage = 1.5, TickStun = 0.4,
+		ScatterDistance = 8,
+		BurstDamage = 12, BurstKnockback = 45, BurstLaunch = 20, BurstStun = 0.7,
+	},
+}
+TuskConfig.BlockyModels = true
+TuskConfig.Bounty = {
+	Enabled = true,
+	BoardOffset = Vector3.new(-20, 0, 140), -- from the map origin (the spawn is at 0, 0, 150)
+	BoardFacing = Vector3.new(1, 0, 0.5), -- which way the posters face (towards the spawn)
+	BaseReward = 100, -- Cash for a player
+	StreakReward = 50, -- + this per kill on their current streak
+	NPCReward = 75, -- Cash for a Stand-user NPC
+	KillCreditTime = 6, -- seconds: your hit must be this recent for the kill to count
+	Duration = 300, -- seconds before an accepted bounty runs out
+	MaxPosters = 12,
+	StartingCash = 250, -- every player starts with this (so they can post a bounty or shop straight away)
+	StudioCash = 0, -- testing in Roblox Studio: start with at least this much (0 = no extra)
+	-- PUT A PRICE ON THEIR HEAD: pay to raise another player's bounty. Whoever
+	-- takes them down next gets it (contract or not); it's gone when they die.
+	PlaceAmount = 100, PlaceMax = 10000,
+	-- POST A BOUNTY (the POST tab): put your own Cash on anyone in the server
+	-- (yourself too), any Stand-user NPC, or any Saint's Corpse part, for as
+	-- much as you like. Whoever takes them down (or takes the part) is paid
+	-- it, contract or not. A price on a player stays on until someone takes
+	-- them down (dying any other way doesn't clear it). If the target leaves
+	-- or an NPC vanishes without being taken down, everyone who posted gets
+	-- their Cash back.
+	Post = {
+		Min = 25, -- smallest post
+		Max = 5000, -- biggest single post
+		Cap = 10000, -- most that can be on one target at once
+		Quick = { 25, 100, 500 }, -- the +$ buttons
+		Announce = true, -- tell the whole server when a bounty's posted
+	},
+	-- JOBS: a few paid tasks on the board, the same for everyone, swapped for
+	-- new ones every RefreshEvery seconds. Progress counts on its own (no
+	-- need to accept); you're paid the moment one's done.
+	Jobs = {
+		Count = 3, RefreshEvery = 600,
+		Types = {
+			{ Id = "NPCKills", Text = "Take down %d Stand-user NPCs", Goal = { 2, 4 }, PayEach = 60 },
+			{ Id = "PlayerKills", Text = "Defeat %d players", One = "Defeat a player", Goal = { 1, 3 }, PayEach = 90 },
+			{ Id = "Damage", Text = "Deal %d damage", Goal = { 300, 600 }, PayEach = 0.35 },
+			{ Id = "PerfectBlocks", Text = "Land %d perfect blocks", Goal = { 2, 4 }, PayEach = 50 },
+			{ Id = "PerfectDodges", Text = "Perfect-dodge %d attacks (dash through them)", Goal = { 2, 4 }, PayEach = 50 },
+			{ Id = "Bounties", Text = "Claim %d bounties", One = "Claim a bounty", Goal = { 1, 2 }, PayEach = 120 },
+			{ Id = "Corpse", Text = "Take %d Saint's Corpse parts", One = "Take a Saint's Corpse part", Goal = { 1, 1 }, PayEach = 150 },
+		},
+	},
+	-- SHOP: spend Cash. Effects last until they run out or you die.
+	-- Category groups them on the shop page; Emoji is the picture on the card;
+	-- Tag is the short effect chip.
+	Shop = {
+		{ Id = "Bandages", Category = "SUPPLIES", Emoji = "🩹", Tag = "+40 HP", Name = "BANDAGES", Price = 60, Text = "Heal 40 health right now", Icon = "+", Heal = 40 },
+		{ Id = "Tonic", Category = "TONICS", Emoji = "🧪", Tag = "+15% SPEED", Name = "SNAKE-OIL TONIC", Price = 90, Text = "+15% speed for 2 minutes", Icon = "~", Speed = 1.15, Time = 120 },
+		{ Id = "Horseshoe", Category = "TONICS", Emoji = "🍀", Tag = "+25% ULT", Name = "LUCKY HORSESHOE", Price = 120, Text = "+25% ultimate charge for 2 minutes", Icon = "U", UltGain = 1.25, Time = 120 },
+		{ Id = "Compass", Category = "SUPPLIES", Emoji = "🧭", Tag = "CORPSE FINDER", Name = "CORPSE COMPASS", Price = 100, Text = "Points you to the nearest Saint's Corpse part for 60 s", Icon = "N", Time = 60 },
+		{ Id = "Canteen", Category = "SUPPLIES", Emoji = "🥤", Tag = "+3 HP/S", Name = "TIN CANTEEN", Price = 80, Text = "Heal 3 health a second for 20 s", Icon = "C", Regen = 3, Time = 20 },
+		{ Id = "Duster", Category = "GEAR", Emoji = "🧥", Tag = "-15% DAMAGE TAKEN", Name = "LEATHER DUSTER", Price = 140, Text = "Take 15% less damage for 2 minutes", Icon = "D", Resist = 0.85, Time = 120 },
+		{ Id = "Whiskey", Category = "TONICS", Emoji = "🥃", Tag = "+12% DAMAGE", Name = "RYE WHISKEY", Price = 130, Text = "Hit 12% harder for 90 s", Icon = "W", Damage = 1.12, Time = 90 },
+		{ Id = "Badge", Category = "GEAR", Emoji = "⭐", Tag = "+50% BOUNTY PAY", Name = "PINKERTON BADGE", Price = 160, Text = "Bounties and prices you claim pay 50% more for 3 minutes", Icon = "*", BountyBonus = 1.5, Time = 180 },
+		{ Id = "Smoke", Category = "GEAR", Emoji = "💨", Tag = "HIDE FROM HUNTERS", Name = "SMOKE BOMB", Price = 110, Text = "Hunters lose your trail (no marker, no distance) for 60 s", Icon = "S", Time = 60 },
+		{ Id = "SteelBall", Category = "THROWABLES", Emoji = "🟢", Tag = "ONE THROW", Name = "STEEL BALL", Price = 150, Text = "One Zeppeli steel ball to throw (X). Gyro gets a Spin boost for 60 s too", Icon = "O", Throwable = "Steel" },
+		{ Id = "WreckingBall", Category = "THROWABLES", Emoji = "🟠", Tag = "ONE THROW · BLAST", Name = "WRECKING BALL", Price = 220, Text = "One wrecking ball to throw (X): it bursts and blasts everyone near where it lands", Icon = "W", Throwable = "Wrecking" },
+		{ Id = "ClearName", Category = "SERVICES", Emoji = "📜", Tag = "STREAK + PRICE WIPED", Name = "CLEAR YOUR NAME", Price = 0, Text = "Wipe your kill streak and any price on your head", Icon = "X", BaseCost = 50, PerStreak = 50 },
+	},
+}
+TuskConfig.Corpse = {
+	Enabled = true,
+	DropDespawn = 60, -- a dropped part nobody takes moves to a new spot after this long
+	-- Each part exists once. Buff: Damage / Resist / Cooldown / UltGain (fractions),
+	-- Speed (fraction), MaxHealth (points).
+	Parts = {
+		{ Id = "Heart", Name = "HEART", Buff = "MaxHealth", Amount = 25, Text = "+25 max HP" },
+		{ Id = "Head", Name = "HEAD", Buff = "Damage", Amount = 0.12, Text = "+12% damage" },
+		{ Id = "LeftArm", Name = "LEFT ARM", Buff = "Damage", Amount = 0.08, Text = "+8% damage" },
+		{ Id = "RightArm", Name = "RIGHT ARM", Buff = "Damage", Amount = 0.08, Text = "+8% damage" },
+		{ Id = "Spine", Name = "SPINE", Buff = "Resist", Amount = 0.1, Text = "-10% damage taken" },
+		{ Id = "Eyes", Name = "EYES", Buff = "Cooldown", Amount = 0.12, Text = "abilities recharge 12% faster" },
+		{ Id = "Ears", Name = "EARS", Buff = "UltGain", Amount = 0.25, Text = "+25% ultimate charge" },
+		{ Id = "Legs", Name = "LEGS", Buff = "Speed", Amount = 0.12, Text = "+12% speed" },
+	},
+	-- Where parts can lie (offsets from the map's origin; snapped to the ground).
+	Spots = {
+		-- All on flat open ground: none on the mountain ring round the map, the
+		-- mesas, Headquarters hill, the mine hill or in the river.
+		Vector3.new(-150, 0, -30), Vector3.new(-230, 0, -210), Vector3.new(-190, 0, 245), Vector3.new(150, 0, 232),
+		Vector3.new(300, 0, 20), Vector3.new(40, 0, -262), Vector3.new(150, 0, -290), Vector3.new(210, 0, -190),
+		Vector3.new(310, 0, -110), Vector3.new(-330, 0, 0), Vector3.new(100, 0, -120), Vector3.new(-120, 0, 120),
+	},
+	-- Bounties: holders are worth more; these parts most of all.
+	PartBounty = 40, -- each part adds this to their price
+	BigParts = { Heart = 150, Head = 150 }, -- ...or this, for these
+	-- RETRIEVE contracts on the bounty board: one per part. Paid when you take
+	-- that part (from where it lies, or by taking down whoever holds it).
+	RetrieveReward = 120,
+	RetrieveRewards = { Heart = 200, Head = 200 },
+	Move = { Cooldown = 20 }, -- the CORPSE MOVE (each character's own; see CorpseMoves)
+	-- ALL 8 PARTS: the holder glows gold, everyone is told, and V becomes
+	-- THE SAINT'S MIRACLE (one use): can't be hit, healed to full, pillars of
+	-- light strike every enemy in range in waves, a final blast; then the
+	-- corpse leaves them and every part scatters back across the desert.
+	Miracle = {
+		Windup = 1.5, Range = 70,
+		Waves = 5, WaveEvery = 0.6, Damage = 12, Stun = 0.8,
+		FinalRadius = 22, FinalDamage = 20, FinalKnockback = 60, FinalLaunch = 40,
+	},
+	CompleteBounty = 500, -- extra on the board for whoever holds all of it
+	MoveNames = {
+		Johnny = "GOLDEN SPIN NAIL", Gyro = "GOLDEN RECTANGLE", Diego = "DINOSAUR CRASH", PorkPie = "HOOK HARVEST",
+		Sandman = "SOUND BARRIER", MountainTim = "LASSO CYCLONE", HotPants = "FLESH COCOON", Blackmore = "RAIN CURTAIN",
+		Axl = "GUILT FLOOD", Valentine = "CORPSE BLESSING", DiegoAU = "REVOLVER", Josuke = "PLUNDER: SOUND", Tooru = "UNAVOIDABLE CALAMITY", Jodio = "HEAVY RAINFALL", JohnRod = "ROD SNAP", Ringo = "SECOND HAND", Jotaro = "ORA BARRAGE", Dio = "WRYYY", Joseph = "HAMON BEAT", Polnareff = "SWORD WHIRL", Josuke4 = "DORA BARRAGE", Kira = "CONTACT DETONATION", Okuyasu = "SPACE PULL", Rohan = "OPEN BOOK", Giorno = "LIFE BLOOM", Diavolo = "TIME SKIP", Jolyne = "STRING CAGE", WeatherReport = "THUNDERSTORM", Pucci = "MELTING DREAM",
+		Miracle = "THE SAINT'S MIRACLE", -- with the complete corpse (any character)
+	},
+}
+TuskConfig.Defense = {
+	-- BLOCK (hold F): blocked hits do 35% damage, no stun, less knockback.
+	BlockWalkSpeed = 0.45, -- walk speed multiplier while blocking
+	FrontOnly = true, -- only hits from in front are blocked
+	MaxMeter = 100, -- the guard bar
+	MeterPerDamage = 4, -- guard lost per point of (unblocked) damage
+	MeterRegen = 30, RegenDelay = 1.2, -- guard per second, after this long without a blocked hit
+	GuardBreakStun = 1.0, GuardBreakLockout = 3, -- guard runs out: stunned, can't block for a bit
+	-- PERFECT BLOCK: start blocking just before a hit lands.
+	ParryWindow = 0.22, -- seconds
+	ParryStun = 1.0, -- the attacker is stunned
+	ParryRetry = 0.6, -- block spam doesn't count: needs this long since the last release
+	-- DASH (Q): a quick burst in the direction you're moving (forward if standing still).
+	DashCharges = 2, -- dashes stored up: chain them
+	DashCooldown = 2.2, -- seconds for each charge to come back (one at a time)
+	DashGap = 0.3, -- seconds between two dashes in a row
+	DashSpeed = 80, DashTime = 0.21, -- about 17 studs
+	DashIFrames = 0.22, -- can't be hit during the dash
+	DashCancelM1 = true, -- a dash cancels the recovery after an M1 hit
+	-- PERFECT DODGE: an attack that would have hit you lands while you dash.
+	PerfectDodgeWindow = 0.22, -- seconds from the start of the dash
+	PerfectDodgeRefund = true, -- gives the dash charge back
+	PerfectDodgeUlt = 8, -- ultimate meter
+	PerfectDodgeSlow = 0.5, PerfectDodgeSlowTime = 0.8, -- the attacker is slowed
+	CounterTime = 1.5, CounterMultiplier = 1.4, -- your next hit within this long does +40%
+}
+TuskConfig.Diavolo = {
+	M1 = { -- KING CRIMSON COMBO: heavy chops and punches; the 4th is a hammering blow that launches
+		Interval = 0.28, ResetAfter = 1.1, EndLag = 0.9, Windup = 0.08,
+		HitboxSize = Vector3.new(5.5, 5.5, 7), HitboxForward = 3.8, MaxTargets = 3,
+		Hits = {
+			{ Damage = 4.0, Stun = 0.5, Knockback = 4 },
+			{ Damage = 4.0, Stun = 0.5, Knockback = 4 },
+			{ Damage = 4.5, Stun = 0.5, Knockback = 6 },
+			{ Damage = 8.5, Stun = 0.6, Knockback = 46, Launch = 16, ShockwaveRadius = 7, AoeRadius = 6.5 },
+		},
+	},
+	Epitaph = { -- 1: EPITAPH: for a moment, the next attack on him never lands: he's behind them and King Crimson chops
+		Cooldown = 12, Window = 1.6,
+		Damage = 11, Stun = 1.2, Knockback = 30,
+	},
+	Erase = { -- 2: TIME ERASE: untouchable and faster (but he can't hit anything); then ONLY THE RESULT REMAINS
+		Cooldown = 18, Time = 3,
+		SpeedMultiplier = 1.45,
+		ResultTime = 1.5, ResultDamage = 1.5, -- after it: his hits land 50% harder and can't be blocked
+		SeenRadius = 60, -- (how far away other players see time skip)
+	},
+	HeartPunch = { -- 3: HEART PUNCH: King Crimson's fist straight through the nearest enemy in front; they bleed
+		Cooldown = 12, MissCooldown = 3, Windup = 0.3,
+		Range = 9, Cone = 70,
+		Damage = 16, Stun = 1.2, Knockback = 34, Launch = 6,
+		BleedTicks = 4, BleedEvery = 0.6, BleedDamage = 2,
+	},
+	Ultimate = { -- ONLY THE RESULT REMAINS: time erased; behind each enemy near him in turn; every blow lands at once
+		Windup = 2.8, Radius = 40, MaxTargets = 4, Gap = 0.35, -- (Windup: the cutscene; everyone caught is held while it plays)
+		Damage = 18, Stun = 1.3, Knockback = 40, Launch = 18,
+	},
+	CorpseSkip = { Distance = 26, Damage = 9, Stun = 0.8, Radius = 5 }, -- corpse move TIME SKIP: he's suddenly 26 studs ahead; everyone he passed is hit
+}
+TuskConfig.DiegoAU = {
+	M1 = { -- MUDA COMBO: The World punches with him; the 4th hit is an uppercut that launches
+		Interval = 0.27, ResetAfter = 1.1, EndLag = 0.85, Windup = 0.08,
+		HitboxSize = Vector3.new(5, 5, 6), HitboxForward = 3.4, MaxTargets = 3,
+		Hits = {
+			{ Damage = 3.5, Stun = 0.45, Knockback = 3 },
+			{ Damage = 3.5, Stun = 0.45, Knockback = 3 },
+			{ Damage = 4, Stun = 0.45, Knockback = 5 },
+			{ Damage = 7, Stun = 0.55, Knockback = 30, Launch = 26, ShockwaveRadius = 7, AoeRadius = 6.5 },
+		},
+	},
+	StandGrab = { -- 1: The World grabs the nearest enemy in front, punches them while holding them up, then hurls them
+		Cooldown = 9, MissCooldown = 3, Windup = 0.2,
+		Range = 14, Cone = 70,
+		GrabDamage = 3, HoldTime = 0.9, -- held up in front of Diego this long...
+		HoldPunches = 3, PunchDamage = 2, -- ...while The World punches them this many times
+		ThrowDamage = 7, Knockback = 80, Launch = 30, Stun = 1,
+		SplashDelay = 0.4, SplashRadius = 7, SplashDamage = 5, -- whoever they're thrown into gets hit too
+		WallCheck = 20, WallDamage = 5, WallStun = 0.8, -- thrown into a wall this close: WALL SLAM
+	},
+	StandBarrage = { -- 2: The World rushes ahead of him with a storm of punches, dragging them along
+		Cooldown = 12, Windup = 0.15,
+		Duration = 1.6, Tick = 0.1,
+		Damage = 0.9, Stun = 0.35, Knockback = 0,
+		HitboxSize = Vector3.new(6, 6, 7), HitboxForward = 4, MaxTargets = 4,
+		Drag = 6, -- enemies caught in it are pulled back in front of it (they can't slip out)
+		WalkMultiplier = 0.6, -- Diego can still walk while it punches (and it follows)
+		FinalDamage = 6, FinalKnockback = 50, FinalLaunch = 12, FinalStun = 0.6,
+		ShockwaveRadius = 8, ShockwaveDamage = 3, -- the last punch's shockwave hits everyone in front
+	},
+	KnifeThrow = { -- 3: three knives at once, fanned out; press again soon for a second volley
+		Cooldown = 7, Windup = 0.18,
+		Count = 3, Spread = 8, -- degrees between knives
+		FollowUpWindow = 1.5, -- press again within this long for one more volley
+		Speed = 150, Radius = 0.7, Range = 110,
+		Damage = 4, Stun = 0.4, Knockback = 6,
+		StoppedCount = 8, StoppedSpread = 7, StoppedCooldown = 2.5, -- KNIFE WALL while time is stopped
+	},
+	Ultimate = { -- THE WORLD: TIME STOP. Everyone else in the zone freezes; Diego moves freely
+		Windup = 0.8,
+		Duration = 6, -- seconds time stays stopped
+		BotDuration = 4, -- shorter when an NPC Diego does it
+		Range = 60, -- radius of the time-stop zone (shown as a dome); anyone inside freezes
+		SpeedMultiplier = 1.2, -- Diego moves faster in stopped time
+		ResetCooldowns = { "StandGrab", "KnifeThrow" }, -- ready the moment time stops
+	},
+	Revolver = { -- corpse move: a six-shooter
+		Draw = 0.35, Shots = 6, Every = 0.14,
+		Damage = 5, Stun = 0.3, Knockback = 4, Speed = 260, Range = 140,
+		LastShotDamage = 9, -- the sixth round hits harder
+	},
+}
+TuskConfig.Dio = {
+	M1 = { -- MUDA COMBO: The World punches with him; the 4th is a heavy hook that launches
+		Interval = 0.26, ResetAfter = 1.1, EndLag = 0.85, Windup = 0.07,
+		HitboxSize = Vector3.new(5, 5, 6.5), HitboxForward = 3.6, MaxTargets = 3,
+		Hits = {
+			{ Damage = 3.6, Stun = 0.45, Knockback = 3 },
+			{ Damage = 3.6, Stun = 0.45, Knockback = 3 },
+			{ Damage = 4.2, Stun = 0.45, Knockback = 5 },
+			{ Damage = 7.5, Stun = 0.55, Knockback = 38, Launch = 18, ShockwaveRadius = 7, AoeRadius = 6.5 },
+		},
+	},
+	VampireDrain = { -- 1: grab the nearest enemy in front and drink their blood: they're held and hurt, he heals
+		Cooldown = 12, MissCooldown = 3, Windup = 0.2,
+		Range = 9, Cone = 80,
+		Time = 1.5, Tick = 0.3, TickDamage = 3, HealPerDamage = 0.8,
+		EndKnockback = 30, EndStun = 0.6,
+	},
+	StingyEyes = { -- 2: SPACE RIPPER STINGY EYES: two thin beams of fluid from his eyes, long and fast
+		Cooldown = 9, Windup = 0.35,
+		Length = 70, Width = 2.5,
+		Damage = 10, Stun = 0.6, Knockback = 6,
+	},
+	Knives = { -- 3: a fan of knives; thrown in stopped time they hang in the air until it moves again
+		Cooldown = 7, Windup = 0.15,
+		Count = 5, Spread = 7, -- degrees between knives
+		StoppedCount = 10, StoppedSpread = 9, StoppedCooldown = 2, -- in his own stopped time: a wall of knives, quick
+		Speed = 150, Radius = 0.7, Range = 110,
+		Damage = 4, Stun = 0.35, Knockback = 5,
+	},
+	Ultimate = { -- ZA WARUDO: time stops round him... and a ROAD ROLLER comes down
+		Windup = 2.8, -- (the time-stop cutscene plays in this; he's untouchable)
+		Duration = 5, BotDuration = 3.5,
+		Range = 55,
+		SpeedMultiplier = 1.2,
+		ResetCooldowns = { "Knives", "StingyEyes" },
+		RollerAt = 1.3, -- seconds before time moves again: ROAD ROLLER DA!
+		RollerRange = 40, -- on the nearest frozen enemy this close (else wherever he's facing)
+		RollerRadius = 9, RollerDamage = 22, RollerStun = 1.2, RollerKnockback = 30,
+	},
+	CorpseDrain = { Radius = 18, Damage = 7, Stun = 0.6, HealPerDamage = 0.6 }, -- corpse move WRYYY: drains everyone round him
+}
+TuskConfig.Giorno = {
+	M1 = { -- MUDA COMBO: Gold Experience punches with him; the 4th is a heavy straight that launches
+		Interval = 0.26, ResetAfter = 1.1, EndLag = 0.85, Windup = 0.07,
+		HitboxSize = Vector3.new(5, 5, 6.5), HitboxForward = 3.6, MaxTargets = 3,
+		Hits = {
+			{ Damage = 3.5, Stun = 0.45, Knockback = 3 },
+			{ Damage = 3.5, Stun = 0.45, Knockback = 3 },
+			{ Damage = 4.0, Stun = 0.45, Knockback = 5 },
+			{ Damage = 7.5, Stun = 0.55, Knockback = 40, Launch = 16, ShockwaveRadius = 7, AoeRadius = 6.5 },
+		},
+	},
+	MudaRush = { -- 1: MUDA MUDA RUSH: a storm of punches in front of him, dragging them along
+		Cooldown = 11, Windup = 0.15,
+		Duration = 1.4, Tick = 0.09,
+		Damage = 0.95, Stun = 0.35, Knockback = 0,
+		HitboxSize = Vector3.new(6, 6, 7), HitboxForward = 4, MaxTargets = 4,
+		Drag = 6, WalkMultiplier = 0.55,
+		FinalDamage = 9, FinalStun = 0.6, FinalKnockback = 60, FinalLaunch = 18,
+	},
+	Tree = { -- 2: LIFE GIVER: TREE: roots race to the nearest enemy in front and a tree bursts up under them
+		Cooldown = 10, Windup = 0.3,
+		Range = 34, Cone = 70, MissDistance = 16,
+		Travel = 0.45, -- the roots' race along the ground
+		Radius = 6, Damage = 11, Stun = 1.0, Launch = 46,
+		TreeLife = 5, -- how long the tree stands (just for show)
+	},
+	Overload = { -- 3: SENSE OVERLOAD: too much life: their mind races, their body crawls; the pain comes late
+		Cooldown = 13, MissCooldown = 3, Windup = 0.2,
+		Range = 9, Cone = 75,
+		Damage = 4, Stun = 0.4,
+		Time = 3, SlowMultiplier = 0.25, -- how slow they move meanwhile
+		LateDamage = 15, LateStun = 0.9, -- all at once, when it ends
+	},
+	Ultimate = { -- LIFE BURST: a jungle bursts up round him; vines hold them, snakes bite, he heals, the trees throw them
+		Windup = 0.8, Radius = 28,
+		GrabDamage = 4, HoldTime = 2.4, Tick = 0.4, BiteDamage = 2.5,
+		Heal = 30,
+		FinalDamage = 14, FinalStun = 0.8, FinalKnockback = 50, FinalLaunch = 40,
+	},
+	CorpseBloom = { Radius = 18, Damage = 8, Stun = 1.0, Heal = 12 }, -- corpse move LIFE BLOOM: flowers and vines burst up round him
+}
+TuskConfig.Horses = {
+	Enabled = true,
+	RideSpeed = 2.8, -- walk speed multiplier on your own horse (races use Race.HorseSpeed)
+	Cooldown = 2, -- seconds between calling / sending away your horse
+	Coats = {
+		{ Id = "Bay", Name = "BAY", Price = 0, Body = Color3.fromRGB(120, 76, 44), Mane = Color3.fromRGB(40, 26, 18) },
+		{ Id = "Black", Name = "BLACK", Price = 150, Body = Color3.fromRGB(40, 36, 36), Mane = Color3.fromRGB(18, 16, 16) },
+		{ Id = "Grey", Name = "DAPPLE GREY", Price = 150, Body = Color3.fromRGB(200, 198, 192), Mane = Color3.fromRGB(150, 148, 142) },
+		{ Id = "Chestnut", Name = "CHESTNUT", Price = 150, Body = Color3.fromRGB(170, 90, 44), Mane = Color3.fromRGB(130, 64, 30) },
+		{ Id = "Palomino", Name = "PALOMINO", Price = 250, Body = Color3.fromRGB(214, 176, 110), Mane = Color3.fromRGB(245, 236, 210) },
+		{ Id = "Paint", Name = "PAINT", Price = 250, Body = Color3.fromRGB(150, 110, 80), Mane = Color3.fromRGB(240, 238, 230) },
+		{ Id = "Midnight", Name = "MIDNIGHT", Price = 500, Body = Color3.fromRGB(24, 28, 52), Mane = Color3.fromRGB(190, 200, 230), Socks = false },
+		{ Id = "Ghost", Name = "GHOST WHITE", Price = 600, Body = Color3.fromRGB(245, 245, 250), Mane = Color3.fromRGB(200, 220, 255), Socks = false },
+		{ Id = "Golden", Name = "GOLDEN STEED", Price = 900, Body = Color3.fromRGB(230, 186, 60), Mane = Color3.fromRGB(255, 244, 200), Material = "Metal", Socks = false },
+	},
+	Blankets = {
+		{ Id = "Red", Name = "RED", Price = 0, Color = Color3.fromRGB(170, 40, 40) },
+		{ Id = "Blue", Name = "BLUE", Price = 60, Color = Color3.fromRGB(40, 80, 170) },
+		{ Id = "Green", Name = "GREEN", Price = 60, Color = Color3.fromRGB(50, 130, 70) },
+		{ Id = "Purple", Name = "PURPLE", Price = 80, Color = Color3.fromRGB(110, 50, 150) },
+		{ Id = "Black", Name = "BLACK", Price = 80, Color = Color3.fromRGB(30, 30, 34) },
+		{ Id = "Gold", Name = "GOLD TRIM", Price = 200, Color = Color3.fromRGB(230, 186, 60) },
+		{ Id = "White", Name = "WHITE", Price = 60, Color = Color3.fromRGB(235, 232, 225) },
+		{ Id = "Pink", Name = "PINK", Price = 80, Color = Color3.fromRGB(230, 130, 170) },
+		{ Id = "Teal", Name = "TEAL", Price = 80, Color = Color3.fromRGB(60, 160, 160) },
+	},
+	-- Mane and tail colour ("Natural" = the coat's own).
+	Manes = {
+		{ Id = "Natural", Name = "NATURAL", Price = 0 },
+		{ Id = "Black", Name = "BLACK", Price = 40, Color = Color3.fromRGB(20, 18, 18) },
+		{ Id = "Flaxen", Name = "FLAXEN", Price = 60, Color = Color3.fromRGB(240, 222, 170) },
+		{ Id = "Silver", Name = "SILVER", Price = 80, Color = Color3.fromRGB(200, 204, 214) },
+		{ Id = "Red", Name = "FIERY RED", Price = 80, Color = Color3.fromRGB(190, 50, 30) },
+		{ Id = "Blue", Name = "BLUE", Price = 120, Color = Color3.fromRGB(60, 110, 220) },
+		{ Id = "Pink", Name = "PINK", Price = 120, Color = Color3.fromRGB(240, 130, 190) },
+		{ Id = "Gold", Name = "GOLDEN", Price = 200, Color = Color3.fromRGB(240, 196, 70) },
+	},
+	-- Saddle, bridle and reins.
+	Saddles = {
+		{ Id = "Brown", Name = "BROWN", Price = 0, Color = Color3.fromRGB(96, 58, 32) },
+		{ Id = "Black", Name = "BLACK", Price = 60, Color = Color3.fromRGB(28, 26, 26) },
+		{ Id = "Tan", Name = "TAN", Price = 60, Color = Color3.fromRGB(190, 140, 90) },
+		{ Id = "Red", Name = "RED", Price = 100, Color = Color3.fromRGB(150, 30, 30) },
+		{ Id = "White", Name = "WHITE", Price = 100, Color = Color3.fromRGB(235, 230, 220) },
+		{ Id = "Silver", Name = "SILVER", Price = 250, Color = Color3.fromRGB(190, 195, 205), Material = "Metal" },
+	},
+	-- Face markings.
+	Markings = {
+		{ Id = "Blaze", Name = "BLAZE", Price = 0, Style = "Blaze" },
+		{ Id = "None", Name = "PLAIN", Price = 0, Style = "None" },
+		{ Id = "Star", Name = "STAR", Price = 40, Style = "Star" },
+		{ Id = "Stripe", Name = "STRIPE", Price = 40, Style = "Stripe" },
+		{ Id = "Bald", Name = "BALD FACE", Price = 60, Style = "Bald" },
+	},
+	-- White socks.
+	Socks = {
+		{ Id = "Two", Name = "TWO", Price = 0, Style = "Two" },
+		{ Id = "None", Name = "NONE", Price = 0, Style = "None" },
+		{ Id = "Front", Name = "FRONT", Price = 30, Style = "Front" },
+		{ Id = "Back", Name = "BACK", Price = 30, Style = "Back" },
+		{ Id = "Four", Name = "ALL FOUR", Price = 50, Style = "Four" },
+	},
+	NameMaxLength = 20, -- name your horse (filtered); it's shown above it
+}
+TuskConfig.Jodio = {
+	-- PASSIVE: SOAKED. His rain soaks whoever it hits for SoakTime seconds;
+	-- his rain hits a soaked enemy SoakBonus times harder.
+	SoakTime = 5, SoakBonus = 1.25,
+	M1 = { -- NOVEMBER RAIN COMBO
+		Interval = 0.27, ResetAfter = 1.1, EndLag = 0.85, Windup = 0.08,
+		HitboxSize = Vector3.new(5, 5, 6), HitboxForward = 3.4, MaxTargets = 3,
+		Hits = {
+			{ Damage = 3.5, Stun = 0.45, Knockback = 3 },
+			{ Damage = 3.5, Stun = 0.45, Knockback = 3 },
+			{ Damage = 4, Stun = 0.45, Knockback = 5 },
+			{ Damage = 7, Stun = 0.5, Knockback = 36, Launch = 10, ShockwaveRadius = 7, AoeRadius = 6.5 },
+		},
+	},
+	HeavyRain = { -- 1: a storm cloud over them; the rain under it pins and pounds
+		Cooldown = 11, Windup = 0.25,
+		Range = 55, Cone = 100, -- who it's put over (else a spot ahead of him)
+		Radius = 10, Time = 3, Tick = 0.3,
+		Damage = 1.2, Stun = 0, -- per tick, to everyone under it (no stun: the pressure slows them instead)
+		Pressure = 0.5, -- they walk at 50% under it (the rain presses them down)
+	},
+	RainBullets = { -- 2: a burst of heavy raindrops fired like bullets
+		Cooldown = 7, Windup = 0.15,
+		Count = 6, Gap = 0.07, Spread = 4, -- degrees
+		Speed = 160, Radius = 0.9, Range = 90,
+		Damage = 3, Stun = 0.25, Knockback = 3,
+	},
+	RainJet = { -- 3: November Rain blasts him forward on a jet of rain
+		Cooldown = 9, Windup = 0.12,
+		Distance = 30, Travel = 0.3, Width = 7,
+		Damage = 6, Stun = 0.6, Knockback = 24,
+	},
+	Ultimate = { -- NOVEMBER RAIN: TORRENT: a huge storm that follows him, then crushes
+		Windup = 0.8, Duration = 6, Radius = 35, Tick = 0.4,
+		Damage = 2, Stun = 0, Pressure = 0.6,
+		CrushDamage = 14, CrushStun = 1.2, CrushKnockback = 6, -- when it ends: everyone under it
+	},
+	CorpseRain = { Radius = 20, Delay = 0.5, Damage = 9, Stun = 0.8 }, -- corpse move: a crushing burst of rain round him
+}
+TuskConfig.JohnRod = {
+	-- REMOTE CONTROL (ability 1): send John Rod off and steer it (WASD /
+	-- thumbstick) while you stand still; your camera follows it. Its moves
+	-- come from wherever it is. Press 1 again to bring it back.
+	Pilot = {
+		Range = 100, -- how far from you it can go (studs)
+		Speed = 30, -- how fast it moves while you steer it
+		MaxTime = 25, -- seconds before it comes back on its own
+		Cooldown = 4, -- after it comes back
+		HitBreaks = true, -- if YOU are hit while steering it, it snaps back (and you're stunned a moment)
+		FeedbackStun = 0.6,
+	},
+	M1 = { -- ROD STRIKES: from John Rod, wherever it is
+		Interval = 0.27, ResetAfter = 1.1, EndLag = 0.85,
+		Reach = 5, Size = Vector3.new(6, 6, 7),
+		Hits = {
+			{ Damage = 3.5, Stun = 0.45, Knockback = 3 },
+			{ Damage = 3.5, Stun = 0.45, Knockback = 3 },
+			{ Damage = 4, Stun = 0.45, Knockback = 5 },
+			{ Damage = 7, Stun = 0.55, Knockback = 36, Launch = 10 },
+		},
+	},
+	Lash = { -- 2: the rod whips out straight ahead of John Rod
+		Cooldown = 6, Windup = 0.15,
+		Length = 16, Width = 4,
+		Damage = 8, Stun = 0.6, Knockback = 22,
+	},
+	Snare = { -- 3: the rod wraps round the nearest enemy near John Rod: they can't move
+		Cooldown = 11, Windup = 0.2,
+		Range = 16, -- from John Rod
+		Time = 1.6, Damage = 5, Stun = 0.3,
+	},
+	Ultimate = { -- OUTLINE CAGE: the rod bends into a cage round everyone near it, then squeezes
+		Windup = 0.6, Radius = 14, Time = 3, Tick = 0.5,
+		TickDamage = 2, Slow = 0.15,
+		SqueezeDamage = 13, SqueezeStun = 1.1, SqueezeKnockback = 8,
+	},
+	-- NPCs can't steer: their John Rod flies at their target on its own.
+	BotAuto = { Time = 5, StrikeRange = 6 },
+	CorpseSnap = { Radius = 18, Damage = 8, Stun = 0.7 }, -- corpse move ROD SNAP: lashes everyone round John Rod
+}
+TuskConfig.Jolyne = {
+	M1 = { -- STONE FREE COMBO: ORA punches; the 4th is a string lash that reaches further and launches
+		Interval = 0.26, ResetAfter = 1.1, EndLag = 0.85, Windup = 0.07,
+		HitboxSize = Vector3.new(5.5, 5.5, 8), HitboxForward = 4.4, MaxTargets = 3,
+		Hits = {
+			{ Damage = 3.8, Stun = 0.5, Knockback = 4 },
+			{ Damage = 3.8, Stun = 0.5, Knockback = 4 },
+			{ Damage = 4.2, Stun = 0.5, Knockback = 6 },
+			{ Damage = 8, Stun = 0.6, Knockback = 44, Launch = 14, ShockwaveRadius = 6, AoeRadius = 7 },
+		},
+	},
+	Lasso = { -- 1: STRING LASSO: hooks the first enemy in line and yanks them in (then a punch); hits a wall: pulls HER there
+		Cooldown = 9, MissCooldown = 3, ZipCooldown = 5, Windup = 0.2,
+		Range = 38, Width = 4,
+		Damage = 4, Stun = 1.0,
+		PullTime = 0.4, StopDistance = 4,
+		PunchDamage = 8, PunchStun = 0.7, PunchKnockback = 22,
+		MinZip = 8, ZipTime = 0.35,
+	},
+	Web = { -- 2: STRING WEB: a web on the ground in front; anyone in it is stopped once, then slowed and cut
+		Cooldown = 15, Windup = 0.3,
+		Forward = 9, Radius = 9, Time = 5, TickEvery = 0.5,
+		CatchDamage = 6, CatchStun = 1.2, TickDamage = 1.2, Slow = 0.45,
+	},
+	Unravel = { -- 3: UNRAVEL: string-form dash; untouchable; everyone passed through is bound and hurt
+		Cooldown = 10, Distance = 26, Time = 0.35, ExtraIFrames = 0.15,
+		Width = 5, Damage = 9, Stun = 1.3, Knockback = 6,
+	},
+	Ultimate = { -- ORA ORA STRING RUSH: bind the nearest enemy in front, reel them in, a rush of punches, a final ORA
+		Windup = 0.5, Range = 40, Cone = 120,
+		BindDamage = 4, PullTime = 0.45, StopDistance = 3.5,
+		Hits = 12, HitEvery = 0.11, HitDamage = 2.2,
+		FinalDamage = 16, FinalStun = 1.2, FinalKnockback = 60, FinalLaunch = 24,
+	},
+	CorpseCage = { Radius = 16, Damage = 8, Stun = 1.4 }, -- corpse move STRING CAGE: a cage of string round her binds everyone near
+}
+TuskConfig.Joseph = {
+	M1 = { -- HAMON COMBO: Hamon-charged punches; the 4th is a SUNLIGHT YELLOW OVERDRIVE
+		Interval = 0.27, ResetAfter = 1.1, EndLag = 0.85, Windup = 0.08,
+		HitboxSize = Vector3.new(5, 5, 6), HitboxForward = 3.4, MaxTargets = 3,
+		Hits = {
+			{ Damage = 3.6, Stun = 0.45, Knockback = 3 },
+			{ Damage = 3.6, Stun = 0.45, Knockback = 3 },
+			{ Damage = 4, Stun = 0.45, Knockback = 5 },
+			{ Damage = 8, Stun = 0.6, Knockback = 36, Launch = 12, ShockwaveRadius = 7, AoeRadius = 6.5 },
+		},
+	},
+	HermitGrab = { -- 1: vines shoot out, snag the first enemy in line, drag them to him, Hamon shock
+		Cooldown = 9, MissCooldown = 3, Windup = 0.2,
+		Range = 38, Width = 3.5,
+		Damage = 6, Stun = 1.0, PullTime = 0.35, StopDistance = 3.5,
+		ShockDamage = 4, -- the Hamon jolt when they arrive
+	},
+	HamonVines = { -- 2: a fan of vines in front; Hamon surges through them into everyone they touch
+		Cooldown = 10, Windup = 0.3,
+		Range = 22, Cone = 70,
+		Damage = 9, Stun = 0.9, Knockback = 14,
+	},
+	Nigerundayo = { -- 3: "NIGERUNDAYO!": run away! a burst of speed and a moment you can't be hit
+		Cooldown = 14, Time = 3.5, Speed = 1.7, IFrames = 0.5,
+	},
+	Ultimate = { -- HERMIT WEB OVERDRIVE: vines burst up and bind everyone near; Hamon pulses; then a blast
+		Windup = 0.6, Radius = 24,
+		BindTime = 2.4, Tick = 0.4, TickDamage = 2.5,
+		BlastDamage = 15, BlastStun = 1.2, BlastKnockback = 40, BlastLaunch = 16,
+	},
+	CorpseHamon = { Radius = 16, Damage = 8, Stun = 1.0 }, -- corpse move HAMON BEAT: a ripple through the ground round him
+}
+TuskConfig.Josuke = {
+	M1 = { -- SOFT & WET COMBO
+		Interval = 0.27, ResetAfter = 1.1, EndLag = 0.85, Windup = 0.08,
+		HitboxSize = Vector3.new(5, 5, 6), HitboxForward = 3.4, MaxTargets = 3,
+		Hits = {
+			{ Damage = 3.5, Stun = 0.45, Knockback = 3 },
+			{ Damage = 3.5, Stun = 0.45, Knockback = 3 },
+			{ Damage = 4, Stun = 0.45, Knockback = 5 },
+			{ Damage = 7, Stun = 0.5, Knockback = 40, Launch = 12, ShockwaveRadius = 7, AoeRadius = 6.5 },
+		},
+	},
+	PlunderFriction = { -- 1: a bubble steals their friction: they slide about like on ice
+		Cooldown = 8, Windup = 0.2,
+		Speed = 75, Radius = 1.3, Range = 85,
+		Damage = 5, Stun = 0.3, Knockback = 28, -- the pop shoves them, and they keep sliding
+		Time = 3.5, -- seconds without friction
+		Grip = 0.8, -- how quickly a frictionless body can change direction (lower = more slippery)
+	},
+	PlunderSight = { -- 2: a bubble steals their sight: their screen goes dark (NPCs lose you)
+		Cooldown = 14, Windup = 0.2,
+		Speed = 60, Radius = 1.3, Range = 70,
+		Damage = 4, Stun = 0.3,
+		Time = 3,
+	},
+	BubbleMines = { -- 3: bubbles drift out round him and float there; touch one and it pops
+		Cooldown = 12, Windup = 0.25,
+		Count = 6, Spread = 9, -- studs out from him
+		Life = 8, Trigger = 3.5,
+		Damage = 6, Stun = 0.6, Knockback = 20,
+	},
+	Ultimate = { -- GO BEYOND: a tiny bubble spinning infinitely: it can't be blocked
+		Windup = 1.0,
+		Speed = 55, Radius = 1.6, Range = 150,
+		Damage = 30, Stun = 1.0, Knockback = 45, Launch = 15,
+	},
+	CorpseSilence = { Radius = 20, Time = 3.5, Damage = 5 }, -- corpse move PLUNDER: SOUND: no abilities for a while
+}
+TuskConfig.Josuke4 = {
+	M1 = { -- DORA COMBO: Crazy Diamond punches with him; the 4th is a heavy straight that launches
+		Interval = 0.26, ResetAfter = 1.1, EndLag = 0.85, Windup = 0.07,
+		HitboxSize = Vector3.new(5, 5, 6.5), HitboxForward = 3.6, MaxTargets = 3,
+		Hits = {
+			{ Damage = 3.7, Stun = 0.45, Knockback = 3 },
+			{ Damage = 3.7, Stun = 0.45, Knockback = 3 },
+			{ Damage = 4.2, Stun = 0.45, Knockback = 5 },
+			{ Damage = 7.5, Stun = 0.55, Knockback = 42, Launch = 14, ShockwaveRadius = 7, AoeRadius = 6.5 },
+		},
+	},
+	DoraRush = { -- 1: DORARARA: a storm of punches in front of him, dragging them along
+		Cooldown = 11, Windup = 0.15,
+		Duration = 1.4, Tick = 0.09,
+		Damage = 0.95, Stun = 0.35, Knockback = 0,
+		HitboxSize = Vector3.new(6, 6, 7), HitboxForward = 4, MaxTargets = 4,
+		Drag = 6,
+		WalkMultiplier = 0.55,
+		FinalDamage = 8, FinalKnockback = 70, FinalLaunch = 12, FinalStun = 0.7, -- "DORA!"
+		ShockwaveRadius = 8, ShockwaveDamage = 3,
+	},
+	RockFusion = { -- 2: BREAK & RESTORE: punch the nearest enemy in front, then "fix" them into a lump of rock
+		Cooldown = 13, MissCooldown = 3, Windup = 0.25,
+		Range = 9, Cone = 80,
+		Damage = 7, -- the punch
+		EncaseTime = 2.2, -- stuck in the rock (can't move or act)
+		BurstDamage = 7, BurstKnockback = 40, BurstLaunch = 10, -- the rock breaks off
+	},
+	HomingShard = { -- 3: a bloodied glass shard; Crazy Diamond restores it, so it flies back to the blood (the nearest enemy)
+		Cooldown = 8, Windup = 0.25,
+		LockRange = 90, Cone = 120, -- picks the nearest enemy in front this close
+		Speed = 75, Turn = 7, -- studs/s, how hard it steers
+		Life = 2.2, HitRadius = 3,
+		Damage = 8, Stun = 0.6, Knockback = 10,
+	},
+	Ultimate = { -- "WHAT DID YOU SAY ABOUT MY HAIR?!": he snaps. Hits harder, moves faster, rush and fusion ready at once
+		Windup = 0.9,
+		Duration = 10, BotDuration = 7,
+		DamageMultiplier = 1.3,
+		SpeedMultiplier = 1.2,
+		ShoutRadius = 14, ShoutDamage = 6, ShoutKnockback = 45, -- the outburst blows people back
+		ResetCooldowns = { "DoraRush", "RockFusion" },
+	},
+	CorpseDora = { Radius = 16, Hits = 6, Gap = 0.08, Damage = 2, FinalDamage = 6, Stun = 0.6 }, -- corpse move DORA BARRAGE: a 360 rush
+}
+TuskConfig.Jotaro = {
+	M1 = { -- ORA COMBO: Star Platinum punches with him; the 4th is a straight that launches
+		Interval = 0.26, ResetAfter = 1.1, EndLag = 0.85, Windup = 0.07,
+		HitboxSize = Vector3.new(5, 5, 6.5), HitboxForward = 3.6, MaxTargets = 3,
+		Hits = {
+			{ Damage = 3.8, Stun = 0.45, Knockback = 3 },
+			{ Damage = 3.8, Stun = 0.45, Knockback = 3 },
+			{ Damage = 4.2, Stun = 0.45, Knockback = 5 },
+			{ Damage = 7.5, Stun = 0.55, Knockback = 42, Launch = 14, ShockwaveRadius = 7, AoeRadius = 6.5 },
+		},
+	},
+	OraRush = { -- 1: ORA ORA ORA: a storm of punches in front of him, dragging them along
+		Cooldown = 11, Windup = 0.15,
+		Duration = 1.5, Tick = 0.09,
+		Damage = 0.95, Stun = 0.35, Knockback = 0,
+		HitboxSize = Vector3.new(6, 6, 7), HitboxForward = 4, MaxTargets = 4,
+		Drag = 6,
+		WalkMultiplier = 0.55,
+		FinalDamage = 8, FinalKnockback = 70, FinalLaunch = 14, FinalStun = 0.7, -- "ORA!"
+		ShockwaveRadius = 8, ShockwaveDamage = 3,
+	},
+	StarFinger = { -- 2: Star Platinum's fingers shoot out in a long, fast line
+		Cooldown = 7, Windup = 0.2,
+		Length = 22, Width = 3.5,
+		Damage = 9, Stun = 0.7, Knockback = 14,
+	},
+	BearingShot = { -- 3: a ball bearing flicked like a bullet (instant)
+		Cooldown = 6, Windup = 0.18,
+		Range = 100, Width = 3,
+		Damage = 7, Stun = 0.5, Knockback = 8,
+	},
+	Ultimate = { -- STAR PLATINUM: THE WORLD: time stops round him; only he moves
+		Windup = 2.6, -- (the time-stop cutscene plays in this; he's untouchable)
+		Duration = 5, BotDuration = 3.5,
+		Range = 55,
+		SpeedMultiplier = 1.15,
+		ResetCooldowns = { "OraRush", "StarFinger" }, -- ready the moment time stops
+	},
+	CorpseOra = { Radius = 16, Hits = 6, Gap = 0.08, Damage = 2, FinalDamage = 6, Stun = 0.6 }, -- corpse move ORA BARRAGE: a 360 rush
+}
+TuskConfig.Kira = {
+	M1 = { -- KILLER QUEEN COMBO: Killer Queen strikes with him; the 4th is a chop that launches
+		Interval = 0.26, ResetAfter = 1.1, EndLag = 0.85, Windup = 0.07,
+		HitboxSize = Vector3.new(5, 5, 6.5), HitboxForward = 3.6, MaxTargets = 3,
+		Hits = {
+			{ Damage = 3.6, Stun = 0.45, Knockback = 3 },
+			{ Damage = 3.6, Stun = 0.45, Knockback = 3 },
+			{ Damage = 4.0, Stun = 0.45, Knockback = 5 },
+			{ Damage = 7.0, Stun = 0.55, Knockback = 40, Launch = 14, ShockwaveRadius = 7, AoeRadius = 6.5 },
+		},
+	},
+	FirstBomb = { -- 1: touch the nearest enemy in front: they're a bomb. Press 1 again to detonate (click)
+		Windup = 0.2, Range = 8, Cone = 80,
+		TouchDamage = 3, TouchStun = 0.3,
+		PrimeTime = 8, -- seconds to press it again before the bomb fizzles
+		Damage = 15, Knockback = 50, Launch = 14, Stun = 0.8, -- the bomb going off
+		SplashRadius = 7, SplashDamage = 5, -- anyone standing next to them
+		Cooldown = 12, -- after it goes off
+		MissCooldown = 2, FizzleCooldown = 5,
+	},
+	SheerHeartAttack = { -- 2: a little tank that rolls out after the nearest enemy and explodes ("LOOK HERE!")
+		Cooldown = 16, Windup = 0.3,
+		Speed = 24, SeekRange = 70, Life = 8,
+		HitRadius = 3.5, ExplodeRadius = 9,
+		Damage = 12, Knockback = 40, Launch = 12, Stun = 0.7,
+	},
+	StrayCat = { -- 3: three air bubbles (Stray Cat's air bombs) drift out in a fan; they burst on whoever they touch
+		Cooldown = 9, Windup = 0.25,
+		Count = 3, Spread = 14, Speed = 18, Life = 3,
+		HitRadius = 3, ExplodeRadius = 6,
+		Damage = 7, Knockback = 25, Stun = 0.5,
+	},
+	Ultimate = { -- BITES THE DUST: everyone near is marked; they blow up; then time rewinds for Kira (his health and where he stood)
+		Windup = 0.8,
+		Range = 45, Delay = 3,
+		Damage = 18, Knockback = 30, Launch = 10, Stun = 1.0,
+		RewindHealth = true, RewindPosition = true,
+	},
+	CorpseBlast = { Radius = 15, Damage = 10, Stun = 0.7, Knockback = 40 }, -- corpse move CONTACT DETONATION: an explosion round him
+}
+TuskConfig.Okuyasu = {
+	M1 = { -- HAND COMBO: The Hand swings with him; the 4th is a heavy backhand that launches
+		Interval = 0.27, ResetAfter = 1.1, EndLag = 0.85, Windup = 0.08,
+		HitboxSize = Vector3.new(5.5, 5, 6.5), HitboxForward = 3.6, MaxTargets = 3,
+		Hits = {
+			{ Damage = 3.9, Stun = 0.45, Knockback = 3 },
+			{ Damage = 3.9, Stun = 0.45, Knockback = 3 },
+			{ Damage = 4.3, Stun = 0.45, Knockback = 5 },
+			{ Damage = 7.8, Stun = 0.6, Knockback = 44, Launch = 14, ShockwaveRadius = 7, AoeRadius = 6.5 },
+		},
+	},
+	Erase = { -- 1: SPACE ERASE: a swipe of the right palm erases everything in front ("GAOON"); can't be blocked
+		Cooldown = 10, Windup = 0.35,
+		HitboxSize = Vector3.new(8, 6, 7), HitboxForward = 4, MaxTargets = 4,
+		Damage = 13, Stun = 0.7, Knockback = 6,
+	},
+	ErasePull = { -- 2: erase the space between him and someone far off: they're yanked right up to him
+		Cooldown = 11, MissCooldown = 3, Windup = 0.3,
+		Range = 40, Cone = 50,
+		Damage = 4, Stun = 0.9, -- landing in front of him, dazed
+		PullTo = 4, -- studs in front of him
+	},
+	EraseDash = { -- 3: erase the space in front of himself: he's suddenly further along
+		Cooldown = 7, Windup = 0.12,
+		Distance = 26, IFrames = 0.3,
+	},
+	Ultimate = { -- ZA HANDO: GREAT ERASURE: The Hand swipes again and again, pulling everyone in front in, then one huge erase
+		Windup = 0.6,
+		Swipes = 6, Gap = 0.24,
+		HitboxSize = Vector3.new(14, 7, 14), HitboxForward = 6, MaxTargets = 6,
+		Damage = 4, Stun = 0.5, Pull = 0.6, -- each swipe drags them this fraction of the way to him
+		FinalDamage = 18, FinalKnockback = 60, FinalLaunch = 16,
+	},
+	CorpsePull = { Radius = 26, Damage = 6, Stun = 0.8 }, -- corpse move SPACE PULL: everyone near is yanked in
+}
+TuskConfig.Polnareff = {
+	M1 = { -- RAPIER COMBO: quick thrusts; the 4th is a lunge that sends them back
+		Interval = 0.24, ResetAfter = 1.1, EndLag = 0.8, Windup = 0.06,
+		HitboxSize = Vector3.new(4, 5, 8), HitboxForward = 4.2, MaxTargets = 3,
+		Hits = {
+			{ Damage = 3.4, Stun = 0.4, Knockback = 3 },
+			{ Damage = 3.4, Stun = 0.4, Knockback = 3 },
+			{ Damage = 3.8, Stun = 0.45, Knockback = 5 },
+			{ Damage = 7, Stun = 0.55, Knockback = 40, Launch = 8, ShockwaveRadius = 6, AoeRadius = 6 },
+		},
+	},
+	M1ArmorOff = { -- the same, faster, while the armour's off
+		Interval = 0.16, ResetAfter = 1.0, EndLag = 0.55, Windup = 0.04,
+		HitboxSize = Vector3.new(4, 5, 8), HitboxForward = 4.2, MaxTargets = 3,
+		Hits = {
+			{ Damage = 3.2, Stun = 0.35, Knockback = 3 },
+			{ Damage = 3.2, Stun = 0.35, Knockback = 3 },
+			{ Damage = 3.6, Stun = 0.4, Knockback = 5 },
+			{ Damage = 6.5, Stun = 0.5, Knockback = 40, Launch = 8, ShockwaveRadius = 6, AoeRadius = 6 },
+		},
+	},
+	HoraRush = { -- 1: a storm of rapier thrusts in front of him, holding them in place
+		Cooldown = 11, Windup = 0.12,
+		Duration = 1.4, Tick = 0.08,
+		Damage = 0.9, Stun = 0.3, Knockback = 0,
+		HitboxSize = Vector3.new(5, 6, 8), HitboxForward = 4.5, MaxTargets = 4,
+		Drag = 6, WalkMultiplier = 0.6,
+		FinalDamage = 7, FinalKnockback = 55, FinalLaunch = 10, FinalStun = 0.6,
+		ShockwaveRadius = 7, ShockwaveDamage = 3,
+	},
+	ArmorOff = { -- 2: Silver Chariot sheds its armour: faster thrusts, faster feet
+		Cooldown = 20, Time = 8, Speed = 1.35,
+	},
+	RapierShot = { -- 3: the Chariot fires its blade like a bullet (instant)
+		Cooldown = 7, Windup = 0.25,
+		Range = 85, Width = 3,
+		Damage = 11, Stun = 0.6, Knockback = 18,
+	},
+	Ultimate = { -- AFTERIMAGE STORM: the Chariot splits into afterimages round the nearest enemy
+		Windup = 0.5, Range = 30, Cone = 140, -- who it surrounds (else a spot in front)
+		Radius = 10, Images = 7,
+		Duration = 2.2, Tick = 0.15, TickDamage = 1.4, TickStun = 0.25,
+		FinalDamage = 12, FinalStun = 1.0, FinalKnockback = 45, FinalLaunch = 14,
+	},
+	CorpseWhirl = { Radius = 14, Damage = 9, Stun = 0.7 }, -- corpse move SWORD WHIRL: the rapier spins round him
+}
+TuskConfig.Progression = {
+	-- "Awaken": everyone starts at Act 1; each ULTIMATE awakens Tusk to the
+	--           next Act (1 -> 2 -> 3 -> 4) with a new Stand and new moves.
+	-- "Menu":   any implemented Act can be picked from the Act menu (T).
+	-- "Unlock": only Acts that IsUnlocked(player, act) approves.
+	--           Point IsUnlocked at your existing unlock / quest system.
+	Mode = "Awaken",
+	ResetOnDeath = true, -- Awaken mode: dying sends you back to Act 1
+	StudioMenu = false, -- true: the Act menu (T) works inside Studio for testing (off: awakening is the only way up)
+	DefaultAct = 1,
+	AutoEquip = true, -- players spawn as Tusk (set false if your game picks movesets elsewhere)
+	ShowSelectionMenu = true,
+	IsUnlocked = nil, -- function(player, actNumber) -> boolean
+	SwitchCooldown = 3, -- seconds between Act switches
+}
+TuskConfig.Pucci = {
+	M1 = { -- WHITESNAKE COMBO: chops and punches; the 4th is a heavy blow that launches
+		Interval = 0.28, ResetAfter = 1.1, EndLag = 0.9, Windup = 0.08,
+		HitboxSize = Vector3.new(5.5, 5.5, 7), HitboxForward = 3.8, MaxTargets = 3,
+		Hits = {
+			{ Damage = 4.0, Stun = 0.5, Knockback = 4 },
+			{ Damage = 4.0, Stun = 0.5, Knockback = 4 },
+			{ Damage = 4.4, Stun = 0.5, Knockback = 6 },
+			{ Damage = 8, Stun = 0.6, Knockback = 46, Launch = 15, ShockwaveRadius = 6.5, AoeRadius = 6.5 },
+		},
+	},
+	StandDisc = { -- 1: STAND DISC: their Stand disc pulled out: hit, and no abilities / ultimate for Silence seconds
+		Cooldown = 16, MissCooldown = 3, Windup = 0.3,
+		Range = 10, Cone = 70,
+		Damage = 8, Stun = 0.8, Knockback = 12, Silence = 4,
+	},
+	Fog = { -- 2: MELTING FOG: a hallucination round him; everyone in it is slowed and hurt, their view clouded
+		Cooldown = 18, Radius = 16, Time = 5, TickEvery = 0.5,
+		TickDamage = 1.5, Slow = 0.6,
+	},
+	Command = { -- 3: COMMAND DISC: "STOP." pushed into the nearest enemy in front: frozen
+		Cooldown = 12, MissCooldown = 3, Windup = 0.25,
+		Range = 14, Cone = 70,
+		Damage = 7, Stun = 1.8,
+	},
+	Ultimate = { -- DISC EXTRACTION: both discs taken from the nearest enemy in front: a huge hit, long silence, slowed
+		Windup = 0.8, Range = 16, Cone = 90,
+		Damage = 22, Stun = 1.2, Knockback = 30, Launch = 10,
+		Silence = 8, Slow = 0.55,
+	},
+	CorpseDream = { Radius = 18, Damage = 6, Stun = 1.2 }, -- corpse move MELTING DREAM: everyone near melts for a moment (stunned)
+}
+TuskConfig.Race = {
+	Enabled = true,
+	Every = 600, -- seconds from one race's entry opening to the next (10 minutes)
+	FirstAfter = 120, -- the first race opens this long after the server starts
+	StudioFirstAfter = 20, -- in Studio the first race opens quickly so you can test it
+	EntryTime = 45, -- seconds entry stays open
+	Countdown = 4, -- seconds on the start line before each stage (3, 2, 1, GO!)
+	TimeLimit = 420, -- the race ends after this long no matter what (7 minutes)
+	FinishGrace = 40, -- ...or this long after the winner crosses the line
+	-- The course (offsets from the map's origin; snapped to the ground):
+	-- about 2,900 studs, a lap of the whole map. It starts inside the fenced
+	-- race track behind its START arch, runs south down the track, swings
+	-- west and right up the west side, across the north, down the east
+	-- side, then back up past Headquarters hill to finish by the spawn.
+	Start = Vector3.new(0, 0, 118), -- the front of the starting grid
+	StartFacing = Vector3.new(0, 0, -1), -- down the track
+	GridColumns = 4, GridSpacing = 4.5, GridRowGap = 7, -- riders line up 4 abreast inside the track
+	Checkpoints = {
+		Vector3.new(0, 0, -90), -- 1: down the race track
+		Vector3.new(0, 0, -262), -- 2: out past the end of the track
+		Vector3.new(-100, 0, -250), -- 3: south desert, heading west
+		Vector3.new(-200, 0, -170), -- 4: western desert
+		Vector3.new(-290, 0, -90), -- 5: far west
+		Vector3.new(-340, 0, 60), -- 6: up the west side
+		Vector3.new(-320, 0, 200), -- 7: north-west
+		Vector3.new(-260, 0, 330), -- 8: north-west corner
+		Vector3.new(-100, 0, 360), -- 9: across the north
+		Vector3.new(50, 0, 330), -- 10: north
+		Vector3.new(200, 0, 330), -- 11: north-east
+		Vector3.new(330, 0, 300), -- 12: north-east corner
+		Vector3.new(350, 0, 150), -- 13: down the east side
+		Vector3.new(340, 0, -60), -- 14: past the western town
+		Vector3.new(320, 0, -230), -- 15: south-east
+		Vector3.new(200, 0, -190), -- 16: under Headquarters hill
+		Vector3.new(185, 0, -40), -- 17: east desert, outside town
+		Vector3.new(160, 0, 110), -- 18: the north-east flats
+		Vector3.new(130, 0, 165), -- 19: the home stretch
+		Vector3.new(45, 0, 175), -- FINISH, by the spawn
+	},
+	-- THE STAGES, like the real Steel Ball Run: nine stages from San Diego to
+	-- New York, each its own race with a mass start where the last one ended.
+	-- Placings score points (StagePoints); most points after the last stage
+	-- wins. Our desert map stands in for America: each stage is a stretch of
+	-- it, routed round every building, mesa, hill and the mountains, and it
+	-- only crosses the river by the covered bridge. (Offsets from the map's
+	-- origin; snapped to the ground.)
+	Stages = {
+		{ Name = "SAN DIEGO BEACH", Tagline = "The 15 km sprint off the beach", Start = Vector3.new(0, 0, 118), Gates = { Vector3.new(0, 0, -52), Vector3.new(0, 0, -260) } }, -- 1
+		{ Name = "ARIZONA DESERT", Tagline = "Across the desert to Monument Valley", Start = Vector3.new(0, 0, -262), Gates = { Vector3.new(48, 0, -268), Vector3.new(148, 0, -332), Vector3.new(204, 0, -228), Vector3.new(236, 0, -204), Vector3.new(312, 0, -184), Vector3.new(332, 0, -40) } }, -- 2
+		{ Name = "ROCKY MOUNTAINS", Tagline = "Up through the Rockies", Start = Vector3.new(330, 0, -40), Gates = { Vector3.new(308, 0, -80), Vector3.new(252, 0, -104), Vector3.new(180, 0, -120), Vector3.new(96, 0, -204), Vector3.new(52, 0, -208), Vector3.new(32, 0, -252), Vector3.new(-148, 0, -280), Vector3.new(-180, 0, -236), Vector3.new(-228, 0, -172) } }, -- 3
+		{ Name = "GREAT PLAINS", Tagline = "The long flat run across the prairie", Start = Vector3.new(-230, 0, -170), Gates = { Vector3.new(-324, 0, -60), Vector3.new(-332, 0, 132), Vector3.new(-200, 0, 180) } }, -- 4
+		{ Name = "MISSISSIPPI RIVER", Tagline = "Over the bridge and up the far bank", Start = Vector3.new(-200, 0, 180), Gates = { Vector3.new(-60, 0, 228), Vector3.new(-8, 0, 252), Vector3.new(0, 0, 332), Vector3.new(-180, 0, 332) } }, -- 5
+		{ Name = "LAKE MICHIGAN", Tagline = "Along the northern shore", Start = Vector3.new(-180, 0, 330), Gates = { Vector3.new(-60, 0, 348), Vector3.new(60, 0, 356), Vector3.new(172, 0, 344) } }, -- 6
+		{ Name = "PHILADELPHIA", Tagline = "Back over the river and east", Start = Vector3.new(170, 0, 345), Gates = { Vector3.new(0, 0, 336), Vector3.new(0, 0, 252), Vector3.new(120, 0, 184), Vector3.new(348, 0, 140) } }, -- 7
+		{ Name = "NEW JERSEY", Tagline = "Down the east side, almost home", Start = Vector3.new(350, 0, 140), Gates = { Vector3.new(348, 0, -28), Vector3.new(332, 0, -160), Vector3.new(172, 0, -108), Vector3.new(136, 0, -52), Vector3.new(100, 0, 20) } }, -- 8
+		{ Name = "NEW YORK", Tagline = "The final stage: to the finish line", Start = Vector3.new(100, 0, 20), Gates = { Vector3.new(172, 0, 60), Vector3.new(228, 0, 104), Vector3.new(120, 0, 148), Vector3.new(44, 0, 176) } }, -- 9
+	},
+	-- THE RACE MAP: a whole separate, giant world just for the race (RaceMap),
+	-- built far from the main map when the server starts: about 12,000 studs of
+	-- trail through the nine stages, each with its own scenery. Riders are
+	-- taken there for the race and brought back to the spawn after. With it
+	-- off, the stages above are run round the main map instead.
+	Map = { Enabled = true, Origin = Vector3.new(6000, 0, 0), GateEvery = 260, WaterSlow = 0.45 },
+	StagePoints = { 100, 70, 50, 40, 30, 25, 20, 15, 10, 5 }, -- by stage placing (riders who don't finish a stage score 0)
+	StageWinnerCash = 50, -- a player who wins a stage
+	StageRest = 6, -- seconds between stages (results, then line up again)
+	StageTimeLimit = 150, -- a stage ends after this long no matter what...
+	StageGrace = 25, -- ...or this long after its winner crosses the line
+	GateWidth = 34, -- studs between the finish arch's posts
+	-- NO CHECKPOINTS: each stage is just its start line and its FINISH line.
+	-- Ride any way you like (take the shortcuts); you finish by crossing the
+	-- finish line once you've ridden at least FinishNeeds of the stage.
+	FinishRadius = 24, FinishNeeds = 0.8,
+	-- OBSTACLES on the road (every stage, never on its first stretch):
+	-- BOULDERS, a FALLEN TREE or a BROKEN WAGON over part of the road (ride
+	-- round; hit one and your horse stumbles), and CREEKS right across it (a
+	-- little ramp before each: jump it, or splash through slowly).
+	-- SHORTCUTS cut across the bends: a narrow track with a sign, and a GAP
+	-- to jump off a ramp (fall short into the quicksand and you're slowed).
+	Obstacles = {
+		Seed = 77, Spacing = 160, -- about one obstacle per this many studs of a long stretch (up to 3)
+		CreekWidth = 44, CreekDepth = 12, CreekSlow = 0.45,
+		ShortcutBend = 22, -- a bend sharper than this (degrees) gets a shortcut, if the way across is clear
+		ShortcutGap = 16, ShortcutHeight = 5, QuicksandSlow = 0.3,
+		OnRoute = 70, -- how far off the road you can be and still count as on it (for positions)
+		JockeyMiss = 0.12, -- NPC jockeys misjudge a creek jump this often
+	},
+	-- Horses
+	HorseSpeed = 3.2, -- walk speed multiplier while racing
+	Coats = { -- NPC jockeys' horses (players ride the horse they set up in the shop)
+		{ Color3.fromRGB(120, 76, 44), Color3.fromRGB(40, 26, 18) }, -- bay
+		{ Color3.fromRGB(40, 36, 36), Color3.fromRGB(18, 16, 16) }, -- black
+		{ Color3.fromRGB(226, 222, 212), Color3.fromRGB(180, 176, 168) }, -- grey / white
+		{ Color3.fromRGB(170, 90, 44), Color3.fromRGB(130, 64, 30) }, -- chestnut
+		{ Color3.fromRGB(214, 176, 110), Color3.fromRGB(245, 236, 210) }, -- palomino
+		{ Color3.fromRGB(150, 110, 80), Color3.fromRGB(240, 238, 230) }, -- paint
+	},
+	-- NPC JOCKEYS ride too (they find their way round with pathfinding).
+	NPCRacers = 7,
+	SandmanOnFoot = true, -- Sandman runs the race on his own legs (no horse), exactly as fast as a horse
+	NPCNames = { "Dusty Pete", "Sandstorm Sally", "Iron Hoof Ike", "Lucky Lou", "Prairie Pat", "Cactus Jack", "Two-Spur Tom", "Rattlesnake Rosa", "Big Sky Hank", "Whiskey Jim" },
+	NPCSkill = { 0.88, 1.0 }, -- their horse speed is HorseSpeed times this (random per jockey): never faster than yours
+	NPCHealth = 120,
+	Prizes = { 500, 250, 150 },
+	FinishPrize = 50,
+	WinnerCorpsePart = true, -- a Saint's Corpse part appears at the finish for the winner (if one is lying out)
+	-- GALLOP: hold Shift (L3, or GALLOP on mobile) while racing to go faster.
+	-- It uses your horse's stamina; run it dry and your horse is WINDED (no
+	-- galloping) until it's got its breath back.
+	Gallop = {
+		Speed = 1.35, -- speed multiplier while galloping
+		Drain = 18, -- stamina per second while galloping (out of 100)
+		Regen = 11, -- stamina back per second when not galloping...
+		RegenDelay = 0.8, -- ...this long after you stop
+		WindedUntil = 40, -- winded: no galloping until stamina is back to this
+	},
+	-- CARROTS: a crate of carrots on each leg of the course; ride through it
+	-- for stamina and a little burst of speed. It comes back after a while.
+	Carrots = { PerLeg = 1, Every = 320, Radius = 7, Refill = 45, Boost = 1.2, BoostTime = 1.5, Respawn = 10 }, -- PerLeg at least, or one per Every studs of a long leg
+	-- HURDLES: log jumps across the course. Jump them (Space / A); hit one and
+	-- your horse stumbles (slowed, loses stamina).
+	Hurdles = { Every = 2, MinLeg = 70, Spacing = 220, Width = 30, Clearance = 4.2, StumbleSlow = 0.4, StumbleTime = 1.2, StumbleStamina = 20, ClearStamina = 5, JockeyMiss = 0.05 },
+	-- LOST? Press H (D-pad up) to go back to the last gate you passed; you're
+	-- held there ReturnPenalty seconds.
+	ReturnPenalty = 3, ReturnCooldown = 8,
+	-- JOCKEY smarts: they save stamina, sprint the last stretch of a stage,
+	-- turn aside for carrots when they're tired, and a jockey who's fallen
+	-- far behind digs in (CatchUp speed) so the field stays close.
+	Jockey = {
+		-- STAMINA: jockeys' horses tire like yours, only more: galloping drains
+		-- them faster (StaminaDrain x) and they get it back slower (StaminaRegen x).
+		StaminaDrain = 1.3, StaminaRegen = 0.75,
+		GallopAbove = 60, StopBelow = 25,
+		-- The final sprint: only in the last stretch of a stage, and only if
+		-- they've got the breath for it (then they ride it until they're spent).
+		SprintFrom = 0.85, SprintAbove = 40,
+		CarrotBelow = 55, CarrotReach = 35,
+		CatchUpBehind = 250, CatchUp = 1.0, -- (no catch-up speed: they race fair)
+		Lane = 4, -- each jockey keeps to its own lane (studs either side of the road's middle) so they don't bunch up
+		CornerCut = 12, -- near a gate they already aim on towards the next one
+		-- FIGHTING: none in the first stage (no one can hurt anyone, players or
+		-- jockeys). From FightFromStage on it's open:
+		--  * DEFENDERS (the first Defenders jockeys) never start a fight, but
+		--    whoever hits them (you, or another jockey) gets whipped back for
+		--    GrudgeTime seconds
+		--  * BRAWLERS (Brawlers share of the rest) pick fights with other
+		--    JOCKEYS close by, never with players (unless a player hits them)
+		FightFromStage = 2, Defenders = 3, Brawlers = 0.5,
+		GrudgeTime = 25, GrudgeRange = 40,
+		SeekRange = 18, FightRange = 9, FightEvery = { 2.5, 4.5 },
+		Damage = 6, Stun = 0.45, Knockback = 26,
+	},
+	-- RECORDS: your best total time (all 9 stages) and your wins are saved (DataService).
+}
+TuskConfig.RequiemArrow = {
+	Enabled = true,
+	Every = 300, -- seconds between arrows (an untaken one vanishes and a new one turns up elsewhere)
+	FirstAfter = 60, -- the first one, this long after the server starts
+	HoldTime = 1.5, -- hold E this long to take it
+	HighlightTime = 5, -- seconds a purple highlight shows it (through walls) when it turns up; 0 = never
+	Radius = 360, -- how far from the map's centre it can turn up
+	MaxHeight = 10, -- never on high ground (studs above the map's base)
+	Blessing = {
+		Time = 90,
+		Damage = 1.2, -- you hit 20% harder
+		Resist = 0.8, -- you take 20% less
+		Speed = 1.15,
+		UltGain = 1.5,
+	},
+	Bounty = 250, -- the bounty board pays this to whoever takes it (with the contract)
+}
+TuskConfig.Ringo = {
+	Rewind = 6, -- seconds Mandom turns back ("not a second more, not a second less")
+	M1 = { -- REVOLVER COMBO: three blows and a point-blank shot
+		Interval = 0.27, ResetAfter = 1.1, EndLag = 0.85, Windup = 0.08,
+		HitboxSize = Vector3.new(5, 5, 6), HitboxForward = 3.4, MaxTargets = 3,
+		Hits = {
+			{ Damage = 3.5, Stun = 0.45, Knockback = 3 },
+			{ Damage = 3.5, Stun = 0.45, Knockback = 3 },
+			{ Damage = 4, Stun = 0.45, Knockback = 5 },
+			{ Damage = 7.5, Stun = 0.5, Knockback = 34, Launch = 8, ShockwaveRadius = 6 },
+		},
+	},
+	SixSeconds = { -- 1: rewind 6 seconds: back where you were, with the health you had
+		Cooldown = 18,
+		Windup = 0.35, -- turning the watch
+		MaxDistance = 140, -- never takes you further than this (a safety net)
+		DazeRadius = 25, -- enemies this close lose the 6 seconds too:
+		DazeTime = 0.9, -- snapped back to where they were and dazed
+		EnemyMaxDistance = 60, -- (an enemy is only snapped back if that's this close)
+	},
+	QuickDraw = { -- 2: a revolver shot (instant)
+		Cooldown = 5, Windup = 0.22,
+		Range = 90, Width = 3,
+		Damage = 9, Stun = 0.55, Knockback = 10,
+	},
+	Counter = { -- 3: MANDOM COUNTER: hit him while he's waiting and time rewinds:
+		-- the hit never lands, he steps behind you and shoots
+		Cooldown = 12, Window = 1.0,
+		Behind = 4, Damage = 10, Stun = 0.9, Knockback = 24,
+		WhiffLag = 0.35, -- if nobody hits him
+	},
+	Ultimate = { -- THE PATH OF JUSTICE: 6 seconds that happen twice. When they
+		-- end, time rewinds: his health goes back to where it was, and every hit
+		-- he landed in them lands AGAIN.
+		Windup = 0.6, Duration = 6,
+		EchoMultiplier = 1.0, MaxEchoes = 14, EchoGap = 0.08,
+		EchoDazeTime = 0.6,
+		Speed = 1.15, -- he moves a little faster while it runs
+	},
+	CorpseRewind = { Radius = 20, Damage = 7, Stun = 1.2 }, -- corpse move SECOND HAND: everyone round him loses 6 seconds (dazed)
+}
+TuskConfig.Rohan = {
+	M1 = { -- PEN & PAGE COMBO: ink flicks and Heaven's Door's swipes; the 4th is a page-slash that launches
+		Interval = 0.27, ResetAfter = 1.1, EndLag = 0.85, Windup = 0.08,
+		HitboxSize = Vector3.new(5, 5, 6.5), HitboxForward = 3.6, MaxTargets = 3,
+		Hits = {
+			{ Damage = 3.4, Stun = 0.45, Knockback = 3 },
+			{ Damage = 3.4, Stun = 0.45, Knockback = 3 },
+			{ Damage = 3.9, Stun = 0.45, Knockback = 5 },
+			{ Damage = 7.0, Stun = 0.55, Knockback = 40, Launch = 14, ShockwaveRadius = 7, AoeRadius = 6.5 },
+		},
+	},
+	OpenBook = { -- 1: HEAVEN'S DOOR: the nearest enemy in front is turned into a BOOK (stuck, pages out) and left readable
+		Cooldown = 10, MissCooldown = 3, Windup = 0.3,
+		Range = 12, Cone = 80,
+		Damage = 6, BookTime = 1.8, -- stuck as a book
+		ReadableTime = 7, -- how long after that he can write in them (moves 2 and 3)
+	},
+	CantAttack = { -- 2: WRITE "YOU CAN'T ATTACK KISHIBE ROHAN" in a book: their hits on him do nothing
+		Cooldown = 12, Range = 40,
+		Time = 7,
+		SilenceTime = 2, -- and their abilities are blank for a moment
+	},
+	FlyBack = { -- 3: WRITE "FLY BACKWARDS AT 70 KM/H" in a book (or straight into someone in front)
+		Cooldown = 9, Range = 40, TouchRange = 8, Windup = 0.2,
+		Damage = 9, Knockback = 110, Launch = 22, Stun = 0.9,
+	},
+	Ultimate = { -- HEAVEN'S DOOR: EVERYONE IS A BOOK: everyone near becomes a book; then "YOU CAN'T ATTACK KISHIBE ROHAN" in all of them
+		Windup = 0.8,
+		Radius = 30,
+		Damage = 10, BookTime = 3,
+		CantAttackTime = 6,
+	},
+	CorpseBook = { Radius = 18, Damage = 7, Stun = 1.2 }, -- corpse move OPEN BOOK: everyone round him flaps open for a moment
+}
+TuskConfig.Roster = {
+	{ Id = "Johnny", Name = "JOHNNY JOESTAR", Stand = "TUSK", Available = true, Color = Color3.fromRGB(90, 230, 255) },
+	{ Id = "Gyro", Name = "GYRO ZEPPELI", Stand = "BALL BREAKER", Available = true, Color = Color3.fromRGB(110, 210, 90) },
+	{ Id = "Diego", Name = "DIEGO BRANDO", Stand = "SCARY MONSTERS", Available = true, Color = Color3.fromRGB(80, 210, 220) },
+	{ Id = "PorkPie", Name = "PORK PIE HAT KID", Stand = "WIRED", Available = true, Color = Color3.fromRGB(165, 215, 80) },
+	{ Id = "Sandman", Name = "SANDMAN", Stand = "IN A SILENT WAY", Available = true, Color = Color3.fromRGB(245, 185, 80) },
+	{ Id = "MountainTim", Name = "MOUNTAIN TIM", Stand = "OH! LONESOME ME", Available = true, Color = Color3.fromRGB(214, 156, 84) },
+	{ Id = "HotPants", Name = "HOT PANTS", Stand = "CREAM STARTER", Available = true, Color = Color3.fromRGB(242, 140, 172) },
+	{ Id = "Blackmore", Name = "BLACKMORE", Stand = "CATCH THE RAINBOW", Available = true, Color = Color3.fromRGB(110, 180, 255) },
+	{ Id = "Axl", Name = "AXL RO", Stand = "CIVIL WAR", Available = true, Color = Color3.fromRGB(214, 60, 70) },
+	{ Id = "Ringo", Name = "RINGO ROADAGAIN", Stand = "MANDOM", Available = true, Color = Color3.fromRGB(214, 120, 160) },
+	{ Id = "Valentine", Name = "FUNNY VALENTINE", Stand = "D4C", Available = true, Color = Color3.fromRGB(120, 170, 255) },
+	{ Id = "DiegoAU", Name = "DIEGO BRANDO (AU)", Stand = "THE WORLD", Available = true, Color = Color3.fromRGB(236, 196, 70) },
+	{ Id = "Josuke", Name = "JOSUKE HIGASHIKATA (8)", Stand = "SOFT & WET", Available = true, Color = Color3.fromRGB(120, 190, 240) },
+	{ Id = "Tooru", Name = "TOORU", Stand = "WONDER OF U", Available = true, Color = Color3.fromRGB(150, 70, 190) },
+	{ Id = "JohnRod", Name = "JOHN ROD", Stand = "JOHN ROD", Available = true, Color = Color3.fromRGB(200, 215, 235) },
+	{ Id = "Jodio", Name = "JODIO JOESTAR", Stand = "NOVEMBER RAIN", Available = true, Color = Color3.fromRGB(90, 170, 240) },
+	{ Id = "Jotaro", Name = "JOTARO KUJO", Stand = "STAR PLATINUM", Available = true, Color = Color3.fromRGB(130, 110, 220) },
+	{ Id = "Dio", Name = "DIO", Stand = "THE WORLD", Available = true, Color = Color3.fromRGB(240, 196, 50) },
+	{ Id = "Joseph", Name = "JOSEPH JOESTAR", Stand = "HERMIT PURPLE", Available = true, Color = Color3.fromRGB(150, 80, 200) },
+	{ Id = "Polnareff", Name = "JEAN PIERRE POLNAREFF", Stand = "SILVER CHARIOT", Available = true, Color = Color3.fromRGB(196, 206, 222) },
+	{ Id = "Josuke4", Name = "JOSUKE HIGASHIKATA (4)", Stand = "CRAZY DIAMOND", Available = true, Color = Color3.fromRGB(236, 120, 190) },
+	{ Id = "Kira", Name = "YOSHIKAGE KIRA", Stand = "KILLER QUEEN", Available = true, Color = Color3.fromRGB(196, 120, 200) },
+	{ Id = "Okuyasu", Name = "OKUYASU NIJIMURA", Stand = "THE HAND", Available = true, Color = Color3.fromRGB(90, 130, 220) },
+	{ Id = "Rohan", Name = "ROHAN KISHIBE", Stand = "HEAVEN'S DOOR", Available = true, Color = Color3.fromRGB(110, 190, 120) },
+	{ Id = "Giorno", Name = "GIORNO GIOVANNA", Stand = "GOLD EXPERIENCE", Available = true, Color = Color3.fromRGB(240, 196, 70) },
+	{ Id = "Diavolo", Name = "DIAVOLO", Stand = "KING CRIMSON", Available = true, Color = Color3.fromRGB(210, 50, 80) },
+	{ Id = "Jolyne", Name = "JOLYNE CUJOH", Stand = "STONE FREE", Available = true, Color = Color3.fromRGB(110, 190, 240) },
+	{ Id = "WeatherReport", Name = "WEATHER REPORT", Stand = "WEATHER REPORT", Available = true, Color = Color3.fromRGB(170, 200, 235) },
+	{ Id = "Pucci", Name = "ENRICO PUCCI", Stand = "WHITESNAKE", Available = true, Color = Color3.fromRGB(176, 172, 200) },
+	{ Id = "Kars", Name = "KARS", Stand = "LIGHT MODE (NO STAND)", Available = true, Color = Color3.fromRGB(120, 200, 230) },
+}
+TuskConfig.Save = {
+	Enabled = true,
+	StoreName = "SpinPlayerData_v1", -- change the name to start everyone fresh
+	AutosaveEvery = 120, -- seconds
+	Retries = 3,
+}
+TuskConfig.ShopBalls = {
+	Steel = { -- a fast, spinning steel ball: hits the first one it meets
+		Speed = 120, Radius = 1.2, Range = 150,
+		Damage = 14, Stun = 0.7, Knockback = 30,
+	},
+	Wrecking = { -- slower, and it bursts where it lands, blasting everyone near
+		Speed = 85, Radius = 1.3, Range = 130,
+		Damage = 8, -- the direct hit
+		BlastRadius = 11, BlastDamage = 12, BlastKnockback = 45, BlastLaunch = 16, BlastStun = 0.8,
+	},
+	-- Gyro buying a Steel Ball: the Spin answers him for a while.
+	GyroBoost = { Time = 60, Damage = 1.2, Speed = 1.1, Cooldown = 0.75 }, -- +20% damage, +10% speed, abilities recharge 25% faster
+}
+TuskConfig.Sneak = {
+	-- SNEAK (C, every character): crouched and slow, but hard to notice.
+	--   * NPCs don't notice you unless you're this close (or you just hit them)
+	--   * other players see you fade out with distance; your name and health bar are hidden
+	--   * bounty hunters' marker and distance read HIDDEN past HiddenFromBounty studs
+	--   * attacking out of sneak: Johnny's Tusk burrows (Sneak Attack, below);
+	--     everyone else AMBUSHES: the first hit within AmbushWindow does extra damage
+	NoticeRange = 12,
+	NoticeMemory = 3, -- seconds an NPC keeps tracking you after it last saw you
+	AmbushMultiplier = 1.5, AmbushWindow = 1.0,
+	FadeStart = 12, FadeEnd = 40, MaxFade = 0.85, -- how see-through you look to others (by distance)
+	HiddenFromBounty = 30,
+	WalkSpeedMultiplier = 0.45,
+	MaxDuration = 15, -- auto-exit after this long
+	Cooldown = 4, -- after leaving sneak
+	CameraDrop = 1.4, -- studs the camera lowers
+	Attack = { -- press M1 while sneaking
+		Cooldown = 12,
+		FailCooldown = 2, -- no valid target found
+		Range = 35,
+		ConeDegrees = 75, -- target must be within this cone in front
+		BurrowTime = 0.7, -- time underground before emerging
+		WarningTime = 0.45, -- the target sees a warning this long before emergence
+		EmergeDistance = 3.5, -- studs behind the target
+		MaxTargetDrift = 14, -- if the target ran further than this, the attack whiffs
+		HitRadius = 7,
+		Damage = 12,
+		Stun = 0.6,
+		Knockback = 18,
+		Launch = 38, -- upward velocity
+	},
+}
+TuskConfig.StandBots = {
+	Enabled = true,
+	Count = 20, -- how many at once (each takes a free spot below)
+	-- Every installed character gets an NPC: each new NPC is whichever of these
+	-- has the fewest NPCs out right now (ties picked at random).
+	Characters = { "Johnny", "Gyro", "Diego", "PorkPie", "Sandman", "MountainTim", "HotPants", "Blackmore", "Axl", "Ringo", "Valentine", "DiegoAU", "Josuke", "Tooru", "Jodio", "JohnRod", "Jotaro", "Dio", "Joseph", "Polnareff", "Josuke4", "Kira", "Okuyasu", "Rohan", "Giorno", "Diavolo", "Jolyne", "WeatherReport", "Pucci" },
+	CorpseSeekRange = 60, -- idle bots pick up corpse parts lying this close to their camp
+	CorpseSeekDelay = 120, -- seconds after an NPC spawns before it goes looking for parts
+	CorpseFreshTime = 90, -- a part that just appeared is left alone by NPCs this long (players get first go)
+	CorpseSeekEvery = 15, -- seconds between an idle NPC's looks for a part...
+	CorpseSeekChance = 0.3, -- ...and the chance it bothers each time
+	CorpseMaxPerBot = 1, -- an NPC holding this many parts stops collecting
+	CorpseMaxForBots = 3, -- NPCs together never hold more than this many parts
+	CorpsePickupTime = 2.5, -- an NPC kneels by a part this long before it has it (grab it first!)
+	CorpseMoveChance = 0.12, -- per think tick in a fight, if they hold a part and it's ready
+	RainWalkChance = 0.05, -- Blackmore NPCs: chance per think tick to start a rain walk while it rains
+	Health = 200,
+	WalkSpeed = 15,
+	-- Where they camp (offsets from the map's origin). NPC 1 always camps
+	-- at the first spot, NPC 2 at the second, and so on: the same place every
+	-- time they respawn. Every camp is at least 90 studs from every Saint's
+	-- Corpse spot (TuskConfig.Corpse.Spots) and 35 from the race course, on
+	-- open ground. Without the map they gather Distance studs from the spawn.
+	Spots = {
+		Vector3.new(280, 0, 180), -- north-east flats
+		Vector3.new(-260, 0, 110), -- west, beyond the oasis road
+		Vector3.new(-140, 0, -310), -- south-west of the race track
+		Vector3.new(110, 0, 40), -- east of the race track
+		Vector3.new(-30, 0, 280), -- north of the spawn
+		Vector3.new(230, 0, -370), -- far south-east desert
+		Vector3.new(-340, 0, -130), -- far west desert
+		Vector3.new(260, 0, 380), -- north-east corner
+		Vector3.new(-120, 0, -160), -- western desert
+		Vector3.new(380, 0, -230), -- east edge
+		Vector3.new(-300, 0, 380), -- north-west corner
+		Vector3.new(-380, 0, 220), -- west edge
+		Vector3.new(-190, 0, -380), -- far south-west
+		Vector3.new(110, 0, 380), -- far north
+		Vector3.new(380, 0, 290), -- north-east edge
+		Vector3.new(400, 0, -380), -- south-east corner
+		Vector3.new(400, 0, 130), -- east edge
+		Vector3.new(20, 0, 410), -- far north, beyond the river
+		Vector3.new(-60, 0, -420), -- far south
+		Vector3.new(420, 0, -120), -- east edge, south
+	},
+	Distance = 70, -- (no map) studs from the spawn to their camp
+	Spacing = 14, -- (no map) studs between them at the camp
+	AggroRange = 60, -- they chase players this close
+	LeashRange = 120, -- and give up past this far from their camp
+	AttackRange = 6, -- M1 range
+	AbilityRange = 35, AbilityEvery = 2.5, -- seconds between abilities (roughly)
+	BlockChance = 0.05, DashChance = 0.06, -- per think tick (0.15 s)
+	RespawnTime = 10,
+	StartDelay = 3,
+	ThinkEvery = 0.15,
+}
+TuskConfig.StandModels = {
+	[1] = {
+		AssetId = 0, -- set 8768080824 to use the "Tusk1" store model instead
+		Style = "Model", -- built-in look: "Model" (smooth lilac Tusk from the owner's Studio screenshots), "Classic" (pink star creature from the drawings) or "Mascot" (small blue/cyan toy-like humanoid)
+		Height = 3.2,
+		Rotation = Vector3.new(0, 0, 0),
+	},
+	[2] = { AssetId = 0, Height = 3.6, Rotation = Vector3.new(0, 0, 0) },
+	[3] = { AssetId = 0, Height = 4.6, Rotation = Vector3.new(0, 0, 0) },
+	[4] = { AssetId = 0, Height = 6, Rotation = Vector3.new(0, 0, 0) },
+}
+TuskConfig.Tooru = {
+	-- PASSIVE: CALAMITY. Anyone running at him (closing in fast) has
+	-- something fall on them now and then. A shadow shows first: dodge it.
+	Passive = {
+		Range = 32, MinDistance = 6, -- they're this far away and closing in...
+		ApproachSpeed = 11, -- ...faster than this (studs/s): running or dashing at him
+		Every = 5, -- seconds between calamities on one pursuer
+		Radius = 4.5, Damage = 3, Stun = 0.4, Knockback = 8,
+	},
+	M1 = { -- WONDER OF U COMBO: the old man's cane
+		Interval = 0.28, ResetAfter = 1.1, EndLag = 0.85, Windup = 0.09,
+		HitboxSize = Vector3.new(5, 5, 6.5), HitboxForward = 3.6, MaxTargets = 3,
+		Hits = {
+			{ Damage = 3.5, Stun = 0.45, Knockback = 3 },
+			{ Damage = 3.5, Stun = 0.45, Knockback = 3 },
+			{ Damage = 4, Stun = 0.45, Knockback = 5 },
+			{ Damage = 7, Stun = 0.55, Knockback = 38, Launch = 10, ShockwaveRadius = 7, AoeRadius = 6.5 },
+		},
+		CursedBonus = { Every = 1.2, Damage = 3, Stun = 0.3 }, -- M1 hits on a cursed enemy bring something down on them too
+	},
+	Debris = { -- 1: three shadows in a row chase the nearest enemy; each locks and something falls
+		Cooldown = 8, Windup = 0.15,
+		Range = 70, Cone = 100, -- who it picks (else a spot ahead of him)
+		Drops = 3, Gap = 0.45, -- one after another, this far apart
+		Follow = 0.55, -- seconds each shadow follows them
+		Lock = 0.4, -- then it stops where they are: get out!
+		Radius = 6, Damage = 5, Stun = 0.5, Knockback = 6,
+		LastDamage = 9, LastStun = 0.9, LastKnockback = 20, LastLaunch = 10, -- the last one is the big one
+	},
+	Curse = { -- 2: enemies in front are cursed: moving TOWARD him brings calamity
+		Cooldown = 13, Windup = 0.25,
+		Range = 45, Cone = 140, MaxTargets = 4,
+		Time = 6, -- seconds the curse lasts
+		Slow = 0.8, -- cursed enemies walk at 80% (misfortune weighs on them)
+		ApproachSpeed = 5, -- studs/s toward him that counts as pursuing
+		Every = 0.9, -- seconds between calamities on one target
+		Damage = 4, Stun = 0.5, Knockback = 14,
+	},
+	Appear = { -- 3: Wonder of U appears beside them and sweeps their legs with its cane
+		Cooldown = 10, Windup = 0.2,
+		Range = 50, -- (line of sight)
+		Delay = 0.45, -- from appearing to the swing
+		Radius = 6, Damage = 8, Stun = 1.0, Knockback = 8, Launch = 6,
+		SwapWindow = 2.5, -- press 3 again within this long: Tooru swaps places with the old man
+		SwapIFrames = 0.35,
+	},
+	Ultimate = { -- THE FLOW OF CALAMITY: attacking or chasing him is calamity
+		Windup = 0.7, Duration = 7,
+		ReflectDamage = 6, ReflectStun = 0.8, ReflectEvery = 0.8, -- anyone whose attack would hit him is struck instead
+		Range = 45, ApproachSpeed = 4, -- anyone this close moving toward him...
+		Damage = 7, Stun = 0.6, Knockback = 16, Every = 1.2, -- ...gets debris dropped on them
+		Storm = { Delay = 0.7, Radius = 6, Damage = 12, Stun = 1.0, Knockback = 30, Launch = 18 }, -- when it ends: a big one on every enemy in range
+	},
+	CorpseCalamity = { Radius = 24, Delay = 0.6, Damage = 8, Stun = 0.7, Knockback = 12 }, -- corpse move: debris on everyone round him
+}
+TuskConfig.Ultimate = {
+	MaxMeter = 100,
+	GainPerDamage = 0.9, -- meter gained per point of damage dealt with Tusk
+	-- Higher Acts fill the meter slower, so Act 4 takes real effort:
+	-- Act 1 ~110 damage, Act 2 ~160, Act 3 ~220 to awaken the next Act.
+	GainByAct = { 1, 0.7, 0.5, 0.45 },
+	-- After awakening, the ultimate stays locked this long (seconds),
+	-- so you can't chain straight from Act 1 to Act 4.
+	MinSecondsPerAct = 45,
+	-- Studio testing helpers (OFF by default; turn on to test every Act quickly):
+	StudioStartFull = false, -- start with a full meter
+	StudioRefill = false, -- refill after each ultimate
+	-- An ultimate's own hits (and anything else for this long after using
+	-- it) give NO meter back, so one ultimate can't pay for the next.
+	NoGainAfterUse = 10,
+}
+TuskConfig.Weather = {
+	Enabled = true,
+	RainEvery = 300, -- seconds between the start of one rain and the next (5 minutes)
+	RainDuration = 60, -- how long each rain lasts
+	FirstRainAfter = 300, -- seconds after the server starts (set lower to test)
+	StudioFirstRainAfter = 15, -- in Studio the first rain comes quickly so you can test it
+}
+TuskConfig.WeatherReport = {
+	M1 = { -- WEATHER REPORT COMBO: punches on gusts of wind; the 4th is a GUST that blasts them away
+		Interval = 0.28, ResetAfter = 1.1, EndLag = 0.9, Windup = 0.08,
+		HitboxSize = Vector3.new(6, 6, 7.5), HitboxForward = 4, MaxTargets = 3,
+		Hits = {
+			{ Damage = 3.8, Stun = 0.5, Knockback = 5 },
+			{ Damage = 3.8, Stun = 0.5, Knockback = 5 },
+			{ Damage = 4.2, Stun = 0.5, Knockback = 7 },
+			{ Damage = 7.5, Stun = 0.6, Knockback = 58, Launch = 12, ShockwaveRadius = 7, AoeRadius = 7.5 },
+		},
+	},
+	Lightning = { -- 1: LIGHTNING: a bolt from a thundercloud onto the nearest enemy in front; in the rain x1.5 and it jumps
+		Cooldown = 10, MissCooldown = 3, Windup = 0.45,
+		Range = 45, Cone = 80,
+		Damage = 12, Stun = 1.0, Knockback = 10,
+		RainMultiplier = 1.5, ChainRange = 14, ChainDamage = 9,
+	},
+	CloudSuit = { -- 2: CLOUD SUIT: every hit on him does only this much for a few seconds
+		Cooldown = 16, Time = 5, Resist = 0.55,
+	},
+	Cyclone = { -- 3: CYCLONE: a whirlwind tears forward along the ground; anyone it reaches is lifted and thrown
+		Cooldown = 11, Windup = 0.25,
+		Distance = 32, Time = 1.1, Radius = 5.5,
+		Damage = 9, Stun = 0.9, Knockback = 26, Launch = 30,
+	},
+	Ultimate = { -- HEAVY WEATHER: a rainbow; everyone near who sees it turns slowly into a snail (slowed and hurting); the rain comes
+		Windup = 1.0, Radius = 55,
+		Damage = 6, Stun = 0.8,
+		Time = 6, Slow = 0.35, TickEvery = 0.5, TickDamage = 2,
+		RainTime = 25,
+	},
+	CorpseStorm = { Radius = 20, Damage = 9, Stun = 1.0 }, -- corpse move THUNDERSTORM: lightning strikes everyone within 20 studs
+}
+		return TuskConfig
+	end)()
+	local warned = false
+	__withTuskDefaults = function(cfg)
+		if type(cfg) ~= "table" then
+			return defaults
+		end
+		for k, v in pairs(defaults) do
+			if cfg[k] == nil then
+				cfg[k] = v
+				if not warned then
+					warned = true
+					warn("[Spin] ReplicatedStorage.TuskConfig is older than this script (it has no TuskConfig." .. tostring(k) .. "). Using the defaults built into the script for now: replace TuskConfig with the newest version.")
+				end
+			end
+		end
+		return cfg
+	end
+end
 local __loaded = {}
 local function __hasModule(name)
 	return __modules[name] ~= nil
@@ -69,7 +1579,7 @@ local Players = game:GetService("Players")
 local CollectionService = game:GetService("CollectionService")
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Registry = __require("TuskActRegistry")
 local Net = __require("Net")
 local Adapter = __require("CombatAdapter")
@@ -595,7 +2105,7 @@ local CollectionService = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local TuskActRegistry = __require("TuskActRegistry")
 local Net = __require("Net")
 local Adapter = __require("CombatAdapter")
@@ -1876,7 +3386,7 @@ local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 
 local Net = __require("Net")
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local FX = Net.get("SpinFX")
 
 local Adapter = {}
@@ -2431,7 +3941,7 @@ local Moves = __require("TuskMoves")
 
 local CorpseMoves = {}
 
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 CorpseMoves.Names = TuskConfig.Corpse.MoveNames
 
 local WorldFX
@@ -3146,7 +4656,7 @@ local Players = game:GetService("Players")
 local CollectionService = game:GetService("CollectionService")
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Net = __require("Net")
 
 local CorpseService = {}
@@ -3686,7 +5196,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 
 local DataService = {}
 local cfg = TuskConfig.Save or {}
@@ -3917,7 +5427,7 @@ local Players = game:GetService("Players")
 local CollectionService = game:GetService("CollectionService")
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 
 local DefenseService = {}
 local S -- TuskService
@@ -5541,7 +7051,7 @@ __modules["RaceMap"] = function()
 local RaceMap = {}
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 
 local cfg = (TuskConfig.Race and TuskConfig.Race.Map) or {}
 local ORIGIN = cfg.Origin or Vector3.new(6000, 0, 0)
@@ -6585,7 +8095,7 @@ local CollectionService = game:GetService("CollectionService")
 local PlayersService = Players
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Net = __require("Net")
 local Adapter = __require("CombatAdapter")
 local HorseModel = __require("HorseModel")
@@ -11434,7 +12944,7 @@ __modules["ShopBalls"] = function()
 ]]
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Adapter = __require("CombatAdapter")
 
 local Net = __require("Net")
@@ -11556,7 +13066,7 @@ __modules["StandAssetLoader"] = function()
 local InsertService = game:GetService("InsertService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 
 local StandAssetLoader = {}
 
@@ -11663,7 +13173,7 @@ local CollectionService = game:GetService("CollectionService")
 local PhysicsService = game:GetService("PhysicsService")
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Registry = __require("TuskActRegistry")
 
 local StandBots = {}
@@ -12515,7 +14025,7 @@ __modules["TuskAct1"] = function()
 ]]
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 
 local Awakening = __require("TuskAwakening")
 local Act1 = {}
@@ -12824,7 +14334,7 @@ __modules["TuskAct2"] = function()
 ]]
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Moves = __require("TuskMoves")
 local Awakening = __require("TuskAwakening")
 local Sneak = __require("TuskSneakService")
@@ -13039,7 +14549,7 @@ __modules["TuskAct3"] = function()
 ]]
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Moves = __require("TuskMoves")
 local Awakening = __require("TuskAwakening")
 
@@ -13197,7 +14707,7 @@ __modules["TuskAct4"] = function()
 ]]
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Moves = __require("TuskMoves")
 
 local Act4 = {}
@@ -14203,7 +15713,7 @@ __modules["TuskAwakening"] = function()
 ]]
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Moves = __require("TuskMoves")
 
 local TuskAwakening = {}
@@ -14371,7 +15881,7 @@ __modules["TuskMoves"] = function()
 ]]
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 
 local TuskMoves = {}
 TuskMoves.HAND = CFrame.new(0.9, 0.55, -1.5)
@@ -14645,7 +16155,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Registry = __require("TuskActRegistry")
 local Net = __require("Net")
 local Adapter = __require("CombatAdapter")
@@ -15528,7 +17038,7 @@ __modules["TuskSneakService"] = function()
 ]]
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Adapter = __require("CombatAdapter")
 local Cooldowns = __require("CooldownService")
 local Hitbox = __require("TuskHitbox")
@@ -15806,7 +17316,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 
 local WeatherService = {}
 

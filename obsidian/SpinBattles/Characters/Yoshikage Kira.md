@@ -4,7 +4,7 @@ status: built
 updated: 2026-11-29 (matched to art)
 ---
 # YOSHIKAGE KIRA (KILLER QUEEN)
-A visitor from another world (Part 4). He's last in the character list. Numbers: `TuskConfig.Kira`. Act 26.
+A visitor from another world (Part 4). He's last in the character list. Numbers: `TuskConfig.Kira`. id 26.
 Server moves: `TuskActs/Kira`. Outfit: `KiraOutfit`. Visuals: `TuskActVFX/KiraVFX`. Stand model: `TuskActVFX/KillerQueenStand`. Scripts: `Kira_Server` + `Kira_Client`.
 Matched to the reference art the user sent (2026-11-27).
 
@@ -31,4 +31,4 @@ Matched to the reference art the user sent (2026-11-27).
 | G | TOTAL DETONATION | (renamed from "Bites the Dust" on 2026-11-29, now that the Requiem form has that name) everyone within 45 studs is marked with a skull; 3 s later they all blow up (18, can't be blocked). Then **time rewinds for Kira**: his health and position go back to when he used it |
 | Corpse | CONTACT DETONATION | an explosion all round him |
 
-**Requiem:** a Requiem Arrow turns Killer Queen into [[Killer Queen Bites the Dust|KILLER QUEEN: BITES THE DUST]] (Act 40).
+**Requiem:** a Requiem Arrow turns Killer Queen into [[Killer Queen Bites the Dust|KILLER QUEEN: BITES THE DUST]] (id 40).

@@ -284,11 +284,18 @@ def build_dashboard(notes, data):
     if spot:
         a, n = spot
         c1, c2 = (a["colors"] + a["colors"])[:2]
+        # (only Johnny's Tusk forms are "Acts"; everyone else is a fighter or a form)
+        if a["character"] == "Johnny":
+            spot_label = "Newest · Tusk Act %d" % a["act"]
+        elif start.get(a["character"]) == a["act"]:
+            spot_label = "Newest fighter"
+        else:
+            spot_label = "Newest form"
         img = first_image(n["raw"])
-        out.append('<a class="spot" href="#%s" style="--c1:%s;--c2:%s"><span class="spot-tag">Newest · Act %d</span>'
+        out.append('<a class="spot" href="#%s" style="--c1:%s;--c2:%s"><span class="spot-tag">%s</span>'
                    '<span class="spot-frame"><img src="assets/%s" alt=""></span>'
                    '<span class="spot-body"><b>%s</b><em>%s</em><span class="spot-go">Read the note →</span></span></a>' % (
-                       n["id"], esc(c1), esc(c2), a["act"], esc(img.replace(" ", "%20")), esc(nice_case(a["name"])), esc(a["tagline"] or n["title"])))
+                       n["id"], esc(c1), esc(c2), esc(spot_label), esc(img.replace(" ", "%20")), esc(nice_case(a["name"])), esc(a["tagline"] or n["title"])))
     out.append('</div>')
     out.append('<div class="hero-foot"><dl class="stats"><div><dt>Characters</dt><dd>%d</dd></div><div><dt>Stands &amp; forms</dt><dd>%d</dd></div><div><dt>Scripts</dt><dd>%d</dd></div><div><dt>Notes</dt><dd>%d</dd></div><div><dt>Last update</dt><dd class="date">%s</dd></div></dl>' % (roster_count, total_acts, code_notes, len(data), esc(updated)))
     quick = [("Quick Install", "One file installs everything"), ("Where To Put Code", "Every script and where it lives"),
@@ -321,7 +328,7 @@ def build_dashboard(notes, data):
             else:
                 out.append('<div class="shot none"><span>%s</span></div>' % esc(info["name"][:1]))
             stand = nice_case(info["name"])
-            out.append('<div class="card-body"><div class="act"><i style="background:var(--c1)"></i><i style="background:var(--c2)"></i>Act %d</div>' % base)
+            out.append('<div class="card-body"><div class="act"><i style="background:var(--c1)"></i><i style="background:var(--c2)"></i>%s</div>' % esc(("Tusk Act %d" % base) if who == "Johnny" else num))
             out.append('<h4>%s</h4><p class="stand">%s</p>' % (esc(note["title"]), esc(stand)))
             if info["tagline"]:
                 out.append('<p class="tag">%s</p>' % esc(info["tagline"]))
@@ -426,16 +433,16 @@ def build_info(notes, note_theme):
 
         def chip(a):
             fn = by_title_l.get(norm_title(a["name"]))
-            return [nice_case(a["name"]), fn["id"] if fn else "", a["act"], a["colors"][0]]
+            return [nice_case(a["name"]), fn["id"] if fn else "", ("Act %d" % a["act"]) if who == "Johnny" else "Form", a["colors"][0]]
 
-        info[note["id"]] = {"kind": "char", "act": base, "stand": nice_case(b["name"]), "tagline": b["tagline"], "c": (b["colors"] + b["colors"])[:2],
+        info[note["id"]] = {"kind": "char", "act": base, "isAct": who == "Johnny", "stand": nice_case(b["name"]), "tagline": b["tagline"], "c": (b["colors"] + b["colors"])[:2],
                             "forms": [chip(a) for a in forms], "part": "%s · %s" % PART_NAMES.get(part, ("Part ?", "")), "ships": ships(b),
                             "img": first_image(note["raw"])}
         for a in forms:
             fn = by_title_l.get(norm_title(a["name"]))
             if fn and fn["id"] not in info:
-                info[fn["id"]] = {"kind": "form", "act": a["act"], "stand": nice_case(a["name"]), "tagline": a["tagline"], "c": (a["colors"] + a["colors"])[:2],
-                                  "forms": [chip(x) for x in forms if x is not a] + [[note["title"], note["id"], base, b["colors"][0]]],
+                info[fn["id"]] = {"kind": "form", "act": a["act"], "isAct": who == "Johnny", "stand": nice_case(a["name"]), "tagline": a["tagline"], "c": (a["colors"] + a["colors"])[:2],
+                                  "forms": [chip(x) for x in forms if x is not a] + [[note["title"], note["id"], ("Act %d" % base) if who == "Johnny" else "Base", b["colors"][0]]],
                                   "part": "%s · %s" % PART_NAMES.get(part, ("Part ?", "")), "ships": ships(a), "img": first_image(fn["raw"]),
                                   "user": note["title"]}
     for n in notes:

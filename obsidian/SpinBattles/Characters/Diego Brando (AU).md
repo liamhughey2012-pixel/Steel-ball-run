@@ -5,7 +5,7 @@ updated: 2026-11-24
 ---
 # Diego Brando (AU): THE WORLD
 Diego Brando from another world. He's a separate character from [[Diego Brando]] (Scary Monsters), and both stay in the game.
-Pick him from the character dropdown (DIEGO BRANDO (AU)). Numbers: `TuskConfig.DiegoAU`. Act 14.
+Pick him from the character dropdown (DIEGO BRANDO (AU)). Numbers: `TuskConfig.DiegoAU`. id 14.
 Server moves: `TuskActs/DiegoAU`. Visuals: `TuskActVFX/DiegoAUVFX`. Stand model: `TuskActVFX/TheWorldStand`. Look: `DiegoAUOutfit`. Scripts: `DiegoAU_Server` + `DiegoAU_Client`.
 Diego and The World were matched to the reference art the user sent (2026-11-24).
 

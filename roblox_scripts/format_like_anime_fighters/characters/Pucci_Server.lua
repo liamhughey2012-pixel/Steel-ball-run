@@ -8,6 +8,159 @@
 ]]
 
 return function(__modules, __require, __hasModule, __expect)
+local __withTuskDefaults
+do
+	local defaults = (function()
+		local TuskConfig = {}
+TuskConfig.CMoon = {
+	M1 = { -- C-MOON COMBO: strikes from wherever C-Moon is (even far away while you steer it)
+		Interval = 0.28, ResetAfter = 1.1, EndLag = 0.9, Reach = 6, Size = Vector3.new(6, 6, 7),
+		Hits = {
+			{ Damage = 4.2, Stun = 0.5, Knockback = 4 },
+			{ Damage = 4.2, Stun = 0.5, Knockback = 4 },
+			{ Damage = 4.6, Stun = 0.5, Knockback = 6 },
+			{ Damage = 8.5, Stun = 0.6, Knockback = 10, Launch = 0 },
+		},
+		-- The finisher turns their gravity over: they fall UP for Time, then
+		-- it snaps back and slams them down.
+		Invert = { Time = 0.7, RiseSpeed = 26, SlamSpeed = 110, SlamDamage = 7, SlamStun = 0.9 },
+	},
+	Gravity = { -- 1: GRAVITY FLIP: a menu (UP / DOWN / LEFT / RIGHT); a zone where gravity points that way, and yours flips too
+		Cooldown = 14, Time = 4.5, TickEvery = 0.1,
+		Forward = 14, Radius = 13, Height = 40,
+		UpSpeed = 12, DownSpeed = 60, SideSpeed = 26, PinnedSpeed = 0.3,
+		EnterDamage = 4, EnterStun = 0.4,
+		TickDamage = 0.8, TickDamageEvery = 0.5,
+		CrashDamage = 9, CrashStun = 0.9, -- when gravity snaps back
+		-- YOUR gravity flips the same way (walk on walls, the screen turns):
+		SelfTime = 10, SelfMaxFall = 70, SurfaceRange = 150, SelfNoSurfaceTime = 2.5,
+	},
+	Inversion = { -- 2: SURFACE INVERSION: the nearest enemy (to C-Moon) turned inside out
+		Cooldown = 13, MissCooldown = 3, Windup = 0.3,
+		Range = 10, Cone = 90,
+		Damage = 14, Stun = 1.0, Knockback = 10,
+		Slow = 0.6, SlowTime = 3,
+		BleedTicks = 3, BleedEvery = 0.7, BleedDamage = 2,
+		FlipTime = 3, -- their screen turns upside down this long (they're "inside out")
+		DisorientedBonus = 1.4, -- x damage on someone caught in a gravity zone or already inverted
+	},
+	Repel = { -- 3: CENTER OF GRAVITY: everything near falls TOWARD C-Moon, then it turns and they're flung out
+		Cooldown = 11, Radius = 18,
+		PullRadius = 26, PullTime = 0.7, PullSpeed = 40, PullDamage = 2,
+		Damage = 9, Stun = 0.7, Knockback = 60, Launch = 18,
+		PulledBonus = 1.25, -- x damage on the fling for anyone it pulled in
+	},
+	Pilot = { -- R: REMOTE CONTROL: steer C-Moon at any distance (no range limit)
+		Speed = 36, Cooldown = 3,
+		HitBreaks = true, -- getting hit while steering snaps it back
+	},
+	Ultimate = { -- NEW MOON: everyone near C-Moon falls into the sky, then is slammed back down
+		Windup = 1.8, Radius = 40,
+		LiftDamage = 6, Rise = 1.8, RiseSpeed = 22,
+		SlamSpeed = 120, SlamDamage = 22, SlamStun = 1.2,
+		CraterRadius = 10, CraterDamage = 6, -- each landing knocks down anyone round it
+	},
+}
+TuskConfig.GreenBaby = {
+	Enabled = true,
+	Every = 420, -- 7 minutes
+	FirstAfter = 90, -- the first one, this long after the server starts
+	StudioFirstAfter = 20,
+	Radius = 340, -- how far from the map's middle it can turn up
+	MaxHeight = 10, -- never up on the mountains
+	TakeTime = 1.2, -- hold E this long
+	CutsceneTime = 10, -- he's untouchable this long while it plays; then he's C-Moon
+}
+TuskConfig.Heaven = {
+	Enabled = true,
+	UseLaunchSite = true, -- the point is the rocket pad at the Launch Site (Cape Canaveral) when the map has it
+	MinRadius = 180, MaxRadius = 340, -- otherwise: how far from the map's middle the point is
+	MaxHeight = 12,
+	PointRadius = 9, -- stay this close while you say the words
+	WordEvery = 0.85, -- 14 words: about 12 s
+	RetryDelay = 4, -- after the words break
+	CutsceneTime = 7.5, -- he's untouchable this long; then he's Made in Heaven
+}
+TuskConfig.MadeInHeaven = {
+	Passive = { Speed = 1.3 }, -- always this much faster
+	M1 = { -- MADE IN HEAVEN COMBO: a blur of quick strikes
+		Interval = 0.2, ResetAfter = 1.0, EndLag = 0.7, Windup = 0.05,
+		HitboxSize = Vector3.new(6, 6, 7.5), HitboxForward = 4, MaxTargets = 3,
+		Hits = {
+			{ Damage = 3.6, Stun = 0.45, Knockback = 4 },
+			{ Damage = 3.6, Stun = 0.45, Knockback = 4 },
+			{ Damage = 3.8, Stun = 0.45, Knockback = 5 },
+			{ Damage = 8, Stun = 0.6, Knockback = 50, Launch = 16, ShockwaveRadius = 7, AoeRadius = 7 },
+		},
+	},
+	Blitz = { -- 1: SPEED BLITZ: he streaks far ahead in an instant; everyone on the line is hit
+		Cooldown = 7, Distance = 45, Width = 5,
+		Damage = 10, Stun = 0.9, Knockback = 20, Launch = 10,
+	},
+	Knives = { -- 2: ACCELERATED KNIVES: a fan of knives that speed up, all into the nearest enemy in front
+		Cooldown = 10, MissCooldown = 2, Windup = 0.2,
+		Range = 55, Cone = 70,
+		Count = 8, Every = 0.06, Damage = 2.5, Stun = 0.3, FinalKnockback = 20,
+	},
+	Accel = { -- 3: TIME ACCELERATION: much faster for a while; the combo comes twice as quick
+		Cooldown = 18, Time = 6, Speed = 1.6, ComboSpeed = 0.5,
+	},
+	Ultimate = { -- UNIVERSE RESET: time races to the end of the universe, then everyone near is struck at the reset
+		Windup = 3.8, Radius = 60,
+		Damage = 30, Stun = 1.5, Knockback = 70, Launch = 30,
+	},
+}
+TuskConfig.Pucci = {
+	M1 = { -- WHITESNAKE COMBO: chops and punches; the 4th is a heavy blow that launches
+		Interval = 0.28, ResetAfter = 1.1, EndLag = 0.9, Windup = 0.08,
+		HitboxSize = Vector3.new(5.5, 5.5, 7), HitboxForward = 3.8, MaxTargets = 3,
+		Hits = {
+			{ Damage = 4.0, Stun = 0.5, Knockback = 4 },
+			{ Damage = 4.0, Stun = 0.5, Knockback = 4 },
+			{ Damage = 4.4, Stun = 0.5, Knockback = 6 },
+			{ Damage = 8, Stun = 0.6, Knockback = 46, Launch = 15, ShockwaveRadius = 6.5, AoeRadius = 6.5 },
+		},
+	},
+	StandDisc = { -- 1: STAND DISC: their Stand disc pulled out: hit, and no abilities / ultimate for Silence seconds
+		Cooldown = 16, MissCooldown = 3, Windup = 0.3,
+		Range = 10, Cone = 70,
+		Damage = 8, Stun = 0.8, Knockback = 12, Silence = 4,
+	},
+	Fog = { -- 2: MELTING FOG: a hallucination round him; everyone in it is slowed and hurt, their view clouded
+		Cooldown = 18, Radius = 16, Time = 5, TickEvery = 0.5,
+		TickDamage = 1.5, Slow = 0.6,
+	},
+	Command = { -- 3: COMMAND DISC: "STOP." pushed into the nearest enemy in front: frozen
+		Cooldown = 12, MissCooldown = 3, Windup = 0.25,
+		Range = 14, Cone = 70,
+		Damage = 7, Stun = 1.8,
+	},
+	Ultimate = { -- DISC EXTRACTION: both discs taken from the nearest enemy in front: a huge hit, long silence, slowed
+		Windup = 0.8, Range = 16, Cone = 90,
+		Damage = 22, Stun = 1.2, Knockback = 30, Launch = 10,
+		Silence = 8, Slow = 0.55,
+	},
+	CorpseDream = { Radius = 18, Damage = 6, Stun = 1.2 }, -- corpse move MELTING DREAM: everyone near melts for a moment (stunned)
+}
+		return TuskConfig
+	end)()
+	local warned = false
+	__withTuskDefaults = function(cfg)
+		if type(cfg) ~= "table" then
+			return defaults
+		end
+		for k, v in pairs(defaults) do
+			if cfg[k] == nil then
+				cfg[k] = v
+				if not warned then
+					warned = true
+					warn("[Spin] ReplicatedStorage.TuskConfig is older than this script (it has no TuskConfig." .. tostring(k) .. "). Using the defaults built into the script for now: replace TuskConfig with the newest version.")
+				end
+			end
+		end
+		return cfg
+	end
+end
 	-- Pasted into the wrong script? (e.g. Gyro_Client's code in Gyro_Server)
 	if type(__expect) == "table" and (string.lower(tostring(__expect.Name)) ~= "pucci" or __expect.Side ~= "server") then
 		error("this is the code for Pucci_Server, but it's in the ModuleScript named " .. tostring(__expect.Script) .. ". Paste " .. tostring(__expect.Script) .. "'s own code into it (or rename it to Pucci_Server and put it in ServerScriptService > SpinCharacters).", 0)
@@ -44,7 +197,7 @@ __modules["CMoon"] = function()
 ]]
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Moves = __require("TuskMoves")
 
 local CMoon = {}
@@ -773,7 +926,7 @@ local CollectionService = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Net = __require("Net")
 
 local GreenBabyService = {}
@@ -1073,7 +1226,7 @@ local Players = game:GetService("Players")
 local CollectionService = game:GetService("CollectionService")
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Net = __require("Net")
 
 local HeavenService = {}
@@ -1379,7 +1532,7 @@ __modules["MadeInHeaven"] = function()
 ]]
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Moves = __require("TuskMoves")
 
 local MadeInHeaven = {}
@@ -1670,7 +1823,7 @@ __modules["Pucci"] = function()
 ]]
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Moves = __require("TuskMoves")
 
 local Pucci = {}

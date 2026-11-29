@@ -8,6 +8,113 @@
 ]]
 
 return function(__modules, __require, __hasModule, __expect)
+local __withTuskDefaults
+do
+	local defaults = (function()
+		local TuskConfig = {}
+TuskConfig.Dio = {
+	M1 = { -- MUDA COMBO: The World punches with him; the 4th is a heavy hook that launches
+		Interval = 0.26, ResetAfter = 1.1, EndLag = 0.85, Windup = 0.07,
+		HitboxSize = Vector3.new(5, 5, 6.5), HitboxForward = 3.6, MaxTargets = 3,
+		Hits = {
+			{ Damage = 3.6, Stun = 0.45, Knockback = 3 },
+			{ Damage = 3.6, Stun = 0.45, Knockback = 3 },
+			{ Damage = 4.2, Stun = 0.45, Knockback = 5 },
+			{ Damage = 7.5, Stun = 0.55, Knockback = 38, Launch = 18, ShockwaveRadius = 7, AoeRadius = 6.5 },
+		},
+	},
+	VampireDrain = { -- 1: grab the nearest enemy in front and drink their blood: they're held and hurt, he heals
+		Cooldown = 12, MissCooldown = 3, Windup = 0.2,
+		Range = 9, Cone = 80,
+		Time = 1.5, Tick = 0.3, TickDamage = 3, HealPerDamage = 0.8,
+		EndKnockback = 30, EndStun = 0.6,
+	},
+	StingyEyes = { -- 2: SPACE RIPPER STINGY EYES: two thin beams of fluid from his eyes, long and fast
+		Cooldown = 9, Windup = 0.35,
+		Length = 70, Width = 2.5,
+		Damage = 10, Stun = 0.6, Knockback = 6,
+	},
+	Knives = { -- 3: a fan of knives; thrown in stopped time they hang in the air until it moves again
+		Cooldown = 7, Windup = 0.15,
+		Count = 5, Spread = 7, -- degrees between knives
+		StoppedCount = 10, StoppedSpread = 9, StoppedCooldown = 2, -- in his own stopped time: a wall of knives, quick
+		Speed = 150, Radius = 0.7, Range = 110,
+		Damage = 4, Stun = 0.35, Knockback = 5,
+	},
+	Ultimate = { -- ZA WARUDO: time stops round him... and a ROAD ROLLER comes down
+		Windup = 2.8, -- (the time-stop cutscene plays in this; he's untouchable)
+		Duration = 5, BotDuration = 3.5,
+		Range = 55,
+		SpeedMultiplier = 1.2,
+		ResetCooldowns = { "Knives", "StingyEyes" },
+		RollerAt = 1.3, -- seconds before time moves again: ROAD ROLLER DA!
+		RollerRange = 40, -- on the nearest frozen enemy this close (else wherever he's facing)
+		RollerRadius = 9, RollerDamage = 22, RollerStun = 1.2, RollerKnockback = 30,
+	},
+	CorpseDrain = { Radius = 18, Damage = 7, Stun = 0.6, HealPerDamage = 0.6 }, -- corpse move WRYYY: drains everyone round him
+}
+TuskConfig.OverHeaven = {
+	Enabled = true,
+	Diary = { -- DIO'S DIARY: hidden in DIO's Mansion; DIO reads it to reach Heaven
+		FirstSpawn = 15, -- seconds after the server starts
+		Respawn = 240, -- seconds after it's read, it turns up again somewhere else
+	},
+	CutsceneTime = 8, -- he's untouchable this long; then he's The World Over Heaven
+	M1 = { -- OVER HEAVEN COMBO: heavier blows; the 4th crackles with holy light
+		Interval = 0.25, ResetAfter = 1.1, EndLag = 0.8, Windup = 0.07,
+		HitboxSize = Vector3.new(5.5, 5, 7), HitboxForward = 3.8, MaxTargets = 3,
+		Hits = {
+			{ Damage = 4, Stun = 0.45, Knockback = 3 },
+			{ Damage = 4, Stun = 0.45, Knockback = 3 },
+			{ Damage = 4.6, Stun = 0.45, Knockback = 5 },
+			{ Damage = 8.5, Stun = 0.6, Knockback = 40, Launch = 20, ShockwaveRadius = 8, AoeRadius = 7 },
+		},
+	},
+	OverwritePunch = { -- 1: he's in front of them at once; the punch OVERWRITES them (no abilities for a while)
+		Cooldown = 11, MissCooldown = 4, Windup = 0.28,
+		Range = 30, Cone = 70, Reach = 9, MissStep = 10,
+		Damage = 13, Stun = 1.0, Knockback = 28, Launch = 8,
+		Silence = 3, -- seconds they can't use abilities
+	},
+	HeavenlyLightning = { -- 2: bolts of holy lightning walk out along his aim
+		Cooldown = 10, Windup = 0.35, Gap = 0.16,
+		Distances = { 8, 15, 22, 30 },
+		Radius = 6, Damage = 7, LastDamage = 12,
+		Stun = 0.6, Knockback = 8, Launch = 12,
+	},
+	RealityOverwrite = { -- 3: his wounds close, debuffs vanish, and he's behind the enemy in front
+		Cooldown = 15, Heal = 15, IFrames = 0.5,
+		Range = 40, Cone = 60, Behind = 3.5,
+	},
+	Ultimate = { -- OVER HEAVEN: a bigger, longer time stop; then every frozen enemy is OVERWRITTEN
+		Windup = 3.2, -- (the cutscene plays in this; he's untouchable)
+		Duration = 6, BotDuration = 4,
+		Range = 70,
+		SpeedMultiplier = 1.3,
+		ResetCooldowns = { "OverwritePunch", "HeavenlyLightning" },
+		OverwriteAt = 1.0, -- seconds before time moves again
+		OverwriteDamage = 20, OverwriteStun = 1.3, OverwriteKnockback = 26, OverwriteSilence = 2.5,
+	},
+}
+		return TuskConfig
+	end)()
+	local warned = false
+	__withTuskDefaults = function(cfg)
+		if type(cfg) ~= "table" then
+			return defaults
+		end
+		for k, v in pairs(defaults) do
+			if cfg[k] == nil then
+				cfg[k] = v
+				if not warned then
+					warned = true
+					warn("[Spin] ReplicatedStorage.TuskConfig is older than this script (it has no TuskConfig." .. tostring(k) .. "). Using the defaults built into the script for now: replace TuskConfig with the newest version.")
+				end
+			end
+		end
+		return cfg
+	end
+end
 	-- Pasted into the wrong script? (e.g. Gyro_Client's code in Gyro_Server)
 	if type(__expect) == "table" and (string.lower(tostring(__expect.Name)) ~= "dio" or __expect.Side ~= "server") then
 		error("this is the code for Dio_Server, but it's in the ModuleScript named " .. tostring(__expect.Script) .. ". Paste " .. tostring(__expect.Script) .. "'s own code into it (or rename it to Dio_Server and put it in ServerScriptService > SpinCharacters).", 0)
@@ -43,7 +150,7 @@ __modules["Dio"] = function()
 ]]
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Moves = __require("TuskMoves")
 
 local Dio = {}
@@ -846,7 +953,7 @@ __modules["OverHeaven"] = function()
 ]]
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Net = __require("Net")
 local Moves = __require("TuskMoves")
 local Dio = __require("Dio")

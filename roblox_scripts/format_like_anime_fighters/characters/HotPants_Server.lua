@@ -8,6 +8,61 @@
 ]]
 
 return function(__modules, __require, __hasModule, __expect)
+local __withTuskDefaults
+do
+	local defaults = (function()
+		local TuskConfig = {}
+TuskConfig.HotPants = {
+	M1 = { -- SPRAY COMBO: jab, kick, a spray burst, roundhouse
+		Interval = 0.27, ResetAfter = 1.1, EndLag = 0.8, Windup = 0.08,
+		HitboxSize = Vector3.new(5, 5, 6), HitboxForward = 3.4, MaxTargets = 3,
+		Hits = {
+			{ Damage = 3.5, Stun = 0.45, Knockback = 3 },
+			{ Damage = 3.5, Stun = 0.45, Knockback = 4 },
+			{ Damage = 4, Stun = 0.45, Knockback = 4 },
+			{ Damage = 7, Stun = 0.5, Knockback = 42, Launch = 12, ShockwaveRadius = 7, AoeRadius = 6.5 },
+		},
+	},
+	FleshSpray = { -- a cone of flesh: everyone in it is coated (slowed) and takes ticks of damage
+		Cooldown = 7, Startup = 0.12, Duration = 0.6, Tick = 0.15,
+		Range = 15, Cone = 55, MaxTargets = 5,
+		Damage = 2, Stun = 0.35,
+		CoatTime = 2.5, CoatSlow = 0.6,
+	},
+	FleshSeal = { -- flesh over their mouth and nose: they suffocate for a few seconds
+		Cooldown = 12, MissCooldown = 3, Windup = 0.25,
+		Range = 11, Cone = 50,
+		Damage = 4, Stun = 0.6,
+		SealTime = 3, SealTick = 0.5, SealDamage = 2, SealSlow = 0.75,
+	},
+	FleshMend = { -- spray her own wounds shut
+		Cooldown = 16, Duration = 1.2, Ticks = 4, Heal = 18,
+	},
+	Ultimate = { -- FLESH STORM: a flesh cloud hardens into cocoons round everyone caught, crushes them, bursts
+		Windup = 0.7, Distance = 12, Radius = 13,
+		EncaseDamage = 5, EncaseStun = 1.0, EncaseTime = 1.6, CrushEvery = 0.4, CrushDamage = 2,
+		BurstDamage = 12, BurstKnockback = 50, BurstLaunch = 25, BurstStun = 0.7,
+	},
+}
+		return TuskConfig
+	end)()
+	local warned = false
+	__withTuskDefaults = function(cfg)
+		if type(cfg) ~= "table" then
+			return defaults
+		end
+		for k, v in pairs(defaults) do
+			if cfg[k] == nil then
+				cfg[k] = v
+				if not warned then
+					warned = true
+					warn("[Spin] ReplicatedStorage.TuskConfig is older than this script (it has no TuskConfig." .. tostring(k) .. "). Using the defaults built into the script for now: replace TuskConfig with the newest version.")
+				end
+			end
+		end
+		return cfg
+	end
+end
 	-- Pasted into the wrong script? (e.g. Gyro_Client's code in Gyro_Server)
 	if type(__expect) == "table" and (string.lower(tostring(__expect.Name)) ~= "hotpants" or __expect.Side ~= "server") then
 		error("this is the code for HotPants_Server, but it's in the ModuleScript named " .. tostring(__expect.Script) .. ". Paste " .. tostring(__expect.Script) .. "'s own code into it (or rename it to HotPants_Server and put it in ServerScriptService > SpinCharacters).", 0)
@@ -36,7 +91,7 @@ __modules["HotPants"] = function()
 ]]
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Moves = __require("TuskMoves")
 
 local HotPants = {}

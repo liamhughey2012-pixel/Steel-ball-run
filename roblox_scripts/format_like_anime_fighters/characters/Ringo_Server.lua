@@ -8,6 +8,70 @@
 ]]
 
 return function(__modules, __require, __hasModule, __expect)
+local __withTuskDefaults
+do
+	local defaults = (function()
+		local TuskConfig = {}
+TuskConfig.Ringo = {
+	Rewind = 6, -- seconds Mandom turns back ("not a second more, not a second less")
+	M1 = { -- REVOLVER COMBO: three blows and a point-blank shot
+		Interval = 0.27, ResetAfter = 1.1, EndLag = 0.85, Windup = 0.08,
+		HitboxSize = Vector3.new(5, 5, 6), HitboxForward = 3.4, MaxTargets = 3,
+		Hits = {
+			{ Damage = 3.5, Stun = 0.45, Knockback = 3 },
+			{ Damage = 3.5, Stun = 0.45, Knockback = 3 },
+			{ Damage = 4, Stun = 0.45, Knockback = 5 },
+			{ Damage = 7.5, Stun = 0.5, Knockback = 34, Launch = 8, ShockwaveRadius = 6 },
+		},
+	},
+	SixSeconds = { -- 1: rewind 6 seconds: back where you were, with the health you had
+		Cooldown = 18,
+		Windup = 0.35, -- turning the watch
+		MaxDistance = 140, -- never takes you further than this (a safety net)
+		DazeRadius = 25, -- enemies this close lose the 6 seconds too:
+		DazeTime = 0.9, -- snapped back to where they were and dazed
+		EnemyMaxDistance = 60, -- (an enemy is only snapped back if that's this close)
+	},
+	QuickDraw = { -- 2: a revolver shot (instant)
+		Cooldown = 5, Windup = 0.22,
+		Range = 90, Width = 3,
+		Damage = 9, Stun = 0.55, Knockback = 10,
+	},
+	Counter = { -- 3: MANDOM COUNTER: hit him while he's waiting and time rewinds:
+		-- the hit never lands, he steps behind you and shoots
+		Cooldown = 12, Window = 1.0,
+		Behind = 4, Damage = 10, Stun = 0.9, Knockback = 24,
+		WhiffLag = 0.35, -- if nobody hits him
+	},
+	Ultimate = { -- THE PATH OF JUSTICE: 6 seconds that happen twice. When they
+		-- end, time rewinds: his health goes back to where it was, and every hit
+		-- he landed in them lands AGAIN.
+		Windup = 0.6, Duration = 6,
+		EchoMultiplier = 1.0, MaxEchoes = 14, EchoGap = 0.08,
+		EchoDazeTime = 0.6,
+		Speed = 1.15, -- he moves a little faster while it runs
+	},
+	CorpseRewind = { Radius = 20, Damage = 7, Stun = 1.2 }, -- corpse move SECOND HAND: everyone round him loses 6 seconds (dazed)
+}
+		return TuskConfig
+	end)()
+	local warned = false
+	__withTuskDefaults = function(cfg)
+		if type(cfg) ~= "table" then
+			return defaults
+		end
+		for k, v in pairs(defaults) do
+			if cfg[k] == nil then
+				cfg[k] = v
+				if not warned then
+					warned = true
+					warn("[Spin] ReplicatedStorage.TuskConfig is older than this script (it has no TuskConfig." .. tostring(k) .. "). Using the defaults built into the script for now: replace TuskConfig with the newest version.")
+				end
+			end
+		end
+		return cfg
+	end
+end
 	-- Pasted into the wrong script? (e.g. Gyro_Client's code in Gyro_Server)
 	if type(__expect) == "table" and (string.lower(tostring(__expect.Name)) ~= "ringo" or __expect.Side ~= "server") then
 		error("this is the code for Ringo_Server, but it's in the ModuleScript named " .. tostring(__expect.Script) .. ". Paste " .. tostring(__expect.Script) .. "'s own code into it (or rename it to Ringo_Server and put it in ServerScriptService > SpinCharacters).", 0)
@@ -42,7 +106,7 @@ __modules["Ringo"] = function()
 ]]
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Moves = __require("TuskMoves")
 
 local Ringo = {}

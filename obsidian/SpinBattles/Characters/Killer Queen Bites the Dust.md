@@ -3,8 +3,8 @@ tags: [character, kira, form, requiem]
 status: built
 updated: 2026-11-29
 ---
-# KILLER QUEEN: BITES THE DUST (Kira, Act 40)
-What the **[[Requiem Arrow]]** makes of [[Yoshikage Kira]]'s Killer Queen: the third bomb. It lasts until he goes down; then he's back to Killer Queen (Act 26). Numbers: `TuskConfig.BitesTheDust` (M1 and moves 1 and 3 use `TuskConfig.Kira`).
+# KILLER QUEEN: BITES THE DUST (Kira, id 40)
+What the **[[Requiem Arrow]]** makes of [[Yoshikage Kira]]'s Killer Queen: the third bomb. It lasts until he goes down; then he's back to Killer Queen (id 26). Numbers: `TuskConfig.BitesTheDust` (M1 and moves 1 and 3 use `TuskConfig.Kira`).
 
 | Part | Code |
 |---|---|

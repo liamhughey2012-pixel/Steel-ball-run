@@ -8,6 +8,66 @@
 ]]
 
 return function(__modules, __require, __hasModule, __expect)
+local __withTuskDefaults
+do
+	local defaults = (function()
+		local TuskConfig = {}
+TuskConfig.Josuke = {
+	M1 = { -- SOFT & WET COMBO
+		Interval = 0.27, ResetAfter = 1.1, EndLag = 0.85, Windup = 0.08,
+		HitboxSize = Vector3.new(5, 5, 6), HitboxForward = 3.4, MaxTargets = 3,
+		Hits = {
+			{ Damage = 3.5, Stun = 0.45, Knockback = 3 },
+			{ Damage = 3.5, Stun = 0.45, Knockback = 3 },
+			{ Damage = 4, Stun = 0.45, Knockback = 5 },
+			{ Damage = 7, Stun = 0.5, Knockback = 40, Launch = 12, ShockwaveRadius = 7, AoeRadius = 6.5 },
+		},
+	},
+	PlunderFriction = { -- 1: a bubble steals their friction: they slide about like on ice
+		Cooldown = 8, Windup = 0.2,
+		Speed = 75, Radius = 1.3, Range = 85,
+		Damage = 5, Stun = 0.3, Knockback = 28, -- the pop shoves them, and they keep sliding
+		Time = 3.5, -- seconds without friction
+		Grip = 0.8, -- how quickly a frictionless body can change direction (lower = more slippery)
+	},
+	PlunderSight = { -- 2: a bubble steals their sight: their screen goes dark (NPCs lose you)
+		Cooldown = 14, Windup = 0.2,
+		Speed = 60, Radius = 1.3, Range = 70,
+		Damage = 4, Stun = 0.3,
+		Time = 3,
+	},
+	BubbleMines = { -- 3: bubbles drift out round him and float there; touch one and it pops
+		Cooldown = 12, Windup = 0.25,
+		Count = 6, Spread = 9, -- studs out from him
+		Life = 8, Trigger = 3.5,
+		Damage = 6, Stun = 0.6, Knockback = 20,
+	},
+	Ultimate = { -- GO BEYOND: a tiny bubble spinning infinitely: it can't be blocked
+		Windup = 1.0,
+		Speed = 55, Radius = 1.6, Range = 150,
+		Damage = 30, Stun = 1.0, Knockback = 45, Launch = 15,
+	},
+	CorpseSilence = { Radius = 20, Time = 3.5, Damage = 5 }, -- corpse move PLUNDER: SOUND: no abilities for a while
+}
+		return TuskConfig
+	end)()
+	local warned = false
+	__withTuskDefaults = function(cfg)
+		if type(cfg) ~= "table" then
+			return defaults
+		end
+		for k, v in pairs(defaults) do
+			if cfg[k] == nil then
+				cfg[k] = v
+				if not warned then
+					warned = true
+					warn("[Spin] ReplicatedStorage.TuskConfig is older than this script (it has no TuskConfig." .. tostring(k) .. "). Using the defaults built into the script for now: replace TuskConfig with the newest version.")
+				end
+			end
+		end
+		return cfg
+	end
+end
 	-- Pasted into the wrong script? (e.g. Gyro_Client's code in Gyro_Server)
 	if type(__expect) == "table" and (string.lower(tostring(__expect.Name)) ~= "josuke" or __expect.Side ~= "server") then
 		error("this is the code for Josuke_Server, but it's in the ModuleScript named " .. tostring(__expect.Script) .. ". Paste " .. tostring(__expect.Script) .. "'s own code into it (or rename it to Josuke_Server and put it in ServerScriptService > SpinCharacters).", 0)
@@ -40,7 +100,7 @@ __modules["Josuke"] = function()
 
 local Players = game:GetService("Players")
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Moves = __require("TuskMoves")
 
 local Josuke = {}

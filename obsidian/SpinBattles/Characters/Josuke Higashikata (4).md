@@ -4,7 +4,7 @@ status: built
 updated: 2026-11-26
 ---
 # JOSUKE HIGASHIKATA (4) (CRAZY DIAMOND)
-A visitor from another world (Part 4, Diamond is Unbreakable). He is not the JoJolion Josuke ([[Josuke Higashikata (8)]], Act 15). He's last in the character list. Numbers: `TuskConfig.Josuke4`. Act 25.
+A visitor from another world (Part 4, Diamond is Unbreakable). He is not the JoJolion Josuke ([[Josuke Higashikata (8)]], id 15). He's last in the character list. Numbers: `TuskConfig.Josuke4`. id 25.
 Server moves: `TuskActs/Josuke4`. Outfit: `Josuke4Outfit`. Visuals: `TuskActVFX/Josuke4VFX`. Stand model: `TuskActVFX/CrazyDiamondStand`. Scripts: `Josuke4_Server` + `Josuke4_Client`.
 Matched to the reference art the user sent (2026-11-26).
 

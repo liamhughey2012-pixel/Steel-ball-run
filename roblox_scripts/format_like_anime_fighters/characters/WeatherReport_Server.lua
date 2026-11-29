@@ -8,6 +8,62 @@
 ]]
 
 return function(__modules, __require, __hasModule, __expect)
+local __withTuskDefaults
+do
+	local defaults = (function()
+		local TuskConfig = {}
+TuskConfig.WeatherReport = {
+	M1 = { -- WEATHER REPORT COMBO: punches on gusts of wind; the 4th is a GUST that blasts them away
+		Interval = 0.28, ResetAfter = 1.1, EndLag = 0.9, Windup = 0.08,
+		HitboxSize = Vector3.new(6, 6, 7.5), HitboxForward = 4, MaxTargets = 3,
+		Hits = {
+			{ Damage = 3.8, Stun = 0.5, Knockback = 5 },
+			{ Damage = 3.8, Stun = 0.5, Knockback = 5 },
+			{ Damage = 4.2, Stun = 0.5, Knockback = 7 },
+			{ Damage = 7.5, Stun = 0.6, Knockback = 58, Launch = 12, ShockwaveRadius = 7, AoeRadius = 7.5 },
+		},
+	},
+	Lightning = { -- 1: LIGHTNING: a bolt from a thundercloud onto the nearest enemy in front; in the rain x1.5 and it jumps
+		Cooldown = 10, MissCooldown = 3, Windup = 0.45,
+		Range = 45, Cone = 80,
+		Damage = 12, Stun = 1.0, Knockback = 10,
+		RainMultiplier = 1.5, ChainRange = 14, ChainDamage = 9,
+	},
+	CloudSuit = { -- 2: CLOUD SUIT: every hit on him does only this much for a few seconds
+		Cooldown = 16, Time = 5, Resist = 0.55,
+	},
+	Cyclone = { -- 3: CYCLONE: a whirlwind tears forward along the ground; anyone it reaches is lifted and thrown
+		Cooldown = 11, Windup = 0.25,
+		Distance = 32, Time = 1.1, Radius = 5.5,
+		Damage = 9, Stun = 0.9, Knockback = 26, Launch = 30,
+	},
+	Ultimate = { -- HEAVY WEATHER: a rainbow; everyone near who sees it turns slowly into a snail (slowed and hurting); the rain comes
+		Windup = 1.0, Radius = 55,
+		Damage = 6, Stun = 0.8,
+		Time = 6, Slow = 0.35, TickEvery = 0.5, TickDamage = 2,
+		RainTime = 25,
+	},
+	CorpseStorm = { Radius = 20, Damage = 9, Stun = 1.0 }, -- corpse move THUNDERSTORM: lightning strikes everyone within 20 studs
+}
+		return TuskConfig
+	end)()
+	local warned = false
+	__withTuskDefaults = function(cfg)
+		if type(cfg) ~= "table" then
+			return defaults
+		end
+		for k, v in pairs(defaults) do
+			if cfg[k] == nil then
+				cfg[k] = v
+				if not warned then
+					warned = true
+					warn("[Spin] ReplicatedStorage.TuskConfig is older than this script (it has no TuskConfig." .. tostring(k) .. "). Using the defaults built into the script for now: replace TuskConfig with the newest version.")
+				end
+			end
+		end
+		return cfg
+	end
+end
 	-- Pasted into the wrong script? (e.g. Gyro_Client's code in Gyro_Server)
 	if type(__expect) == "table" and (string.lower(tostring(__expect.Name)) ~= "weatherreport" or __expect.Side ~= "server") then
 		error("this is the code for WeatherReport_Server, but it's in the ModuleScript named " .. tostring(__expect.Script) .. ". Paste " .. tostring(__expect.Script) .. "'s own code into it (or rename it to WeatherReport_Server and put it in ServerScriptService > SpinCharacters).", 0)
@@ -40,7 +96,7 @@ __modules["WeatherReport"] = function()
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Moves = __require("TuskMoves")
 
 local WeatherReport = {}

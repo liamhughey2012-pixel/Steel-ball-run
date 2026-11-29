@@ -4,7 +4,7 @@ status: built
 updated: 2026-11-26
 ---
 # JEAN PIERRE POLNAREFF (SILVER CHARIOT)
-Part 3, a visitor from another world. He's last in the character list. Numbers: `TuskConfig.Polnareff`. Act 23.
+Part 3, a visitor from another world. He's last in the character list. Numbers: `TuskConfig.Polnareff`. id 23.
 Server moves: `TuskActs/Polnareff`. Outfit: `PolnareffOutfit`. Visuals: `TuskActVFX/PolnareffVFX`. Stand model: `TuskActVFX/SilverChariotStand`. Scripts: `Polnareff_Server` + `Polnareff_Client`.
 (No reference images were sent; designed from the Part 3 look.)
 
@@ -27,7 +27,7 @@ Server moves: `TuskActs/Polnareff`. Outfit: `PolnareffOutfit`. Visuals: `TuskAct
 - **Corpse move (V): SWORD WHIRL.** The rapier spins round him: 9 damage to everyone within 14 studs.
 - He's a Stand-user NPC (20 NPCs; new camp on the east edge at 420, -120) and a bounty-board target.
 
-## SILVER CHARIOT REQUIEM (Act 24, from the Requiem Arrow)
+## SILVER CHARIOT REQUIEM (id 24, from the Requiem Arrow)
 See [[Requiem Arrow]]. Only Polnareff can get it, by taking the arrow, and it lasts until he goes down. Numbers: `TuskConfig.Requiem`. Server: `TuskActs/ChariotRequiem`. Client: `TuskActVFX/ChariotRequiemVFX`, `ChariotRequiemStand`. It ships inside `Polnareff_Server` / `Polnareff_Client`.
 
 ![[chariot_requiem_preview.png]]

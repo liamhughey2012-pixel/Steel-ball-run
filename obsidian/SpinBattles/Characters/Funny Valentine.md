@@ -52,8 +52,8 @@ It floats behind him with an ice-blue aura.
   - every hit it turns away **heals him 2**;
   - the end pulse does **+1.5 per hit turned away** (up to +12).
 
-## D4C -LOVE TRAIN- (Act 33, 2026-11-28)
-While Valentine holds the **complete Saint's Corpse** (all 8 parts), D4C becomes **D4C -LOVE TRAIN-**. The moment he doesn't (the corpse scatters after the Saint's Miracle, or he goes down), he's back to D4C (Act 13). Numbers: `TuskConfig.LoveTrain`. Server: `TuskActs/LoveTrain`, which also watches for the switch (`CorpseComplete`). Visuals: `TuskActVFX/LoveTrainVFX`. Both are in Valentine's scripts.
+## D4C -LOVE TRAIN- (id 33, 2026-11-28)
+While Valentine holds the **complete Saint's Corpse** (all 8 parts), D4C becomes **D4C -LOVE TRAIN-**. The moment he doesn't (the corpse scatters after the Saint's Miracle, or he goes down), he's back to D4C (id 13). Numbers: `TuskConfig.LoveTrain`. Server: `TuskActs/LoveTrain`, which also watches for the switch (`CorpseComplete`). Visuals: `TuskActVFX/LoveTrainVFX`. Both are in Valentine's scripts.
 
 **The cutscene** (when **you** become Love Train; about 9.4 s, skippable, toggle `TuskConfig.Cutscenes.LoveTrain`):
 1. Wide and low: the eight corpse parts circle him, glowing, as the sky darkens ("THE SAINT'S CORPSE").

@@ -4,7 +4,7 @@ status: built
 updated: 2026-11-28
 ---
 # WEATHER REPORT
-A visitor from Part 6 (Stone Ocean); the man and his Stand share the name. He's last in the character list, as Act 35. Numbers: `TuskConfig.WeatherReport`.
+A visitor from Part 6 (Stone Ocean); the man and his Stand share the name. He's last in the character list, as id 35. Numbers: `TuskConfig.WeatherReport`.
 - Server moves: `TuskActs/WeatherReport`
 - Outfit: `WeatherReportOutfit`
 - Visuals: `TuskActVFX/WeatherReportVFX`

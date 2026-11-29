@@ -8,6 +8,67 @@
 ]]
 
 return function(__modules, __require, __hasModule, __expect)
+local __withTuskDefaults
+do
+	local defaults = (function()
+		local TuskConfig = {}
+TuskConfig.Blackmore = {
+	M1 = { -- RAINDROP COMBO: shard strikes, the finisher fans out hardened drops
+		Interval = 0.28, ResetAfter = 1.1, EndLag = 0.8, Windup = 0.08,
+		HitboxSize = Vector3.new(5, 5, 6.5), HitboxForward = 3.6, MaxTargets = 3,
+		Hits = {
+			{ Damage = 3.5, Stun = 0.45, Knockback = 3 },
+			{ Damage = 3.5, Stun = 0.45, Knockback = 3 },
+			{ Damage = 4, Stun = 0.45, Knockback = 5 },
+			{ Damage = 7, Stun = 0.5, Knockback = 40, Launch = 10, ShockwaveRadius = 7, AoeRadius = 7 },
+		},
+	},
+	RaindropBlades = { -- drops freeze in a fan, then fire as a volley
+		Cooldown = 6, Startup = 0.3,
+		Drops = 7, Spread = 34, -- degrees across the fan
+		Speed = 140, Radius = 0.8, Range = 55,
+		Damage = 3, Stun = 0.35, Knockback = 4, MaxHitsPerTarget = 3,
+	},
+	RaindropStep = { -- dash along a stair of frozen drops; the hanging drops cut anyone who walks through
+		Cooldown = 7, Windup = 0.08, Distance = 28, Travel = 0.25,
+		TrailTime = 3, TrailWidth = 4, TrailTick = 0.25, TrailDamage = 2, TrailStun = 0.3, TrailHitEvery = 0.5,
+	},
+	RaindropCage = { -- a dome of frozen drops round the nearest enemy: moving cuts them
+		Cooldown = 11, MissCooldown = 3, Windup = 0.22,
+		Range = 16, Cone = 60,
+		Damage = 5, Stun = 0.6,
+		CageTime = 2.5, Slow = 0.45, Tick = 0.3, MoveDamage = 2, MoveThreshold = 0.8,
+	},
+	RainWalk = { -- while it rains (or in his own storm): double-jump to step on frozen raindrops in mid-air
+		FloatTime = 6, -- seconds he can stay up per float
+		MaxSteps = 8, -- jump again in the air to step higher, this many times
+		Cooldown = 3, -- after the float ends
+	},
+	Ultimate = { -- CATCH THE RAINBOW: a downpour round him; the rain slices everyone, he scatters from the first hit, then every drop fires inward
+		Windup = 0.8, Radius = 18, Duration = 5, Tick = 0.5, TickDamage = 1.5, TickStun = 0.4,
+		ScatterDistance = 8,
+		BurstDamage = 12, BurstKnockback = 45, BurstLaunch = 20, BurstStun = 0.7,
+	},
+}
+		return TuskConfig
+	end)()
+	local warned = false
+	__withTuskDefaults = function(cfg)
+		if type(cfg) ~= "table" then
+			return defaults
+		end
+		for k, v in pairs(defaults) do
+			if cfg[k] == nil then
+				cfg[k] = v
+				if not warned then
+					warned = true
+					warn("[Spin] ReplicatedStorage.TuskConfig is older than this script (it has no TuskConfig." .. tostring(k) .. "). Using the defaults built into the script for now: replace TuskConfig with the newest version.")
+				end
+			end
+		end
+		return cfg
+	end
+end
 	-- Pasted into the wrong script? (e.g. Gyro_Client's code in Gyro_Server)
 	if type(__expect) == "table" and (string.lower(tostring(__expect.Name)) ~= "blackmore" or __expect.Side ~= "server") then
 		error("this is the code for Blackmore_Server, but it's in the ModuleScript named " .. tostring(__expect.Script) .. ". Paste " .. tostring(__expect.Script) .. "'s own code into it (or rename it to Blackmore_Server and put it in ServerScriptService > SpinCharacters).", 0)
@@ -39,7 +100,7 @@ __modules["Blackmore"] = function()
 ]]
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Moves = __require("TuskMoves")
 
 local Blackmore = {}

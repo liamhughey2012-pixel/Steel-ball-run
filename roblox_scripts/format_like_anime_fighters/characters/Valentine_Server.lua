@@ -8,6 +8,129 @@
 ]]
 
 return function(__modules, __require, __hasModule, __expect)
+local __withTuskDefaults
+do
+	local defaults = (function()
+		local TuskConfig = {}
+TuskConfig.LoveTrain = {
+	Passive = { -- THE GAP OF LIGHT: he only takes part of every hit; the rest lands on the nearest other enemy
+		Keep = 0.45, -- the share of each hit that reaches him
+		Share = 0.8, -- how much of the rest lands on someone else
+		Range = 80, -- how far away that someone can be
+	},
+	M1 = { -- LOVE TRAIN COMBO: D4C's chops with light behind them; the 4th is a blow of light that launches
+		Interval = 0.27, ResetAfter = 1.1, EndLag = 0.85, Windup = 0.07,
+		HitboxSize = Vector3.new(6, 6, 7.5), HitboxForward = 4, MaxTargets = 4,
+		Hits = {
+			{ Damage = 4.2, Stun = 0.5, Knockback = 4 },
+			{ Damage = 4.2, Stun = 0.5, Knockback = 4 },
+			{ Damage = 4.8, Stun = 0.5, Knockback = 6 },
+			{ Damage = 9, Stun = 0.65, Knockback = 50, Launch = 18, ShockwaveRadius = 8, AoeRadius = 7 },
+		},
+	},
+	Rail = { -- 1: LIGHT RAIL: glide forward inside the wall of light (untouchable); everyone passed through is struck
+		Cooldown = 9, Distance = 34, Time = 0.45,
+		Width = 5, Damage = 10, Stun = 0.9, Knockback = 24, Launch = 12,
+	},
+	Transfer = { -- 2: MISFORTUNE TRANSFER: everything he was hit for lately lands on the nearest enemy in front; he heals
+		Cooldown = 15, Windup = 0.35, Range = 45, Cone = 80,
+		Window = 8, -- seconds of damage it remembers
+		MinDamage = 8, MaxDamage = 45,
+		Stun = 1.4, Knockback = 30,
+		HealShare = 0.5, -- he gets back this much of it
+	},
+	Hop = { -- 3: DIMENSION HOP: LOVE TRAIN: gone into the next world (untouchable), out right behind the nearest enemy; D4C strikes three times
+		Cooldown = 11, Range = 45, Cone = 80,
+		Wrap = 0.35, -- the light wraps him; he's gone this long
+		Hits = 3, Gap = 0.2,
+		Damage = 6, Stun = 0.5,
+		LastDamage = 9, LastStun = 0.9, LastKnockback = 40, LastLaunch = 14,
+	},
+	Marks = { -- MISFORTUNE: whoever Love Train strikes is marked
+		Time = 8,
+		DamageTaken = 1.15, -- marked enemies take this much more from everyone
+		SeekRange = 150, -- the shed misfortune seeks out marked enemies this far away first (and the ultimate's end strikes them)
+		TransferBonus = 1.5, -- Misfortune Transfer on a marked enemy
+	},
+	Spears = { -- the ultimate opens with these: five spears of light fan out; each strikes the first enemy in its path
+		Cooldown = 10, Windup = 0.3,
+		Count = 5, Spread = 50, Range = 45, Width = 2.5,
+		Damage = 9, Stun = 0.8, Knockback = 20,
+	},
+	Ultimate = { -- LOVE TRAIN: THE CHOSEN ONE: nothing reaches him at all; light pulses misfortune into everyone near; a burst at the end
+		Windup = 0.7, Duration = 7,
+		SpeedMultiplier = 1.25,
+		PulseEvery = 1, PulseRadius = 22, PulseDamage = 5, PulseStun = 0.5,
+		BurstRadius = 22, BurstDamage = 16, BurstStun = 1, BurstKnockback = 50,
+		MarkedDamage = 12, MarkedStun = 1.2, -- at the end, every marked enemy within Marks.SeekRange
+	},
+}
+TuskConfig.Valentine = {
+	M1 = { -- DIRTY DEEDS COMBO: D4C's chops with him; the 4th wraps them in a flag (a long stun, little knockback: follow up!)
+		Interval = 0.28, ResetAfter = 1.1, EndLag = 0.85, Windup = 0.08,
+		HitboxSize = Vector3.new(5, 5, 6), HitboxForward = 3.4, MaxTargets = 3,
+		Hits = {
+			{ Damage = 3.5, Stun = 0.45, Knockback = 3 },
+			{ Damage = 3.5, Stun = 0.45, Knockback = 3 },
+			{ Damage = 4, Stun = 0.45, Knockback = 5 },
+			{ Damage = 6, Stun = 0.95, Knockback = 6, ShockwaveRadius = 6, AoeRadius = 6 },
+		},
+	},
+	DimensionHop = { -- a flag sweeps over him; he steps out of another world behind the nearest enemy
+		Cooldown = 7, Windup = 0.3, -- can't be hit while between worlds
+		Range = 40, Cone = 80, -- finds an enemy in front this close
+		Distance = 26, -- with nobody to hop to, he goes this far ahead
+		Damage = 4, Stun = 0.6, Knockback = 4, StrikeRange = 7,
+		SecondDamage = 4, SecondDelay = 0.18, SecondKnockback = 16, -- D4C follows up with a second chop
+		ReturnWindow = 4, -- press again within this long to hop back through the flag he left
+		FlagSlamRadius = 7, FlagSlamDamage = 6, FlagSlamStun = 0.6, -- hopping back slams the flag shut on whoever's near it
+	},
+	ParallelClone = { -- a Valentine from another world joins the fight for a while
+		Cooldown = 12, Windup = 0.3,
+		Duration = 7, Speed = 20, Range = 50,
+		PunchRange = 4.5, PunchEvery = 0.75, MaxPunches = 6,
+		Damage = 3.5, Stun = 0.45, Knockback = 4,
+		SwapAt = 0.25, SwapHeal = 0.3, -- nearly beaten while it's out: they swap places and he's healed (once)
+		ManualSwapIFrames = 0.25, -- press 2 again while it's out: trade places with it (once)
+	},
+	MengerSponge = { -- their other-world self appears beside them: they crumble into cubes
+		Cooldown = 13, MissCooldown = 3, Windup = 0.3,
+		Range = 18, Cone = 60,
+		Damage = 4, Stun = 0.6,
+		Time = 3, Tick = 0.4, TickDamage = 1, TickGrowth = 0.08, Slow = 0.55,
+		FinalDamage = 6, FinalKnockback = 25, FinalStun = 0.7,
+		DoubleOffset = 3.5, Leash = 10, -- they only crumble near their double: run from it to escape
+		BurstRadius = 7, BurstDamage = 5, -- the burst hits enemies right next to them too
+		SpreadRange = 12, SpreadTime = 1.6, SpreadTickDamage = 1.2, SpreadFinal = 4, -- ...and the cubes start crumbling the nearest other enemy
+	},
+	Ultimate = { -- D4C LOVE TRAIN: a wall of light; hits on him are cancelled and the misfortune lands on someone else
+		Windup = 0.7, Duration = 6,
+		RedirectRange = 30, RedirectShare = 0.8, RedirectMin = 3, RedirectEvery = 0.15,
+		RedirectHeal = 2, -- each redirected hit heals him
+		SpeedMultiplier = 1.2,
+		PulseRadius = 14, PulseDamage = 8, PulseKnockback = 40, PulseStun = 0.6,
+		PulsePerRedirect = 1.5, PulseBonusMax = 12, -- the end pulse grows with every hit it turned away
+	},
+}
+		return TuskConfig
+	end)()
+	local warned = false
+	__withTuskDefaults = function(cfg)
+		if type(cfg) ~= "table" then
+			return defaults
+		end
+		for k, v in pairs(defaults) do
+			if cfg[k] == nil then
+				cfg[k] = v
+				if not warned then
+					warned = true
+					warn("[Spin] ReplicatedStorage.TuskConfig is older than this script (it has no TuskConfig." .. tostring(k) .. "). Using the defaults built into the script for now: replace TuskConfig with the newest version.")
+				end
+			end
+		end
+		return cfg
+	end
+end
 	-- Pasted into the wrong script? (e.g. Gyro_Client's code in Gyro_Server)
 	if type(__expect) == "table" and (string.lower(tostring(__expect.Name)) ~= "valentine" or __expect.Side ~= "server") then
 		error("this is the code for Valentine_Server, but it's in the ModuleScript named " .. tostring(__expect.Script) .. ". Paste " .. tostring(__expect.Script) .. "'s own code into it (or rename it to Valentine_Server and put it in ServerScriptService > SpinCharacters).", 0)
@@ -56,7 +179,7 @@ __modules["LoveTrain"] = function()
 local RunService = game:GetService("RunService")
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Registry = __require("TuskActRegistry")
 local Moves = __require("TuskMoves")
 
@@ -554,7 +677,7 @@ Numbers: TuskConfig.Valentine. All damage goes through S.hit (CombatAdapter).
 ]]
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Moves = __require("TuskMoves")
 
 local Valentine = {}

@@ -4,7 +4,7 @@ status: built
 updated: 2026-11-27
 ---
 # OKUYASU NIJIMURA (THE HAND)
-A visitor from another world (Part 4). He's last in the character list. Numbers: `TuskConfig.Okuyasu`. Act 27.
+A visitor from another world (Part 4). He's last in the character list. Numbers: `TuskConfig.Okuyasu`. id 27.
 Server moves: `TuskActs/Okuyasu`. Outfit: `OkuyasuOutfit`. Visuals: `TuskActVFX/OkuyasuVFX`. Stand model: `TuskActVFX/TheHandStand`. Scripts: `Okuyasu_Server` + `Okuyasu_Client`.
 Built from memory of the anime; the user sent no reference images.
 

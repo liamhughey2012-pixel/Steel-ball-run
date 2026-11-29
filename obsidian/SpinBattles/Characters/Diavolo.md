@@ -4,7 +4,7 @@ status: built
 updated: 2026-11-28
 ---
 # DIAVOLO (KING CRIMSON)
-A visitor from another world (Part 5). He's last in the character list. Act 32. Numbers: `TuskConfig.Diavolo`.
+A visitor from another world (Part 5). He's last in the character list. id 32. Numbers: `TuskConfig.Diavolo`.
 Server moves: `TuskActs/Diavolo`. Outfit: `DiavoloOutfit`. Visuals: `TuskActVFX/DiavoloVFX`. Stand model: `TuskActVFX/KingCrimsonStand`. Scripts: `Diavolo_Server` + `Diavolo_Client`.
 Matched to the five reference images the user sent (2026-11-28).
 

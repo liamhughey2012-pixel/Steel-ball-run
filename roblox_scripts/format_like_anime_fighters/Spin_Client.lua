@@ -19,6 +19,716 @@ end
 -- Private copies of the built-ins we print with, so nothing loaded later can break them.
 local print, warn = print, warn
 local __modules = {}
+local __withTuskDefaults
+do
+	local defaults = (function()
+		local TuskConfig = {}
+TuskConfig.Act1 = {
+	M1 = {
+		Interval = 0.3, -- min time between hits
+		ResetAfter = 1.1, -- combo resets after this long without hitting
+		EndLag = 0.9, -- recovery after the 4th hit
+		Windup = 0.11, -- hitbox delay after the swing starts
+		HitboxSize = Vector3.new(5, 5, 5.5),
+		HitboxForward = 3.2,
+		MaxTargets = 3,
+		Hits = {
+			{ Name = "Tusk Jab", Damage = 3.5, Stun = 0.45, Knockback = 3 },
+			{ Name = "Nail Strike", Damage = 3.5, Stun = 0.45, Knockback = 4 },
+			{ Name = "Spinning Assist", Damage = 3, Stun = 0.45, Knockback = 5, Projectile = { Speed = 160, Radius = 0.9, Range = 22 } },
+			{ Name = "Shock Finisher", Damage = 6, Stun = 0.5, Knockback = 42, Launch = 10, ShockwaveRadius = 7 },
+		},
+	},
+	NailShot = {
+		Cooldown = 4,
+		Startup = 0.35, -- hand up, fingers up, nails whirling... then he levels it and fires
+		Damage = 8,
+		Speed = 150,
+		Radius = 0.7,
+		Range = 160,
+		Stun = 0.35,
+		Knockback = 10,
+	},
+	NailBarrage = {
+		Cooldown = 9,
+		Startup = 0.3,
+		Count = 5,
+		Interval = 0.09,
+		SpreadDegrees = 7,
+		Damage = 3,
+		Speed = 170,
+		Radius = 0.6,
+		Range = 140,
+		Stun = 0.25,
+		Knockback = 4,
+	},
+	SpinningNail = {
+		Cooldown = 10,
+		FullChargeAt = 1.2, -- seconds to full charge (golden-blue trail)
+		MaxHold = 3, -- auto-release
+		WalkSpeedMultiplier = 0.6,
+		MinDamage = 8,
+		MaxDamage = 19,
+		MinSpeed = 120,
+		MaxSpeed = 190,
+		MinRadius = 0.8,
+		MaxRadius = 1.6,
+		Range = 200,
+		Stun = 0.55,
+		Knockback = 38,
+	},
+	Ultimate = { -- TUSK AWAKENING -> evolves to Act 2
+		Windup = 1.7, -- cinematic buildup (armored, can't be stunned)
+		Radius = 18,
+		Damage = 15,
+		Stun = 0.6,
+		Knockback = 55,
+		Launch = 25,
+		Duration = 20, -- (Menu mode only) Awakened buff length
+		CooldownMultiplier = 0.6,
+		DamageMultiplier = 1.25,
+	},
+}
+TuskConfig.Act4 = {
+	M1 = {
+		Interval = 0.33, ResetAfter = 1.2, EndLag = 1.0, Windup = 0.13,
+		HitboxSize = Vector3.new(6.5, 6, 7), HitboxForward = 3.8, MaxTargets = 3,
+		Hits = {
+			{ Damage = 5, Stun = 0.5, Knockback = 6 },
+			{ Damage = 5, Stun = 0.5, Knockback = 6 },
+			{ Damage = 2.5, Stun = 0.5, Knockback = 2, Repeat = 3, RepeatInterval = 0.08 },
+			{ Damage = 10, Stun = 0.55, Knockback = 60, Launch = 22, ShockwaveRadius = 13, AoeRadius = 9 },
+		},
+	},
+	GoldenSpinNail = { Cooldown = 7, Startup = 0.4, Damage = 16, Speed = 175, Radius = 1.4, Range = 210, Stun = 0.5, Knockback = 40, ImpactRadius = 6, ImpactDamage = 5 },
+	InfiniteRotation = {
+		Cooldown = 15, WalkSpeedMultiplier = 0.4, MaxHold = 3.5,
+		Stages = { 0.6, 1.3, 2.0 }, -- seconds of charge for stage 1 / 2 / 3
+		Damage = { 12, 20, 30 }, Radius = { 1.6, 2.4, 3.4 }, Speed = { 140, 150, 160 },
+		ImpactRadius = { 6, 10, 16 }, ImpactDamage = { 4, 8, 12 }, Range = 220, Stun = 0.6, Knockback = 55,
+	},
+	GoldenPursuit = { Cooldown = 12, Distance = 32, Hits = 3, HitInterval = 0.13, HitDamage = 4, FinalDamage = 12, Stun = 0.5, Knockback = 65, Launch = 25, FinalRadius = 12 },
+	Ultimate = { -- INFINITE ROTATION (Act 4 stays Act 4)
+		Windup = 2.6, ProjectileRadius = 4, Speed = 95, Range = 180, Damage = 32,
+		BlastRadius = 18, BlastDamage = 14, Stun = 0.8, Knockback = 80, Launch = 40,
+	},
+}
+TuskConfig.AnimationIds = {
+	Idle = "", -- replaces the character's idle while Tusk is equipped
+	Walk = "",
+	Run = "",
+	Sneak = "",
+	M1_1 = "",
+	M1_2 = "",
+	M1_3 = "",
+	M1_4 = "",
+	NailShot = "",
+	NailBarrage = "",
+	SpinningNailCharge = "",
+	SpinningNailRelease = "",
+	Awakening = "",
+	Burrow = "",
+	Emerge = "",
+}
+TuskConfig.BlockyModels = true
+TuskConfig.Bounty = {
+	Enabled = true,
+	BoardOffset = Vector3.new(-20, 0, 140), -- from the map origin (the spawn is at 0, 0, 150)
+	BoardFacing = Vector3.new(1, 0, 0.5), -- which way the posters face (towards the spawn)
+	BaseReward = 100, -- Cash for a player
+	StreakReward = 50, -- + this per kill on their current streak
+	NPCReward = 75, -- Cash for a Stand-user NPC
+	KillCreditTime = 6, -- seconds: your hit must be this recent for the kill to count
+	Duration = 300, -- seconds before an accepted bounty runs out
+	MaxPosters = 12,
+	StartingCash = 250, -- every player starts with this (so they can post a bounty or shop straight away)
+	StudioCash = 0, -- testing in Roblox Studio: start with at least this much (0 = no extra)
+	-- PUT A PRICE ON THEIR HEAD: pay to raise another player's bounty. Whoever
+	-- takes them down next gets it (contract or not); it's gone when they die.
+	PlaceAmount = 100, PlaceMax = 10000,
+	-- POST A BOUNTY (the POST tab): put your own Cash on anyone in the server
+	-- (yourself too), any Stand-user NPC, or any Saint's Corpse part, for as
+	-- much as you like. Whoever takes them down (or takes the part) is paid
+	-- it, contract or not. A price on a player stays on until someone takes
+	-- them down (dying any other way doesn't clear it). If the target leaves
+	-- or an NPC vanishes without being taken down, everyone who posted gets
+	-- their Cash back.
+	Post = {
+		Min = 25, -- smallest post
+		Max = 5000, -- biggest single post
+		Cap = 10000, -- most that can be on one target at once
+		Quick = { 25, 100, 500 }, -- the +$ buttons
+		Announce = true, -- tell the whole server when a bounty's posted
+	},
+	-- JOBS: a few paid tasks on the board, the same for everyone, swapped for
+	-- new ones every RefreshEvery seconds. Progress counts on its own (no
+	-- need to accept); you're paid the moment one's done.
+	Jobs = {
+		Count = 3, RefreshEvery = 600,
+		Types = {
+			{ Id = "NPCKills", Text = "Take down %d Stand-user NPCs", Goal = { 2, 4 }, PayEach = 60 },
+			{ Id = "PlayerKills", Text = "Defeat %d players", One = "Defeat a player", Goal = { 1, 3 }, PayEach = 90 },
+			{ Id = "Damage", Text = "Deal %d damage", Goal = { 300, 600 }, PayEach = 0.35 },
+			{ Id = "PerfectBlocks", Text = "Land %d perfect blocks", Goal = { 2, 4 }, PayEach = 50 },
+			{ Id = "PerfectDodges", Text = "Perfect-dodge %d attacks (dash through them)", Goal = { 2, 4 }, PayEach = 50 },
+			{ Id = "Bounties", Text = "Claim %d bounties", One = "Claim a bounty", Goal = { 1, 2 }, PayEach = 120 },
+			{ Id = "Corpse", Text = "Take %d Saint's Corpse parts", One = "Take a Saint's Corpse part", Goal = { 1, 1 }, PayEach = 150 },
+		},
+	},
+	-- SHOP: spend Cash. Effects last until they run out or you die.
+	-- Category groups them on the shop page; Emoji is the picture on the card;
+	-- Tag is the short effect chip.
+	Shop = {
+		{ Id = "Bandages", Category = "SUPPLIES", Emoji = "🩹", Tag = "+40 HP", Name = "BANDAGES", Price = 60, Text = "Heal 40 health right now", Icon = "+", Heal = 40 },
+		{ Id = "Tonic", Category = "TONICS", Emoji = "🧪", Tag = "+15% SPEED", Name = "SNAKE-OIL TONIC", Price = 90, Text = "+15% speed for 2 minutes", Icon = "~", Speed = 1.15, Time = 120 },
+		{ Id = "Horseshoe", Category = "TONICS", Emoji = "🍀", Tag = "+25% ULT", Name = "LUCKY HORSESHOE", Price = 120, Text = "+25% ultimate charge for 2 minutes", Icon = "U", UltGain = 1.25, Time = 120 },
+		{ Id = "Compass", Category = "SUPPLIES", Emoji = "🧭", Tag = "CORPSE FINDER", Name = "CORPSE COMPASS", Price = 100, Text = "Points you to the nearest Saint's Corpse part for 60 s", Icon = "N", Time = 60 },
+		{ Id = "Canteen", Category = "SUPPLIES", Emoji = "🥤", Tag = "+3 HP/S", Name = "TIN CANTEEN", Price = 80, Text = "Heal 3 health a second for 20 s", Icon = "C", Regen = 3, Time = 20 },
+		{ Id = "Duster", Category = "GEAR", Emoji = "🧥", Tag = "-15% DAMAGE TAKEN", Name = "LEATHER DUSTER", Price = 140, Text = "Take 15% less damage for 2 minutes", Icon = "D", Resist = 0.85, Time = 120 },
+		{ Id = "Whiskey", Category = "TONICS", Emoji = "🥃", Tag = "+12% DAMAGE", Name = "RYE WHISKEY", Price = 130, Text = "Hit 12% harder for 90 s", Icon = "W", Damage = 1.12, Time = 90 },
+		{ Id = "Badge", Category = "GEAR", Emoji = "⭐", Tag = "+50% BOUNTY PAY", Name = "PINKERTON BADGE", Price = 160, Text = "Bounties and prices you claim pay 50% more for 3 minutes", Icon = "*", BountyBonus = 1.5, Time = 180 },
+		{ Id = "Smoke", Category = "GEAR", Emoji = "💨", Tag = "HIDE FROM HUNTERS", Name = "SMOKE BOMB", Price = 110, Text = "Hunters lose your trail (no marker, no distance) for 60 s", Icon = "S", Time = 60 },
+		{ Id = "SteelBall", Category = "THROWABLES", Emoji = "🟢", Tag = "ONE THROW", Name = "STEEL BALL", Price = 150, Text = "One Zeppeli steel ball to throw (X). Gyro gets a Spin boost for 60 s too", Icon = "O", Throwable = "Steel" },
+		{ Id = "WreckingBall", Category = "THROWABLES", Emoji = "🟠", Tag = "ONE THROW · BLAST", Name = "WRECKING BALL", Price = 220, Text = "One wrecking ball to throw (X): it bursts and blasts everyone near where it lands", Icon = "W", Throwable = "Wrecking" },
+		{ Id = "ClearName", Category = "SERVICES", Emoji = "📜", Tag = "STREAK + PRICE WIPED", Name = "CLEAR YOUR NAME", Price = 0, Text = "Wipe your kill streak and any price on your head", Icon = "X", BaseCost = 50, PerStreak = 50 },
+	},
+}
+TuskConfig.Character = {
+	Name = "JOHNNY JOESTAR",
+	Title = "STAND USER",
+	-- Optional: upload a portrait image and paste "rbxassetid://..." here.
+	-- Empty = a live 3D view of your own avatar.
+	PortraitImage = "",
+}
+TuskConfig.Cinematic = {
+	Enabled = true,
+	Grade = true, Contrast = 0.08, Saturation = 0.06, Tint = Color3.fromRGB(255, 247, 234),
+	DepthOfField = true, FarBlur = 0.12,
+	Vignette = true, VignetteStrength = 0.45,
+	Dust = true, DustRate = 14,
+	LowHealth = 0.3, -- below this much health the edges pulse red and colour drains
+	KOCam = true, KOHold = 1.5, KOCooldown = 2.5, KillCredit = 6, -- "TAKEN DOWN" when you finish someone
+	DeathCam = true, -- "YOU WERE TAKEN DOWN · BY ..." until you respawn
+	TitleCards = true, -- big moments (bounties) get a letterboxed title card
+}
+TuskConfig.Colors = {
+	Cyan = Color3.fromRGB(90, 230, 255),
+	Blue = Color3.fromRGB(40, 120, 255),
+	DeepBlue = Color3.fromRGB(20, 40, 160),
+	Ice = Color3.fromRGB(210, 250, 255),
+	Gold = Color3.fromRGB(255, 200, 70),
+	GoldLight = Color3.fromRGB(255, 240, 170),
+	Pink = Color3.fromRGB(236, 110, 196),
+	PinkDark = Color3.fromRGB(170, 52, 132),
+	Star = Color3.fromRGB(255, 196, 60),
+	Heart = Color3.fromRGB(196, 40, 98),
+	Metal = Color3.fromRGB(170, 175, 185),
+}
+TuskConfig.Corpse = {
+	Enabled = true,
+	DropDespawn = 60, -- a dropped part nobody takes moves to a new spot after this long
+	-- Each part exists once. Buff: Damage / Resist / Cooldown / UltGain (fractions),
+	-- Speed (fraction), MaxHealth (points).
+	Parts = {
+		{ Id = "Heart", Name = "HEART", Buff = "MaxHealth", Amount = 25, Text = "+25 max HP" },
+		{ Id = "Head", Name = "HEAD", Buff = "Damage", Amount = 0.12, Text = "+12% damage" },
+		{ Id = "LeftArm", Name = "LEFT ARM", Buff = "Damage", Amount = 0.08, Text = "+8% damage" },
+		{ Id = "RightArm", Name = "RIGHT ARM", Buff = "Damage", Amount = 0.08, Text = "+8% damage" },
+		{ Id = "Spine", Name = "SPINE", Buff = "Resist", Amount = 0.1, Text = "-10% damage taken" },
+		{ Id = "Eyes", Name = "EYES", Buff = "Cooldown", Amount = 0.12, Text = "abilities recharge 12% faster" },
+		{ Id = "Ears", Name = "EARS", Buff = "UltGain", Amount = 0.25, Text = "+25% ultimate charge" },
+		{ Id = "Legs", Name = "LEGS", Buff = "Speed", Amount = 0.12, Text = "+12% speed" },
+	},
+	-- Where parts can lie (offsets from the map's origin; snapped to the ground).
+	Spots = {
+		-- All on flat open ground: none on the mountain ring round the map, the
+		-- mesas, Headquarters hill, the mine hill or in the river.
+		Vector3.new(-150, 0, -30), Vector3.new(-230, 0, -210), Vector3.new(-190, 0, 245), Vector3.new(150, 0, 232),
+		Vector3.new(300, 0, 20), Vector3.new(40, 0, -262), Vector3.new(150, 0, -290), Vector3.new(210, 0, -190),
+		Vector3.new(310, 0, -110), Vector3.new(-330, 0, 0), Vector3.new(100, 0, -120), Vector3.new(-120, 0, 120),
+	},
+	-- Bounties: holders are worth more; these parts most of all.
+	PartBounty = 40, -- each part adds this to their price
+	BigParts = { Heart = 150, Head = 150 }, -- ...or this, for these
+	-- RETRIEVE contracts on the bounty board: one per part. Paid when you take
+	-- that part (from where it lies, or by taking down whoever holds it).
+	RetrieveReward = 120,
+	RetrieveRewards = { Heart = 200, Head = 200 },
+	Move = { Cooldown = 20 }, -- the CORPSE MOVE (each character's own; see CorpseMoves)
+	-- ALL 8 PARTS: the holder glows gold, everyone is told, and V becomes
+	-- THE SAINT'S MIRACLE (one use): can't be hit, healed to full, pillars of
+	-- light strike every enemy in range in waves, a final blast; then the
+	-- corpse leaves them and every part scatters back across the desert.
+	Miracle = {
+		Windup = 1.5, Range = 70,
+		Waves = 5, WaveEvery = 0.6, Damage = 12, Stun = 0.8,
+		FinalRadius = 22, FinalDamage = 20, FinalKnockback = 60, FinalLaunch = 40,
+	},
+	CompleteBounty = 500, -- extra on the board for whoever holds all of it
+	MoveNames = {
+		Johnny = "GOLDEN SPIN NAIL", Gyro = "GOLDEN RECTANGLE", Diego = "DINOSAUR CRASH", PorkPie = "HOOK HARVEST",
+		Sandman = "SOUND BARRIER", MountainTim = "LASSO CYCLONE", HotPants = "FLESH COCOON", Blackmore = "RAIN CURTAIN",
+		Axl = "GUILT FLOOD", Valentine = "CORPSE BLESSING", DiegoAU = "REVOLVER", Josuke = "PLUNDER: SOUND", Tooru = "UNAVOIDABLE CALAMITY", Jodio = "HEAVY RAINFALL", JohnRod = "ROD SNAP", Ringo = "SECOND HAND", Jotaro = "ORA BARRAGE", Dio = "WRYYY", Joseph = "HAMON BEAT", Polnareff = "SWORD WHIRL", Josuke4 = "DORA BARRAGE", Kira = "CONTACT DETONATION", Okuyasu = "SPACE PULL", Rohan = "OPEN BOOK", Giorno = "LIFE BLOOM", Diavolo = "TIME SKIP", Jolyne = "STRING CAGE", WeatherReport = "THUNDERSTORM", Pucci = "MELTING DREAM",
+		Miracle = "THE SAINT'S MIRACLE", -- with the complete corpse (any character)
+	},
+}
+TuskConfig.Cutscenes = {
+	Enabled = true,
+	Intro = true, IntroDelay = 2, -- a fly-over of the map when you first spawn (once a session)
+	RaceStages = true, -- a sweep over each Steel Ball Run stage start during its countdown
+	RaceWinner = true, -- circle the overall winner at the end of the race
+	Ultimates = true, -- a quick close-up with your ultimate's name (under a second)
+	CorpseComplete = true, -- a golden orbit when you complete the Saint's Corpse
+	LoveTrain = true, -- Funny Valentine completing the Saint's Corpse: the parts fly into him, the wall of light comes down, D4C -LOVE TRAIN-
+	JohnnyArm = true, -- Johnny taking the Saint's Corpse LEFT ARM: Tusk Act 1's first appearance, out of his palm (the anime clip)
+	KarsUlt = true, -- Kars: Shining Blade Storm
+	UltimateLifeform = true, -- the Red Stone of Aja: Kars becomes the Ultimate Lifeform
+	RedStoneBeam = true, -- the Ultimate Lifeform's Red Stone Beam
+	BitesTheDustArrow = true, -- the Requiem Arrow pierces Killer Queen: the clock tower, the loop beginning
+	BitesTheDustUlt = true, -- Another One Bites the Dust: the morning repeating
+	OverHeaven = true, -- DIO reaching Heaven: the corpse parts, the light, The World turning white
+	OverHeavenUlt = true, -- The World Over Heaven's ultimate
+	StarPlatinumTheWorld = true, -- Jotaro's ultimate: his face, Star Platinum's eyes, the world inverts and a clock's hands stop, everything frozen: "THE WORLD!"
+	ZaWarudo = true, -- DIO's ultimate: the same for The World, "ZA WARUDO! TOKI WO TOMARE!"
+	RoadRoller = true, -- DIO's road roller: looking up from the ground as it comes down
+	KingCrimsonFinisher = true, -- Diavolo's Heart Punch killing someone: King Crimson's fist through them, Epitaph, "HAS FALLEN" (for him and for them)
+	KingCrimson = true, -- Diavolo's ultimate: a close-up of King Crimson with Epitaph on its brow, Diavolo behind it, crimson mist
+	ChariotRequiem = true, -- Polnareff taking the Requiem Arrow: the arrow pierces Silver Chariot, its armour shatters into shadow, night falls, Requiem rises
+	GER = true, -- Giorno taking the Requiem Arrow: Gold Experience is pierced and becomes Gold Experience Requiem
+	MadeInHeaven = true, -- C-Moon after the fourteen words: the new moon rises, gravity spirals, MADE IN HEAVEN gallops out of the light
+	MadeInHeavenUlt = true, -- Made in Heaven's ultimate: time races to the end of the universe (the sun streaking across the sky), then the reset
+	CMoon = true, -- Pucci taking in the GREEN BABY (10 s): it crawls to him, melts into green DNA that winds into his chest, Whitesnake sheds its skin of letters, C-MOON emerges, rocks fall into the sky under a green crescent moon
+	CMoonUlt = true, -- C-Moon's ultimate: a short close-up, "NEW MOON"
+	Whitesnake = true, -- Pucci's ultimate: Whitesnake close up with the two discs it just pulled out, "DISC EXTRACTION"
+	HeavyWeather = true, -- Weather Report's ultimate: the sky darkens, the rainbow arcs over him, "HEAVY WEATHER"
+	StoneFree = true, -- Jolyne's ultimate: strings wrapping round her target, Stone Free close up behind her, "ORA ORA ORA"
+	GyroEyes = true, -- Gyro taking the Saint's Eyes: kneeling with the eye, the camera down over his hat, the eye in his cheek
+}
+TuskConfig.Defense = {
+	-- BLOCK (hold F): blocked hits do 35% damage, no stun, less knockback.
+	BlockWalkSpeed = 0.45, -- walk speed multiplier while blocking
+	FrontOnly = true, -- only hits from in front are blocked
+	MaxMeter = 100, -- the guard bar
+	MeterPerDamage = 4, -- guard lost per point of (unblocked) damage
+	MeterRegen = 30, RegenDelay = 1.2, -- guard per second, after this long without a blocked hit
+	GuardBreakStun = 1.0, GuardBreakLockout = 3, -- guard runs out: stunned, can't block for a bit
+	-- PERFECT BLOCK: start blocking just before a hit lands.
+	ParryWindow = 0.22, -- seconds
+	ParryStun = 1.0, -- the attacker is stunned
+	ParryRetry = 0.6, -- block spam doesn't count: needs this long since the last release
+	-- DASH (Q): a quick burst in the direction you're moving (forward if standing still).
+	DashCharges = 2, -- dashes stored up: chain them
+	DashCooldown = 2.2, -- seconds for each charge to come back (one at a time)
+	DashGap = 0.3, -- seconds between two dashes in a row
+	DashSpeed = 80, DashTime = 0.21, -- about 17 studs
+	DashIFrames = 0.22, -- can't be hit during the dash
+	DashCancelM1 = true, -- a dash cancels the recovery after an M1 hit
+	-- PERFECT DODGE: an attack that would have hit you lands while you dash.
+	PerfectDodgeWindow = 0.22, -- seconds from the start of the dash
+	PerfectDodgeRefund = true, -- gives the dash charge back
+	PerfectDodgeUlt = 8, -- ultimate meter
+	PerfectDodgeSlow = 0.5, PerfectDodgeSlowTime = 0.8, -- the attacker is slowed
+	CounterTime = 1.5, CounterMultiplier = 1.4, -- your next hit within this long does +40%
+}
+TuskConfig.Horses = {
+	Enabled = true,
+	RideSpeed = 2.8, -- walk speed multiplier on your own horse (races use Race.HorseSpeed)
+	Cooldown = 2, -- seconds between calling / sending away your horse
+	Coats = {
+		{ Id = "Bay", Name = "BAY", Price = 0, Body = Color3.fromRGB(120, 76, 44), Mane = Color3.fromRGB(40, 26, 18) },
+		{ Id = "Black", Name = "BLACK", Price = 150, Body = Color3.fromRGB(40, 36, 36), Mane = Color3.fromRGB(18, 16, 16) },
+		{ Id = "Grey", Name = "DAPPLE GREY", Price = 150, Body = Color3.fromRGB(200, 198, 192), Mane = Color3.fromRGB(150, 148, 142) },
+		{ Id = "Chestnut", Name = "CHESTNUT", Price = 150, Body = Color3.fromRGB(170, 90, 44), Mane = Color3.fromRGB(130, 64, 30) },
+		{ Id = "Palomino", Name = "PALOMINO", Price = 250, Body = Color3.fromRGB(214, 176, 110), Mane = Color3.fromRGB(245, 236, 210) },
+		{ Id = "Paint", Name = "PAINT", Price = 250, Body = Color3.fromRGB(150, 110, 80), Mane = Color3.fromRGB(240, 238, 230) },
+		{ Id = "Midnight", Name = "MIDNIGHT", Price = 500, Body = Color3.fromRGB(24, 28, 52), Mane = Color3.fromRGB(190, 200, 230), Socks = false },
+		{ Id = "Ghost", Name = "GHOST WHITE", Price = 600, Body = Color3.fromRGB(245, 245, 250), Mane = Color3.fromRGB(200, 220, 255), Socks = false },
+		{ Id = "Golden", Name = "GOLDEN STEED", Price = 900, Body = Color3.fromRGB(230, 186, 60), Mane = Color3.fromRGB(255, 244, 200), Material = "Metal", Socks = false },
+	},
+	Blankets = {
+		{ Id = "Red", Name = "RED", Price = 0, Color = Color3.fromRGB(170, 40, 40) },
+		{ Id = "Blue", Name = "BLUE", Price = 60, Color = Color3.fromRGB(40, 80, 170) },
+		{ Id = "Green", Name = "GREEN", Price = 60, Color = Color3.fromRGB(50, 130, 70) },
+		{ Id = "Purple", Name = "PURPLE", Price = 80, Color = Color3.fromRGB(110, 50, 150) },
+		{ Id = "Black", Name = "BLACK", Price = 80, Color = Color3.fromRGB(30, 30, 34) },
+		{ Id = "Gold", Name = "GOLD TRIM", Price = 200, Color = Color3.fromRGB(230, 186, 60) },
+		{ Id = "White", Name = "WHITE", Price = 60, Color = Color3.fromRGB(235, 232, 225) },
+		{ Id = "Pink", Name = "PINK", Price = 80, Color = Color3.fromRGB(230, 130, 170) },
+		{ Id = "Teal", Name = "TEAL", Price = 80, Color = Color3.fromRGB(60, 160, 160) },
+	},
+	-- Mane and tail colour ("Natural" = the coat's own).
+	Manes = {
+		{ Id = "Natural", Name = "NATURAL", Price = 0 },
+		{ Id = "Black", Name = "BLACK", Price = 40, Color = Color3.fromRGB(20, 18, 18) },
+		{ Id = "Flaxen", Name = "FLAXEN", Price = 60, Color = Color3.fromRGB(240, 222, 170) },
+		{ Id = "Silver", Name = "SILVER", Price = 80, Color = Color3.fromRGB(200, 204, 214) },
+		{ Id = "Red", Name = "FIERY RED", Price = 80, Color = Color3.fromRGB(190, 50, 30) },
+		{ Id = "Blue", Name = "BLUE", Price = 120, Color = Color3.fromRGB(60, 110, 220) },
+		{ Id = "Pink", Name = "PINK", Price = 120, Color = Color3.fromRGB(240, 130, 190) },
+		{ Id = "Gold", Name = "GOLDEN", Price = 200, Color = Color3.fromRGB(240, 196, 70) },
+	},
+	-- Saddle, bridle and reins.
+	Saddles = {
+		{ Id = "Brown", Name = "BROWN", Price = 0, Color = Color3.fromRGB(96, 58, 32) },
+		{ Id = "Black", Name = "BLACK", Price = 60, Color = Color3.fromRGB(28, 26, 26) },
+		{ Id = "Tan", Name = "TAN", Price = 60, Color = Color3.fromRGB(190, 140, 90) },
+		{ Id = "Red", Name = "RED", Price = 100, Color = Color3.fromRGB(150, 30, 30) },
+		{ Id = "White", Name = "WHITE", Price = 100, Color = Color3.fromRGB(235, 230, 220) },
+		{ Id = "Silver", Name = "SILVER", Price = 250, Color = Color3.fromRGB(190, 195, 205), Material = "Metal" },
+	},
+	-- Face markings.
+	Markings = {
+		{ Id = "Blaze", Name = "BLAZE", Price = 0, Style = "Blaze" },
+		{ Id = "None", Name = "PLAIN", Price = 0, Style = "None" },
+		{ Id = "Star", Name = "STAR", Price = 40, Style = "Star" },
+		{ Id = "Stripe", Name = "STRIPE", Price = 40, Style = "Stripe" },
+		{ Id = "Bald", Name = "BALD FACE", Price = 60, Style = "Bald" },
+	},
+	-- White socks.
+	Socks = {
+		{ Id = "Two", Name = "TWO", Price = 0, Style = "Two" },
+		{ Id = "None", Name = "NONE", Price = 0, Style = "None" },
+		{ Id = "Front", Name = "FRONT", Price = 30, Style = "Front" },
+		{ Id = "Back", Name = "BACK", Price = 30, Style = "Back" },
+		{ Id = "Four", Name = "ALL FOUR", Price = 50, Style = "Four" },
+	},
+	NameMaxLength = 20, -- name your horse (filtered); it's shown above it
+}
+TuskConfig.Keys = {
+	M1 = { Keyboard = Enum.UserInputType.MouseButton1, Gamepad = Enum.KeyCode.ButtonR1 },
+	Ability1 = { Keyboard = Enum.KeyCode.One, Gamepad = Enum.KeyCode.ButtonX },
+	Ability2 = { Keyboard = Enum.KeyCode.Two, Gamepad = Enum.KeyCode.ButtonY },
+	Ability3 = { Keyboard = Enum.KeyCode.Three, Gamepad = Enum.KeyCode.ButtonB },
+	Ultimate = { Keyboard = Enum.KeyCode.G, Gamepad = Enum.KeyCode.DPadUp },
+	Sneak = { Keyboard = Enum.KeyCode.C, Gamepad = Enum.KeyCode.ButtonL1 },
+	ActMenu = { Keyboard = Enum.KeyCode.T, Gamepad = Enum.KeyCode.DPadDown },
+	Block = { Keyboard = Enum.KeyCode.F, Gamepad = Enum.KeyCode.ButtonL2 }, -- hold
+	Dash = { Keyboard = Enum.KeyCode.Q, Gamepad = Enum.KeyCode.ButtonR2 },
+	CorpseMove = { Keyboard = Enum.KeyCode.V, Gamepad = Enum.KeyCode.DPadRight }, -- needs a corpse part
+	ThrowItem = { Keyboard = Enum.KeyCode.X, Gamepad = Enum.KeyCode.ButtonR3 }, -- a Steel Ball or Wrecking Ball bought in the shop
+	Horse = { Keyboard = Enum.KeyCode.M, Gamepad = Enum.KeyCode.DPadLeft }, -- call / send away your horse
+	Gallop = { Keyboard = Enum.KeyCode.LeftShift, Gamepad = Enum.KeyCode.ButtonL3 }, -- (hold) gallop while racing
+	RaceReturn = { Keyboard = Enum.KeyCode.H, Gamepad = Enum.KeyCode.DPadUp }, -- back to your last gate (racing)
+}
+TuskConfig.Progression = {
+	-- "Awaken": everyone starts at Act 1; each ULTIMATE awakens Tusk to the
+	--           next Act (1 -> 2 -> 3 -> 4) with a new Stand and new moves.
+	-- "Menu":   any implemented Act can be picked from the Act menu (T).
+	-- "Unlock": only Acts that IsUnlocked(player, act) approves.
+	--           Point IsUnlocked at your existing unlock / quest system.
+	Mode = "Awaken",
+	ResetOnDeath = true, -- Awaken mode: dying sends you back to Act 1
+	StudioMenu = false, -- true: the Act menu (T) works inside Studio for testing (off: awakening is the only way up)
+	DefaultAct = 1,
+	AutoEquip = true, -- players spawn as Tusk (set false if your game picks movesets elsewhere)
+	ShowSelectionMenu = true,
+	IsUnlocked = nil, -- function(player, actNumber) -> boolean
+	SwitchCooldown = 3, -- seconds between Act switches
+}
+TuskConfig.Race = {
+	Enabled = true,
+	Every = 600, -- seconds from one race's entry opening to the next (10 minutes)
+	FirstAfter = 120, -- the first race opens this long after the server starts
+	StudioFirstAfter = 20, -- in Studio the first race opens quickly so you can test it
+	EntryTime = 45, -- seconds entry stays open
+	Countdown = 4, -- seconds on the start line before each stage (3, 2, 1, GO!)
+	TimeLimit = 420, -- the race ends after this long no matter what (7 minutes)
+	FinishGrace = 40, -- ...or this long after the winner crosses the line
+	-- The course (offsets from the map's origin; snapped to the ground):
+	-- about 2,900 studs, a lap of the whole map. It starts inside the fenced
+	-- race track behind its START arch, runs south down the track, swings
+	-- west and right up the west side, across the north, down the east
+	-- side, then back up past Headquarters hill to finish by the spawn.
+	Start = Vector3.new(0, 0, 118), -- the front of the starting grid
+	StartFacing = Vector3.new(0, 0, -1), -- down the track
+	GridColumns = 4, GridSpacing = 4.5, GridRowGap = 7, -- riders line up 4 abreast inside the track
+	Checkpoints = {
+		Vector3.new(0, 0, -90), -- 1: down the race track
+		Vector3.new(0, 0, -262), -- 2: out past the end of the track
+		Vector3.new(-100, 0, -250), -- 3: south desert, heading west
+		Vector3.new(-200, 0, -170), -- 4: western desert
+		Vector3.new(-290, 0, -90), -- 5: far west
+		Vector3.new(-340, 0, 60), -- 6: up the west side
+		Vector3.new(-320, 0, 200), -- 7: north-west
+		Vector3.new(-260, 0, 330), -- 8: north-west corner
+		Vector3.new(-100, 0, 360), -- 9: across the north
+		Vector3.new(50, 0, 330), -- 10: north
+		Vector3.new(200, 0, 330), -- 11: north-east
+		Vector3.new(330, 0, 300), -- 12: north-east corner
+		Vector3.new(350, 0, 150), -- 13: down the east side
+		Vector3.new(340, 0, -60), -- 14: past the western town
+		Vector3.new(320, 0, -230), -- 15: south-east
+		Vector3.new(200, 0, -190), -- 16: under Headquarters hill
+		Vector3.new(185, 0, -40), -- 17: east desert, outside town
+		Vector3.new(160, 0, 110), -- 18: the north-east flats
+		Vector3.new(130, 0, 165), -- 19: the home stretch
+		Vector3.new(45, 0, 175), -- FINISH, by the spawn
+	},
+	-- THE STAGES, like the real Steel Ball Run: nine stages from San Diego to
+	-- New York, each its own race with a mass start where the last one ended.
+	-- Placings score points (StagePoints); most points after the last stage
+	-- wins. Our desert map stands in for America: each stage is a stretch of
+	-- it, routed round every building, mesa, hill and the mountains, and it
+	-- only crosses the river by the covered bridge. (Offsets from the map's
+	-- origin; snapped to the ground.)
+	Stages = {
+		{ Name = "SAN DIEGO BEACH", Tagline = "The 15 km sprint off the beach", Start = Vector3.new(0, 0, 118), Gates = { Vector3.new(0, 0, -52), Vector3.new(0, 0, -260) } }, -- 1
+		{ Name = "ARIZONA DESERT", Tagline = "Across the desert to Monument Valley", Start = Vector3.new(0, 0, -262), Gates = { Vector3.new(48, 0, -268), Vector3.new(148, 0, -332), Vector3.new(204, 0, -228), Vector3.new(236, 0, -204), Vector3.new(312, 0, -184), Vector3.new(332, 0, -40) } }, -- 2
+		{ Name = "ROCKY MOUNTAINS", Tagline = "Up through the Rockies", Start = Vector3.new(330, 0, -40), Gates = { Vector3.new(308, 0, -80), Vector3.new(252, 0, -104), Vector3.new(180, 0, -120), Vector3.new(96, 0, -204), Vector3.new(52, 0, -208), Vector3.new(32, 0, -252), Vector3.new(-148, 0, -280), Vector3.new(-180, 0, -236), Vector3.new(-228, 0, -172) } }, -- 3
+		{ Name = "GREAT PLAINS", Tagline = "The long flat run across the prairie", Start = Vector3.new(-230, 0, -170), Gates = { Vector3.new(-324, 0, -60), Vector3.new(-332, 0, 132), Vector3.new(-200, 0, 180) } }, -- 4
+		{ Name = "MISSISSIPPI RIVER", Tagline = "Over the bridge and up the far bank", Start = Vector3.new(-200, 0, 180), Gates = { Vector3.new(-60, 0, 228), Vector3.new(-8, 0, 252), Vector3.new(0, 0, 332), Vector3.new(-180, 0, 332) } }, -- 5
+		{ Name = "LAKE MICHIGAN", Tagline = "Along the northern shore", Start = Vector3.new(-180, 0, 330), Gates = { Vector3.new(-60, 0, 348), Vector3.new(60, 0, 356), Vector3.new(172, 0, 344) } }, -- 6
+		{ Name = "PHILADELPHIA", Tagline = "Back over the river and east", Start = Vector3.new(170, 0, 345), Gates = { Vector3.new(0, 0, 336), Vector3.new(0, 0, 252), Vector3.new(120, 0, 184), Vector3.new(348, 0, 140) } }, -- 7
+		{ Name = "NEW JERSEY", Tagline = "Down the east side, almost home", Start = Vector3.new(350, 0, 140), Gates = { Vector3.new(348, 0, -28), Vector3.new(332, 0, -160), Vector3.new(172, 0, -108), Vector3.new(136, 0, -52), Vector3.new(100, 0, 20) } }, -- 8
+		{ Name = "NEW YORK", Tagline = "The final stage: to the finish line", Start = Vector3.new(100, 0, 20), Gates = { Vector3.new(172, 0, 60), Vector3.new(228, 0, 104), Vector3.new(120, 0, 148), Vector3.new(44, 0, 176) } }, -- 9
+	},
+	-- THE RACE MAP: a whole separate, giant world just for the race (RaceMap),
+	-- built far from the main map when the server starts: about 12,000 studs of
+	-- trail through the nine stages, each with its own scenery. Riders are
+	-- taken there for the race and brought back to the spawn after. With it
+	-- off, the stages above are run round the main map instead.
+	Map = { Enabled = true, Origin = Vector3.new(6000, 0, 0), GateEvery = 260, WaterSlow = 0.45 },
+	StagePoints = { 100, 70, 50, 40, 30, 25, 20, 15, 10, 5 }, -- by stage placing (riders who don't finish a stage score 0)
+	StageWinnerCash = 50, -- a player who wins a stage
+	StageRest = 6, -- seconds between stages (results, then line up again)
+	StageTimeLimit = 150, -- a stage ends after this long no matter what...
+	StageGrace = 25, -- ...or this long after its winner crosses the line
+	GateWidth = 34, -- studs between the finish arch's posts
+	-- NO CHECKPOINTS: each stage is just its start line and its FINISH line.
+	-- Ride any way you like (take the shortcuts); you finish by crossing the
+	-- finish line once you've ridden at least FinishNeeds of the stage.
+	FinishRadius = 24, FinishNeeds = 0.8,
+	-- OBSTACLES on the road (every stage, never on its first stretch):
+	-- BOULDERS, a FALLEN TREE or a BROKEN WAGON over part of the road (ride
+	-- round; hit one and your horse stumbles), and CREEKS right across it (a
+	-- little ramp before each: jump it, or splash through slowly).
+	-- SHORTCUTS cut across the bends: a narrow track with a sign, and a GAP
+	-- to jump off a ramp (fall short into the quicksand and you're slowed).
+	Obstacles = {
+		Seed = 77, Spacing = 160, -- about one obstacle per this many studs of a long stretch (up to 3)
+		CreekWidth = 44, CreekDepth = 12, CreekSlow = 0.45,
+		ShortcutBend = 22, -- a bend sharper than this (degrees) gets a shortcut, if the way across is clear
+		ShortcutGap = 16, ShortcutHeight = 5, QuicksandSlow = 0.3,
+		OnRoute = 70, -- how far off the road you can be and still count as on it (for positions)
+		JockeyMiss = 0.12, -- NPC jockeys misjudge a creek jump this often
+	},
+	-- Horses
+	HorseSpeed = 3.2, -- walk speed multiplier while racing
+	Coats = { -- NPC jockeys' horses (players ride the horse they set up in the shop)
+		{ Color3.fromRGB(120, 76, 44), Color3.fromRGB(40, 26, 18) }, -- bay
+		{ Color3.fromRGB(40, 36, 36), Color3.fromRGB(18, 16, 16) }, -- black
+		{ Color3.fromRGB(226, 222, 212), Color3.fromRGB(180, 176, 168) }, -- grey / white
+		{ Color3.fromRGB(170, 90, 44), Color3.fromRGB(130, 64, 30) }, -- chestnut
+		{ Color3.fromRGB(214, 176, 110), Color3.fromRGB(245, 236, 210) }, -- palomino
+		{ Color3.fromRGB(150, 110, 80), Color3.fromRGB(240, 238, 230) }, -- paint
+	},
+	-- NPC JOCKEYS ride too (they find their way round with pathfinding).
+	NPCRacers = 7,
+	SandmanOnFoot = true, -- Sandman runs the race on his own legs (no horse), exactly as fast as a horse
+	NPCNames = { "Dusty Pete", "Sandstorm Sally", "Iron Hoof Ike", "Lucky Lou", "Prairie Pat", "Cactus Jack", "Two-Spur Tom", "Rattlesnake Rosa", "Big Sky Hank", "Whiskey Jim" },
+	NPCSkill = { 0.88, 1.0 }, -- their horse speed is HorseSpeed times this (random per jockey): never faster than yours
+	NPCHealth = 120,
+	Prizes = { 500, 250, 150 },
+	FinishPrize = 50,
+	WinnerCorpsePart = true, -- a Saint's Corpse part appears at the finish for the winner (if one is lying out)
+	-- GALLOP: hold Shift (L3, or GALLOP on mobile) while racing to go faster.
+	-- It uses your horse's stamina; run it dry and your horse is WINDED (no
+	-- galloping) until it's got its breath back.
+	Gallop = {
+		Speed = 1.35, -- speed multiplier while galloping
+		Drain = 18, -- stamina per second while galloping (out of 100)
+		Regen = 11, -- stamina back per second when not galloping...
+		RegenDelay = 0.8, -- ...this long after you stop
+		WindedUntil = 40, -- winded: no galloping until stamina is back to this
+	},
+	-- CARROTS: a crate of carrots on each leg of the course; ride through it
+	-- for stamina and a little burst of speed. It comes back after a while.
+	Carrots = { PerLeg = 1, Every = 320, Radius = 7, Refill = 45, Boost = 1.2, BoostTime = 1.5, Respawn = 10 }, -- PerLeg at least, or one per Every studs of a long leg
+	-- HURDLES: log jumps across the course. Jump them (Space / A); hit one and
+	-- your horse stumbles (slowed, loses stamina).
+	Hurdles = { Every = 2, MinLeg = 70, Spacing = 220, Width = 30, Clearance = 4.2, StumbleSlow = 0.4, StumbleTime = 1.2, StumbleStamina = 20, ClearStamina = 5, JockeyMiss = 0.05 },
+	-- LOST? Press H (D-pad up) to go back to the last gate you passed; you're
+	-- held there ReturnPenalty seconds.
+	ReturnPenalty = 3, ReturnCooldown = 8,
+	-- JOCKEY smarts: they save stamina, sprint the last stretch of a stage,
+	-- turn aside for carrots when they're tired, and a jockey who's fallen
+	-- far behind digs in (CatchUp speed) so the field stays close.
+	Jockey = {
+		-- STAMINA: jockeys' horses tire like yours, only more: galloping drains
+		-- them faster (StaminaDrain x) and they get it back slower (StaminaRegen x).
+		StaminaDrain = 1.3, StaminaRegen = 0.75,
+		GallopAbove = 60, StopBelow = 25,
+		-- The final sprint: only in the last stretch of a stage, and only if
+		-- they've got the breath for it (then they ride it until they're spent).
+		SprintFrom = 0.85, SprintAbove = 40,
+		CarrotBelow = 55, CarrotReach = 35,
+		CatchUpBehind = 250, CatchUp = 1.0, -- (no catch-up speed: they race fair)
+		Lane = 4, -- each jockey keeps to its own lane (studs either side of the road's middle) so they don't bunch up
+		CornerCut = 12, -- near a gate they already aim on towards the next one
+		-- FIGHTING: none in the first stage (no one can hurt anyone, players or
+		-- jockeys). From FightFromStage on it's open:
+		--  * DEFENDERS (the first Defenders jockeys) never start a fight, but
+		--    whoever hits them (you, or another jockey) gets whipped back for
+		--    GrudgeTime seconds
+		--  * BRAWLERS (Brawlers share of the rest) pick fights with other
+		--    JOCKEYS close by, never with players (unless a player hits them)
+		FightFromStage = 2, Defenders = 3, Brawlers = 0.5,
+		GrudgeTime = 25, GrudgeRange = 40,
+		SeekRange = 18, FightRange = 9, FightEvery = { 2.5, 4.5 },
+		Damage = 6, Stun = 0.45, Knockback = 26,
+	},
+	-- RECORDS: your best total time (all 9 stages) and your wins are saved (DataService).
+}
+TuskConfig.RequiemArrow = {
+	Enabled = true,
+	Every = 300, -- seconds between arrows (an untaken one vanishes and a new one turns up elsewhere)
+	FirstAfter = 60, -- the first one, this long after the server starts
+	HoldTime = 1.5, -- hold E this long to take it
+	HighlightTime = 5, -- seconds a purple highlight shows it (through walls) when it turns up; 0 = never
+	Radius = 360, -- how far from the map's centre it can turn up
+	MaxHeight = 10, -- never on high ground (studs above the map's base)
+	Blessing = {
+		Time = 90,
+		Damage = 1.2, -- you hit 20% harder
+		Resist = 0.8, -- you take 20% less
+		Speed = 1.15,
+		UltGain = 1.5,
+	},
+	Bounty = 250, -- the bounty board pays this to whoever takes it (with the contract)
+}
+TuskConfig.Roster = {
+	{ Id = "Johnny", Name = "JOHNNY JOESTAR", Stand = "TUSK", Available = true, Color = Color3.fromRGB(90, 230, 255) },
+	{ Id = "Gyro", Name = "GYRO ZEPPELI", Stand = "BALL BREAKER", Available = true, Color = Color3.fromRGB(110, 210, 90) },
+	{ Id = "Diego", Name = "DIEGO BRANDO", Stand = "SCARY MONSTERS", Available = true, Color = Color3.fromRGB(80, 210, 220) },
+	{ Id = "PorkPie", Name = "PORK PIE HAT KID", Stand = "WIRED", Available = true, Color = Color3.fromRGB(165, 215, 80) },
+	{ Id = "Sandman", Name = "SANDMAN", Stand = "IN A SILENT WAY", Available = true, Color = Color3.fromRGB(245, 185, 80) },
+	{ Id = "MountainTim", Name = "MOUNTAIN TIM", Stand = "OH! LONESOME ME", Available = true, Color = Color3.fromRGB(214, 156, 84) },
+	{ Id = "HotPants", Name = "HOT PANTS", Stand = "CREAM STARTER", Available = true, Color = Color3.fromRGB(242, 140, 172) },
+	{ Id = "Blackmore", Name = "BLACKMORE", Stand = "CATCH THE RAINBOW", Available = true, Color = Color3.fromRGB(110, 180, 255) },
+	{ Id = "Axl", Name = "AXL RO", Stand = "CIVIL WAR", Available = true, Color = Color3.fromRGB(214, 60, 70) },
+	{ Id = "Ringo", Name = "RINGO ROADAGAIN", Stand = "MANDOM", Available = true, Color = Color3.fromRGB(214, 120, 160) },
+	{ Id = "Valentine", Name = "FUNNY VALENTINE", Stand = "D4C", Available = true, Color = Color3.fromRGB(120, 170, 255) },
+	{ Id = "DiegoAU", Name = "DIEGO BRANDO (AU)", Stand = "THE WORLD", Available = true, Color = Color3.fromRGB(236, 196, 70) },
+	{ Id = "Josuke", Name = "JOSUKE HIGASHIKATA (8)", Stand = "SOFT & WET", Available = true, Color = Color3.fromRGB(120, 190, 240) },
+	{ Id = "Tooru", Name = "TOORU", Stand = "WONDER OF U", Available = true, Color = Color3.fromRGB(150, 70, 190) },
+	{ Id = "JohnRod", Name = "JOHN ROD", Stand = "JOHN ROD", Available = true, Color = Color3.fromRGB(200, 215, 235) },
+	{ Id = "Jodio", Name = "JODIO JOESTAR", Stand = "NOVEMBER RAIN", Available = true, Color = Color3.fromRGB(90, 170, 240) },
+	{ Id = "Jotaro", Name = "JOTARO KUJO", Stand = "STAR PLATINUM", Available = true, Color = Color3.fromRGB(130, 110, 220) },
+	{ Id = "Dio", Name = "DIO", Stand = "THE WORLD", Available = true, Color = Color3.fromRGB(240, 196, 50) },
+	{ Id = "Joseph", Name = "JOSEPH JOESTAR", Stand = "HERMIT PURPLE", Available = true, Color = Color3.fromRGB(150, 80, 200) },
+	{ Id = "Polnareff", Name = "JEAN PIERRE POLNAREFF", Stand = "SILVER CHARIOT", Available = true, Color = Color3.fromRGB(196, 206, 222) },
+	{ Id = "Josuke4", Name = "JOSUKE HIGASHIKATA (4)", Stand = "CRAZY DIAMOND", Available = true, Color = Color3.fromRGB(236, 120, 190) },
+	{ Id = "Kira", Name = "YOSHIKAGE KIRA", Stand = "KILLER QUEEN", Available = true, Color = Color3.fromRGB(196, 120, 200) },
+	{ Id = "Okuyasu", Name = "OKUYASU NIJIMURA", Stand = "THE HAND", Available = true, Color = Color3.fromRGB(90, 130, 220) },
+	{ Id = "Rohan", Name = "ROHAN KISHIBE", Stand = "HEAVEN'S DOOR", Available = true, Color = Color3.fromRGB(110, 190, 120) },
+	{ Id = "Giorno", Name = "GIORNO GIOVANNA", Stand = "GOLD EXPERIENCE", Available = true, Color = Color3.fromRGB(240, 196, 70) },
+	{ Id = "Diavolo", Name = "DIAVOLO", Stand = "KING CRIMSON", Available = true, Color = Color3.fromRGB(210, 50, 80) },
+	{ Id = "Jolyne", Name = "JOLYNE CUJOH", Stand = "STONE FREE", Available = true, Color = Color3.fromRGB(110, 190, 240) },
+	{ Id = "WeatherReport", Name = "WEATHER REPORT", Stand = "WEATHER REPORT", Available = true, Color = Color3.fromRGB(170, 200, 235) },
+	{ Id = "Pucci", Name = "ENRICO PUCCI", Stand = "WHITESNAKE", Available = true, Color = Color3.fromRGB(176, 172, 200) },
+	{ Id = "Kars", Name = "KARS", Stand = "LIGHT MODE (NO STAND)", Available = true, Color = Color3.fromRGB(120, 200, 230) },
+}
+TuskConfig.Sneak = {
+	-- SNEAK (C, every character): crouched and slow, but hard to notice.
+	--   * NPCs don't notice you unless you're this close (or you just hit them)
+	--   * other players see you fade out with distance; your name and health bar are hidden
+	--   * bounty hunters' marker and distance read HIDDEN past HiddenFromBounty studs
+	--   * attacking out of sneak: Johnny's Tusk burrows (Sneak Attack, below);
+	--     everyone else AMBUSHES: the first hit within AmbushWindow does extra damage
+	NoticeRange = 12,
+	NoticeMemory = 3, -- seconds an NPC keeps tracking you after it last saw you
+	AmbushMultiplier = 1.5, AmbushWindow = 1.0,
+	FadeStart = 12, FadeEnd = 40, MaxFade = 0.85, -- how see-through you look to others (by distance)
+	HiddenFromBounty = 30,
+	WalkSpeedMultiplier = 0.45,
+	MaxDuration = 15, -- auto-exit after this long
+	Cooldown = 4, -- after leaving sneak
+	CameraDrop = 1.4, -- studs the camera lowers
+	Attack = { -- press M1 while sneaking
+		Cooldown = 12,
+		FailCooldown = 2, -- no valid target found
+		Range = 35,
+		ConeDegrees = 75, -- target must be within this cone in front
+		BurrowTime = 0.7, -- time underground before emerging
+		WarningTime = 0.45, -- the target sees a warning this long before emergence
+		EmergeDistance = 3.5, -- studs behind the target
+		MaxTargetDrift = 14, -- if the target ran further than this, the attack whiffs
+		HitRadius = 7,
+		Damage = 12,
+		Stun = 0.6,
+		Knockback = 18,
+		Launch = 38, -- upward velocity
+	},
+}
+TuskConfig.Sounds = {
+	Rain = "", -- a looping rain sound id (optional)
+	Swing = "", -- tusk_swing.ogg
+	Hit = "", -- tusk_hit.ogg
+	Finisher = "", -- tusk_finisher.ogg
+	NailFire = "", -- tusk_nail_fire.ogg
+	NailImpact = "", -- tusk_nail_impact.ogg
+	ChargeLoop = "", -- tusk_charge_loop.ogg
+	ChargeFull = "", -- tusk_charge_full.ogg
+	AwakeningBuild = "", -- tusk_awakening_build.ogg
+	AwakeningBurst = "", -- tusk_awakening_burst.ogg
+	SneakIn = "", -- tusk_sneak_in.ogg
+	Burrow = "", -- tusk_burrow.ogg
+	Warning = "", -- tusk_warning.ogg
+	Emerge = "", -- tusk_emerge.ogg
+}
+TuskConfig.StandModels = {
+	[1] = {
+		AssetId = 0, -- set 8768080824 to use the "Tusk1" store model instead
+		Style = "Model", -- built-in look: "Model" (smooth lilac Tusk from the owner's Studio screenshots), "Classic" (pink star creature from the drawings) or "Mascot" (small blue/cyan toy-like humanoid)
+		Height = 3.2,
+		Rotation = Vector3.new(0, 0, 0),
+	},
+	[2] = { AssetId = 0, Height = 3.6, Rotation = Vector3.new(0, 0, 0) },
+	[3] = { AssetId = 0, Height = 4.6, Rotation = Vector3.new(0, 0, 0) },
+	[4] = { AssetId = 0, Height = 6, Rotation = Vector3.new(0, 0, 0) },
+}
+TuskConfig.Ultimate = {
+	MaxMeter = 100,
+	GainPerDamage = 0.9, -- meter gained per point of damage dealt with Tusk
+	-- Higher Acts fill the meter slower, so Act 4 takes real effort:
+	-- Act 1 ~110 damage, Act 2 ~160, Act 3 ~220 to awaken the next Act.
+	GainByAct = { 1, 0.7, 0.5, 0.45 },
+	-- After awakening, the ultimate stays locked this long (seconds),
+	-- so you can't chain straight from Act 1 to Act 4.
+	MinSecondsPerAct = 45,
+	-- Studio testing helpers (OFF by default; turn on to test every Act quickly):
+	StudioStartFull = false, -- start with a full meter
+	StudioRefill = false, -- refill after each ultimate
+	-- An ultimate's own hits (and anything else for this long after using
+	-- it) give NO meter back, so one ultimate can't pay for the next.
+	NoGainAfterUse = 10,
+}
+TuskConfig.Weather = {
+	Enabled = true,
+	RainEvery = 300, -- seconds between the start of one rain and the next (5 minutes)
+	RainDuration = 60, -- how long each rain lasts
+	FirstRainAfter = 300, -- seconds after the server starts (set lower to test)
+	StudioFirstRainAfter = 15, -- in Studio the first rain comes quickly so you can test it
+}
+		return TuskConfig
+	end)()
+	local warned = false
+	__withTuskDefaults = function(cfg)
+		if type(cfg) ~= "table" then
+			return defaults
+		end
+		for k, v in pairs(defaults) do
+			if cfg[k] == nil then
+				cfg[k] = v
+				if not warned then
+					warned = true
+					warn("[Spin] ReplicatedStorage.TuskConfig is older than this script (it has no TuskConfig." .. tostring(k) .. "). Using the defaults built into the script for now: replace TuskConfig with the newest version.")
+				end
+			end
+		end
+		return cfg
+	end
+end
 local __loaded = {}
 local function __hasModule(name)
 	return __modules[name] ~= nil
@@ -52,7 +762,7 @@ local Players = game:GetService("Players")
 local Fighters = __require("Fighters")
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local VFXQuality = __require("VFXQuality")
 local VFXLib = __require("VFXLib")
 local CameraFX = __require("CameraFX")
@@ -432,7 +1142,7 @@ __modules["Act2"] = function()
 ]]
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local VFXLib = __require("VFXLib")
 local CameraFX = __require("CameraFX")
 local TuskVFX = __require("TuskVFX")
@@ -551,7 +1261,7 @@ __modules["Act3"] = function()
 ]]
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local VFXLib = __require("VFXLib")
 local CameraFX = __require("CameraFX")
 local TuskVFX = __require("TuskVFX")
@@ -734,7 +1444,7 @@ local Players = game:GetService("Players")
 local Fighters = __require("Fighters")
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local VFXLib = __require("VFXLib")
 local CameraFX = __require("CameraFX")
 local TuskVFX = __require("TuskVFX")
@@ -1207,7 +1917,7 @@ local RunService = game:GetService("RunService")
 local Shared = nil -- (bundled: modules are inlined)
 local Net = __require("Net")
 local Registry = __require("TuskActRegistry")
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Cinematic = __require("Cinematic")
 local okHorse, HorseModel = pcall(function()
 	return __require("HorseModel")
@@ -2771,7 +3481,7 @@ local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Registry = __require("TuskActRegistry")
 local VFXLib = __require("VFXLib")
 local UITheme = __require("UITheme")
@@ -3487,7 +4197,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local VFXQuality = __require("VFXQuality")
 local Net = __require("Net")
 local CameraFX = __require("CameraFX")
@@ -3884,7 +4594,7 @@ local target -- the model shown in the bar
 local shownUntil = 0
 local fillValue, chunkValue = 1, 1
 local hurtFlash = 0
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local guardGui, guardFill, guardText, chips
 local stepDefense -- (defined further down)
 
@@ -4266,7 +4976,7 @@ local RunService = game:GetService("RunService")
 local CollectionService = game:GetService("CollectionService")
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Registry = __require("TuskActRegistry")
 local Net = __require("Net")
 local VFXLib = __require("VFXLib")
@@ -5253,7 +5963,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Registry = __require("TuskActRegistry")
 local Net = __require("Net")
 local UITheme = __require("UITheme")
@@ -5751,7 +6461,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Net = __require("Net")
 local VFXLib = __require("VFXLib")
 local CameraFX = __require("CameraFX")
@@ -6833,7 +7543,7 @@ __modules["JohnnyArmCutscene"] = function()
 local Players = game:GetService("Players")
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Registry = __require("TuskActRegistry")
 local Net = __require("Net")
 local TuskStandModels = __require("TuskStandModels")
@@ -7427,7 +8137,7 @@ local UserInputService = game:GetService("UserInputService")
 local CollectionService = game:GetService("CollectionService")
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Registry = __require("TuskActRegistry")
 
 local MobileControls = {}
@@ -7961,7 +8671,7 @@ __modules["NailModel"] = function()
 	  Core attachments: "Tip" (front), "Tail" (back), "Center".
 ]]
 
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 
 local NailModel = {}
 
@@ -8447,7 +9157,7 @@ local TweenService = game:GetService("TweenService")
 local ContextActionService = game:GetService("ContextActionService")
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Net = __require("Net")
 local VFXLib = __require("VFXLib")
 local CameraFX = __require("CameraFX")
@@ -9434,7 +10144,7 @@ local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Net = __require("Net")
 local VFXLib = __require("VFXLib")
 local CameraFX = __require("CameraFX")
@@ -9734,7 +10444,7 @@ local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Net = __require("Net")
 local VFXLib = __require("VFXLib")
 local CameraFX = __require("CameraFX")
@@ -10008,7 +10718,7 @@ local Players = game:GetService("Players")
 local Fighters = __require("Fighters")
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Registry = __require("TuskActRegistry")
 local VFXLib = __require("VFXLib")
 local CameraFX = __require("CameraFX")
@@ -11141,7 +11851,7 @@ __modules["TuskAnimation"] = function()
 local Players = game:GetService("Players")
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local VFXLib = __require("VFXLib")
 local JointCache = __require("JointCache")
 
@@ -12346,7 +13056,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Registry = __require("TuskActRegistry")
 local Net = __require("Net")
 local VFXLib = __require("VFXLib")
@@ -12651,7 +13361,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Net = __require("Net")
 local VFXLib = __require("VFXLib")
 local CameraFX = __require("CameraFX")
@@ -12930,7 +13640,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local VFXQuality = __require("VFXQuality")
 local VFXLib = __require("VFXLib")
 local CameraFX = __require("CameraFX")
@@ -13266,7 +13976,7 @@ local Fighters = __require("Fighters")
 local RunService = game:GetService("RunService")
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local VFXQuality = __require("VFXQuality")
 local TuskStandModels = __require("TuskStandModels")
 local VFXLib = __require("VFXLib")
@@ -13707,7 +14417,7 @@ __modules["TuskStandModels"] = function()
 	gets the same floating motion (ears/legs only animate on built-in models).
 ]]
 
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Blockify = __require("Blockify")
 
 local TuskStandModels = {}
@@ -14880,7 +15590,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Registry = __require("TuskActRegistry")
 local Net = __require("Net")
 local VFXLib = __require("VFXLib")
@@ -16289,7 +16999,7 @@ __modules["TuskVFX"] = function()
 local Debris = game:GetService("Debris")
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local VFXQuality = __require("VFXQuality")
 local NailModel = __require("NailModel")
 local VFXLib = __require("VFXLib")
@@ -18273,7 +18983,7 @@ local RunService = game:GetService("RunService")
 local Lighting = game:GetService("Lighting")
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local UITheme = __require("UITheme")
 
 local WeatherClient = {}

@@ -8,6 +8,103 @@
 ]]
 
 return function(__modules, __require, __hasModule, __expect)
+local __withTuskDefaults
+do
+	local defaults = (function()
+		local TuskConfig = {}
+TuskConfig.Polnareff = {
+	M1 = { -- RAPIER COMBO: quick thrusts; the 4th is a lunge that sends them back
+		Interval = 0.24, ResetAfter = 1.1, EndLag = 0.8, Windup = 0.06,
+		HitboxSize = Vector3.new(4, 5, 8), HitboxForward = 4.2, MaxTargets = 3,
+		Hits = {
+			{ Damage = 3.4, Stun = 0.4, Knockback = 3 },
+			{ Damage = 3.4, Stun = 0.4, Knockback = 3 },
+			{ Damage = 3.8, Stun = 0.45, Knockback = 5 },
+			{ Damage = 7, Stun = 0.55, Knockback = 40, Launch = 8, ShockwaveRadius = 6, AoeRadius = 6 },
+		},
+	},
+	M1ArmorOff = { -- the same, faster, while the armour's off
+		Interval = 0.16, ResetAfter = 1.0, EndLag = 0.55, Windup = 0.04,
+		HitboxSize = Vector3.new(4, 5, 8), HitboxForward = 4.2, MaxTargets = 3,
+		Hits = {
+			{ Damage = 3.2, Stun = 0.35, Knockback = 3 },
+			{ Damage = 3.2, Stun = 0.35, Knockback = 3 },
+			{ Damage = 3.6, Stun = 0.4, Knockback = 5 },
+			{ Damage = 6.5, Stun = 0.5, Knockback = 40, Launch = 8, ShockwaveRadius = 6, AoeRadius = 6 },
+		},
+	},
+	HoraRush = { -- 1: a storm of rapier thrusts in front of him, holding them in place
+		Cooldown = 11, Windup = 0.12,
+		Duration = 1.4, Tick = 0.08,
+		Damage = 0.9, Stun = 0.3, Knockback = 0,
+		HitboxSize = Vector3.new(5, 6, 8), HitboxForward = 4.5, MaxTargets = 4,
+		Drag = 6, WalkMultiplier = 0.6,
+		FinalDamage = 7, FinalKnockback = 55, FinalLaunch = 10, FinalStun = 0.6,
+		ShockwaveRadius = 7, ShockwaveDamage = 3,
+	},
+	ArmorOff = { -- 2: Silver Chariot sheds its armour: faster thrusts, faster feet
+		Cooldown = 20, Time = 8, Speed = 1.35,
+	},
+	RapierShot = { -- 3: the Chariot fires its blade like a bullet (instant)
+		Cooldown = 7, Windup = 0.25,
+		Range = 85, Width = 3,
+		Damage = 11, Stun = 0.6, Knockback = 18,
+	},
+	Ultimate = { -- AFTERIMAGE STORM: the Chariot splits into afterimages round the nearest enemy
+		Windup = 0.5, Range = 30, Cone = 140, -- who it surrounds (else a spot in front)
+		Radius = 10, Images = 7,
+		Duration = 2.2, Tick = 0.15, TickDamage = 1.4, TickStun = 0.25,
+		FinalDamage = 12, FinalStun = 1.0, FinalKnockback = 45, FinalLaunch = 14,
+	},
+	CorpseWhirl = { Radius = 14, Damage = 9, Stun = 0.7 }, -- corpse move SWORD WHIRL: the rapier spins round him
+}
+TuskConfig.Requiem = {
+	M1 = { -- REQUIEM STRIKES: slow, heavy, long-reaching blows
+		Interval = 0.34, ResetAfter = 1.2, EndLag = 0.95, Windup = 0.1,
+		HitboxSize = Vector3.new(7, 6, 9), HitboxForward = 4.6, MaxTargets = 4,
+		Hits = {
+			{ Damage = 5, Stun = 0.55, Knockback = 6 },
+			{ Damage = 5, Stun = 0.55, Knockback = 6 },
+			{ Damage = 5.5, Stun = 0.6, Knockback = 8 },
+			{ Damage = 10, Stun = 0.7, Knockback = 50, Launch = 14, ShockwaveRadius = 9, AoeRadius = 8 },
+		},
+	},
+	SoulSwap = { -- 1: you and the nearest enemy in front swap places (and they're left reeling)
+		Cooldown = 10, Windup = 0.35, Range = 45, Cone = 100,
+		Damage = 8, Stun = 1.4,
+	},
+	Sleep = { -- 2: everyone round you falls asleep
+		Cooldown = 16, Windup = 0.5, Radius = 26,
+		Damage = 4, Time = 2.2,
+	},
+	ShadowStep = { -- 3: you slip forward like a shadow (you can't be hit for a moment)
+		Cooldown = 6, Distance = 24, IFrames = 0.45,
+	},
+	Ultimate = { -- SOUL REVERSAL: everyone near: souls pulled out, held, then slammed back
+		Windup = 0.8, Radius = 35,
+		HoldTime = 2.2, Tick = 0.3, TickDamage = 2.5,
+		FinalDamage = 18, FinalStun = 1.4,
+	},
+}
+		return TuskConfig
+	end)()
+	local warned = false
+	__withTuskDefaults = function(cfg)
+		if type(cfg) ~= "table" then
+			return defaults
+		end
+		for k, v in pairs(defaults) do
+			if cfg[k] == nil then
+				cfg[k] = v
+				if not warned then
+					warned = true
+					warn("[Spin] ReplicatedStorage.TuskConfig is older than this script (it has no TuskConfig." .. tostring(k) .. "). Using the defaults built into the script for now: replace TuskConfig with the newest version.")
+				end
+			end
+		end
+		return cfg
+	end
+end
 	-- Pasted into the wrong script? (e.g. Gyro_Client's code in Gyro_Server)
 	if type(__expect) == "table" and (string.lower(tostring(__expect.Name)) ~= "polnareff" or __expect.Side ~= "server") then
 		error("this is the code for Polnareff_Server, but it's in the ModuleScript named " .. tostring(__expect.Script) .. ". Paste " .. tostring(__expect.Script) .. "'s own code into it (or rename it to Polnareff_Server and put it in ServerScriptService > SpinCharacters).", 0)
@@ -37,7 +134,7 @@ __modules["ChariotRequiem"] = function()
 ]]
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Moves = __require("TuskMoves")
 
 local ChariotRequiem = {}
@@ -301,7 +398,7 @@ __modules["Polnareff"] = function()
 ]]
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Moves = __require("TuskMoves")
 
 local Polnareff = {}

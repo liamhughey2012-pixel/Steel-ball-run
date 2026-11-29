@@ -4,7 +4,7 @@ status: built
 updated: 2026-11-24
 ---
 # JOHN ROD (remote-control Stand)
-Pick it from the character dropdown (JOHN ROD). The user keeps their own Roblox avatar (no outfit). Numbers: `TuskConfig.JohnRod`. Act 18.
+Pick it from the character dropdown (JOHN ROD). The user keeps their own Roblox avatar (no outfit). Numbers: `TuskConfig.JohnRod`. id 18.
 Server moves: `TuskActs/JohnRod`. Visuals + steering: `TuskActVFX/JohnRodVFX`. Stand model: `TuskActVFX/JohnRodStand`. Scripts: `JohnRod_Server` + `JohnRod_Client`.
 Matched to the reference art the user sent (2026-11-24).
 

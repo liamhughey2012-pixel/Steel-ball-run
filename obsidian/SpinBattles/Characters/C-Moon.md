@@ -3,8 +3,8 @@ tags: [character, pucci, c-moon]
 status: built
 updated: 2026-11-28
 ---
-# C-MOON (Enrico Pucci, Act 37)
-This is what Whitesnake becomes when [[Enrico Pucci]] takes in the [[Green Baby]]. It lasts until he goes down, then he's back to Whitesnake (Act 36). Numbers: `TuskConfig.CMoon`.
+# C-MOON (Enrico Pucci, id 37)
+This is what Whitesnake becomes when [[Enrico Pucci]] takes in the [[Green Baby]]. It lasts until he goes down, then he's back to Whitesnake (id 36). Numbers: `TuskConfig.CMoon`.
 - Server moves: `TuskActs/CMoon`
 - Visuals: `TuskActVFX/CMoonVFX`
 - Stand model: `TuskActVFX/CMoonStand`

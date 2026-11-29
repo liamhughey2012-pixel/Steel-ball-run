@@ -18,7 +18,7 @@ He always holds the green Steel Ball, spinning in his right hand.
 | G | BALL BREAKER | charge: the Golden Rectangle (nested golden-ratio squares + spiral) forms in front of Gyro, 3 rings spin up round the ball · shot: giant ball trailing a spinning spiral · vortex: a ghostly skeletal Ball Breaker spirit rises and spins, rings shrink inward, dust swirls in · burst: green energy pillar, the spirit shatters, layered shockwaves |
 
 - No Tusk Sneak and no Acts: Gyro is one form, and dying keeps you as Gyro.
-- Code: server `TuskActs/GyroZeppeli`, client `TuskActVFX/Gyro` (registered internally as "Act 5").
+- Code: server `TuskActs/GyroZeppeli`, client `TuskActVFX/Gyro` (registered internally as "id 5").
 
 Status: 🧪 built, not yet tested in Studio.
 
@@ -35,7 +35,7 @@ The ball bounces off walls up to **3** times (`TuskConfig.Gyro.SteelBallThrow.Ma
 Gyro's Stand is **Ball Breaker** (character card and dropdown say so; not "Steel Balls"). In his ultimate, Ball Breaker rises out of the vortex as in the owner's picture: a green ribbed figure with long arms and legs, a flat round lid head, pink bulbs all over and gold lightning crackling around it, then shatters into green, pink and gold sparks.
 ![[ball_breaker_vs_picture.png]]
 
-## With the Saint's Corpse EYES (Act 29)
+## With the Saint's Corpse EYES (id 29)
 While Gyro holds the corpse's **Eyes**, he puts them to use: the eye is set into his steel ball. His face stays as normal; the eye in his face was removed on 2026-11-28.
 
 **Reference: the anime clip the cutscene is built from** (the user's recording). Every shot length and colour in the cutscene is matched to this:
@@ -77,7 +77,7 @@ He stays kneeling the whole time and only lifts his head for the grin. There are
 ![[gyro_eyes_cutscene_shots.png]]
 *Test renders of shots 1–5 and 7 (on a standing test rig, with the head bowed).*
 
-It won't replay within 20 s. Toggle: `TuskConfig.Cutscenes.GyroEyes`. Code: `GyroEyesVFX` (playEyesCutscene); poses `GyroKneel`, `GyroKneelLook` and `GyroGrin`, and action `GyroEyesKneel` in TuskAnimation. His moves change; when he loses the Eyes or goes down, he's back to Act 5. Numbers: `TuskConfig.GyroEyes`. Server: `TuskActs/GyroEyes`, which also watches for the switch. Visuals: `TuskActVFX/GyroEyesVFX`. Both are in Gyro's pack.
+It won't replay within 20 s. Toggle: `TuskConfig.Cutscenes.GyroEyes`. Code: `GyroEyesVFX` (playEyesCutscene); poses `GyroKneel`, `GyroKneelLook` and `GyroGrin`, and action `GyroEyesKneel` in TuskAnimation. His moves change; when he loses the Eyes or goes down, he's back to id 5. Numbers: `TuskConfig.GyroEyes`. Server: `TuskActs/GyroEyes`, which also watches for the switch. Visuals: `TuskActVFX/GyroEyesVFX`. Both are in Gyro's pack.
 
 | Input | Move | What it does |
 |---|---|---|

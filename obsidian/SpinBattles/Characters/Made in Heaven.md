@@ -3,7 +3,7 @@ tags: [character, pucci, made-in-heaven]
 status: built
 updated: 2026-11-28
 ---
-# MADE IN HEAVEN (Enrico Pucci, Act 38)
+# MADE IN HEAVEN (Enrico Pucci, id 38)
 The last form of [[Enrico Pucci]]'s Stand: Whitesnake → [[C-Moon]] (the [[Green Baby]]) → **Made in Heaven**. It lasts until he goes down, then he's back to Whitesnake. Numbers: `TuskConfig.MadeInHeaven`, `TuskConfig.Heaven`.
 
 | Part | Code |
@@ -63,7 +63,7 @@ Matched to the five reference images the user sent (2026-11-28): a muscular silv
 Everyone near still sees the sky race day-night-day. The reset hit (30, unblockable) lands when the cutscene ends.
 
 ## How it's wired
-- **The point:** the server picks it each second for any player on Act 37 and puts it in the character attribute `NewMoonPoint`. There's also an invisible part tagged `NewMoonPoint` (attribute `OwnerId`) with the prompt, which only the owner's client turns on.
+- **The point:** the server picks it each second for any player on id 37 and puts it in the character attribute `NewMoonPoint`. There's also an invisible part tagged `NewMoonPoint` (attribute `OwnerId`) with the prompt, which only the owner's client turns on.
 - **The words:** while he says them, `HeavenChannel` is set and he's held still (move modifier `HeavenWords` = 0). A `CombatAdapter` Hit breaks them.
 - **The events:** WorldFX `Heaven` phases are `Point`, `Begin`, `Word`, `Broken`, `Ascend` and `Awakened`.
 - **The time-lapse:** it spins `Lighting.ClockTime` locally and puts it back afterwards.

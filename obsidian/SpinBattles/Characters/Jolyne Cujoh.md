@@ -4,7 +4,7 @@ status: built
 updated: 2026-11-28
 ---
 # JOLYNE CUJOH (STONE FREE)
-A visitor from Part 6 (Stone Ocean), last in the character list. She is Act 34, and her numbers are in `TuskConfig.Jolyne`.
+A visitor from Part 6 (Stone Ocean), last in the character list. She is id 34, and her numbers are in `TuskConfig.Jolyne`.
 - Server moves: `TuskActs/Jolyne`
 - Outfit: `JolyneOutfit`
 - Visuals: `TuskActVFX/JolyneVFX`

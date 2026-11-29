@@ -4,7 +4,7 @@ status: built
 updated: 2026-11-28
 ---
 # ENRICO PUCCI (WHITESNAKE)
-A visitor from Part 6 (Stone Ocean), last in the character list. He is Act 36, and his numbers are in `TuskConfig.Pucci`.
+A visitor from Part 6 (Stone Ocean), last in the character list. He is id 36, and his numbers are in `TuskConfig.Pucci`.
 - Server moves: `TuskActs/Pucci`
 - Outfit: `PucciOutfit`
 - Visuals: `TuskActVFX/PucciVFX`

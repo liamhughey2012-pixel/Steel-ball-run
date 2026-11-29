@@ -4,7 +4,7 @@ status: built
 updated: 2026-11-25
 ---
 # RINGO ROADAGAIN (MANDOM)
-In the character list just before Funny Valentine. Numbers: `TuskConfig.Ringo`. Act 19.
+In the character list just before Funny Valentine. Numbers: `TuskConfig.Ringo`. id 19.
 Server moves: `TuskActs/Ringo`. Outfit: `RingoOutfit`. Visuals: `TuskActVFX/RingoVFX`. Stand model: `TuskActVFX/MandomStand`. Scripts: `Ringo_Server` + `Ringo_Client`.
 Matched to the reference art the user sent (2026-11-25).
 

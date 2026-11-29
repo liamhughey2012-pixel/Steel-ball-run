@@ -8,6 +8,65 @@
 ]]
 
 return function(__modules, __require, __hasModule, __expect)
+local __withTuskDefaults
+do
+	local defaults = (function()
+		local TuskConfig = {}
+TuskConfig.Jolyne = {
+	M1 = { -- STONE FREE COMBO: ORA punches; the 4th is a string lash that reaches further and launches
+		Interval = 0.26, ResetAfter = 1.1, EndLag = 0.85, Windup = 0.07,
+		HitboxSize = Vector3.new(5.5, 5.5, 8), HitboxForward = 4.4, MaxTargets = 3,
+		Hits = {
+			{ Damage = 3.8, Stun = 0.5, Knockback = 4 },
+			{ Damage = 3.8, Stun = 0.5, Knockback = 4 },
+			{ Damage = 4.2, Stun = 0.5, Knockback = 6 },
+			{ Damage = 8, Stun = 0.6, Knockback = 44, Launch = 14, ShockwaveRadius = 6, AoeRadius = 7 },
+		},
+	},
+	Lasso = { -- 1: STRING LASSO: hooks the first enemy in line and yanks them in (then a punch); hits a wall: pulls HER there
+		Cooldown = 9, MissCooldown = 3, ZipCooldown = 5, Windup = 0.2,
+		Range = 38, Width = 4,
+		Damage = 4, Stun = 1.0,
+		PullTime = 0.4, StopDistance = 4,
+		PunchDamage = 8, PunchStun = 0.7, PunchKnockback = 22,
+		MinZip = 8, ZipTime = 0.35,
+	},
+	Web = { -- 2: STRING WEB: a web on the ground in front; anyone in it is stopped once, then slowed and cut
+		Cooldown = 15, Windup = 0.3,
+		Forward = 9, Radius = 9, Time = 5, TickEvery = 0.5,
+		CatchDamage = 6, CatchStun = 1.2, TickDamage = 1.2, Slow = 0.45,
+	},
+	Unravel = { -- 3: UNRAVEL: string-form dash; untouchable; everyone passed through is bound and hurt
+		Cooldown = 10, Distance = 26, Time = 0.35, ExtraIFrames = 0.15,
+		Width = 5, Damage = 9, Stun = 1.3, Knockback = 6,
+	},
+	Ultimate = { -- ORA ORA STRING RUSH: bind the nearest enemy in front, reel them in, a rush of punches, a final ORA
+		Windup = 0.5, Range = 40, Cone = 120,
+		BindDamage = 4, PullTime = 0.45, StopDistance = 3.5,
+		Hits = 12, HitEvery = 0.11, HitDamage = 2.2,
+		FinalDamage = 16, FinalStun = 1.2, FinalKnockback = 60, FinalLaunch = 24,
+	},
+	CorpseCage = { Radius = 16, Damage = 8, Stun = 1.4 }, -- corpse move STRING CAGE: a cage of string round her binds everyone near
+}
+		return TuskConfig
+	end)()
+	local warned = false
+	__withTuskDefaults = function(cfg)
+		if type(cfg) ~= "table" then
+			return defaults
+		end
+		for k, v in pairs(defaults) do
+			if cfg[k] == nil then
+				cfg[k] = v
+				if not warned then
+					warned = true
+					warn("[Spin] ReplicatedStorage.TuskConfig is older than this script (it has no TuskConfig." .. tostring(k) .. "). Using the defaults built into the script for now: replace TuskConfig with the newest version.")
+				end
+			end
+		end
+		return cfg
+	end
+end
 	-- Pasted into the wrong script? (e.g. Gyro_Client's code in Gyro_Server)
 	if type(__expect) == "table" and (string.lower(tostring(__expect.Name)) ~= "jolyne" or __expect.Side ~= "server") then
 		error("this is the code for Jolyne_Server, but it's in the ModuleScript named " .. tostring(__expect.Script) .. ". Paste " .. tostring(__expect.Script) .. "'s own code into it (or rename it to Jolyne_Server and put it in ServerScriptService > SpinCharacters).", 0)
@@ -41,7 +100,7 @@ __modules["Jolyne"] = function()
 ]]
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Moves = __require("TuskMoves")
 
 local Jolyne = {}

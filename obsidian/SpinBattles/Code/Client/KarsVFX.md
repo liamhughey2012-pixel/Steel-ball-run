@@ -60,7 +60,7 @@ local ACT = 41
 local sounds = TuskConfig.Sounds
 local localPlayer = Players.LocalPlayer
 
-local BLADE = Color3.fromRGB(150, 230, 255)
+local BLADE = Color3.fromRGB(170, 150, 255) -- (a violet-blue blade, as in the art)
 local LIGHT = Color3.fromRGB(230, 250, 255)
 local RED = Color3.fromRGB(230, 40, 40)
 local SUN = Color3.fromRGB(255, 220, 140)

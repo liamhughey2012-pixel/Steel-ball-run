@@ -3,8 +3,8 @@ tags: [character, dio, the-world-over-heaven]
 status: built
 updated: 2026-11-29
 ---
-# THE WORLD OVER HEAVEN (DIO, Act 39)
-[[DIO]]'s The World after he reaches Heaven through the [[Saints Corpse|Saint's Corpse]]. Its power is **overwriting reality**. It lasts until he goes down; then he's back to The World (Act 21). Numbers: `TuskConfig.OverHeaven`.
+# THE WORLD OVER HEAVEN (DIO, id 39)
+[[DIO]]'s The World after he reaches Heaven through the [[Saints Corpse|Saint's Corpse]]. Its power is **overwriting reality**. It lasts until he goes down; then he's back to The World (id 21). Numbers: `TuskConfig.OverHeaven`.
 
 | Part | Code |
 |---|---|
@@ -26,7 +26,7 @@ updated: 2026-11-29
    - the sarcophagus in the graveyard crypt
 
    It's a red leather book with gold corners.
-2. **Only DIO (Act 21) can find it.** On his screen it glows gold, with a light, and he gets the "Read the diary" prompt (hold E for 1.5 s). Nobody else sees the glow or gets the prompt, and anyone else trying gets "ONLY DIO CAN READ THIS DIARY". When it appears, and the first time you play DIO while it's out, you get the hint "DIO'S DIARY IS HIDDEN IN THE MANSION".
+2. **Only DIO (id 21) can find it.** On his screen it glows gold, with a light, and he gets the "Read the diary" prompt (hold E for 1.5 s). Nobody else sees the glow or gets the prompt, and anyone else trying gets "ONLY DIO CAN READ THIS DIARY". When it appears, and the first time you play DIO while it's out, you get the hint "DIO'S DIARY IS HIDDEN IN THE MANSION".
 3. **Reading it** starts the **8 s ascension cutscene**. He can't be hurt while it plays:
    - the diary opens in the air and its pages tear loose and wheel round him ("DIO'S DIARY · THE WAY TO HEAVEN IS WRITTEN HERE");
    - his face, lit from above;

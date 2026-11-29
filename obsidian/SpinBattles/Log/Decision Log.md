@@ -214,3 +214,11 @@ updated: 2026-11-22
 - **Alternate outfits:** one shared hook (`OutfitVariants.push`) gives all 30 outfits five looks, unlocked by KOs and saved. Choosing a look rebuilds the outfit through the `OutfitVariant` attribute.
 - **Mobile and gamepad:** a touch layout, touch aim assist and gamepad hints (built by a parallel agent, client only). The existing `TuskConfig.Keys` gamepad mapping was kept rather than changed.
 - A test caught a leak in the Ultimate Lifeform cutscene: skipping it before 3.2 s left the sunbeam in the sky. The beam now removes itself.
+
+## 2026-11-29: Kars restyled; "Acts" only for Tusk; TuskConfig fallback
+- **Kars** was restyled from the art: leopard-print headwrap, a huge purple-black mane, a purple scarf, ribbed purple bracers, a purple loincloth and bare legs. The white headwrap, harness, hip wrap and trousers were removed. The Ultimate Lifeform now glows (head wings, glowing hair streaks, red eyes) instead of having big back wings.
+- **Only Johnny's Tusk forms are "Acts."** In the Second Brain, cards say the Part (e.g. "Part 2"), forms say "Form", and the spotlight says "Newest fighter" / "Newest form". A "Tusk Act" box shows only for Johnny. Character notes say "id N" for the registry number.
+- **Crash fix:** `Kars_Server:466 attempt to index nil with 'Stone'` happened because the place's ReplicatedStorage.TuskConfig was older than the script, so `TuskConfig.Kars` was nil.
+  - The bundler now gives every script a built-in copy of the TuskConfig sections it reads (plus anything those sections depend on).
+  - Every `require(TuskConfig)` goes through `__withTuskDefaults`, which fills in missing sections and warns once in Output: "replace TuskConfig with the newest version".
+  - This applies to every script, so an out-of-date TuskConfig can't crash a new character again.

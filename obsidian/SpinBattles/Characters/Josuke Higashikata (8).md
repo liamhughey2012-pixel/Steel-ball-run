@@ -4,7 +4,7 @@ status: built
 updated: 2026-11-24
 ---
 # Josuke Higashikata (JoJolion): SOFT & WET
-Josuke from Part 8. Pick him from the character dropdown. Numbers: `TuskConfig.Josuke`. Act 15.
+Josuke from Part 8. Pick him from the character dropdown. Numbers: `TuskConfig.Josuke`. id 15.
 Server moves: `TuskActs/Josuke`. Visuals: `TuskActVFX/JosukeVFX`. Stand model: `TuskActVFX/SoftAndWetStand`. Look: `JosukeOutfit`. Scripts: `Josuke_Server` + `Josuke_Client`.
 Matched to the reference art the user sent (2026-11-24).
 

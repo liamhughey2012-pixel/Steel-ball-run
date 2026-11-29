@@ -8,6 +8,77 @@
 ]]
 
 return function(__modules, __require, __hasModule, __expect)
+local __withTuskDefaults
+do
+	local defaults = (function()
+		local TuskConfig = {}
+TuskConfig.Cutscenes = {
+	Enabled = true,
+	Intro = true, IntroDelay = 2, -- a fly-over of the map when you first spawn (once a session)
+	RaceStages = true, -- a sweep over each Steel Ball Run stage start during its countdown
+	RaceWinner = true, -- circle the overall winner at the end of the race
+	Ultimates = true, -- a quick close-up with your ultimate's name (under a second)
+	CorpseComplete = true, -- a golden orbit when you complete the Saint's Corpse
+	LoveTrain = true, -- Funny Valentine completing the Saint's Corpse: the parts fly into him, the wall of light comes down, D4C -LOVE TRAIN-
+	JohnnyArm = true, -- Johnny taking the Saint's Corpse LEFT ARM: Tusk Act 1's first appearance, out of his palm (the anime clip)
+	KarsUlt = true, -- Kars: Shining Blade Storm
+	UltimateLifeform = true, -- the Red Stone of Aja: Kars becomes the Ultimate Lifeform
+	RedStoneBeam = true, -- the Ultimate Lifeform's Red Stone Beam
+	BitesTheDustArrow = true, -- the Requiem Arrow pierces Killer Queen: the clock tower, the loop beginning
+	BitesTheDustUlt = true, -- Another One Bites the Dust: the morning repeating
+	OverHeaven = true, -- DIO reaching Heaven: the corpse parts, the light, The World turning white
+	OverHeavenUlt = true, -- The World Over Heaven's ultimate
+	StarPlatinumTheWorld = true, -- Jotaro's ultimate: his face, Star Platinum's eyes, the world inverts and a clock's hands stop, everything frozen: "THE WORLD!"
+	ZaWarudo = true, -- DIO's ultimate: the same for The World, "ZA WARUDO! TOKI WO TOMARE!"
+	RoadRoller = true, -- DIO's road roller: looking up from the ground as it comes down
+	KingCrimsonFinisher = true, -- Diavolo's Heart Punch killing someone: King Crimson's fist through them, Epitaph, "HAS FALLEN" (for him and for them)
+	KingCrimson = true, -- Diavolo's ultimate: a close-up of King Crimson with Epitaph on its brow, Diavolo behind it, crimson mist
+	ChariotRequiem = true, -- Polnareff taking the Requiem Arrow: the arrow pierces Silver Chariot, its armour shatters into shadow, night falls, Requiem rises
+	GER = true, -- Giorno taking the Requiem Arrow: Gold Experience is pierced and becomes Gold Experience Requiem
+	MadeInHeaven = true, -- C-Moon after the fourteen words: the new moon rises, gravity spirals, MADE IN HEAVEN gallops out of the light
+	MadeInHeavenUlt = true, -- Made in Heaven's ultimate: time races to the end of the universe (the sun streaking across the sky), then the reset
+	CMoon = true, -- Pucci taking in the GREEN BABY (10 s): it crawls to him, melts into green DNA that winds into his chest, Whitesnake sheds its skin of letters, C-MOON emerges, rocks fall into the sky under a green crescent moon
+	CMoonUlt = true, -- C-Moon's ultimate: a short close-up, "NEW MOON"
+	Whitesnake = true, -- Pucci's ultimate: Whitesnake close up with the two discs it just pulled out, "DISC EXTRACTION"
+	HeavyWeather = true, -- Weather Report's ultimate: the sky darkens, the rainbow arcs over him, "HEAVY WEATHER"
+	StoneFree = true, -- Jolyne's ultimate: strings wrapping round her target, Stone Free close up behind her, "ORA ORA ORA"
+	GyroEyes = true, -- Gyro taking the Saint's Eyes: kneeling with the eye, the camera down over his hat, the eye in his cheek
+}
+TuskConfig.Sounds = {
+	Rain = "", -- a looping rain sound id (optional)
+	Swing = "", -- tusk_swing.ogg
+	Hit = "", -- tusk_hit.ogg
+	Finisher = "", -- tusk_finisher.ogg
+	NailFire = "", -- tusk_nail_fire.ogg
+	NailImpact = "", -- tusk_nail_impact.ogg
+	ChargeLoop = "", -- tusk_charge_loop.ogg
+	ChargeFull = "", -- tusk_charge_full.ogg
+	AwakeningBuild = "", -- tusk_awakening_build.ogg
+	AwakeningBurst = "", -- tusk_awakening_burst.ogg
+	SneakIn = "", -- tusk_sneak_in.ogg
+	Burrow = "", -- tusk_burrow.ogg
+	Warning = "", -- tusk_warning.ogg
+	Emerge = "", -- tusk_emerge.ogg
+}
+		return TuskConfig
+	end)()
+	local warned = false
+	__withTuskDefaults = function(cfg)
+		if type(cfg) ~= "table" then
+			return defaults
+		end
+		for k, v in pairs(defaults) do
+			if cfg[k] == nil then
+				cfg[k] = v
+				if not warned then
+					warned = true
+					warn("[Spin] ReplicatedStorage.TuskConfig is older than this script (it has no TuskConfig." .. tostring(k) .. "). Using the defaults built into the script for now: replace TuskConfig with the newest version.")
+				end
+			end
+		end
+		return cfg
+	end
+end
 	-- Pasted into the wrong script? (e.g. Gyro_Client's code in Gyro_Server)
 	if type(__expect) == "table" and (string.lower(tostring(__expect.Name)) ~= "weatherreport" or __expect.Side ~= "client") then
 		error("this is the code for WeatherReport_Client, but it's in the ModuleScript named " .. tostring(__expect.Script) .. ". Paste " .. tostring(__expect.Script) .. "'s own code into it (or rename it to WeatherReport_Client and put it in ReplicatedStorage > SpinCharacters).", 0)
@@ -216,7 +287,7 @@ __modules["WeatherReportVFX"] = function()
 local Players = game:GetService("Players")
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local TuskStandModels = __require("TuskStandModels")
 local VFXLib = __require("VFXLib")
 local CameraFX = __require("CameraFX")

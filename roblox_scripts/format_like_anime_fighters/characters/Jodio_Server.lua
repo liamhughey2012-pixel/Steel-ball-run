@@ -8,6 +8,68 @@
 ]]
 
 return function(__modules, __require, __hasModule, __expect)
+local __withTuskDefaults
+do
+	local defaults = (function()
+		local TuskConfig = {}
+TuskConfig.Jodio = {
+	-- PASSIVE: SOAKED. His rain soaks whoever it hits for SoakTime seconds;
+	-- his rain hits a soaked enemy SoakBonus times harder.
+	SoakTime = 5, SoakBonus = 1.25,
+	M1 = { -- NOVEMBER RAIN COMBO
+		Interval = 0.27, ResetAfter = 1.1, EndLag = 0.85, Windup = 0.08,
+		HitboxSize = Vector3.new(5, 5, 6), HitboxForward = 3.4, MaxTargets = 3,
+		Hits = {
+			{ Damage = 3.5, Stun = 0.45, Knockback = 3 },
+			{ Damage = 3.5, Stun = 0.45, Knockback = 3 },
+			{ Damage = 4, Stun = 0.45, Knockback = 5 },
+			{ Damage = 7, Stun = 0.5, Knockback = 36, Launch = 10, ShockwaveRadius = 7, AoeRadius = 6.5 },
+		},
+	},
+	HeavyRain = { -- 1: a storm cloud over them; the rain under it pins and pounds
+		Cooldown = 11, Windup = 0.25,
+		Range = 55, Cone = 100, -- who it's put over (else a spot ahead of him)
+		Radius = 10, Time = 3, Tick = 0.3,
+		Damage = 1.2, Stun = 0, -- per tick, to everyone under it (no stun: the pressure slows them instead)
+		Pressure = 0.5, -- they walk at 50% under it (the rain presses them down)
+	},
+	RainBullets = { -- 2: a burst of heavy raindrops fired like bullets
+		Cooldown = 7, Windup = 0.15,
+		Count = 6, Gap = 0.07, Spread = 4, -- degrees
+		Speed = 160, Radius = 0.9, Range = 90,
+		Damage = 3, Stun = 0.25, Knockback = 3,
+	},
+	RainJet = { -- 3: November Rain blasts him forward on a jet of rain
+		Cooldown = 9, Windup = 0.12,
+		Distance = 30, Travel = 0.3, Width = 7,
+		Damage = 6, Stun = 0.6, Knockback = 24,
+	},
+	Ultimate = { -- NOVEMBER RAIN: TORRENT: a huge storm that follows him, then crushes
+		Windup = 0.8, Duration = 6, Radius = 35, Tick = 0.4,
+		Damage = 2, Stun = 0, Pressure = 0.6,
+		CrushDamage = 14, CrushStun = 1.2, CrushKnockback = 6, -- when it ends: everyone under it
+	},
+	CorpseRain = { Radius = 20, Delay = 0.5, Damage = 9, Stun = 0.8 }, -- corpse move: a crushing burst of rain round him
+}
+		return TuskConfig
+	end)()
+	local warned = false
+	__withTuskDefaults = function(cfg)
+		if type(cfg) ~= "table" then
+			return defaults
+		end
+		for k, v in pairs(defaults) do
+			if cfg[k] == nil then
+				cfg[k] = v
+				if not warned then
+					warned = true
+					warn("[Spin] ReplicatedStorage.TuskConfig is older than this script (it has no TuskConfig." .. tostring(k) .. "). Using the defaults built into the script for now: replace TuskConfig with the newest version.")
+				end
+			end
+		end
+		return cfg
+	end
+end
 	-- Pasted into the wrong script? (e.g. Gyro_Client's code in Gyro_Server)
 	if type(__expect) == "table" and (string.lower(tostring(__expect.Name)) ~= "jodio" or __expect.Side ~= "server") then
 		error("this is the code for Jodio_Server, but it's in the ModuleScript named " .. tostring(__expect.Script) .. ". Paste " .. tostring(__expect.Script) .. "'s own code into it (or rename it to Jodio_Server and put it in ServerScriptService > SpinCharacters).", 0)
@@ -39,7 +101,7 @@ __modules["Jodio"] = function()
 ]]
 
 local Shared = nil -- (bundled: modules are inlined)
-local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Moves = __require("TuskMoves")
 
 local Jodio = {}
