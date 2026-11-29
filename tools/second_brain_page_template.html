@@ -1,5 +1,5 @@
 <meta charset="utf-8">
-<title>Spin Battlegrounds Brain</title>
+<title>SPIN BATTLEGROUNDS · Official Site</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -557,7 +557,7 @@ article#view>.note{font-size:16px;line-height:1.72}
   .backlinks div{display:flex;flex-wrap:wrap;gap:6px}
   .backlinks a{background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:3px 9px;font-size:13px;text-decoration:none;color:var(--ink)}
 }
-@media (max-width:860px){
+@media (max-width:1100px){
   .wrap{grid-template-columns:minmax(0,1fr)}
   #navToggle{display:grid}
   .brand small{display:none}
@@ -625,24 +625,176 @@ figure.vid figcaption{padding:10px 14px;font:600 11px var(--mono);letter-spacing
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .idea-meta .imp-high{color:#f1c232}:root:not([data-theme="light"]) .idea-meta .imp-medium{color:#c7a0f2}}
 .nhero[data-cat="ideas"]{--c1:#f1c232;--c2:#e0662f;background:linear-gradient(135deg,#2a1440,#4a1f3a 55%,#7a3a1a)}
 .nhero[data-cat="ideas"]::before{opacity:.5;background:radial-gradient(circle at 85% 25%,rgba(241,194,50,.45),transparent 38%),radial-gradient(circle at 15% 90%,rgba(224,102,47,.35),transparent 45%),repeating-radial-gradient(circle at 85% 25%,rgba(255,255,255,.05) 0 2px,transparent 2px 26px)}
+
+/* ==== OFFICIAL SITE layer: site header, primary nav, sections, footer ==== */
+:root{--barh:64px;--sidew:264px}
+.skip{position:absolute;left:-9999px;top:8px;z-index:100;background:var(--gold-fill);color:#24103d;padding:8px 14px;border-radius:8px;font-weight:600}
+.skip:focus{left:12px}
+.bar.site{gap:18px;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
+.brand .wm{display:flex;flex-direction:column;line-height:1}
+.brand .wm b{font:400 22px/1 var(--display);letter-spacing:.035em;text-transform:uppercase;
+  background:linear-gradient(180deg,#fff7e2 35%,#f6cf62);-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand .wm small{margin:3px 0 0;font:600 9.5px/1 var(--mono);letter-spacing:.24em;color:var(--plum-muted)}
+.brand .mark{width:34px;height:34px}
+.prim{display:flex;align-items:center;gap:2px;margin-left:8px;height:100%}
+.prim a{position:relative;display:flex;align-items:center;height:100%;padding:0 12px;color:var(--plum-muted);text-decoration:none;font:600 13.5px var(--body);letter-spacing:.01em;white-space:nowrap;transition:color .15s}
+.prim a::after{content:"";position:absolute;left:12px;right:12px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:var(--gold-fill);transform:scaleX(0);transition:transform .2s cubic-bezier(.2,.7,.2,1)}
+.prim a:hover{color:#fff7e2}
+.prim a.on{color:#fff7e2}
+.prim a.on::after,.prim a:hover::after{transform:scaleX(1)}
+.bar.site .search{max-width:300px;margin-left:auto}
+.hcta{flex:none;display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 16px;border-radius:999px;text-decoration:none;font:700 13px var(--body);color:#24103d;
+  background:linear-gradient(180deg,#ffe08a,#f1b928);box-shadow:0 8px 22px -10px rgba(241,194,50,.8),inset 0 1px 0 rgba(255,255,255,.6);transition:transform .15s}
+.hcta:hover{transform:translateY(-1px)}
+.hcta::before{content:"";width:14px;height:14px;background:currentColor;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v12M7 10l5 5 5-5M5 21h14'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v12M7 10l5 5 5-5M5 21h14'/%3E%3C/svg%3E") center/contain no-repeat}
+@media (max-width:1320px){ .prim a{padding:0 9px;font-size:13px} .bar.site .search{max-width:240px} }
+@media (max-width:1100px){ .prim{display:none} .bar.site .search{max-width:none} }
+@media (max-width:700px){ .hcta{display:none} .brand .wm small{display:none} .bar.site{gap:10px} }
+@media (max-width:440px){ .brand .wm{display:none} }
+
+/* the page: a sidebar on section and note pages (desktop), full width at home */
+@media (min-width:1101px){
+  .wrap{grid-template-columns:var(--sidew) minmax(0,1fr)}
+  body:not(.side) .wrap,body.side-off .wrap{grid-template-columns:minmax(0,1fr)}
+  body:not(.side) nav#nav,body.side-off nav#nav{display:none}
+  nav#nav{height:calc(100vh - var(--barh) - env(safe-area-inset-top,0px))}
+}
+.drawer-links{display:none}
+@media (max-width:1100px){
+  .drawer-links{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px 2px 14px;margin-bottom:8px;border-bottom:1px solid var(--line)}
+  .drawer-links a{display:flex;align-items:center;gap:8px;padding:10px 10px;border-radius:10px;background:var(--sunk);color:var(--ink);text-decoration:none;font-weight:600;font-size:14px}
+  .drawer-links a svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  .drawer-links a.on{background:var(--link-soft);color:var(--link)}
+}
+.side-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 6px 10px 10px}
+.side-head b{font:600 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.side-x{border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:8px;height:28px;padding:0 9px;font:600 11.5px var(--body);cursor:pointer}
+.side-x:hover{color:var(--ink);border-color:var(--link)}
+@media (max-width:1100px){ .side-x{display:none} }
+
+/* breadcrumbs in the page heroes */
+.bc{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font:600 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:rgba(255,248,234,.62);margin-bottom:6px}
+.bc a{color:rgba(255,248,234,.85);text-decoration:none;border-bottom:1px solid transparent}
+.bc a:hover{color:#fff;border-bottom-color:rgba(255,255,255,.5)}
+.bc .sep{opacity:.45}
+.bc .here{color:var(--c2,#f1c232);color:color-mix(in srgb,var(--c2,#f1c232) 80%,#fff)}
+.bc .sidetog{margin-left:auto;font:600 10.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:rgba(255,248,234,.8);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:999px;padding:5px 11px;cursor:pointer}
+.bc .sidetog:hover{background:rgba(255,255,255,.16)}
+@media (max-width:1100px){ .bc .sidetog{display:none} }
+body:not(.side-off) .bc .sidetog{display:none}
+.nh-in{padding-block:34px 34px}
+
+/* section landing pages */
+.nhero.sec .nh-in{grid-template-columns:minmax(0,1fr) auto;padding-block:34px 38px}
+.nhero.sec h1{font-size:clamp(46px,7vw,88px);margin:10px 0 10px}
+.sec-lede{max-width:62ch;margin:0;font-size:16.5px;line-height:1.55;color:rgba(255,248,234,.84)}
+.sec-count{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.sec-body{max-width:1180px;margin:0 auto;padding-block:28px 72px;padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px))}
+.sec-body>.block:first-child{margin-top:8px}
+.sgroup{margin-top:34px}
+.sgroup:first-child{margin-top:6px}
+.sgroup>h2{display:flex;align-items:center;gap:12px;margin:0 0 14px;font:400 28px/1 var(--display);text-transform:uppercase;letter-spacing:.01em}
+.sgroup>h2 small{font:600 11px var(--mono);letter-spacing:.1em;color:var(--muted);padding:3px 9px;border:1px solid var(--line);border-radius:999px}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,268px),1fr));gap:14px}
+.scard{position:relative;display:flex;flex-direction:column;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;color:var(--ink);text-decoration:none;box-shadow:var(--shadow);transition:transform .18s,box-shadow .18s,border-color .18s}
+.scard:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--sc,var(--gold-fill)) 60%,var(--line));box-shadow:0 22px 40px -26px color-mix(in srgb,var(--sc,#5a2d8c) 80%,#000),var(--shadow)}
+.scard::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:linear-gradient(90deg,var(--sc,var(--gold-fill)),var(--sc2,transparent));z-index:1}
+.scard .sthumb{aspect-ratio:16/8;background:#edf0f6;overflow:hidden}
+.scard .sthumb img{width:100%;height:100%;object-fit:contain;display:block;transition:transform .35s}
+.scard:hover .sthumb img{transform:scale(1.04)}
+.scard .sbody{display:flex;flex-direction:column;gap:6px;padding:16px 16px 14px;flex:1}
+.scard .stop{display:flex;align-items:center;gap:10px}
+.scard .sic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:none;background:var(--sunk);color:var(--muted)}
+.scard .sic svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.scard .sic.emb{background:linear-gradient(135deg,var(--c),var(--c2))}
+.scard h3{margin:0;font:700 16.5px/1.25 var(--body);letter-spacing:-.01em;overflow-wrap:anywhere}
+.scard p{margin:0;font-size:13.5px;line-height:1.5;color:var(--muted);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.scard .smeta{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:6px}
+.scard .smeta i{font:600 10.5px var(--mono);font-style:normal;letter-spacing:.05em;padding:3px 8px;border-radius:6px;background:var(--sunk);color:var(--muted)}
+.scard .smeta i.ok{background:#3fae6a24;color:#2f8a52}
+.scard.compact .sbody{padding:13px 14px}
+.scard.compact h3{font:600 14.5px/1.3 var(--mono);letter-spacing:0}
+.sec-intro{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px;margin:0 0 8px}
+.pill-nav{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}
+.pill-nav a{font:600 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);text-decoration:none}
+.pill-nav a:hover{border-color:var(--link);color:var(--link)}
+
+/* home: explore tiles */
+.explore{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px}
+.xtile{position:relative;overflow:hidden;isolation:isolate;display:flex;flex-direction:column;justify-content:flex-end;gap:4px;min-height:150px;padding:18px;border-radius:18px;color:#fff8ea;text-decoration:none;
+  background:var(--xbg);box-shadow:0 18px 36px -24px rgba(20,10,40,.7),inset 0 0 0 1px rgba(255,255,255,.12);transition:transform .2s,box-shadow .2s}
+.xtile:hover{transform:translateY(-4px);box-shadow:0 26px 44px -24px rgba(20,10,40,.8),inset 0 0 0 1px rgba(255,255,255,.25)}
+.xtile svg{position:absolute;right:-10px;top:-10px;width:110px;height:110px;opacity:.16;stroke:#fff;fill:none;stroke-width:1.3;z-index:-1}
+.xtile b{font:400 26px/1 var(--display);text-transform:uppercase;letter-spacing:.02em}
+.xtile span{font:500 12.5px var(--body);opacity:.85}
+.xtile em{position:absolute;top:14px;left:18px;font:600 10.5px var(--mono);font-style:normal;letter-spacing:.12em;padding:3px 8px;border-radius:999px;background:rgba(255,255,255,.16)}
+
+/* note pages */
+article#view .note>ul.leads,article#view .note>ol.leads{list-style:none;padding:0;display:grid;gap:8px}
+.note ul.leads>li,.note ol.leads>li{position:relative;margin:0;max-width:none;padding:12px 14px 12px 16px;border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:var(--shadow)}
+.note ul.leads>li::before,.note ol.leads>li::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:3px;border-radius:0 3px 3px 0;background:var(--note-c,var(--gold-fill))}
+.note ul.leads>li>strong:first-child,.note ol.leads>li>strong:first-child,.note .leads>li>p:first-child>strong:first-child{color:var(--ink);font-weight:700}
+.note .leads>li>p{margin:0}
+.note .leads>li>p+p{margin-top:6px}
+.note ul.leads ul{margin:6px 0 0}
+.tablebox:not(.moves){max-height:72vh;overflow:auto}
+.tablebox:not(.moves) thead th{position:sticky;top:0;z-index:1}
+.toc a.h3{padding-left:24px;font-size:12.5px}
+.toc a.h3.on{padding-left:28px}
+.related{margin-top:44px}
+.related h2{display:flex;align-items:center;gap:10px;font:400 26px/1 var(--display);text-transform:uppercase;letter-spacing:.01em;margin:0 0 14px}
+.related .sgrid{grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr))}
+.related .scard p{-webkit-line-clamp:2}
+
+/* 404 */
+.lost{max-width:640px;margin:0 auto;padding:90px 24px;text-align:center}
+.lost b{display:block;font:400 120px/1 var(--display);color:var(--gold-fill);letter-spacing:.02em}
+.lost h1{font:400 40px/1.05 var(--display);text-transform:uppercase;margin:10px 0}
+.lost p{color:var(--muted)}
+
+/* footer */
+.foot{position:relative;margin-top:0;color:#d7c9ee;background:linear-gradient(180deg,#1a0d2c,#0d0618);border-top:1px solid rgba(241,194,50,.25);overflow:hidden;isolation:isolate}
+.foot::before{content:"ゴゴゴ";position:absolute;right:-20px;bottom:-30px;z-index:-1;font:400 180px/1 var(--menace);color:var(--gold-fill);opacity:.05;transform:rotate(-8deg)}
+.foot-in{max-width:1180px;margin:0 auto;padding:48px max(24px,env(safe-area-inset-left,0px)) 28px;display:grid;grid-template-columns:minmax(0,1.3fr) repeat(4,minmax(0,1fr));gap:28px}
+.foot .fbrand b{display:block;font:400 30px/1 var(--display);text-transform:uppercase;letter-spacing:.03em;background:linear-gradient(180deg,#fff7e2 35%,#f6cf62);-webkit-background-clip:text;background-clip:text;color:transparent}
+.foot .fbrand p{margin:10px 0 0;font-size:13.5px;line-height:1.55;color:#bcaee0;max-width:34ch}
+.foot h4{margin:0 0 10px;font:600 10.5px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--gold-fill)}
+.foot ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.foot a{color:#e8ddfb;text-decoration:none;font-size:13.5px}
+.foot a:hover{color:#fff;text-decoration:underline}
+.foot-base{max-width:1180px;margin:0 auto;padding:16px max(24px,env(safe-area-inset-left,0px)) 28px;display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:space-between;border-top:1px solid rgba(255,255,255,.08);font:500 11.5px var(--mono);letter-spacing:.06em;color:#a596c8}
+@media (max-width:900px){ .foot-in{grid-template-columns:1fr 1fr} .foot .fbrand{grid-column:1/-1} }
+@media (max-width:560px){
+  .sec-body{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+  .nhero.sec .nh-in{grid-template-columns:minmax(0,1fr)} .nhero.sec .nh-icon{display:none}
+  .foot-in{padding-left:16px;padding-right:16px} .foot-base{padding-left:16px;padding-right:16px}
+  .explore{grid-template-columns:1fr 1fr} .xtile{min-height:120px;padding:14px} .xtile b{font-size:21px}
+}
+@media (min-width:861px){ .bar.site .pal{left:auto;right:0;width:min(560px,calc(100vw - 40px))} }
 </style>
-<header class="bar">
-  <a class="brand" href="#" aria-label="Spin Battlegrounds dashboard"><span class="mark"></span><b>Spin Battlegrounds</b><small>Second Brain</small></a>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar site" id="site">
+  <button class="ibtn" id="navToggle" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <a class="brand" href="#/" aria-label="SPIN BATTLEGROUNDS home"><span class="mark"></span><span class="wm"><b>Spin Battlegrounds</b><small>Steel Ball Run</small></span></a>
+  <nav class="prim" id="prim" aria-label="Site"></nav>
   <div class="search">
     <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-    <input id="q" type="search" placeholder="Search __COUNT__ notes, moves, scripts…" aria-label="Search notes" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="pal" aria-autocomplete="list">
+    <input id="q" type="search" placeholder="Search __COUNT__ pages…" aria-label="Search the site" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="pal" aria-autocomplete="list">
     <kbd id="kbdHint">⌘K</kbd>
     <div class="pal" id="pal" role="listbox" aria-label="Search results" hidden></div>
   </div>
-  <button class="ibtn" id="navToggle" aria-expanded="false" aria-controls="nav" aria-label="Show notes"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <a class="hcta" id="hcta" href="#/">Install</a>
   <button class="ibtn" id="theme" aria-label="Switch light or dark"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
 </header>
 <div class="prog" id="prog" aria-hidden="true"></div>
 <div class="wrap">
-  <nav id="nav" aria-label="Notes"></nav>
+  <nav id="nav" aria-label="All pages"></nav>
   <div class="scrim" id="scrim" hidden></div>
-  <main>
+  <main id="main" tabindex="-1">
     <div id="dash">__DASH_HTML__</div>
+    <div id="section" hidden></div>
     <div id="reader" hidden>
       <header class="nhero" id="nhero"></header>
       <div class="reader" id="rgrid">
@@ -652,6 +804,7 @@ figure.vid figcaption{padding:10px 14px;font:600 11px var(--mono);letter-spacing
     </div>
   </main>
 </div>
+<footer class="foot" id="foot"></footer>
 <div class="lb" id="lb" hidden role="dialog" aria-modal="true" aria-label="Image"><button class="lb-x" type="button" aria-label="Close">×</button><figure><img alt=""><figcaption></figcaption></figure></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" defer></script>
 <script>
@@ -735,10 +888,47 @@ figure.vid figcaption{padding:10px 14px;font:600 11px var(--mono);letter-spacing
   var HOME = "__HOME_ID__";
   var notes = null, byId = {}, order = [];
   NAV.forEach(function(n, i){ byId[n.id] = n; n.i = i; });
+  var SITE = "SPIN BATTLEGROUNDS", UPDATED = "__UPDATED__";
+  // The site's sections (one per vault folder), in menu order.
+  var SECTIONS = [
+    { key: "characters", folder: "Characters", label: "Characters", lede: "Every fighter in the game: their Stand, their moves, their forms and how they look. Grouped by the Part they come from.", nav: true, bg: "linear-gradient(135deg,#5a2d8c,#24103d)" },
+    { key: "world", folder: "World", label: "World", lede: "The map and everything that lives on it: towns, landmarks, events and the places off the map.", nav: true, bg: "linear-gradient(160deg,#7a3524,#c4692b 70%,#e3a24c)" },
+    { key: "systems", folder: "Systems", label: "Systems", lede: "How the game works under the fights: combat, raids, races, crews, saving and every other system.", nav: true, bg: "linear-gradient(135deg,#1d4f8a,#081a33)" },
+    { key: "ideas", folder: "Ideas", label: "Ideas", lede: "What could come next. Every idea is built on systems the game already has; the ones already made are marked Built.", nav: true, bg: "linear-gradient(135deg,#4a1f3a,#7a3a1a)" },
+    { key: "code", folder: "Code", label: "Code", lede: "Every script in the game, with where it goes in Studio and which file ships it.", nav: true, bg: "linear-gradient(135deg,#121a26,#0a0e14)" },
+    { key: "updates", folder: "Log", label: "Updates", lede: "The Decision Log and the project's running notes: what changed, when, and why.", nav: true, bg: "linear-gradient(135deg,#5c1f3c,#1d0a1f)" },
+    { key: "install", folder: "Install", label: "Install", lede: "Getting the game into Roblox Studio: the files, where they go, and how to check it works.", bg: "linear-gradient(135deg,#0f6e5a,#082721)" },
+    { key: "project", folder: "Project", label: "Project", lede: "The plan: goals, roadmap, known issues and how the project is run.", bg: "linear-gradient(135deg,#3a1d5c,#140824)" },
+    { key: "assets", folder: "Assets", label: "Assets", lede: "Models, animations and sounds the game uses.", bg: "linear-gradient(135deg,#3b2a6e,#151036)" },
+    { key: "home", folder: "Home", label: "Home", lede: "The front page of the vault.", bg: "linear-gradient(135deg,#3a1d5c,#140824)" }
+  ];
+  var SEC_BY_KEY = {}, SEC_BY_FOLDER = {};
+  SECTIONS.forEach(function(x){ SEC_BY_KEY[x.key] = x; SEC_BY_FOLDER[x.folder] = x; x.count = NAV.filter(function(n){ return n.folder === x.folder; }).length; });
+  function secOf(folder){ return SEC_BY_FOLDER[folder] || { key: String(folder).toLowerCase(), folder: folder, label: folder }; }
+  function route(id){ var n = byId[id]; return n ? "#/" + secOf(n.folder).key + "/" + id : "#/"; }
+  // #/ · #/characters · #/characters/kars · (old) #kars
+  function parse(){
+    var h = location.hash.replace(/^#/, "");
+    if (!h || h === "/") return { view: "home" };
+    if (h.charAt(0) !== "/") return byId[h] ? { view: "note", id: h, legacy: true } : { view: "home" };
+    var parts = h.slice(1).split("/").filter(Boolean);
+    if (parts.length === 1) return SEC_BY_KEY[parts[0]] ? { view: "section", key: parts[0] } : (byId[parts[0]] ? { view: "note", id: parts[0], legacy: true } : { view: "lost" });
+    if (byId[parts[1]]) return { view: "note", id: parts[1], key: parts[0] };
+    return { view: "lost" };
+  }
+  // Every in-page link to a note goes to its readable address.
+  function fixLinks(root){
+    [].forEach.call(root.querySelectorAll('a[href^="#"]'), function(a){
+      var h = a.getAttribute("href").slice(1);
+      if (h && h.charAt(0) !== "/" && byId[h]) a.setAttribute("href", route(h));
+      else if (h === "") a.setAttribute("href", "#/");
+    });
+  }
   var nav = document.getElementById("nav"), view = document.getElementById("view"), q = document.getElementById("q");
   var dash = document.getElementById("dash"), reader = document.getElementById("reader"), rail = document.getElementById("rail"), scrim = document.getElementById("scrim");
   var shut = {};
-  try { shut = JSON.parse(localStorage.getItem("brain-shut2") || '{"Code":true}'); } catch (e) { shut = { Code: true }; }
+  try { shut = JSON.parse(localStorage.getItem("site-shut") || "{}"); } catch (e) { shut = {}; }
+  var navFolder = "";
   function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]; }); }
   function hl(text, term){
     var s = esc(text); if (!term) return s;
@@ -759,16 +949,23 @@ figure.vid figcaption{padding:10px 14px;font:600 11px var(--mono);letter-spacing
       if (!cur || cur.name !== n.folder) { cur = { name: n.folder, items: [] }; groups.push(cur); }
       cur.items.push(n); shown++;
     });
-    var html = term ? "" : '<a class="navhome" href="#" data-id="">' + HOMEICON + "Dashboard</a>";
+    var html = "";
+    if (!term) {
+      html += '<div class="drawer-links">' + '<a href="#/" data-sec="home">' + HOMEICON + "Home</a>" + SECTIONS.filter(function(x){ return x.nav; }).map(function(x){ return '<a href="#/' + x.key + '" data-sec="' + x.key + '">' + icon(x.folder) + esc(x.label) + "</a>"; }).join("") + "</div>";
+      html += '<div class="side-head"><b>All pages · ' + NAV.length + '</b><button class="side-x" type="button" data-side="off">Hide</button></div>';
+    }
     groups.forEach(function(g){
-      var closed = !term && shut[g.name];
-      html += '<div class="group' + (closed ? " shut" : "") + '"><button class="ghead" data-g="' + esc(g.name) + '" aria-expanded="' + !closed + '"><span class="gi">' + icon(g.name) + "</span>" + esc(g.name) + ' <span class="n">' + g.items.length + "</span>" + CHEV + '</button><div class="items"><div>';
+      // (Folders open as you left them; ones you haven't touched open only
+      // when you're in them.)
+      var curF = navFolder;
+      var closed = !term && (shut[g.name] !== undefined ? shut[g.name] : g.name !== curF);
+      html += '<div class="group' + (closed ? " shut" : "") + '"><button class="ghead" data-g="' + esc(g.name) + '" aria-expanded="' + !closed + '"><span class="gi">' + icon(g.name) + "</span>" + esc(secOf(g.name).label) + ' <span class="n">' + g.items.length + "</span>" + CHEV + '</button><div class="items"><div>';
       var lastSub = "";
       g.items.forEach(function(n){
         if (n.sub && n.sub !== lastSub) { html += '<div class="sub">' + esc(n.sub) + '</div>'; lastSub = n.sub; }
         var cth = n.folder !== "Code" && CHAR_ICONS[n.id] ? charTheme(n.id) : null;
         var c = THEME[n.id] ? ' style="background:' + esc(THEME[n.id][0]) + '"' : "";
-        html += '<a class="it" href="#' + n.id + '" data-id="' + n.id + '">' + (cth ? charIcon(n.id, cth, "nemb") : "<i" + c + "></i>") + hl(n.title, term) + '</a>';
+        html += '<a class="it" href="' + route(n.id) + '" data-id="' + n.id + '">' + (cth ? charIcon(n.id, cth, "nemb") : "<i" + c + "></i>") + hl(n.title, term) + '</a>';
       });
       html += "</div></div></div>";
     });
@@ -786,7 +983,7 @@ figure.vid figcaption{padding:10px 14px;font:600 11px var(--mono);letter-spacing
     });
   }
 
-  function current(){ var h = location.hash.replace(/^#/, ""); return byId[h] ? h : ""; }
+  function current(){ var r = parse(); return r.view === "note" ? r.id : ""; }
 
   function enhance(root){
     [].forEach.call(root.querySelectorAll("table"), function(t){
@@ -815,6 +1012,14 @@ figure.vid figcaption{padding:10px 14px;font:600 11px var(--mono);letter-spacing
       var cap = document.createElement("figcaption");
       cap.textContent = (img.getAttribute("alt") || "").replace(/\.(png|jpe?g|gif)$/i, "").replace(/[_-]+/g, " ");
       fig.appendChild(cap);
+    });
+    // Lists where every item starts with a bold label: shown as callout cards.
+    [].forEach.call(root.querySelectorAll(".note > ul, .note > ol"), function(list){
+      var items = [].filter.call(list.children, function(li){ return li.tagName === "LI"; });
+      if (items.length < 2) return;
+      function firstEl(el){ var f = el.firstChild; while (f && f.nodeType === 3 && !f.textContent.trim()) f = f.nextSibling; return f && f.nodeType === 1 ? f : null; }
+      var lead = items.every(function(li){ var f = firstEl(li); if (f && f.tagName === "P") f = firstEl(f); return f && f.tagName === "STRONG"; });
+      if (lead) list.classList.add("leads");
     });
     [].forEach.call(root.querySelectorAll(".note td"), function(td){ if (/^\d{4}-\d\d-\d\d$/.test(td.textContent.trim())) td.classList.add("nw"); });
     [].forEach.call(root.querySelectorAll(".note > p"), function(pp){ if (!pp.textContent.trim() && !pp.querySelector("img,code,a")) pp.remove(); });
@@ -912,33 +1117,34 @@ figure.vid figcaption{padding:10px 14px;font:600 11px var(--mono);letter-spacing
   });
   function select(el){ var r = document.createRange(); r.selectNodeContents(el); var s = getSelection(); s.removeAllRanges(); s.addRange(r); }
 
-  var tocObs = null;
   function buildRail(n){
-    var heads = [].slice.call(view.querySelectorAll(".note h2"));
+    var heads = [].slice.call(view.querySelectorAll(".note h2, .note h3"));
     var html = "";
     if (heads.length >= 2) {
       html += '<section class="toc"><h5>On this page</h5>';
-      heads.forEach(function(h, i){ h.id = "s-" + i; html += '<a href="#' + n.id + '" data-s="' + h.id + '">' + esc(h.textContent) + "</a>"; });
+      heads.forEach(function(h, i){ h.id = "s-" + i; html += '<a class="' + h.tagName.toLowerCase() + '" href="' + route(n.id) + '" data-s="' + h.id + '">' + esc(h.textContent) + "</a>"; });
       html += "</section>";
     }
     if (n.from && n.from.length) {
       html += '<section class="bl"><h5>Linked from · ' + n.from.length + "</h5>";
-      n.from.forEach(function(f){ if (byId[f]) html += '<a href="#' + f + '" style="--bc:' + esc((THEME[f] && THEME[f][0]) || "var(--gold-fill)") + '"><small>' + esc(byId[f].folder) + "</small>" + esc(byId[f].title) + "</a>"; });
+      n.from.forEach(function(f){ if (byId[f]) html += '<a href="' + route(f) + '" style="--bc:' + esc((THEME[f] && THEME[f][0]) || "var(--gold-fill)") + '"><small>' + esc(byId[f].folder) + "</small>" + esc(byId[f].title) + "</a>"; });
       html += "</section>";
     }
     rail.innerHTML = html;
     reader.classList.toggle("norail", !html);
-    if (tocObs) tocObs.disconnect();
-    if (heads.length >= 2 && "IntersectionObserver" in window) {
-      tocObs = new IntersectionObserver(function(entries){
-        entries.forEach(function(en){
-          if (!en.isIntersecting) return;
-          [].forEach.call(rail.querySelectorAll(".toc a"), function(a){ a.classList.toggle("on", a.getAttribute("data-s") === en.target.id); });
-        });
-      }, { rootMargin: "-80px 0px -70% 0px" });
-      heads.forEach(function(h){ tocObs.observe(h); });
-    }
+    tocHeads = heads.length >= 2 ? heads : [];
+    tocSpy();
   }
+  // "On this page": the heading you're reading is the last one above the top
+  // of the screen (checked on scroll, so big jumps work too).
+  var tocHeads = [];
+  function tocSpy(){
+    if (!tocHeads.length || reader.hidden) return;
+    var cur = tocHeads[0], line = 150;
+    for (var i = 0; i < tocHeads.length; i++) { if (tocHeads[i].getBoundingClientRect().top <= line) cur = tocHeads[i]; else break; }
+    [].forEach.call(rail.querySelectorAll(".toc a"), function(a){ a.classList.toggle("on", a.getAttribute("data-s") === cur.id); });
+  }
+  addEventListener("scroll", function(){ tocSpy(); }, { passive: true });
   rail.addEventListener("click", function(e){
     var a = e.target.closest("a[data-s]"); if (!a) return;
     e.preventDefault();
@@ -946,6 +1152,11 @@ figure.vid figcaption{padding:10px 14px;font:600 11px var(--mono);letter-spacing
   });
 
   var nhero = document.getElementById("nhero");
+  // Home › Characters › Kars (and a sidebar toggle on wide screens).
+  function crumbs(trail, here){
+    return '<nav class="bc" aria-label="Breadcrumb">' + trail.map(function(t){ return (t[1] ? '<a href="' + t[1] + '">' + esc(t[0]) + "</a>" : "<span>" + esc(t[0]) + "</span>") + '<span class="sep">›</span>'; }).join("") +
+      '<span class="here" aria-current="page">' + esc(here) + '</span><button class="sidetog" type="button" data-side="toggle">' + (document.body.classList.contains("side-off") ? "Show sidebar" : "Hide sidebar") + "</button></nav>";
+  }
   function heroHTML(meta0, n){
     var inf = INFO[meta0.id] || {};
     var th = THEME[meta0.id];
@@ -955,7 +1166,8 @@ figure.vid figcaption{padding:10px 14px;font:600 11px var(--mono);letter-spacing
     var words = esc(meta0.title).split(" ");
     var title = words.length > 1 ? words.slice(0, -1).join(" ") + ' <span class="hl1">' + words[words.length - 1] + "</span>" : '<span class="hl1">' + words[0] + "</span>";
     var h = '<div class="nh-glow"></div><div class="nh-in"><div class="nh-copy">';
-    h += '<span class="nh-crumb"><span class="ci">' + icon(meta0.folder) + "</span>" + esc(meta0.folder + (meta0.sub ? " / " + meta0.sub : "")) + "</span>";
+    var sx = secOf(meta0.folder);
+    h += crumbs([["Home", "#/"], [sx.label, "#/" + sx.key]].concat(meta0.sub ? [[meta0.sub, ""]] : []), meta0.title);
     h += "<h1>" + title + "</h1>";
     if (inf.tagline) h += '<p class="nh-tag">“' + esc(inf.tagline) + "”</p>";
     var meta = [];
@@ -988,11 +1200,155 @@ figure.vid figcaption{padding:10px 14px;font:600 11px var(--mono);letter-spacing
     return h;
   }
 
+  function byTitle(t){ return NAV.filter(function(x){ return x.title === t && x.folder !== "Code"; })[0] || NAV.filter(function(x){ return x.title === t; })[0]; }
+  // A content card (section pages, related pages).
+  function cardHTML(n, opts){
+    opts = opts || {};
+    var inf = INFO[n.id] || {};
+    var th = n.folder !== "Code" ? charTheme(n.id) : null;
+    var sc = th ? th[0] : (inf.c ? inf.c[0] : ""), sc2 = th ? (th[1] || th[0]) : "";
+    var ic = th ? charIcon(n.id, th, "sic emb") : '<span class="sic">' + icon(n.folder) + "</span>";
+    var desc = n.desc || inf.tagline || "";
+    var meta = [];
+    if (inf.kind === "code") { meta.push("<i>" + esc(inf.ships) + "</i>"); if (inf.lines) meta.push("<i>" + inf.lines + " lines</i>"); }
+    else if (inf.kind === "char" || inf.kind === "form") { if (inf.stand) meta.push("<i>" + esc(inf.stand) + "</i>"); if (inf.part) meta.push("<i>" + esc(inf.part.split(" · ")[0]) + "</i>"); }
+    if (opts.folder) meta.push("<i>" + esc(secOf(n.folder).label) + "</i>");
+    if (n.upd && !opts.compact) meta.push("<i>" + esc(n.upd) + "</i>");
+    var thumb = inf.img && !opts.compact && !opts.noThumb ? '<div class="sthumb"><img src="assets/' + esc(inf.img.replace(/ /g, "%20")) + '" alt="" loading="lazy"></div>' : "";
+    return '<a class="scard' + (opts.compact ? " compact" : "") + '" href="' + route(n.id) + '"' + (sc ? ' style="--sc:' + esc(sc) + ";--sc2:" + esc(sc2 || sc) + '"' : "") + ">" + thumb +
+      '<div class="sbody"><div class="stop">' + ic + "<h3>" + esc(n.title) + "</h3></div>" + (desc ? "<p>" + esc(desc) + "</p>" : "") + (meta.length ? '<div class="smeta">' + meta.join("") + "</div>" : "") + "</div></a>";
+  }
+  function relatedHTML(meta0, n){
+    var ids = [], seen = {}; seen[meta0.id] = 1;
+    function add(id){ if (id && byId[id] && !seen[id] && ids.length < 6) { seen[id] = 1; ids.push(id); } }
+    (n.from || []).forEach(add);
+    var same = NAV.filter(function(x){ return x.folder === meta0.folder && x.sub === meta0.sub; });
+    var at = same.indexOf(meta0);
+    for (var d = 1; ids.length < 6 && d < same.length; d++) { if (same[at + d]) add(same[at + d].id); if (same[at - d]) add(same[at - d].id); }
+    if (!ids.length) return "";
+    return '<section class="related"><h2>Related pages</h2><div class="sgrid">' + ids.map(function(id){ return cardHTML(byId[id], { noThumb: true, folder: byId[id].folder !== meta0.folder }); }).join("") + "</div></section>";
+  }
+  function secHero(x, extra){
+    var cat = CAT[x.folder] || "project";
+    var words = esc(x.label).split(" ");
+    return '<header class="nhero sec" data-cat="' + cat + '"><div class="nh-glow"></div><div class="nh-in"><div class="nh-copy">' + crumbs([["Home", "#/"]], x.label) +
+      '<h1><span class="hl1">' + words.join(" ") + "</span></h1>" + '<p class="sec-lede">' + esc(x.lede || "") + "</p>" +
+      '<div class="nh-stats sec-count"><div class="nh-stat"><small>Pages</small><b class="big">' + x.count + "</b></div>" + (extra || "") + "</div></div>" +
+      '<div class="nh-icon" aria-hidden="true">' + icon(x.folder) + "</div></div></header>";
+  }
+  function grid(list, opts){ return '<div class="sgrid">' + list.map(function(n){ return cardHTML(n, opts); }).join("") + "</div>"; }
+  function grouped(list, opts){
+    var groups = {}, order = [];
+    list.forEach(function(n){ var g = n.sub || ""; if (!groups[g]) { groups[g] = []; order.push(g); } groups[g].push(n); });
+    if (order.length === 1) return grid(list, opts);
+    return order.map(function(g){ return '<div class="sgroup"><h2>' + esc(g || "General") + " <small>" + groups[g].length + "</small></h2>" + grid(groups[g], opts) + "</div>"; }).join("");
+  }
+  function cloneBlock(sel){
+    var el = dash.querySelector(sel);
+    if (!el) return null;
+    var c = el.cloneNode(true);
+    [].forEach.call(c.querySelectorAll("[id]"), function(x){ x.removeAttribute("id"); });
+    c.removeAttribute("id");
+    return c;
+  }
+  function renderSection(x){
+    var list = NAV.filter(function(n){ return n.folder === x.folder; });
+    var extra = "", body = '<div class="sec-body">';
+    secEl.innerHTML = "";
+    var holder = document.createElement("div");
+    if (x.key === "characters") {
+      var inRoster = {};
+      var block = dash.querySelector("#roster") && dash.querySelector("#roster").parentNode.cloneNode(true);
+      if (block) {
+        [].forEach.call(block.querySelectorAll("[id]"), function(e){ e.removeAttribute("id"); });
+        var head = block.querySelector(".block-head"); if (head) head.remove();
+        [].forEach.call(block.querySelectorAll(".card-link"), function(a){ inRoster[(a.getAttribute("href") || "").split("/").pop()] = 1; });
+        extra = '<div class="nh-stat"><small>Fighters</small><b class="big">' + block.querySelectorAll(".card").length + '</b></div><div class="nh-stat"><small>Parts</small><b class="big">' + block.querySelectorAll(".part").length + "</b></div>";
+        holder.appendChild(block);
+      }
+      var rest = list.filter(function(n){ return !inRoster[n.id]; });
+      secEl.innerHTML = secHero(x, extra) + '<div class="sec-body"><div class="pill-nav">' + [].map.call(block ? block.querySelectorAll(".pbanner h3") : [], function(h, i){ return '<a href="#/characters" data-jump="' + i + '">' + esc(h.textContent) + "</a>"; }).join("") + "</div></div>";
+      var sb = secEl.querySelector(".sec-body");
+      if (block) sb.appendChild(block);
+      if (rest.length) { var more = document.createElement("div"); more.className = "sgroup"; more.innerHTML = "<h2>Forms, Stands &amp; more <small>" + rest.length + "</small></h2>" + grid(rest, { noThumb: false }); sb.appendChild(more); }
+    } else if (x.key === "ideas") {
+      var ib = dash.querySelector(".ideas-block");
+      var hub = list.filter(function(n){ return n.title === "Upcoming Ideas"; })[0];
+      secEl.innerHTML = secHero(x, '<div class="nh-stat"><small>Built</small><b class="big">' + (ib ? ib.querySelectorAll(".idea.is-built").length : 0) + "</b></div>") + '<div class="sec-body">' + (hub ? '<div class="pill-nav"><a href="' + route(hub.id) + '">The full ideas table →</a></div>' : "") + "</div>";
+      if (ib) { var c = ib.cloneNode(true); var h2 = c.querySelector(".block-head"); if (h2) h2.remove(); secEl.querySelector(".sec-body").appendChild(c); }
+    } else if (x.key === "updates") {
+      var logBlock = dash.querySelector("ol.log");
+      secEl.innerHTML = secHero(x) + '<div class="sec-body"><div class="sgroup"><h2>Latest decisions</h2></div>' + '<div class="sgroup"><h2>Pages <small>' + list.length + "</small></h2>" + grid(list) + "</div></div>";
+      if (logBlock) secEl.querySelector(".sgroup").appendChild(logBlock.cloneNode(true));
+      var dl = byTitle("Decision Log");
+      if (dl) { var more2 = document.createElement("div"); more2.className = "pill-nav"; more2.innerHTML = '<a href="' + route(dl.id) + '">Read the whole Decision Log →</a>'; secEl.querySelector(".sgroup").appendChild(more2); }
+    } else if (x.key === "code") {
+      secEl.innerHTML = secHero(x) + '<div class="sec-body">' + grouped(list, { compact: true }) + "</div>";
+    } else {
+      secEl.innerHTML = secHero(x) + '<div class="sec-body">' + grouped(list) + "</div>";
+    }
+    fixLinks(secEl);
+    document.title = x.label + " · " + SITE;
+  }
+  function renderLost(){
+    secEl.innerHTML = '<div class="lost"><b>404</b><h1>This page took a spin somewhere else</h1><p>There\'s no page at this address. Try the search, or head back to the front page.</p><p><a class="cta" href="#/">Back to the front page</a></p></div>';
+    document.title = "Page not found · " + SITE;
+  }
+  // The header's site links, the Install button, the footer, and home's explore tiles.
+  function buildChrome(){
+    document.getElementById("prim").innerHTML = '<a href="#/" data-sec="home">Home</a>' + SECTIONS.filter(function(x){ return x.nav; }).map(function(x){ return '<a href="#/' + x.key + '" data-sec="' + x.key + '">' + esc(x.label) + "</a>"; }).join("");
+    var qi = byTitle("Quick Install");
+    var hcta = document.getElementById("hcta");
+    if (qi) hcta.setAttribute("href", route(qi.id)); else hcta.setAttribute("href", "#/install");
+    function li(t){ var n = byTitle(t); return n ? '<li><a href="' + route(n.id) + '">' + esc(t) + "</a></li>" : ""; }
+    function sli(k){ var x = SEC_BY_KEY[k]; return x ? '<li><a href="#/' + k + '">' + esc(x.label) + "</a></li>" : ""; }
+    document.getElementById("foot").innerHTML = '<div class="foot-in"><div class="fbrand"><b>Spin Battlegrounds</b><p>A Roblox battlegrounds game set on the Steel Ball Run. This site is its official guide: every fighter, system and script, and every decision behind them.</p></div>' +
+      "<div><h4>The game</h4><ul>" + sli("characters") + sli("world") + sli("systems") + sli("ideas") + "</ul></div>" +
+      "<div><h4>Build it</h4><ul>" + sli("install") + li("Quick Install") + li("Where To Put Code") + sli("code") + "</ul></div>" +
+      "<div><h4>Project</h4><ul>" + sli("updates") + li("Decision Log") + li("Roadmap") + li("Known Issues") + li("Test Checklist") + "</ul></div>" +
+      "<div><h4>More</h4><ul>" + sli("project") + sli("assets") + '<li><a href="#/">Front page</a></li></ul></div></div>' +
+      '<div class="foot-base"><span>© SPIN BATTLEGROUNDS · Steel Ball Run</span><span>Updated ' + esc(UPDATED) + " · " + NAV.length + " pages</span><span>A fan-made Roblox game inspired by JoJo's Bizarre Adventure</span></div>";
+    var body = dash.querySelector(".dash-body");
+    if (body && !body.querySelector(".explore")) {
+      var tiles = document.createElement("section");
+      tiles.className = "block";
+      tiles.innerHTML = '<header class="block-head"><span class="idx">00</span><h2>Explore</h2><p>Everything on the site, by section.</p></header><div class="explore">' +
+        SECTIONS.filter(function(x){ return x.nav; }).map(function(x, i){ return '<a class="xtile" href="#/' + x.key + '" style="--xbg:' + x.bg + '"><em>' + (i < 9 ? "0" : "") + (i + 1) + "</em>" + icon(x.folder) + "<b>" + esc(x.label) + "</b><span>" + x.count + " pages</span></a>"; }).join("") + "</div>";
+      body.insertBefore(tiles, body.firstChild);
+    }
+    fixLinks(dash);
+  }
+  var secEl = document.getElementById("section");
+  function setActive(key){
+    [].forEach.call(document.querySelectorAll("[data-sec]"), function(a){
+      var on = a.getAttribute("data-sec") === key;
+      a.classList.toggle("on", on);
+      if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+    });
+  }
   function show(){
-    var id = current();
-    if (!id) { dash.hidden = false; reader.hidden = true; document.title = "Spin Battlegrounds Brain"; mark(); prog(); return; }
-    dash.hidden = true; reader.hidden = false;
+    var r = parse();
+    // An old-style link (#kars): go to its readable address instead.
+    if (r.legacy) { history.replaceState(null, "", route(r.id)); r = parse(); }
+    var f = r.view === "note" ? byId[r.id].folder : r.view === "section" ? SEC_BY_KEY[r.key].folder : "";
+    if (f !== navFolder) { navFolder = f; if (!q.value.trim()) renderNav(""); }
+    document.body.classList.toggle("side", r.view === "note" || r.view === "section");
+    if (r.view === "home") {
+      dash.hidden = false; reader.hidden = true; secEl.hidden = true;
+      document.title = SITE + " · Official Site";
+      setActive("home"); mark(); prog(); return;
+    }
+    if (r.view === "section" || r.view === "lost") {
+      dash.hidden = true; reader.hidden = true; secEl.hidden = false;
+      if (r.view === "lost") { renderLost(); setActive(""); }
+      else { renderSection(SEC_BY_KEY[r.key]); setActive(r.key); }
+      mark(); prog(); return;
+    }
+    var id = r.id;
+    dash.hidden = true; secEl.hidden = true; reader.hidden = false;
     var meta0 = byId[id];
+    var msec = secOf(meta0.folder);
+    setActive(msec.key);
     var t = THEME[id], inf = INFO[id] || {};
     var c1 = inf.c ? inf.c[0] : (t ? t[0] : ""), c2 = inf.c ? inf.c[1] : (t ? (t[1] || t[0]) : "");
     if (c1) { view.style.setProperty("--note-c", c1); view.style.setProperty("--note-c2", c2 || c1); document.documentElement.style.setProperty("--note-c", c1); }
@@ -1002,17 +1358,15 @@ figure.vid figcaption{padding:10px 14px;font:600 11px var(--mono);letter-spacing
     view.dataset.title = meta0.title;
     if (!n) {
       view.innerHTML = '<p class="status">Loading this note…</p><div class="skel"></div><div class="skel" style="width:80%"></div><div class="skel" style="width:60%"></div>';
-      rail.innerHTML = ""; mark(); return;
+      document.title = meta0.title + " · " + msec.label + " · " + SITE;
+      fixLinks(nhero); rail.innerHTML = ""; mark(); return;
     }
-    var back = "";
-    if (n.from && n.from.length) {
-      back = '<section class="backlinks"><h5>Linked from</h5><div>' + n.from.map(function(f){ return byId[f] ? '<a href="#' + f + '">' + esc(byId[f].title) + "</a>" : ""; }).join("") + "</div></section>";
-    }
+    var back = relatedHTML(meta0, n);
     var prev = NAV[meta0.i - 1], next = NAV[meta0.i + 1];
     function pc(x){ return (THEME[x.id] && THEME[x.id][0]) || "var(--gold-fill)"; }
     var pager = '<nav class="pager" aria-label="Next and previous notes">' +
-      (prev ? '<a href="#' + prev.id + '" style="--pc:' + esc(pc(prev)) + '"><small>← Previous</small><span>' + esc(prev.title) + "</span><em>" + esc(prev.folder) + "</em></a>" : "") +
-      (next ? '<a class="next" href="#' + next.id + '" style="--pc:' + esc(pc(next)) + '"><small>Next →</small><span>' + esc(next.title) + "</span><em>" + esc(next.folder) + "</em></a>" : "") + "</nav>";
+      (prev ? '<a href="' + route(prev.id) + '" style="--pc:' + esc(pc(prev)) + '"><small>← Previous</small><span>' + esc(prev.title) + "</span><em>" + esc(prev.folder) + "</em></a>" : "") +
+      (next ? '<a class="next" href="' + route(next.id) + '" style="--pc:' + esc(pc(next)) + '"><small>Next →</small><span>' + esc(next.title) + "</span><em>" + esc(next.folder) + "</em></a>" : "") + "</nav>";
     var body = n.html;
     // The hero shows the note's main render: don't repeat it as the first figure.
     if (inf.img) {
@@ -1022,8 +1376,9 @@ figure.vid figcaption{padding:10px 14px;font:600 11px var(--mono);letter-spacing
     }
     view.innerHTML = '<div class="note">' + body + "</div>" + back + pager;
     view.classList.remove("fade"); void view.offsetWidth; view.classList.add("fade");
-    document.title = n.title + " · Spin Battlegrounds Brain";
+    document.title = n.title + " · " + msec.label + " · " + SITE;
     enhance(view);
+    fixLinks(view); fixLinks(nhero);
     buildRail(n);
     mark();
     prog();
@@ -1056,10 +1411,10 @@ figure.vid figcaption{padding:10px 14px;font:600 11px var(--mono);letter-spacing
       shut[name] = !g.parentNode.classList.contains("shut");
       g.parentNode.classList.toggle("shut", shut[name]);
       g.setAttribute("aria-expanded", String(!shut[name]));
-      try { localStorage.setItem("brain-shut2", JSON.stringify(shut)); } catch (err) {}
+      try { localStorage.setItem("site-shut", JSON.stringify(shut)); } catch (err) {}
       return;
     }
-    if (e.target.closest("a") && innerWidth <= 860) setNav(false);
+    if (e.target.closest("a") && innerWidth <= 1100) setNav(false);
   });
 
   function setNav(open){
@@ -1068,7 +1423,25 @@ figure.vid figcaption{padding:10px 14px;font:600 11px var(--mono);letter-spacing
   }
   document.getElementById("navToggle").addEventListener("click", function(){ setNav(nav.hidden); });
   scrim.addEventListener("click", function(){ setNav(false); });
-  function fitNav(){ if (innerWidth > 860) { nav.hidden = false; scrim.hidden = true; } else if (!nav.dataset.small) setNav(false); nav.dataset.small = innerWidth <= 860 ? "1" : ""; }
+  function fitNav(){ if (innerWidth > 1100) { nav.hidden = false; scrim.hidden = true; } else if (!nav.dataset.small) setNav(false); nav.dataset.small = innerWidth <= 1100 ? "1" : ""; }
+  // Show / hide the sidebar on wide screens (remembered).
+  try { if (localStorage.getItem("site-side") === "off") document.body.classList.add("side-off"); } catch (e) {}
+  document.addEventListener("click", function(e){
+    var t = e.target.closest("[data-side]");
+    if (t) {
+      var off = t.getAttribute("data-side") === "off" ? true : !document.body.classList.contains("side-off");
+      document.body.classList.toggle("side-off", off);
+      try { localStorage.setItem("site-side", off ? "off" : "on"); } catch (err) {}
+      [].forEach.call(document.querySelectorAll(".sidetog"), function(b){ b.textContent = off ? "Show sidebar" : "Hide sidebar"; });
+      return;
+    }
+    var j = e.target.closest("[data-jump]");
+    if (j) {
+      e.preventDefault();
+      var part = secEl.querySelectorAll(".part")[+j.getAttribute("data-jump")];
+      if (part) part.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    }
+  });
   addEventListener("resize", fitNav);
 
   // ---- command palette ----
@@ -1112,7 +1485,7 @@ figure.vid figcaption{padding:10px 14px;font:600 11px var(--mono);letter-spacing
         var k = hits.length; hits.push(h);
         var th = charTheme(h.n.id);
         var ic = th ? charIcon(h.n.id, th) : '<span class="pi">' + icon(h.n.folder) + "</span>";
-        html += '<a href="#' + h.n.id + '" role="option" data-k="' + k + '"' + (k === sel ? ' class="sel" aria-selected="true"' : "") + ">" + ic +
+        html += '<a href="' + route(h.n.id) + '" role="option" data-k="' + k + '"' + (k === sel ? ' class="sel" aria-selected="true"' : "") + ">" + ic +
           "<span><b>" + hl(h.n.title, term.toLowerCase()) + "</b>" + (h.snip ? "<small>" + h.snip + "</small>" : "") + "</span><em>" + esc(h.n.sub || h.n.folder) + "</em></a>";
       });
     });
@@ -1131,7 +1504,7 @@ figure.vid figcaption{padding:10px 14px;font:600 11px var(--mono);letter-spacing
   q.addEventListener("keydown", function(e){
     if (e.key === "ArrowDown") { e.preventDefault(); moveSel(1); }
     else if (e.key === "ArrowUp") { e.preventDefault(); moveSel(-1); }
-    else if (e.key === "Enter") { var h = hits[sel]; if (h) { location.hash = h.n.id; closePal(); q.blur(); } }
+    else if (e.key === "Enter") { var h = hits[sel]; if (h) { location.hash = route(h.n.id).slice(1); closePal(); q.blur(); } }
     else if (e.key === "Escape") { if (q.value) { q.value = ""; renderPal(); } else { closePal(); q.blur(); } }
   });
   pal.addEventListener("mousedown", function(e){ if (e.target.closest("a")) e.preventDefault(); });
@@ -1144,7 +1517,7 @@ figure.vid figcaption{padding:10px 14px;font:600 11px var(--mono);letter-spacing
     if (e.key === "Escape" && !lb.hidden) lb.hidden = true;
   });
 
-  addEventListener("hashchange", function(){ show(); scrollTo(0, 0); });
+  addEventListener("hashchange", function(){ closePal(); show(); scrollTo(0, 0); });
 
   document.getElementById("theme").addEventListener("click", function(){
     var root = document.documentElement;
@@ -1152,6 +1525,7 @@ figure.vid figcaption{padding:10px 14px;font:600 11px var(--mono);letter-spacing
     root.setAttribute("data-theme", dark ? "light" : "dark");
   });
 
+  buildChrome();
   renderNav("");
   fitNav();
   show();

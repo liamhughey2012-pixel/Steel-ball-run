@@ -487,7 +487,9 @@ def main():
 
     for n in notes:
         meta, body = frontmatter(n["raw"])
-        n["updated"] = meta.get("updated", "")
+        # (Just the date: some notes write "2026-11-29 (matched to art)".)
+        um = re.match(r"\d{4}-\d\d-\d\d", meta.get("updated", ""))
+        n["updated"] = um.group(0) if um else meta.get("updated", "")
         n["tags"] = meta.get("tags", "").strip("[]")
         # Drop a leading "# Title" (the page shows its own).
         body = re.sub(r"\A# .*\n", "", body)
@@ -543,7 +545,15 @@ def main():
         fh.write("[\n" + ",\n".join(json.dumps(d, ensure_ascii=False) for d in data) + "\n]\n")
 
     home = next(d for d in data if d["folder"] == "Home")
-    nav = [{k: d[k] for k in ("id", "title", "folder", "sub")} for d in data]
+    # (Each entry also carries a one-line description and its updated date,
+    # for the section pages' cards, so they don't wait for notes.json.)
+    def desc_of(d):
+        m = re.search(r"<p>(.*?)</p>", d["html"], re.S)
+        t = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", m.group(1)))).strip() if m else ""
+        if len(t) > 170:
+            t = t[:169].rsplit(" ", 1)[0] + "…"
+        return t
+    nav = [dict({k: d[k] for k in ("id", "title", "folder", "sub")}, desc=desc_of(d), upd=d["updated"]) for d in data]
     dash_html, note_theme = build_dashboard(notes, data)
     note_info = build_info(notes, note_theme)
     page = open("tools/second_brain_page_template.html", encoding="utf-8").read()
@@ -552,6 +562,7 @@ def main():
     page = page.replace("__NOTE_INFO__", json.dumps(note_info, ensure_ascii=False))
     page = page.replace("__HOME_ID__", home["id"])
     page = page.replace("__COUNT__", str(len(data)))
+    page = page.replace("__UPDATED__", max((d["updated"] for d in data if d["updated"]), default=""))
     page = page.replace("__DASH_HTML__", dash_html)
     with open(os.path.join(OUT, "index.html"), "w", encoding="utf-8") as fh:
         fh.write(page)
