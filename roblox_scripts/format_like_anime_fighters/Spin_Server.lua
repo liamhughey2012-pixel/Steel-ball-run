@@ -10397,9 +10397,12 @@ end
 -- MORE PLACES (2026-11-28): four landmarks in the last open ground, each
 -- its own model so a place whose map was saved earlier gets them too
 -- (SBRMapBuilder.BuildExtraDistricts):
---   * DIO'S MANSION (west): a dark manor with a grand hall you can fight
---     in, a staircase to a balcony, two towers, a clock, an iron-fenced
---     court and a graveyard
+--   * DIO'S MANSION (west): a dark manor (v2): an iron-gated court with a
+--     drive, lamps, hedges, a fountain with DIO's golden statue and a rose
+--     garden; a marble hall with columns, portraits, a fireplace, a grand
+--     stair, a balcony and DIO's throne; a library wing and a bedchamber
+--     wing; spired towers and a clock; a graveyard with a crypt. DIO'S
+--     DIARY hides in one of six places inside (DiaryHide markers)
 --   * THE COLOSSEUM (south): a ruined ring of arches round a sand arena,
 --     tiered seats, four gates
 --   * THE PRISON (south-west): high walls, four watchtowers with
@@ -10440,109 +10443,349 @@ local function buildMansion(parent, npcs)
 	local c = XD.Mansion
 	local f = Instance.new("Model")
 	f.Name = "DioMansion"
+	f:SetAttribute("Version", 2)
+	local M = MANSION
+	local MARBLE, MARBLE_D = Color3.fromRGB(226, 220, 214), Color3.fromRGB(60, 54, 64)
+	local HEDGE, ROSE = Color3.fromRGB(46, 78, 50), Color3.fromRGB(170, 26, 40)
+	local BOOKS = { Color3.fromRGB(120, 30, 34), Color3.fromRGB(40, 60, 100), Color3.fromRGB(60, 90, 50), Color3.fromRGB(150, 110, 50), Color3.fromRGB(70, 40, 80) }
 	local function at(x, y, z)
 		return CFrame.new(c.X + x, y, c.Z + z)
 	end
 	local function wall(name, size, cf, color, mat)
-		return block(f, name, size, cf, color or MANSION.Stone, mat or Enum.Material.Slate)
+		return block(f, name, size, cf, color or M.Stone, mat or Enum.Material.Slate)
 	end
-	-- The court: dark paving inside an iron fence with a gate at the front (+Z).
-	wall("Court", Vector3.new(104, 0.8, 100), at(0, 0.3, 0), MANSION.StoneLight, Enum.Material.Cobblestone)
-	for x = -50, 50, 4 do
-		if math.abs(x) > 8 then
-			wall("FenceBar", Vector3.new(0.3, 7, 0.3), at(x, 3.5, 50), MANSION.Iron, Enum.Material.Metal)
+	local function glow(name, size, cf)
+		return block(f, name, size, cf, M.Window, Enum.Material.Neon)
+	end
+	-- Where DIO's diary can turn up (OverHeaven picks one; invisible markers).
+	local function hide(name, x, y, z)
+		local p = block(f, "DiaryHide", Vector3.new(1, 1, 1), at(x, y, z), Color3.new(1, 1, 1), Enum.Material.SmoothPlastic, { Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false })
+		p:SetAttribute("Spot", name)
+		return p
+	end
+	-- An arched window: a glowing pane with a round top, a dark frame and a sill.
+	local function archWindow(x, y, z, w, h, faceX)
+		local size = faceX and Vector3.new(0.3, h, w) or Vector3.new(w, h, 0.3)
+		glow("Window", size, at(x, y, z))
+		local frame = faceX and Vector3.new(0.25, h + 0.6, w + 0.6) or Vector3.new(w + 0.6, h + 0.6, 0.25)
+		local back = faceX and Vector3.new(-0.1, 0, 0) or Vector3.new(0, 0, -0.1)
+		wall("WindowFrame", frame, at(x + back.X, y, z + back.Z), M.Iron, Enum.Material.Metal)
+		local top = cylinder(f, "WindowArch", 0.3, w, at(x, y + h / 2, z) * (faceX and CFrame.new() or CFrame.Angles(0, math.pi / 2, 0)), M.Window, Enum.Material.Neon)
+		wall("Sill", faceX and Vector3.new(0.8, 0.4, w + 1) or Vector3.new(w + 1, 0.4, 0.8), at(x, y - h / 2 - 0.3, z), M.StoneLight)
+		-- the mullion
+		wall("Mullion", faceX and Vector3.new(0.35, h, 0.2) or Vector3.new(0.2, h, 0.35), at(x, y, z), M.Iron, Enum.Material.Metal)
+	end
+
+	-------------------------------------------------------------------
+	-- The court: paving, the iron fence and gate, the drive, the fountain
+	-------------------------------------------------------------------
+	wall("Court", Vector3.new(104, 0.8, 100), at(0, 0.3, 0), Color3.fromRGB(84, 80, 88), Enum.Material.Cobblestone)
+	wall("Drive", Vector3.new(10, 0.85, 42), at(0, 0.35, 29), M.StoneLight, Enum.Material.Pavement)
+	for x = -50, 50, 3 do
+		if math.abs(x) > 7 then
+			wall("FenceBar", Vector3.new(0.3, 7, 0.3), at(x, 3.5, 50), M.Iron, Enum.Material.Metal)
+			wall("FenceSpike", Vector3.new(0.5, 0.5, 0.5), at(x, 7.2, 50) * CFrame.Angles(0, math.pi / 4, math.pi / 4), M.Trim, Enum.Material.Metal)
 		end
-		wall("FenceBar", Vector3.new(0.3, 7, 0.3), at(x, 3.5, -50), MANSION.Iron, Enum.Material.Metal)
+		wall("FenceBar", Vector3.new(0.3, 7, 0.3), at(x, 3.5, -50), M.Iron, Enum.Material.Metal)
 	end
-	for z = -50, 50, 4 do
+	for z = -50, 50, 3 do
 		for _, x in ipairs({ -52, 52 }) do
-			wall("FenceBar", Vector3.new(0.3, 7, 0.3), at(x, 3.5, z), MANSION.Iron, Enum.Material.Metal)
+			wall("FenceBar", Vector3.new(0.3, 7, 0.3), at(x, 3.5, z), M.Iron, Enum.Material.Metal)
 		end
-	end
-	for _, z in ipairs({ -50, 50 }) do
-		for _, sx in ipairs({ -1, 1 }) do
-			wall("FenceRail", Vector3.new(44, 0.4, 0.4), at(sx * 30, 6.6, z), MANSION.Iron, Enum.Material.Metal)
-		end
-	end
-	for _, x in ipairs({ -52, 52 }) do
-		wall("FenceRail", Vector3.new(0.4, 0.4, 100), at(x, 6.6, 0), MANSION.Iron, Enum.Material.Metal)
 	end
 	for _, sx in ipairs({ -1, 1 }) do
-		wall("GatePillar", Vector3.new(3, 10, 3), at(sx * 9.5, 5, 50))
-		wall("GateLamp", Vector3.new(1.4, 1.4, 1.4), at(sx * 9.5, 10.7, 50), MANSION.Window, Enum.Material.Neon)
-	end
-	-- The hall: hollow, 60 wide, 32 deep, 26 high, a doorway in the front.
-	local hw, hd, hh, hz = 60, 32, 26, -16
-	wall("HallFloor", Vector3.new(hw, 1, hd), at(0, 1, hz), MANSION.Floor, Enum.Material.Fabric)
-	wall("HallBack", Vector3.new(hw, hh, 2), at(0, hh / 2, hz - hd / 2))
-	for _, sx in ipairs({ -1, 1 }) do
-		wall("HallSide", Vector3.new(2, hh, hd), at(sx * hw / 2, hh / 2, hz))
-		wall("HallFront", Vector3.new(hw / 2 - 6, hh, 2), at(sx * (hw / 4 + 3), hh / 2, hz + hd / 2))
-		-- Tall glowing windows along the front.
-		for k = 1, 3 do
-			wall("HallWindow", Vector3.new(3, 9, 0.4), at(sx * (8 + k * 6.5), 12, hz + hd / 2 + 1.05), MANSION.Window, Enum.Material.Neon)
-		end
-	end
-	wall("HallLintel", Vector3.new(12, hh - 14, 2), at(0, 14 + (hh - 14) / 2, hz + hd / 2))
-	wall("HallCeiling", Vector3.new(hw + 2, 2, hd + 2), at(0, hh + 1, hz), MANSION.Roof)
-	-- The roof: two slopes and a ridge.
-	for _, s in ipairs({ -1, 1 }) do
-		wedge(f, "HallRoof", Vector3.new(hw + 4, 10, hd / 2 + 2), at(0, hh + 7, hz + s * (hd / 4 + 0.5)) * CFrame.Angles(0, s == 1 and 0 or math.pi, 0), MANSION.Roof, Enum.Material.Slate)
-	end
-	-- Inside: a grand staircase up to a balcony along the back wall.
-	wall("Balcony", Vector3.new(hw - 4, 1.2, 8), at(0, 12, hz - hd / 2 + 5), MANSION.StoneLight)
-	wall("BalconyRail", Vector3.new(hw - 4, 2.5, 0.4), at(0, 13.8, hz - hd / 2 + 9), MANSION.Trim, Enum.Material.Metal)
-	for k = 0, 10 do
-		wall("GrandStair", Vector3.new(12, 1.1, 2), at(0, 1.6 + k * 1.05, hz + 6 - k * 1.6), MANSION.Floor, Enum.Material.Fabric)
-	end
-	-- A coffin on the balcony, and chandeliers.
-	wall("Coffin", Vector3.new(3, 1.4, 7), at(18, 13.3, hz - hd / 2 + 5), Color3.fromRGB(50, 30, 26), Enum.Material.Wood)
-	wall("CoffinCross", Vector3.new(0.4, 0.1, 3), at(18, 14.05, hz - hd / 2 + 5), MANSION.Trim, Enum.Material.Metal)
-	for _, x in ipairs({ -16, 16 }) do
-		local ch = wall("Chandelier", Vector3.new(4, 1, 4), at(x, 21, hz), MANSION.Trim, Enum.Material.Metal)
+		wall("FenceRail", Vector3.new(44, 0.4, 0.4), at(sx * 29, 6.4, 50), M.Iron, Enum.Material.Metal)
+		wall("FenceRail", Vector3.new(44, 0.4, 0.4), at(sx * 29, 1.2, 50), M.Iron, Enum.Material.Metal)
+		wall("FenceRail", Vector3.new(104, 0.4, 0.4), at(0, 6.4, -50), M.Iron, Enum.Material.Metal)
+		wall("FenceRail", Vector3.new(0.4, 0.4, 100), at(sx * 52, 6.4, 0), M.Iron, Enum.Material.Metal)
+		-- Gate pillars with stone lamps; the gates stand open.
+		wall("GatePillar", Vector3.new(3.4, 11, 3.4), at(sx * 7.5, 5.5, 50), M.StoneLight)
+		wall("GatePillarCap", Vector3.new(4.2, 0.8, 4.2), at(sx * 7.5, 11.4, 50), M.Stone)
+		local lamp = glow("GateLamp", Vector3.new(1.6, 1.8, 1.6), at(sx * 7.5, 12.7, 50))
 		local light = Instance.new("PointLight")
-		light.Color = MANSION.Window
-		light.Range = 30
+		light.Color = M.Window
+		light.Range = 22
+		light.Brightness = 1.2
+		light.Parent = lamp
+		for k = 0, 5 do
+			wall("GateBar", Vector3.new(0.3, 9, 0.3), at(sx * (6.5 + k * 0.1), 4.5, 51 + k * 1.1), M.Iron, Enum.Material.Metal)
+		end
+		wall("GateTop", Vector3.new(0.4, 0.5, 6.4), at(sx * 6.75, 8.6, 53.8), M.Trim, Enum.Material.Metal)
+	end
+	local arch = wall("GateArch", Vector3.new(18.4, 1.4, 1.2), at(0, 13.6, 50), M.Iron, Enum.Material.Metal)
+	sign(arch, Enum.NormalId.Front, "D I O", M.Window, nil, Enum.Font.Fondamento)
+	sign(arch, Enum.NormalId.Back, "D I O", M.Window, nil, Enum.Font.Fondamento)
+	-- Hedges and lamp posts along the drive.
+	for _, sx in ipairs({ -1, 1 }) do
+		for k = 0, 2 do
+			wall("Hedge", Vector3.new(2.4, 3, 8), at(sx * 7.5, 1.9, 44 - k * 11), HEDGE, Enum.Material.Grass)
+		end
+		for _, z in ipairs({ 38, 16 }) do
+			wall("LampPost", Vector3.new(0.5, 9, 0.5), at(sx * 6.5, 4.9, z), M.Iron, Enum.Material.Metal)
+			wall("LampArm", Vector3.new(1.6, 0.25, 0.25), at(sx * 6.0, 9.2, z), M.Iron, Enum.Material.Metal)
+			local l = glow("Lamp", Vector3.new(1, 1.3, 1), at(sx * 5.3, 8.7, z))
+			local pl = Instance.new("PointLight")
+			pl.Color = M.Window
+			pl.Range = 18
+			pl.Brightness = 1
+			pl.Parent = l
+		end
+	end
+	-- The fountain, with DIO's golden statue on top.
+	local fz = 27
+	cylinder(f, "FountainRim", 1.6, 16, at(0, 1.2, fz) * CFrame.Angles(0, 0, math.pi / 2), MARBLE, Enum.Material.Marble)
+	cylinder(f, "FountainWater", 1.4, 14.4, at(0, 1.4, fz) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(70, 110, 140), Enum.Material.Glass).Transparency = 0.3
+	cylinder(f, "FountainBowl", 1, 6, at(0, 4, fz) * CFrame.Angles(0, 0, math.pi / 2), MARBLE, Enum.Material.Marble)
+	wall("FountainColumn", Vector3.new(1.6, 4, 1.6), at(0, 2.4, fz), MARBLE, Enum.Material.Marble)
+	wall("Pedestal", Vector3.new(2.4, 2.4, 2.4), at(0, 5.6, fz), MARBLE, Enum.Material.Marble)
+	local GOLDEN = Color3.fromRGB(212, 170, 60)
+	wall("StatueLegs", Vector3.new(1.6, 2.2, 0.8), at(0, 7.9, fz), GOLDEN, Enum.Material.Foil)
+	wall("StatueBody", Vector3.new(2, 2, 1), at(0, 10, fz), GOLDEN, Enum.Material.Foil)
+	wall("StatueHead", Vector3.new(1.1, 1.1, 1.1), at(0, 11.6, fz), GOLDEN, Enum.Material.Foil)
+	wall("StatueArm", Vector3.new(0.6, 2.4, 0.6), at(-1.3, 10.6, fz) * CFrame.Angles(0, 0, -0.5), GOLDEN, Enum.Material.Foil)
+	wall("StatueArm", Vector3.new(0.6, 2.4, 0.6), at(1.4, 11.2, fz) * CFrame.Angles(0, 0, 2.6), GOLDEN, Enum.Material.Foil)
+	-- Rose garden on the east side of the court.
+	for k = 0, 5 do
+		local gx, gz = 24 + (k % 3) * 9, 14 + math.floor(k / 3) * 16
+		wall("GardenHedge", Vector3.new(6, 2.2, 10), at(gx, 1.5, gz), HEDGE, Enum.Material.Grass)
+		for r = 0, 2 do
+			local rose = block(f, "Rose", Vector3.new(0.8, 0.8, 0.8), at(gx - 2 + r * 2, 2.9, gz + (r - 1) * 3), ROSE, Enum.Material.SmoothPlastic, { Shape = Enum.PartType.Ball })
+			rose.Shape = Enum.PartType.Ball
+		end
+	end
+	wall("Bench", Vector3.new(6, 0.6, 2), at(33, 1.8, 22), M.Iron, Enum.Material.Metal)
+
+	-------------------------------------------------------------------
+	-- The hall: 60 x 32 x 26, hollow, with a door, side doors to the wings
+	-------------------------------------------------------------------
+	local hw, hd, hh, hz = 60, 32, 26, -16
+	local zf, zb = hz + hd / 2, hz - hd / 2 -- front (0) and back (-32)
+	-- A checkered marble floor and a red runner from the door to the stair.
+	for i = 0, 9 do
+		for j = 0, 4 do
+			wall("FloorTile", Vector3.new(6, 1, 6.4), at(-27 + i * 6, 1, zb + 3.2 + j * 6.4), (i + j) % 2 == 0 and MARBLE or MARBLE_D, Enum.Material.Marble)
+		end
+	end
+	wall("Runner", Vector3.new(6, 0.1, 20), at(0, 1.55, zf - 10), M.Floor, Enum.Material.Fabric)
+	wall("RunnerEdge", Vector3.new(6.6, 0.08, 20), at(0, 1.52, zf - 10), M.Trim, Enum.Material.Fabric)
+	wall("HallBack", Vector3.new(hw, hh, 2), at(0, hh / 2, zb))
+	-- Side walls with a doorway into each wing.
+	for _, sx in ipairs({ -1, 1 }) do
+		local x = sx * hw / 2
+		wall("HallSide", Vector3.new(2, hh, 9), at(x, hh / 2, zb + 4.5))
+		wall("HallSide", Vector3.new(2, hh, 17), at(x, hh / 2, zf - 8.5))
+		wall("SideDoorTop", Vector3.new(2, hh - 10, 6), at(x, 10 + (hh - 10) / 2, zb + 12))
+		-- The front, either side of the main door, with pilasters and arched windows.
+		wall("HallFront", Vector3.new(hw / 2 - 6, hh, 2), at(sx * (hw / 4 + 3), hh / 2, zf))
+		for k = 0, 2 do
+			archWindow(sx * (9.8 + k * 6.2), 9, zf + 1.1, 3.2, 6)
+			archWindow(sx * (9.8 + k * 6.2), 20, zf + 1.1, 3.2, 4.5)
+			wall("Pilaster", Vector3.new(1.4, hh, 0.8), at(sx * (6.9 + k * 6.2), hh / 2, zf + 1.3), M.StoneLight)
+		end
+		wall("PilasterEnd", Vector3.new(1.4, hh, 0.9), at(sx * 25.4, hh / 2, zf + 1.3), M.StoneLight)
+	end
+	wall("Cornice", Vector3.new(hw + 3, 1.2, 3), at(0, hh + 0.2, zf + 0.5), M.StoneLight)
+	wall("Stringcourse", Vector3.new(hw + 1, 0.6, 1.4), at(0, 14.5, zf + 1.2), M.StoneLight)
+	wall("HallLintel", Vector3.new(12, hh - 14, 2), at(0, 14 + (hh - 14) / 2, zf))
+	-- The rose window over the door.
+	cylinder(f, "RoseWindow", 0.4, 8, at(0, 20, zf + 1.1) * CFrame.Angles(0, math.pi / 2, 0), Color3.fromRGB(200, 40, 50), Enum.Material.Neon)
+	cylinder(f, "RoseRim", 0.3, 9, at(0, 20, zf + 0.95) * CFrame.Angles(0, math.pi / 2, 0), M.StoneLight, Enum.Material.Slate)
+	for k = 0, 5 do
+		wall("RoseSpoke", Vector3.new(0.3, 8, 0.3), at(0, 20, zf + 1.35) * CFrame.Angles(0, 0, k * math.pi / 6), M.Iron, Enum.Material.Metal)
+	end
+	wall("HallCeiling", Vector3.new(hw + 2, 2, hd + 2), at(0, hh + 1, hz), M.Roof)
+	for _, s in ipairs({ -1, 1 }) do
+		wedge(f, "HallRoof", Vector3.new(hw + 4, 10, hd / 2 + 2), at(0, hh + 7, hz + s * (hd / 4 + 0.5)) * CFrame.Angles(0, s == 1 and 0 or math.pi, 0), M.Roof, Enum.Material.Slate)
+	end
+	wall("RoofRidge", Vector3.new(hw + 4, 0.6, 0.8), at(0, hh + 12.3, hz), M.Trim, Enum.Material.Metal)
+	-- Dormers and chimneys on the roof.
+	for _, x in ipairs({ -16, 0, 16 }) do
+		wall("Dormer", Vector3.new(4, 4, 4), at(x, hh + 5, zf - 4), M.Stone)
+		wedge(f, "DormerRoof", Vector3.new(4.6, 2, 4.6), at(x, hh + 8, zf - 4) * CFrame.Angles(0, 0, 0), M.Roof, Enum.Material.Slate)
+		glow("DormerWindow", Vector3.new(2, 2.2, 0.3), at(x, hh + 5, zf - 1.95))
+	end
+	for _, x in ipairs({ -22, 22 }) do
+		wall("Chimney", Vector3.new(3, 12, 3), at(x, hh + 8, zb + 6), M.StoneLight)
+		wall("ChimneyCap", Vector3.new(3.8, 0.8, 3.8), at(x, hh + 14.4, zb + 6), M.Stone)
+	end
+	-- Porch: steps, columns, a portico, double doors standing open.
+	for k = 0, 3 do
+		wall("Step", Vector3.new(18 - k * 2, 0.6, 3), at(0, 0.9 + k * 0.5, zf + 7 - k * 1.6), M.StoneLight)
+	end
+	for _, sx in ipairs({ -1, 1 }) do
+		cylinder(f, "Column", 18, 1.8, CFrame.new(sx * 7.6, 10.6, zf + 4) * CFrame.Angles(0, 0, math.pi / 2) + Vector3.new(c.X, 0, c.Z), MARBLE, Enum.Material.Marble)
+		wall("ColumnBase", Vector3.new(2.6, 1, 2.6), at(sx * 7.6, 2, zf + 4), M.StoneLight)
+		wall("ColumnCap", Vector3.new(2.6, 0.8, 2.6), at(sx * 7.6, 19.6, zf + 4), M.StoneLight)
+		wall("Door", Vector3.new(0.4, 13, 5.6), at(sx * 6, 7.5, zf + 3.2) * CFrame.Angles(0, sx * 0.4, 0), Color3.fromRGB(70, 34, 30), Enum.Material.Wood)
+	end
+	wall("Portico", Vector3.new(20, 1.4, 7), at(0, 20.6, zf + 3.5), M.Stone)
+	wedge(f, "Pediment", Vector3.new(21, 4, 1.6), at(0, 23.3, zf + 6.4) * CFrame.Angles(0, math.pi, 0), M.StoneLight, Enum.Material.Slate)
+
+	-- Inside: columns, portraits, a fireplace, the grand stair, the balcony, the throne.
+	for _, sx in ipairs({ -1, 1 }) do
+		for _, z in ipairs({ zf - 8, zf - 20 }) do
+			cylinder(f, "HallColumn", 24, 1.6, CFrame.new(sx * 25, 13.5, z) * CFrame.Angles(0, 0, math.pi / 2) + Vector3.new(c.X, 0, c.Z), MARBLE, Enum.Material.Marble)
+		end
+		for k = 0, 1 do
+			local z = zf - 6 - k * 4.5
+			wall("PortraitFrame", Vector3.new(0.3, 4.6, 3.4), at(sx * (hw / 2 - 1.15), 9, z), M.Trim, Enum.Material.Metal)
+			wall("Portrait", Vector3.new(0.32, 3.8, 2.6), at(sx * (hw / 2 - 1.2), 9, z), k == 0 and Color3.fromRGB(70, 40, 60) or Color3.fromRGB(40, 50, 70), Enum.Material.Fabric)
+		end
+	end
+	wall("Fireplace", Vector3.new(10, 7, 2), at(0, 4.5, zb + 2), M.StoneLight)
+	wall("FireplaceMouth", Vector3.new(6, 4, 1), at(0, 3.5, zb + 2.6), Color3.fromRGB(20, 16, 18), Enum.Material.Slate)
+	local fire = block(f, "Fire", Vector3.new(4, 1.6, 0.6), at(0, 2.4, zb + 2.8), Color3.fromRGB(255, 120, 40), Enum.Material.Neon)
+	local fl = Instance.new("PointLight")
+	fl.Color = Color3.fromRGB(255, 140, 60)
+	fl.Range = 20
+	fl.Brightness = 1.4
+	fl.Parent = fire
+	wall("Mantel", Vector3.new(11, 0.6, 2.6), at(0, 8.2, zb + 2.3), M.Trim, Enum.Material.Wood)
+	wall("Balcony", Vector3.new(hw - 4, 1.2, 8), at(0, 12, zb + 5), M.StoneLight, Enum.Material.Marble)
+	wall("BalconyRail", Vector3.new(hw - 18, 2.5, 0.4), at(-9, 13.8, zb + 9), M.Trim, Enum.Material.Metal)
+	for k = 0, 10 do
+		wall("GrandStair", Vector3.new(10, 1.1, 2), at(16, 1.6 + k * 1.05, zf - 9 - k * 1.6), M.Floor, Enum.Material.Fabric)
+	end
+	wall("StairRail", Vector3.new(0.4, 2.2, 18), at(10.8, 7.5, zf - 17) * CFrame.Angles(math.rad(-33), 0, 0), M.Trim, Enum.Material.Metal)
+	-- DIO's throne in the middle of the balcony.
+	wall("ThroneSeat", Vector3.new(4, 1.2, 3.4), at(0, 13.6, zb + 4), M.Floor, Enum.Material.Fabric)
+	wall("ThroneBack", Vector3.new(4.4, 7, 0.8), at(0, 16.6, zb + 2.2), M.Trim, Enum.Material.Foil)
+	wall("ThroneCrest", Vector3.new(2, 2, 0.6), at(0, 20.6, zb + 2.2) * CFrame.Angles(0, 0, math.pi / 4), M.Trim, Enum.Material.Foil)
+	for _, sx in ipairs({ -1, 1 }) do
+		wall("ThroneArm", Vector3.new(0.7, 1.6, 3.4), at(sx * 2.3, 14.2, zb + 4), M.Trim, Enum.Material.Foil)
+	end
+	wall("Coffin", Vector3.new(3, 1.4, 7), at(-20, 13.3, zb + 5), Color3.fromRGB(50, 30, 26), Enum.Material.Wood)
+	wall("CoffinCross", Vector3.new(0.4, 0.1, 3), at(-20, 14.05, zb + 5), M.Trim, Enum.Material.Metal)
+	for _, x in ipairs({ -12, 12 }) do
+		local ch = wall("Chandelier", Vector3.new(5, 1, 5), at(x, 21, hz + 2), M.Trim, Enum.Material.Metal)
+		for k = 0, 5 do
+			local a = k / 6 * math.pi * 2
+			glow("Candle", Vector3.new(0.3, 0.8, 0.3), at(x + math.cos(a) * 2.3, 21.9, hz + 2 + math.sin(a) * 2.3))
+		end
+		local light = Instance.new("PointLight")
+		light.Color = M.Window
+		light.Range = 34
 		light.Brightness = 1.4
 		light.Parent = ch
-		wall("ChandelierChain", Vector3.new(0.2, 4, 0.2), at(x, 23.5, hz), MANSION.Iron, Enum.Material.Metal)
+		wall("ChandelierChain", Vector3.new(0.2, 4, 0.2), at(x, 23.5, hz + 2), M.Iron, Enum.Material.Metal)
 	end
-	-- Two towers at the front corners, the right one with a clock.
+
+	-------------------------------------------------------------------
+	-- The wings: the LIBRARY (west) and the BEDCHAMBER (east)
+	-------------------------------------------------------------------
 	for _, sx in ipairs({ -1, 1 }) do
-		local tx, tz = sx * (hw / 2 + 2), hz + hd / 2 - 2
+		local x0, x1 = sx * 31, sx * 49
+		local mx, wz, wd, wh = (x0 + x1) / 2, -22, 24, 18
+		wall("WingFloor", Vector3.new(18, 1, wd), at(mx, 1, wz), M.Floor, Enum.Material.WoodPlanks)
+		wall("WingOuter", Vector3.new(2, wh, wd), at(x1, wh / 2, wz))
+		wall("WingBack", Vector3.new(20, wh, 2), at(mx - sx, wh / 2, wz - wd / 2))
+		wall("WingFront", Vector3.new(18, wh, 2), at(mx, wh / 2, wz + wd / 2))
+		wall("WingCeiling", Vector3.new(20, 1.6, wd + 2), at(mx, wh + 0.8, wz), M.Roof)
+		wedge(f, "WingRoof", Vector3.new(20, 6, wd / 2 + 1), at(mx, wh + 4.6, wz + wd / 4 + 0.5), M.Roof, Enum.Material.Slate)
+		wedge(f, "WingRoof", Vector3.new(20, 6, wd / 2 + 1), at(mx, wh + 4.6, wz - wd / 4 - 0.5) * CFrame.Angles(0, math.pi, 0), M.Roof, Enum.Material.Slate)
+		for k = -1, 1 do
+			archWindow(mx + k * 5.5, 8, wz + wd / 2 + 1.1, 2.6, 5)
+			archWindow(x1 + sx * 1.1, 8, wz + k * 6.5, 2.6, 5, true)
+		end
+		wall("WingCornice", Vector3.new(20, 0.8, 1.4), at(mx, wh - 0.2, wz + wd / 2 + 0.6), M.StoneLight)
+	end
+	-- Library: tall shelves of books, a ladder, a reading desk with candles.
+	for _, z in ipairs({ -33, -11 }) do
+		for k = 0, 2 do
+			local x = -35 - k * 5
+			wall("Bookshelf", Vector3.new(4.6, 12, 1.6), at(x, 7, z + (z < -20 and 1 or -1)), Color3.fromRGB(70, 44, 30), Enum.Material.Wood)
+			for r = 0, 4 do
+				wall("Books", Vector3.new(4.2, 1.6, 0.3), at(x, 2.6 + r * 2.2, z + (z < -20 and 1.9 or -1.9)), BOOKS[(k + r) % #BOOKS + 1], Enum.Material.Fabric)
+			end
+		end
+	end
+	wall("Ladder", Vector3.new(1.6, 12, 0.3), at(-40, 7, -31) * CFrame.Angles(math.rad(-12), 0, 0), Color3.fromRGB(110, 76, 44), Enum.Material.Wood)
+	wall("Desk", Vector3.new(6, 0.6, 3.4), at(-40, 3.6, -22), Color3.fromRGB(80, 50, 32), Enum.Material.Wood)
+	for _, dx in ipairs({ -2.6, 2.6 }) do
+		wall("DeskLeg", Vector3.new(0.5, 2.2, 3), at(-40 + dx, 2.3, -22), Color3.fromRGB(64, 40, 26), Enum.Material.Wood)
+	end
+	glow("Candle", Vector3.new(0.3, 0.9, 0.3), at(-42.2, 4.4, -21.2))
+	wall("Globe", Vector3.new(1.6, 1.6, 1.6), at(-46, 2.8, -15), Color3.fromRGB(60, 100, 120), Enum.Material.SmoothPlastic)
+	wall("Armchair", Vector3.new(3, 2, 3), at(-36, 2.5, -17), M.Floor, Enum.Material.Fabric)
+	-- Bedchamber: a four-poster bed, a wardrobe, a tall mirror.
+	wall("Bed", Vector3.new(7, 1.6, 9), at(42, 2.3, -27), Color3.fromRGB(120, 24, 36), Enum.Material.Fabric)
+	wall("Pillow", Vector3.new(5, 0.6, 1.6), at(42, 3.4, -31), Color3.fromRGB(236, 230, 220), Enum.Material.Fabric)
+	for _, px in ipairs({ -3.3, 3.3 }) do
+		for _, pz in ipairs({ -4.3, 4.3 }) do
+			wall("BedPost", Vector3.new(0.5, 10, 0.5), at(42 + px, 6, -27 + pz), M.Trim, Enum.Material.Wood)
+		end
+	end
+	wall("Canopy", Vector3.new(7.4, 0.4, 9.4), at(42, 11, -27), Color3.fromRGB(90, 18, 30), Enum.Material.Fabric)
+	wall("BedsideTable", Vector3.new(2.4, 2.4, 2.4), at(36.6, 2.7, -31), Color3.fromRGB(70, 44, 30), Enum.Material.Wood)
+	wall("Wardrobe", Vector3.new(6, 11, 2.6), at(42, 6.5, -12.6), Color3.fromRGB(60, 38, 26), Enum.Material.Wood)
+	wall("Mirror", Vector3.new(0.3, 7, 3), at(47.8, 6, -20), Color3.fromRGB(190, 200, 210), Enum.Material.Glass)
+	wall("MirrorFrame", Vector3.new(0.25, 7.6, 3.6), at(47.9, 6, -20), M.Trim, Enum.Material.Metal)
+
+	-------------------------------------------------------------------
+	-- Towers at the front corners (the east one has the clock)
+	-------------------------------------------------------------------
+	for _, sx in ipairs({ -1, 1 }) do
+		local tx, tz = sx * (hw / 2 + 2), zf - 2
 		wall("Tower", Vector3.new(12, 40, 12), at(tx, 20, tz))
 		for y = 10, 34, 8 do
-			wall("TowerWindow", Vector3.new(2, 4, 0.4), at(tx, y, tz + 6.1), MANSION.Window, Enum.Material.Neon)
+			archWindow(tx, y, tz + 6.1, 2, 3.4)
 		end
+		wall("TowerBand", Vector3.new(12.8, 0.8, 12.8), at(tx, 26, tz), M.StoneLight)
+		wall("TowerBalcony", Vector3.new(14, 0.8, 14), at(tx, 40.4, tz), M.StoneLight)
 		for k = 0, 4 do
 			local s = 13 - k * 2.6
-			wall("Spire", Vector3.new(s, 3, s), at(tx, 41.5 + k * 3, tz), MANSION.Roof)
+			wall("Spire", Vector3.new(s, 3, s), at(tx, 41.5 + k * 3, tz), M.Roof)
 		end
-		wall("SpireTip", Vector3.new(0.4, 6, 0.4), at(tx, 57, tz), MANSION.Trim, Enum.Material.Metal)
+		wall("SpireTip", Vector3.new(0.4, 6, 0.4), at(tx, 57, tz), M.Trim, Enum.Material.Metal)
 	end
-	cylinder(f, "Clock", 0.6, 8, at(hw / 2 + 2, 30, hz + hd / 2 + 4.3) * CFrame.Angles(0, math.pi / 2, 0), Color3.fromRGB(236, 226, 196), Enum.Material.SmoothPlastic)
-	wall("ClockHand", Vector3.new(0.3, 3.2, 0.2), at(hw / 2 + 2, 31.4, hz + hd / 2 + 4.7), MANSION.Iron, Enum.Material.Metal)
-	wall("ClockHand", Vector3.new(2.4, 0.3, 0.2), at(hw / 2 + 3, 30, hz + hd / 2 + 4.7), MANSION.Iron, Enum.Material.Metal)
-	-- Steps and columns at the door.
-	for k = 0, 2 do
-		wall("Step", Vector3.new(16 - k * 2, 0.6, 3), at(0, 0.9 + k * 0.6, hz + hd / 2 + 6 - k * 1.6), MANSION.StoneLight)
-	end
-	for _, sx in ipairs({ -1, 1 }) do
-		cylinder(f, "Column", 18, 1.6, CFrame.new(sx * 7.5, 10, hz + hd / 2 + 3) * CFrame.Angles(0, 0, math.pi / 2) + Vector3.new(c.X, 0, c.Z), MANSION.StoneLight, Enum.Material.Marble)
-	end
-	wall("Portico", Vector3.new(20, 1.4, 6), at(0, 19.5, hz + hd / 2 + 3), MANSION.Stone)
-	-- The graveyard in the court.
+	cylinder(f, "Clock", 0.6, 8, at(hw / 2 + 2, 31, zf + 4.3) * CFrame.Angles(0, math.pi / 2, 0), Color3.fromRGB(236, 226, 196), Enum.Material.SmoothPlastic)
+	cylinder(f, "ClockRim", 0.5, 9, at(hw / 2 + 2, 31, zf + 4.15) * CFrame.Angles(0, math.pi / 2, 0), M.Trim, Enum.Material.Metal)
+	wall("ClockHand", Vector3.new(0.3, 3.2, 0.2), at(hw / 2 + 2, 32.4, zf + 4.7), M.Iron, Enum.Material.Metal)
+	wall("ClockHand", Vector3.new(2.4, 0.3, 0.2), at(hw / 2 + 3, 31, zf + 4.7), M.Iron, Enum.Material.Metal)
+
+	-------------------------------------------------------------------
+	-- The graveyard (west court) and the crypt
+	-------------------------------------------------------------------
 	for k = 0, 11 do
-		local gx, gz = -40 + (k % 4) * 7, 10 + math.floor(k / 4) * 10
-		wall("Tombstone", Vector3.new(2.4, 3.2 + (k % 3) * 0.6, 0.6), at(gx, 1.9, gz) * CFrame.Angles(0, 0, (k % 5 - 2) * 0.05), Color3.fromRGB(130, 126, 134), Enum.Material.Granite)
+		local gx, gz = -44 + (k % 4) * 6, 12 + math.floor(k / 4) * 8
+		wall("Tombstone", Vector3.new(2.2, 3 + (k % 3) * 0.6, 0.6), at(gx, 1.8, gz) * CFrame.Angles(0, 0, (k % 5 - 2) * 0.05), Color3.fromRGB(130, 126, 134), Enum.Material.Granite)
+		if k % 3 == 0 then
+			wall("TombCross", Vector3.new(1.6, 0.4, 0.5), at(gx, 3.6, gz), Color3.fromRGB(130, 126, 134), Enum.Material.Granite)
+		end
 	end
-	wall("DeadTree", Vector3.new(1.4, 14, 1.4), at(38, 7, 22), Color3.fromRGB(46, 36, 30), Enum.Material.Wood)
-	wall("DeadBranch", Vector3.new(8, 0.8, 0.8), at(40, 11, 22) * CFrame.Angles(0, 0, 0.5), Color3.fromRGB(46, 36, 30), Enum.Material.Wood)
-	local post = wall("MansionSign", Vector3.new(14, 3, 1), at(0, 12, 50.8), MANSION.Iron, Enum.Material.Metal)
-	sign(post, Enum.NormalId.Front, "DIO'S MANSION", MANSION.Window, nil, Enum.Font.Fondamento)
-	sign(post, Enum.NormalId.Back, "DIO'S MANSION", MANSION.Window, nil, Enum.Font.Fondamento)
+	for _, z in ipairs({ 6, 38 }) do
+		wall("GraveFence", Vector3.new(28, 2, 0.3), at(-34, 1.6, z), M.Iron, Enum.Material.Metal)
+	end
+	-- The crypt: a mausoleum with an open door, a sarcophagus inside.
+	local cx, cz = -40, 44
+	wall("CryptFloor", Vector3.new(10, 1, 8), at(cx, 1, cz), MARBLE_D, Enum.Material.Marble)
+	wall("CryptBack", Vector3.new(10, 9, 1), at(cx, 5.5, cz + 3.5), M.StoneLight)
+	for _, sx in ipairs({ -1, 1 }) do
+		wall("CryptSide", Vector3.new(1, 9, 8), at(cx + sx * 4.5, 5.5, cz), M.StoneLight)
+		wall("CryptFront", Vector3.new(3, 9, 1), at(cx + sx * 3.5, 5.5, cz - 3.5), M.StoneLight)
+		cylinder(f, "CryptColumn", 9, 1, CFrame.new(cx + sx * 2.4, 5.5, cz - 4.6) * CFrame.Angles(0, 0, math.pi / 2) + Vector3.new(c.X, 0, c.Z), MARBLE, Enum.Material.Marble)
+	end
+	wall("CryptRoof", Vector3.new(11, 1, 10), at(cx, 10.5, cz - 0.5), M.Stone)
+	wedge(f, "CryptPediment", Vector3.new(11, 2.4, 1), at(cx, 12.2, cz - 5) * CFrame.Angles(0, math.pi, 0), M.StoneLight, Enum.Material.Slate)
+	wall("Sarcophagus", Vector3.new(3, 2.2, 5), at(cx, 2.6, cz + 0.5), MARBLE, Enum.Material.Marble)
+	for _, d in ipairs({ { 38, 22 }, { -48, 4 }, { 46, 46 } }) do
+		wall("DeadTree", Vector3.new(1.4, 14, 1.4), at(d[1], 7, d[2]), Color3.fromRGB(46, 36, 30), Enum.Material.Wood)
+		wall("DeadBranch", Vector3.new(7, 0.7, 0.7), at(d[1] + 2, 11, d[2]) * CFrame.Angles(0, 0, 0.5), Color3.fromRGB(46, 36, 30), Enum.Material.Wood)
+		wall("DeadBranch", Vector3.new(5, 0.6, 0.6), at(d[1] - 1.5, 9, d[2]) * CFrame.Angles(0, 0.8, -0.6), Color3.fromRGB(46, 36, 30), Enum.Material.Wood)
+	end
+	local post = wall("MansionSign", Vector3.new(14, 3, 1), at(16, 3.5, 52), M.Iron, Enum.Material.Metal)
+	sign(post, Enum.NormalId.Front, "DIO'S MANSION", M.Window, nil, Enum.Font.Fondamento)
+	sign(post, Enum.NormalId.Back, "DIO'S MANSION", M.Window, nil, Enum.Font.Fondamento)
+
+	-- The diary's hiding places.
+	hide("Throne", 0, 14.6, zb + 4)
+	hide("Library", -40, 4.3, -22)
+	hide("Bedside", 36.6, 4.3, -31)
+	hide("Crypt", cx, 4.1, cz + 0.5)
+	hide("Mantel", 2.5, 8.9, zb + 2.3)
+	hide("Coffin", -20, 14.4, zb + 5)
 	if npcs then
-		npcMarker(npcs, "Mansion Butler", "Spectator", c + Vector3.new(0, 0, 40), 8, "The master is resting. Do not wake him.|He gathers the parts of a saint's corpse... for what, I dare not ask.|Three parts, he says. Three, and he will reach Heaven.")
+		npcMarker(npcs, "Mansion Butler", "Spectator", c + Vector3.new(4, 0, 40), 8, "The master is resting. Do not wake him.|He keeps a diary... he hides it somewhere in this house. I dare not look.|They say whoever reads it learns the way to Heaven.")
 	end
 	f.Parent = parent
 	return f
@@ -10750,7 +10993,7 @@ local function buildLaunchSite(parent, npcs)
 end
 
 local EXTRA = {
-	{ "DioMansion", buildMansion, 70 },
+	{ "DioMansion", buildMansion, 70, 2 },
 	{ "Colosseum", buildColosseum, 60 },
 	{ "Prison", buildPrison, 62 },
 	{ "LaunchSite", buildLaunchSite, 40 },
@@ -10766,7 +11009,12 @@ local function buildExtras(parent, flattenGround)
 	end
 	local made = {}
 	for _, e in ipairs(EXTRA) do
-		if not parent:FindFirstChild(e[1]) then
+		local existing = parent:FindFirstChild(e[1])
+		if existing and (existing:GetAttribute("Version") or 1) < (e[4] or 1) then
+			existing:Destroy() -- (an older version: rebuild it)
+			existing = nil
+		end
+		if not existing then
 			local c = XD[EXTRA_AT[e[1]]]
 			if flattenGround then
 				pcall(flatten, c.X, c.Z, e[3])

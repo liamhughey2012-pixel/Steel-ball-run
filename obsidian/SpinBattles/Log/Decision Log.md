@@ -195,3 +195,8 @@ updated: 2026-11-22
 ## 2026-11-29: The World Over Heaven and Heaven DIO restyled from art
 - The Stand was rebuilt from scratch to match the art (it had been a recoloured The World with wings and a halo). It now has a lavender body, ribbed yellow straps, a white ribcage, a white mask head, a gold hip disc and yellow boots.
 - DIO in Act 39 gets his own outfit (`OverHeavenOutfit`) instead of the Part 3 one. `DioOutfit.Acts` is back to `{21}`. It has a lavender skin overlay (it hides the face decal), a blond mane, a diadem, a gold broad collar with a "D", white robes and a cape.
+
+## 2026-11-29: The way to Heaven is DIO's Diary; Mansion rebuilt
+- The World Over Heaven now comes from **DIO's Diary**, found in DIO's Mansion, instead of 3 corpse parts. Only DIO sees it glow and gets the prompt; the client enables the prompt and the server checks again. There's one copy, which moves to a different hiding spot 4 minutes after it's read. All of this lives in `TuskActs/OverHeaven` (`spawnDiary` / `takeDiary`). `TuskConfig.OverHeaven.CorpseParts` was replaced by `OverHeaven.Diary`.
+- **Mansion version 2:** a full rebuild with a court, fountain and statue, gardens, a marble hall, throne, library and bedchamber wings, and a crypt. `buildExtras` now rebuilds any district whose `Version` attribute is older, so saved maps get the new Mansion.
+- The Second Brain was given a full-site premium pass (see the page).

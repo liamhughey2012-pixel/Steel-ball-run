@@ -806,10 +806,11 @@ __modules["OverHeaven"] = function()
 
 	THE WORLD OVER HEAVEN: DIO who reached Heaven (Act 39; back to The
 	World, Act 21, when he goes down). His power: OVERWRITING REALITY.
-	THE WAY THERE: DIO (Act 21) gathers parts of the SAINT'S CORPSE
-	(TuskConfig.OverHeaven.CorpseParts, 3). With the last one, a cutscene
-	(he can't be hurt while it plays; WorldFX "OverHeaven" Phase "Ascend"),
-	then The World becomes THE WORLD OVER HEAVEN.
+	THE WAY THERE: DIO'S DIARY is hidden somewhere in DIO's Mansion (one
+	of six spots; only DIO sees it glow). DIO (Act 21) holds E to read it:
+	a cutscene (he can't be hurt while it plays; WorldFX "OverHeaven"
+	Phase "Ascend"), then The World becomes THE WORLD OVER HEAVEN. The
+	diary turns up again somewhere else after a while.
 	  M1        OVER HEAVEN COMBO: heavier blows; the 4th crackles with
 	            holy light and launches
 	  Ability 1 OVERWRITE PUNCH: he's in front of the nearest enemy at once
@@ -825,8 +826,6 @@ __modules["OverHeaven"] = function()
 	            OVERWRITTEN at once: unblockable, and Silenced
 	Numbers: TuskConfig.OverHeaven. All damage goes through S.hit.
 ]]
-
-local Players = game:GetService("Players")
 
 local Shared = nil -- (bundled: modules are inlined)
 local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
@@ -1057,17 +1056,21 @@ function OverHeaven.Cleanup(S, player, state)
 end
 
 ---------------------------------------------------------------------------
--- THE WAY TO HEAVEN: DIO with enough of the Saint's Corpse ascends.
+-- THE WAY TO HEAVEN: DIO'S DIARY. One copy is hidden in the mansion (one
+-- of SBRMapBuilder's DiaryHide spots in DioMansion; somewhere far out if
+-- the map has none). Only DIO (Act 21) can see it glow and take it ("hold
+-- E: read the diary"); reading it is the ascension. Then it turns up
+-- again somewhere else after a while.
 ---------------------------------------------------------------------------
+local CollectionService = game:GetService("CollectionService")
 local ascending = setmetatable({}, { __mode = "k" }) -- [player] = true while the cutscene plays
-local told = setmetatable({}, { __mode = "k" }) -- [player] = parts count last told
 local WorldFX
+local diary -- { Model, Spot }
+local lastSpot
 
-local function tell(player, data)
+local function fireAll(data)
 	WorldFX = WorldFX or Net.get("WorldFX")
-	if typeof(player) == "Instance" then
-		WorldFX:FireClient(player, "OverHeaven", data)
-	end
+	WorldFX:FireAllClients("OverHeaven", data)
 end
 
 local function ascend(S, player, character)
@@ -1083,8 +1086,7 @@ local function ascend(S, player, character)
 		S.lock(state, time)
 	end
 	local root = character:FindFirstChild("HumanoidRootPart")
-	WorldFX = WorldFX or Net.get("WorldFX")
-	WorldFX:FireAllClients("OverHeaven", { Phase = "Ascend", Player = player.UserId, Name = player.DisplayName, Character = character, Position = root and root.Position, Time = time })
+	fireAll({ Phase = "Ascend", Player = player.UserId, Name = player.DisplayName, Character = character, Position = root and root.Position, Time = time })
 	task.delay(time, function()
 		ascending[player] = nil
 		if character.Parent and character:GetAttribute("OverHeavenToken") == token then
@@ -1096,35 +1098,128 @@ local function ascend(S, player, character)
 		local hum = character:FindFirstChildOfClass("Humanoid")
 		if player.Character == character and hum and hum.Health > 0 and st and st.Act == DIO then
 			S.select(player, ACT, true)
-			WorldFX:FireAllClients("OverHeaven", { Phase = "Awakened", Player = player.UserId, Name = player.DisplayName, Character = character })
+			fireAll({ Phase = "Awakened", Player = player.UserId, Name = player.DisplayName, Character = character })
 		end
 	end)
 end
 OverHeaven.ascend = ascend
 
-function OverHeaven.check(S, Corpse)
-	local need = cfg.CorpseParts
-	for player, state in pairs(S.States) do
-		if typeof(player) == "Instance" and player:IsA("Player") and not ascending[player] then
-			local character = player.Character
-			local hum = character and character:FindFirstChildOfClass("Humanoid")
-			local have = Corpse.holding(player)
-			if state.Act == DIO and hum and hum.Health > 0 then
-				if have >= need then
-					told[player] = nil
-					ascend(S, player, character)
-				elseif have > 0 and told[player] ~= have then
-					told[player] = have
-					tell(player, { Phase = "Progress", Have = have, Need = need })
-				end
+-- The hiding places: the mansion's DiaryHide markers.
+local function hidingSpots()
+	local spots = {}
+	local map = workspace:FindFirstChild("SBRMap")
+	local mansion = (map and map:FindFirstChild("DioMansion")) or workspace:FindFirstChild("DioMansion")
+	if mansion then
+		for _, d in ipairs(mansion:GetDescendants()) do
+			if d.Name == "DiaryHide" and d:IsA("BasePart") then
+				table.insert(spots, { Position = d.Position, Name = d:GetAttribute("Spot") or "?" })
 			end
 		end
 	end
-	for player in pairs(told) do
-		if not player.Parent then
-			told[player] = nil
+	if #spots == 0 then
+		local origin = map and map:GetAttribute("Origin") or Vector3.new()
+		table.insert(spots, { Position = origin + Vector3.new(-180, 3, 110), Name = "Open" })
+	end
+	return spots
+end
+
+-- The book: a dark red leather cover, gold corners and clasp, cream pages.
+local function buildBook(at)
+	local model = Instance.new("Model")
+	model.Name = "DioDiary"
+	local function part(name, size, cf, color, material)
+		local p = Instance.new("Part")
+		p.Name = name
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.CastShadow = false
+		p.Size = size
+		p.CFrame = cf
+		p.Color = color
+		p.Material = material or Enum.Material.SmoothPlastic
+		p.Parent = model
+		return p
+	end
+	local base = CFrame.new(at) * CFrame.Angles(0, math.rad(20), 0)
+	local cover = part("Cover", Vector3.new(1.3, 0.28, 1.7), base, Color3.fromRGB(110, 20, 28), Enum.Material.Fabric)
+	part("Pages", Vector3.new(1.18, 0.2, 1.6), base * CFrame.new(0.04, 0, 0), Color3.fromRGB(240, 228, 196))
+	part("Spine", Vector3.new(0.12, 0.3, 1.7), base * CFrame.new(-0.62, 0, 0), Color3.fromRGB(80, 14, 20), Enum.Material.Fabric)
+	part("Clasp", Vector3.new(0.14, 0.32, 0.3), base * CFrame.new(0.64, 0, 0), Color3.fromRGB(226, 184, 64), Enum.Material.Metal)
+	for _, sz in ipairs({ -1, 1 }) do
+		part("Corner", Vector3.new(0.24, 0.3, 0.24), base * CFrame.new(0.56, 0, sz * 0.74), Color3.fromRGB(226, 184, 64), Enum.Material.Metal)
+	end
+	part("Emblem", Vector3.new(0.4, 0.3, 0.4), base * CFrame.new(0.05, 0.01, 0) * CFrame.Angles(0, math.pi / 4, 0), Color3.fromRGB(226, 184, 64), Enum.Material.Metal)
+	model.PrimaryPart = cover
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "ReadDiary"
+	prompt.ActionText = "Read the diary"
+	prompt.ObjectText = "DIO'S DIARY"
+	prompt.HoldDuration = 1.5
+	prompt.MaxActivationDistance = 9
+	prompt.RequiresLineOfSight = false
+	prompt.Enabled = false -- (DIO's client turns it on)
+	prompt.Parent = cover
+	return model, prompt
+end
+
+local spawnDiary -- (below)
+
+local function takeDiary(S, player)
+	if not diary then
+		return
+	end
+	local state = S.States[player]
+	local character = player.Character
+	local hum = character and character:FindFirstChildOfClass("Humanoid")
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not state or state.Act ~= DIO or not hum or hum.Health <= 0 or not root or ascending[player] then
+		if S.tell then
+			S.tell(player, "Denied", { Reason = "DiaryNotDio" })
+		end
+		return
+	end
+	local model = diary.Model
+	if (root.Position - model:GetPivot().Position).Magnitude > 12 then
+		return
+	end
+	diary = nil
+	model:Destroy()
+	fireAll({ Phase = "DiaryTaken", Player = player.UserId, Name = player.DisplayName })
+	ascend(S, player, character)
+	task.delay(cfg.Diary.Respawn, function()
+		spawnDiary(S)
+	end)
+end
+
+spawnDiary = function(S)
+	if diary then
+		return
+	end
+	local spots = hidingSpots()
+	local choices = {}
+	for _, s in ipairs(spots) do
+		if s.Name ~= lastSpot or #spots == 1 then
+			table.insert(choices, s)
 		end
 	end
+	local spot = choices[math.random(1, #choices)]
+	lastSpot = spot.Name
+	local model, prompt = buildBook(spot.Position)
+	CollectionService:AddTag(model, "DioDiary")
+	local map = workspace:FindFirstChild("SBRMap")
+	model.Parent = (map and map:FindFirstChild("DioMansion")) or map or workspace
+	diary = { Model = model, Spot = spot.Name }
+	prompt.Triggered:Connect(function(who)
+		takeDiary(S, who)
+	end)
+	fireAll({ Phase = "Diary", Position = spot.Position, Spot = spot.Name })
+end
+OverHeaven.spawnDiary = spawnDiary
+OverHeaven.takeDiary = takeDiary
+function OverHeaven.diary()
+	return diary
 end
 
 local started = false
@@ -1133,18 +1228,8 @@ function OverHeaven.Init(S)
 		return
 	end
 	started = true
-	local ok, Corpse = pcall(function()
-		return __require("CorpseService")
-	end)
-	if not ok or not Corpse or not Corpse.holding then
-		warn("[OverHeaven] no CorpseService: DIO can't reach Heaven")
-		return
-	end
-	task.spawn(function()
-		while true do
-			pcall(OverHeaven.check, S, Corpse)
-			task.wait(1)
-		end
+	task.delay(cfg.Diary.FirstSpawn, function()
+		pcall(spawnDiary, S)
 	end)
 end
 

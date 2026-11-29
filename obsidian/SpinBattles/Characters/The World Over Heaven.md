@@ -16,10 +16,26 @@ updated: 2026-11-29
 
 ![[the_world_over_heaven_preview.png]]
 
-## How to get it
-1. Play **DIO** (Act 21) and pick up parts of the **Saint's Corpse** around the map. Each part shows "SAINT'S CORPSE 1/3 · THE WAY TO HEAVEN" over his head.
-2. With the **3rd part** (`OverHeaven.CorpseParts`) he ascends right away: an **8 s cutscene**, during which he can't be hurt. The parts circle him and rise, a pillar of light comes down, and The World fades into The World Over Heaven beside him. Then its eyes light up in a burst of light, and the camera cranes up the pillar of light. Everyone else sees a pillar of light where he stands.
-3. Then he's **The World Over Heaven** until he goes down. When he dies he drops his corpse parts, as usual, so he has to gather three again.
+## How to get it: DIO's Diary
+1. **DIO'S DIARY** is hidden somewhere in **[[More Places|DIO's Mansion]]**, in one of six places:
+   - DIO's throne on the balcony
+   - the coffin on the balcony
+   - the fireplace mantel in the hall
+   - the reading desk in the library wing
+   - the bedside table in the bedchamber wing
+   - the sarcophagus in the graveyard crypt
+
+   It's a red leather book with gold corners.
+2. **Only DIO (Act 21) can find it.** On his screen it glows gold, with a light, and he gets the "Read the diary" prompt (hold E for 1.5 s). Nobody else sees the glow or gets the prompt, and anyone else trying gets "ONLY DIO CAN READ THIS DIARY". When it appears, and the first time you play DIO while it's out, you get the hint "DIO'S DIARY IS HIDDEN IN THE MANSION".
+3. **Reading it** starts the **8 s ascension cutscene**. He can't be hurt while it plays:
+   - the diary opens in the air and its pages tear loose and wheel round him ("DIO'S DIARY · THE WAY TO HEAVEN IS WRITTEN HERE");
+   - his face, lit from above;
+   - The World fades into The World Over Heaven;
+   - a burst of light;
+   - the camera cranes up a pillar of light.
+
+   Everyone else sees the pillar of light and "<name> HAS READ DIO'S DIARY".
+4. He's **The World Over Heaven** until he goes down. The diary turns up again **4 minutes later** in a different hiding place (`OverHeaven.Diary.Respawn`). It first appears 15 s after the server starts.
 
 ## Moves
 | Key | Move | What it does |

@@ -1328,6 +1328,7 @@ local DENY_TEXT = {
 	OnlyPucci = "ONLY ENRICO PUCCI CAN TAKE THE GREEN BABY",
 	AlreadyCMoon = "YOU'RE ALREADY C-MOON",
 	HeavenRetry = "THE WORDS WERE BROKEN: WAIT A MOMENT",
+	DiaryNotDio = "ONLY DIO CAN READ THIS DIARY",
 }
 
 -- Wobble a card (denied input).

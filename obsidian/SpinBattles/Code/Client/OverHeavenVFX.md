@@ -12,7 +12,7 @@ updated: 2026-11-22
 | **Put it in** | `StarterPlayer › StarterPlayerScripts › SpinClient › TuskActVFX` |
 | **Exact name** | `OverHeavenVFX` (capitals matter) |
 
-**What it does:** THE WORLD OVER HEAVEN (DIO, Act 39; server: TuskActs/OverHeaven). the Stand: OverHeavenStand (lavender, ribbed yellow straps, white ribcage and mask, a gold hip disc, yellow boots) M1 / finisher, and the time stop's dome, grey and "TOKI WA UGOKIDASU": DIO's own (DioVFX), with holy sparks added OVERWRITE PUNCH: afterimages from where he was; reality cracking into white-gold shards round who he hits ("OVERWRITTEN") HEAVENLY LIGHTNING: glowing marks, then bolts from the sky REALITY OVERWRITE: pages of light peel off where he was; he's somewhere else OVER HEAVEN (ultimate): a cutscene for him (TuskConfig.Cutscenes. OverHeavenUlt), then the time stop; before it ends every frozen enemy is struck by a pillar of light THE WAY TO HEAVEN (WorldFX "OverHeaven"): "SAINT'S CORPSE 2/3"; the ascension cutscene for him (Cutscenes.OverHeaven), a pillar of light for everyone else
+**What it does:** THE WORLD OVER HEAVEN (DIO, Act 39; server: TuskActs/OverHeaven). the Stand: OverHeavenStand (lavender, ribbed yellow straps, white ribcage and mask, a gold hip disc, yellow boots) M1 / finisher, and the time stop's dome, grey and "TOKI WA UGOKIDASU": DIO's own (DioVFX), with holy sparks added OVERWRITE PUNCH: afterimages from where he was; reality cracking into white-gold shards round who he hits ("OVERWRITTEN") HEAVENLY LIGHTNING: glowing marks, then bolts from the sky REALITY OVERWRITE: pages of light peel off where he was; he's somewhere else OVER HEAVEN (ultimate): a cutscene for him (TuskConfig.Cutscenes. OverHeavenUlt), then the time stop; before it ends every frozen enemy is struck by a pillar of light THE WAY TO HEAVEN: DIO'S DIARY (tagged "DioDiary", in the mansion) glows and has a prompt only for DIO; a hint when it appears; the ascension cutscene for him (Cutscenes.OverHeaven: the diary opens, its pages fly), a pillar of light for everyone else
 
 ## How to add it
 1. In Studio's Explorer, find **TuskActVFX** (StarterPlayer › StarterPlayerScripts › SpinClient › TuskActVFX).
@@ -40,9 +40,10 @@ Back to [[Where To Put Code]]
 	  * OVER HEAVEN (ultimate): a cutscene for him (TuskConfig.Cutscenes.
 	    OverHeavenUlt), then the time stop; before it ends every frozen
 	    enemy is struck by a pillar of light
-	  * THE WAY TO HEAVEN (WorldFX "OverHeaven"): "SAINT'S CORPSE 2/3"; the
-	    ascension cutscene for him (Cutscenes.OverHeaven), a pillar of
-	    light for everyone else
+	  * THE WAY TO HEAVEN: DIO'S DIARY (tagged "DioDiary", in the mansion)
+	    glows and has a prompt only for DIO; a hint when it appears; the
+	    ascension cutscene for him (Cutscenes.OverHeaven: the diary opens,
+	    its pages fly), a pillar of light for everyone else
 ]]
 
 local Players = game:GetService("Players")
@@ -65,6 +66,7 @@ local DioVFX = require(script.Parent.DioVFX)
 
 local OverHeavenVFX = {}
 local ACT = 39
+local DIO = 21
 local sounds = TuskConfig.Sounds
 local localPlayer = Players.LocalPlayer
 
@@ -481,23 +483,46 @@ local function ascendCutscene(character, time)
 		end
 		look:Destroy()
 	end
-	-- The Saint's Corpse: three relics circling him, rising.
-	for k = 1, 3 do
-		local relic = VFXLib.part({ Size = Vector3.new(0.7, 1.6, 0.5), Color = Color3.fromRGB(122, 90, 60), Material = Enum.Material.SmoothPlastic, Transparency = 0 })
-		local glow = VFXLib.part({ Shape = Enum.PartType.Ball, Size = Vector3.new(2.2, 2.2, 2.2), Color = GOLD, Material = Enum.Material.ForceField, Transparency = 0.3 })
-		glow.Shape = Enum.PartType.Ball
-		table.insert(props, relic)
-		table.insert(props, glow)
-		local a0 = k / 3 * math.pi * 2
+	-- DIO'S DIARY: open in the air before him, its pages tearing loose and circling him.
+	local bookAt = centre + fwd * 3 + Vector3.new(0, 2.2, 0)
+	local leftCover = VFXLib.part({ Size = Vector3.new(1.3, 0.12, 1.7), Color = Color3.fromRGB(110, 20, 28), Material = Enum.Material.Fabric, Transparency = 0 })
+	local rightCover = VFXLib.part({ Size = Vector3.new(1.3, 0.12, 1.7), Color = Color3.fromRGB(110, 20, 28), Material = Enum.Material.Fabric, Transparency = 0 })
+	local leftPages = VFXLib.part({ Size = Vector3.new(1.2, 0.1, 1.6), Color = Color3.fromRGB(240, 228, 196), Material = Enum.Material.SmoothPlastic, Transparency = 0 })
+	local rightPages = VFXLib.part({ Size = Vector3.new(1.2, 0.1, 1.6), Color = Color3.fromRGB(240, 228, 196), Material = Enum.Material.SmoothPlastic, Transparency = 0 })
+	local bookGlow = VFXLib.part({ Shape = Enum.PartType.Ball, Size = Vector3.new(3, 3, 3), Color = GOLD, Material = Enum.Material.ForceField, Transparency = 0.4 })
+	bookGlow.Shape = Enum.PartType.Ball
+	for _, p in ipairs({ leftCover, rightCover, leftPages, rightPages, bookGlow }) do
+		table.insert(props, p)
+	end
+	VFXLib.animate(T[1] + T[2] + T[3] * 0.6, function(a)
+		local open = math.min(1, a * 3) * 0.9
+		local base = CFrame.lookAt(bookAt + Vector3.new(0, math.sin(a * 8) * 0.15 + a * 1.5, 0), centre + Vector3.new(0, 1.6, 0)) * CFrame.Angles(math.rad(-60), 0, 0)
+		leftCover.CFrame = base * CFrame.Angles(0, 0, open) * CFrame.new(-0.65, 0, 0)
+		rightCover.CFrame = base * CFrame.Angles(0, 0, -open) * CFrame.new(0.65, 0, 0)
+		leftPages.CFrame = leftCover.CFrame * CFrame.new(0.03, 0.1, 0)
+		rightPages.CFrame = rightCover.CFrame * CFrame.new(-0.03, 0.1, 0)
+		bookGlow.CFrame = base
+		if a > 0.85 then
+			local f = (a - 0.85) / 0.15
+			for _, p in ipairs({ leftCover, rightCover, leftPages, rightPages }) do
+				p.Transparency = f
+			end
+			bookGlow.Transparency = 0.4 + 0.6 * f
+		end
+	end)
+	for k = 1, 14 do
+		local page = VFXLib.part({ Size = Vector3.new(0.9, 0.04, 1.2), Color = Color3.fromRGB(244, 234, 206), Material = Enum.Material.SmoothPlastic, Transparency = 0 })
+		table.insert(props, page)
+		local a0 = k / 14 * math.pi * 2
+		local delay0 = k * 0.08
 		VFXLib.animate(T[1] + T[2] + T[3] * 0.6, function(a)
-			local ang = a0 + a * 6
-			local r = 5 * (1 - a * 0.85)
-			local p = centre + Vector3.new(math.cos(ang) * r, 1 + a * 4, math.sin(ang) * r)
-			relic.CFrame = CFrame.new(p) * CFrame.Angles(a * 4, ang, 0)
-			glow.CFrame = CFrame.new(p)
+			local u = math.clamp(a * 1.4 - delay0 * 0.3, 0, 1)
+			local ang = a0 + u * 7
+			local r = 1 + u * 4
+			local p = bookAt:Lerp(centre + Vector3.new(math.cos(ang) * r, 1 + u * 6, math.sin(ang) * r), u)
+			page.CFrame = CFrame.new(p) * CFrame.Angles(u * 6 + k, ang, u * 3)
 			if a > 0.85 then
-				relic.Transparency = (a - 0.85) / 0.15
-				glow.Transparency = 0.3 + 0.7 * (a - 0.85) / 0.15
+				page.Transparency = (a - 0.85) / 0.15
 			end
 		end)
 	end
@@ -513,8 +538,8 @@ local function ascendCutscene(character, time)
 	end
 	local standAt = (root.CFrame * CFrame.new(2.4, 3.2, 2.6)).Position
 	local ok = Cutscenes.play({
-		-- 1. Low and wide: the relics wheel round him.
-		{ From = CFrame.lookAt(centre + fwd * 14 - right * 6 + Vector3.new(0, -1, 0), centre + Vector3.new(0, 2.5, 0)), To = CFrame.lookAt(centre + fwd * 10 - right * 3 + Vector3.new(0, 0, 0), centre + Vector3.new(0, 3, 0)), Time = T[1], FOV = { 60, 52 }, Title = "THE SAINT'S CORPSE", Color = GOLD },
+		-- 1. Low and wide: the diary opens; its pages wheel round him.
+		{ From = CFrame.lookAt(centre + fwd * 14 - right * 6 + Vector3.new(0, -1, 0), centre + Vector3.new(0, 2.5, 0)), To = CFrame.lookAt(centre + fwd * 10 - right * 3 + Vector3.new(0, 0, 0), centre + Vector3.new(0, 3, 0)), Time = T[1], FOV = { 60, 52 }, Title = "DIO'S DIARY", Subtitle = "THE WAY TO HEAVEN IS WRITTEN HERE", Color = GOLD },
 		-- 2. His face, lit from above.
 		{ From = function()
 			local h = headPos()
@@ -603,9 +628,17 @@ local function onWorld(kind, data)
 	end
 	local character = data.Character
 	local mine = localPlayer and data.Player == localPlayer.UserId
-	if data.Phase == "Progress" then
+	if data.Phase == "Diary" then
+		-- DIO hears about it.
 		local c = localPlayer and localPlayer.Character
-		label(c and c:FindFirstChild("Head"), string.format("SAINT'S CORPSE %d/%d · THE WAY TO HEAVEN", data.Have or 0, data.Need or 3), GOLD, 2.6, 420)
+		if c and c:GetAttribute("TuskAct") == DIO then
+			label(c:FindFirstChild("Head"), "DIO'S DIARY IS HIDDEN IN THE MANSION", GOLD, 3.5, 440)
+		end
+	elseif data.Phase == "DiaryTaken" then
+		local c = localPlayer and localPlayer.Character
+		if not mine and c then
+			label(c:FindFirstChild("Head"), string.upper(data.Name or "DIO") .. " HAS READ DIO'S DIARY", HOLY, 3, 400)
+		end
 	elseif data.Phase == "Ascend" then
 		local time = data.Time or 8
 		if not (mine and typeof(character) == "Instance" and ascendCutscene(character, time)) and data.Position then
@@ -668,12 +701,64 @@ function OverHeavenVFX.handle(name, data)
 end
 
 local slowTimer = 0
+-- DIO'S DIARY: only DIO sees it glow, and only DIO gets its prompt.
+local CollectionService = game:GetService("CollectionService")
+local diaryLit = {}
+local toldDiary = false
+local function stepDiary()
+	local c = localPlayer and localPlayer.Character
+	local isDio = c ~= nil and c:GetAttribute("TuskAct") == DIO
+	local any = false
+	for _, model in ipairs(CollectionService:GetTagged("DioDiary")) do
+		any = true
+		local prompt = model:FindFirstChild("ReadDiary", true)
+		if prompt then
+			prompt.Enabled = isDio
+		end
+		local fx = diaryLit[model]
+		if isDio and not fx and model.PrimaryPart then
+			local h = Instance.new("Highlight")
+			h.FillColor = GOLD
+			h.FillTransparency = 0.5
+			h.OutlineColor = HOLY
+			h.Adornee = model
+			h.Parent = VFXLib.Folder
+			local anchor = VFXLib.part({ Size = Vector3.new(0.2, 0.2, 0.2), CFrame = model.PrimaryPart.CFrame, Transparency = 1 })
+			local light = Instance.new("PointLight")
+			light.Color = GOLD
+			light.Range = 14
+			light.Brightness = 2
+			light.Parent = anchor
+			diaryLit[model] = { h, anchor }
+		elseif not isDio and fx then
+			fx[1]:Destroy()
+			fx[2]:Destroy()
+			diaryLit[model] = nil
+		end
+	end
+	for model, fx in pairs(diaryLit) do
+		if not model.Parent then
+			fx[1]:Destroy()
+			fx[2]:Destroy()
+			diaryLit[model] = nil
+		end
+	end
+	-- The first time he's DIO while it's out there: a hint.
+	if isDio and any and not toldDiary then
+		toldDiary = true
+		label(c:FindFirstChild("Head"), "DIO'S DIARY IS HIDDEN IN THE MANSION", GOLD, 3.5, 440)
+	elseif not isDio then
+		toldDiary = false
+	end
+end
+
 function OverHeavenVFX.step(dt)
 	dt = dt or 1 / 60
 	slowTimer = slowTimer + dt
 	if slowTimer > 0.1 then
 		slowTimer = 0
 		stepStance()
+		stepDiary()
 	end
 end
 

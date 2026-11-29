@@ -1929,7 +1929,10 @@ TuskConfig.Dio = {
 ---------------------------------------------------------------------------
 TuskConfig.OverHeaven = {
 	Enabled = true,
-	CorpseParts = 3, -- DIO holding this many Saint's Corpse parts ascends
+	Diary = { -- DIO'S DIARY: hidden in DIO's Mansion; DIO reads it to reach Heaven
+		FirstSpawn = 15, -- seconds after the server starts
+		Respawn = 240, -- seconds after it's read, it turns up again somewhere else
+	},
 	CutsceneTime = 8, -- he's untouchable this long; then he's The World Over Heaven
 	M1 = { -- OVER HEAVEN COMBO: heavier blows; the 4th crackles with holy light
 		Interval = 0.25, ResetAfter = 1.1, EndLag = 0.8, Windup = 0.07,
