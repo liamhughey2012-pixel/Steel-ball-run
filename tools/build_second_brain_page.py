@@ -7,7 +7,7 @@ Output: second_brain_page/
 Run from the repo root:  python3 tools/build_second_brain_page.py
 Needs the 'markdown' package (pip install markdown).
 """
-import html, json, os, re, shutil, string
+import html, json, os, re, shutil, string, subprocess
 
 import markdown
 
@@ -553,18 +553,41 @@ def main():
         if len(t) > 170:
             t = t[:169].rsplit(" ", 1)[0] + "…"
         return t
-    nav = [dict({k: d[k] for k in ("id", "title", "folder", "sub")}, desc=desc_of(d), upd=d["updated"]) for d in data]
+    # When each note first appeared (its first commit), for the Gallery's timeline.
+    def births():
+        out = {}
+        try:
+            log = subprocess.run(["git", "log", "--diff-filter=A", "--name-only", "--format=@@%at", "--", os.path.relpath(VAULT)],
+                                 capture_output=True, text=True, timeout=60).stdout
+            stamp = None
+            for line in log.splitlines():
+                if line.startswith("@@"):
+                    stamp = int(line[2:])
+                elif line.strip() and stamp:
+                    out[os.path.normpath(line.strip())] = stamp  # (git log is newest first: the last one seen is the oldest)
+        except Exception:
+            pass
+        return out
+    born = births()
+    def born_of(n):
+        rel = os.path.normpath(os.path.relpath(n["path"]))
+        if rel in born:
+            return born[rel]
+        try:
+            return int(os.path.getmtime(n["path"]))
+        except OSError:
+            return 0
+    nav = [dict({k: d[k] for k in ("id", "title", "folder", "sub")}, desc=desc_of(d), upd=d["updated"], born=born_of(n)) for n, d in zip(notes, data)]
     dash_html, note_theme = build_dashboard(notes, data)
     note_info = build_info(notes, note_theme)
     page = open("tools/second_brain_page_template.html", encoding="utf-8").read()
     # THE GALLERY (graph view): every link between notes, as [from, to] NAV indexes.
     index_of = {d["id"]: i for i, d in enumerate(data)}
-    edges = set()
+    edges = set()  # (directed: [the page with the link, the page it links to])
     for d in data:
         for src in d["from"]:
             if src in index_of and d["id"] in index_of and src != d["id"]:
-                a, b = index_of[src], index_of[d["id"]]
-                edges.add((min(a, b), max(a, b)))
+                edges.add((index_of[src], index_of[d["id"]]))
     page = page.replace("__GRAPH__", json.dumps(sorted(edges)))
     page = page.replace("__NAV__", json.dumps(nav, ensure_ascii=False))
     page = page.replace("__NOTE_THEME__", json.dumps(note_theme))
