@@ -285,3 +285,7 @@ updated: 2026-11-22
 - Infinite-force `LinearVelocity` pushes (knockback, NPC dash, C-Moon gravity) stacked on rapid hits and blew up the physics.
 - **The fixes:** finite forces; one knockback push per character (a new hit replaces the old one); the NPC dash is horizontal-only; NaN guards.
 - **A safety net:** `VoidRescue` returns anyone at a broken position or in the void to their last safe spot.
+
+## 2026-11-29: Vampire DIO's look and moves, no friendly fire in raids
+- **The boss:** `RaidBoss` gives the boss his own Vampire DIO outfit (with `SkipOutfits`) and 3 telegraphed vampire moves through the StandBots `Attack` hook: Stingy Eyes (a line), Vaporization Freezing (a ring) and Blood Drain (a lunge that heals him). Phase 3 enrages him.
+- **The team tag:** CombatAdapter `canBeHit` refuses hits between characters with the same `RaidTeam`: the party plus Jonathan on one side, DIO plus the zombies on the other.

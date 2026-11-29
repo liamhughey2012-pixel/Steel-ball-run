@@ -12,7 +12,7 @@ updated: 2026-11-22
 | **Put it in** | `ServerScriptService › SpinServer` |
 | **Exact name** | `RaidService` (capitals matter) |
 
-**What it does:** BOSS RAID: DIO'S MANSION. (The client side, the RAID button and its board, is UI/RaidUI; remote "Raid".) 1. THE PARTY: anyone opens the RAID board and makes a party. The leader invites anyone in the server (they get an ACCEPT / DECLINE card) or goes alone; there's no fixed size (up to TuskConfig.Raid.MaxParty). Everyone in the party is shown on the board. 2. PICK YOUR FIGHTER: the leader starts it; everyone has 10 s to pick a character. Then characters are LOCKED for the whole raid (TuskService refuses "Select"/"Character" while the player has RaidLocked). 3. THE LINEUP: the party is brought into the Mansion's court and stood in two rows (the front row kneeling) for a lineup shot. 4. THE FIGHT: VAMPIRE DIO, a big DIO NPC (StandBots.spawnCustom, using DIO's real moves), fights only the party. At 66% and 33% health his ultimate is charged at once (ZA WARUDO / ROAD ROLLER) and zombies climb out of the graveyard. 5. THE END: DIO falls -> everyone in the party gets Cash, the "THE END?" lineup and achievement, then they're sent back to where they were on the map. Everyone in it goes down (or time runs out) -> the raid fails. Someone who goes down is out of the raid (and free to switch characters again). Only one raid at a time (there's one raid mansion). Numbers: TuskConfig.Raid.
+**What it does:** BOSS RAID: DIO'S MANSION. (The client side, the RAID button and its board, is UI/RaidUI; remote "Raid".) 1. THE PARTY: anyone opens the RAID board and makes a party. The leader invites anyone in the server (they get an ACCEPT / DECLINE card) or goes alone; there's no fixed size (up to TuskConfig.Raid.MaxParty). Everyone in the party is shown on the board. 2. PICK YOUR FIGHTER: the leader starts it; everyone has 10 s to pick a character. Then characters are LOCKED for the whole raid (TuskService refuses "Select"/"Character" while the player has RaidLocked). 3. THE LINEUP: the party is brought into the Mansion's court and stood in two rows (the front row kneeling) for a lineup shot. 4. THE FIGHT: VAMPIRE DIO, a big DIO NPC (StandBots.spawnCustom, using DIO's real moves plus his vampire moves and look from RaidBoss), fights only the party. Nobody in the party can hurt a teammate or Jonathan (RaidTeam). At 66% and 33% health his ultimate is charged at once (ZA WARUDO / ROAD ROLLER) and zombies climb out of the graveyard. 5. THE END: DIO falls -> everyone in the party gets Cash, the "THE END?" lineup and achievement, then they're sent back to where they were on the map. Everyone in it goes down (or time runs out) -> the raid fails. Someone who goes down is out of the raid (and free to switch characters again). Only one raid at a time (there's one raid mansion). Numbers: TuskConfig.Raid.
 
 ## How to add it
 1. In Studio's Explorer, find **SpinServer** (ServerScriptService › SpinServer).
@@ -39,7 +39,9 @@ Back to [[Where To Put Code]]
 	  3. THE LINEUP: the party is brought into the Mansion's court and stood
 	     in two rows (the front row kneeling) for a lineup shot.
 	  4. THE FIGHT: VAMPIRE DIO, a big DIO NPC (StandBots.spawnCustom, using
-	     DIO's real moves), fights only the party. At 66% and 33% health his
+	     DIO's real moves plus his vampire moves and look from RaidBoss),
+	     fights only the party. Nobody in the party can hurt a teammate or
+	     Jonathan (RaidTeam). At 66% and 33% health his
 	     ultimate is charged at once (ZA WARUDO / ROAD ROLLER) and zombies
 	     climb out of the graveyard.
 	  5. THE END: DIO falls -> everyone in the party gets Cash, the "THE END?"
@@ -112,6 +114,20 @@ local function sendLobby(party)
 	for _, p in ipairs(party.Members) do
 		send(p, "Lobby", { Leader = party.Leader.UserId, Members = listOf(party), Invited = invited, Busy = raid ~= nil and raid.Party ~= party, InRaid = raid ~= nil and raid.Party == party, Phase = party.Phase or "Lobby" })
 	end
+end
+
+local RaidBossMod
+local function raidBoss()
+	if RaidBossMod == nil then
+		local ok, mod = pcall(function()
+			return require(script.Parent.RaidBoss)
+		end)
+		RaidBossMod = ok and mod or false
+		if not ok then
+			warn("[RaidService] RaidBoss: " .. tostring(mod))
+		end
+	end
+	return RaidBossMod or nil
 end
 
 local RaidArena
@@ -248,6 +264,12 @@ local function dressJonathan(model)
 		if not base then
 			return nil
 		end
+		local ok, k = pcall(function()
+			return model:GetScale()
+		end)
+		k = (ok and type(k) == "number" and k > 0) and k or 1
+		size = size * k
+		offset = CFrame.new(offset.Position * k) * (offset - offset.Position)
 		local p = Instance.new("Part")
 		p.Name = "Jonathan" .. name
 		p.Size = size
@@ -399,6 +421,33 @@ local function aliveCount(r)
 	return n
 end
 
+-- TEAMS: everyone in the raid (and Jonathan) share one RaidTeam tag, and
+-- DIO and his zombies share another. CombatAdapter refuses any hit between
+-- two characters with the same tag: no hurting your teammates or Jonathan
+-- (and DIO's freeze can't hurt his own zombies).
+local function tagTeam(model, team)
+	if model then
+		model:SetAttribute("RaidTeam", team)
+	end
+end
+RaidService.tagTeam = tagTeam
+
+local function raidTargets(r)
+	return function()
+		local out = {}
+		for p in pairs(r.Alive) do
+			local c = r.Characters[p]
+			if c and c.Parent then
+				table.insert(out, c)
+			end
+		end
+		if r.Ally and r.Ally.Model and r.Ally.Model.Parent then
+			table.insert(out, r.Ally.Model)
+		end
+		return out
+	end
+end
+
 -- Teleport someone far away safely: ask Roblox to load the area round the
 -- spot first (with Workspace.StreamingEnabled the player would otherwise land
 -- in nothing and get "Gameplay Paused" while it loads).
@@ -444,6 +493,11 @@ local function endRaid(won)
 	end
 	for _, p in ipairs(party.Members) do
 		p:SetAttribute("RaidLocked", nil)
+	end
+	for _, c in pairs(r.Characters) do
+		if c.Parent then
+			c:SetAttribute("RaidTeam", nil)
+		end
 	end
 	local homeIn = 0
 	if won then
@@ -523,6 +577,7 @@ local function spawnMinions(r, count)
 			Aggro = 400, Leash = 600,
 		})
 		if bot then
+			tagTeam(bot.Model, "Boss" .. r.Token)
 			table.insert(r.Minions, bot)
 		end
 	end
@@ -552,6 +607,10 @@ local function watch(r)
 					r.Phase = 3
 					standBots().chargeUlt(boss)
 					hum.WalkSpeed = (cfg.BossWalkSpeed or 17) * 1.2
+					local RB = raidBoss()
+					if RB then
+						RB.enrage(boss.Model)
+					end
 					spawnMinions(r, (cfg.Minions or { 2, 4 })[2] + extra)
 				end
 				local ally = r.Ally and r.Ally.Humanoid
@@ -571,6 +630,9 @@ local function watch(r)
 					r.Alive[p] = nil
 					r.Return[p] = nil
 					p:SetAttribute("RaidLocked", nil)
+					if c then
+						c:SetAttribute("RaidTeam", nil)
+					end
 					send(p, "Out", {})
 				end
 			end
@@ -613,6 +675,7 @@ local function begin(party)
 			p:SetAttribute("RaidLocked", true)
 			r.Alive[p] = true
 			r.Characters[p] = c
+			tagTeam(c, "Party" .. token)
 			r.Return[p] = root.CFrame + Vector3.new(0, 2, 0)
 			hum.Health = hum.MaxHealth
 			local pos, row = spots.Entrance(i, n)
@@ -659,6 +722,7 @@ local function begin(party)
 		})
 		if ally then
 			r.Ally = ally
+			tagTeam(ally.Model, "Party" .. token)
 			dressJonathan(ally.Model)
 			ally.Model:PivotTo(CFrame.lookAt(pos, spots.Boss))
 		end
@@ -675,11 +739,20 @@ local function begin(party)
 		if raid ~= r then
 			return
 		end
+		local RB = raidBoss()
 		local boss = B and B.spawnCustom({
 			Act = act, Who = who, Name = cfg.BossName or "VAMPIRE DIO",
 			Position = spots.Boss,
 			Health = (cfg.BossHealth or 900) + (cfg.HealthPerPlayer or 500) * math.max(0, aliveCount(r) - 1),
 			Scale = cfg.BossScale or 1.45, WalkSpeed = cfg.BossWalkSpeed or 17,
+			Look = RB and RB.Look or nil, SkipOutfits = RB ~= nil,
+			Attack = RB and RB.attack(raidTargets(r), function(bot, character, info)
+				return raid == r and S.hit(bot.Player, character, info)
+			end, function(bot, seconds)
+				if bot.State and S.lock then
+					S.lock(bot.State, seconds)
+				end
+			end) or nil,
 			Filter = function(player)
 				return raid == r and r.Alive[player] == true
 			end,
@@ -697,6 +770,10 @@ local function begin(party)
 			return
 		end
 		r.Boss = boss
+		tagTeam(boss.Model, "Boss" .. token)
+		if RB then
+			RB.dress(boss.Model)
+		end
 		for p in pairs(r.Alive) do
 			send(p, "Started", { Boss = cfg.BossName or "VAMPIRE DIO", Health = boss.Humanoid.MaxHealth, TimeLimit = cfg.TimeLimit or 600, Ally = r.Ally and "JONATHAN JOESTAR" or nil })
 		end

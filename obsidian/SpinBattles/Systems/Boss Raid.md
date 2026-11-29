@@ -48,3 +48,24 @@ Server: `RaidService`, `RaidArena` (the raid's own mansion), and `StandBots.spaw
    - **Failure:** if the whole party goes down, or **10 minutes** pass, the raid fails.
 
 **Boss fallback:** if DIO's pack isn't installed, the boss is the first installed of Diavolo, Pucci, Jotaro or Kira (or Johnny).
+
+## Vampire DIO's look and moves (`RaidBoss`)
+**The look:** his own outfit, which character outfits skip.
+- **Head:** pale skin, glowing red eyes, swept-back golden hair with bangs and spikes, and a gold heart headband.
+- **Clothes:** a high-collared dark green vest with gold trim and a heart on the chest, a gold belt, gold heart knee pads and a long crimson cape.
+- **Mist:** a red mist and glow surround him, and both thicken in phase 3.
+
+**His vampire moves:** these come on top of DIO's own (M1s, knives, ZA WARUDO). Each one is **warned first** so it can be dodged.
+- **SPACE RIPPER STINGY EYES:** his eyes flare and a red line marks the ground. After 0.75 s two beams shoot down it, 80 studs long, dealing 28 damage to **everyone** on the line. Every 7 s.
+- **VAPORIZATION FREEZING:** frost spreads round his feet. After 0.8 s everyone within 14 studs is frozen in ice: 20 damage and a 1.8 s stun. Every 9 s.
+- **BLOOD DRAIN** ("YOUR BLOOD IS MINE!"): he lunges up to 26 studs at someone and drinks, dealing 22 damage and healing himself 50. Every 11 s.
+- **Phase 3:** every move comes back 35% faster, and his eyes burn brighter.
+
+Numbers: `TuskConfig.Raid.Boss`.
+
+## No friendly fire
+- **The party:** everyone in a raid, and Jonathan, share a `RaidTeam` tag, and CombatAdapter refuses any hit between two characters with the same tag.
+  - You can't hurt your teammates or Jonathan, and he can't hurt you.
+  - This covers every move, area attacks and ultimates included.
+- **The boss side:** DIO and his zombies share a different tag, so his freeze and beams can't hurt his own zombies.
+- **Removing the tag:** it's removed when you go down or the raid ends. Outside a raid, nothing changes.

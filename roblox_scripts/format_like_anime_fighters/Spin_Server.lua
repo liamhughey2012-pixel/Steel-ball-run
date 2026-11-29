@@ -1252,6 +1252,12 @@ TuskConfig.Raid = {
 	ArenaOrigin = Vector3.new(-6000, 0, 0), -- the raid's own huge mansion, far off the map
 	SoloAlly = true, -- going alone? Jonathan Joestar fights with you
 	AllyHealth = 700,
+	Boss = { -- VAMPIRE DIO's own moves (RaidBoss); each is warned first. Cooldowns x EnragedCooldown in phase 3.
+		EyesRange = 70, EyesEvery = 7, EyesWindup = 0.75, EyesLength = 80, EyesWidth = 3, EyesDamage = 28, -- SPACE RIPPER STINGY EYES
+		FreezeRange = 13, FreezeEvery = 9, FreezeWindup = 0.8, FreezeRadius = 14, FreezeDamage = 20, FreezeStun = 1.8, -- VAPORIZATION FREEZING
+		DrainRange = 26, DrainEvery = 11, DrainDamage = 22, DrainHeal = 50, -- BLOOD DRAIN
+		EnragedCooldown = 0.65,
+	},
 	Ally = { -- Jonathan: Hamon punches, plus SUNLIGHT YELLOW OVERDRIVE every few seconds
 		WalkSpeed = 19, OverdriveRange = 9, OverdriveEvery = 4.5, OverdriveDamage = 30, -- (x2 on DIO and his zombies)
 	},
@@ -3645,6 +3651,15 @@ function Adapter.canBeHit(attackerPlayer, targetCharacter)
 	if not Adapter.Settings.FriendlyFire and attackerPlayer then
 		local targetPlayer = Players:GetPlayerFromCharacter(targetCharacter)
 		if targetPlayer and not attackerPlayer.Neutral and not targetPlayer.Neutral and targetPlayer.Team == attackerPlayer.Team then
+			return false
+		end
+	end
+	-- BOSS RAID: teammates (and their ally Jonathan) share a RaidTeam tag and
+	-- can't hurt each other; nor can DIO and his zombies.
+	local team = targetCharacter:GetAttribute("RaidTeam")
+	if team and attackerPlayer then
+		local ac = attackerPlayer.Character
+		if ac and ac.GetAttribute and ac:GetAttribute("RaidTeam") == team then
 			return false
 		end
 	end
@@ -11045,6 +11060,363 @@ return RaidArena
 end
 
 -- ======================================================================
+-- MODULE: RaidBoss
+-- ======================================================================
+__modules["RaidBoss"] = function()
+--[[
+	RaidBoss  (ServerScriptService.SpinServer.RaidBoss)
+
+	VAMPIRE DIO, the BOSS RAID's boss (RaidService spawns him).
+
+	THE LOOK (his own; character outfits skip him): pale skin, glowing red
+	eyes, swept-back golden hair with bangs and spikes, a gold heart
+	headband, a high-collared dark green vest with gold trim and a heart on
+	the chest, gold heart knee pads, a long crimson cape, and a red mist
+	round him (it thickens in phase 3).
+
+	THE MOVES (on top of DIO's own: M1s, knives, ZA WARUDO). Each one is
+	warned first so it can be dodged:
+	  * SPACE RIPPER STINGY EYES: his eyes flare and a red line marks the
+	    ground, then two pressurised beams shoot straight down it. Hits
+	    everyone on the line.
+	  * VAPORIZATION FREEZING: frost creeps out round his feet, then
+	    everything close freezes: damage and a long stun.
+	  * BLOOD DRAIN: he lunges at someone, grabs them and drinks: damage,
+	    and he heals.
+	  * PHASE 3 (under 33%): the mist turns thick, his eyes burn brighter
+	    and every move comes back faster.
+	Numbers: TuskConfig.Raid.Boss.
+]]
+
+local Shared = nil -- (bundled: modules are inlined)
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
+
+local RaidBoss = {}
+
+local COL = {
+	Skin = Color3.fromRGB(242, 228, 214),
+	Vest = Color3.fromRGB(34, 74, 52),
+	VestDark = Color3.fromRGB(22, 48, 34),
+	Legs = Color3.fromRGB(28, 28, 34),
+	Hair = Color3.fromRGB(255, 214, 92),
+	HairDark = Color3.fromRGB(222, 170, 52),
+	Gold = Color3.fromRGB(232, 186, 64),
+	Eye = Color3.fromRGB(255, 30, 40),
+	Cape = Color3.fromRGB(140, 16, 28),
+	Frost = Color3.fromRGB(170, 220, 255),
+	Blood = Color3.fromRGB(200, 10, 30),
+}
+RaidBoss.Look = { Skin = COL.Skin, Torso = COL.Vest, Legs = COL.Legs }
+
+local function cfgBoss()
+	return (TuskConfig.Raid or {}).Boss or {}
+end
+
+-- How big the model is (the boss is scaled up).
+local function scaleOf(model)
+	local ok, s = pcall(function()
+		return model:GetScale()
+	end)
+	return (ok and type(s) == "number" and s > 0) and s or 1
+end
+
+-- Weld a piece onto a body part (sizes and offsets in normal-size studs).
+local function piece(model, k, partName, name, size, offset, color, material, props)
+	local base = model:FindFirstChild(partName)
+	if not base then
+		return nil
+	end
+	local p = Instance.new("Part")
+	p.Name = "Boss" .. name
+	p.Size = size * k
+	p.Color = color
+	p.Material = material or Enum.Material.SmoothPlastic
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.Massless = true
+	p.CFrame = base.CFrame * (CFrame.new(offset.Position * k) * (offset - offset.Position))
+	if props then
+		for key, v in pairs(props) do
+			p[key] = v
+		end
+	end
+	local w = Instance.new("WeldConstraint")
+	w.Part0 = base
+	w.Part1 = p
+	w.Parent = p
+	p.Parent = model
+	return p
+end
+
+function RaidBoss.dress(model)
+	local k = scaleOf(model)
+	for _, acc in ipairs(model:GetChildren()) do
+		if acc:IsA("Accessory") then
+			acc:Destroy()
+		end
+	end
+	local neon = Enum.Material.Neon
+	-- Hair: swept back and up, bangs over the forehead, spikes behind.
+	piece(model, k, "Head", "Hair", Vector3.new(1.3, 0.5, 1.3), CFrame.new(0, 0.52, 0.06), COL.Hair, Enum.Material.Fabric)
+	piece(model, k, "Head", "HairBack", Vector3.new(1.32, 1.1, 0.45), CFrame.new(0, 0.1, 0.56), COL.Hair, Enum.Material.Fabric)
+	for i, x in ipairs({ -0.42, 0, 0.42 }) do
+		piece(model, k, "Head", "Spike" .. i, Vector3.new(0.34, 0.75, 0.34), CFrame.new(x, 0.7, 0.42) * CFrame.Angles(-0.7, 0, x * 0.6), COL.HairDark, Enum.Material.Fabric)
+	end
+	piece(model, k, "Head", "BangL", Vector3.new(0.3, 0.6, 0.18), CFrame.new(-0.36, 0.2, -0.62) * CFrame.Angles(0, 0, 0.25), COL.Hair, Enum.Material.Fabric)
+	piece(model, k, "Head", "BangR", Vector3.new(0.3, 0.6, 0.18), CFrame.new(0.36, 0.2, -0.62) * CFrame.Angles(0, 0, -0.25), COL.Hair, Enum.Material.Fabric)
+	-- The heart headband.
+	piece(model, k, "Head", "Band", Vector3.new(1.26, 0.16, 1.26), CFrame.new(0, 0.3, 0), COL.Gold, Enum.Material.Metal)
+	piece(model, k, "Head", "BandHeart", Vector3.new(0.28, 0.28, 0.08), CFrame.new(0, 0.32, -0.64) * CFrame.Angles(0, 0, math.pi / 4), COL.Gold, Enum.Material.Metal)
+	-- Glowing red eyes.
+	for _, x in ipairs({ -0.2, 0.2 }) do
+		local eye = piece(model, k, "Head", "Eye", Vector3.new(0.18, 0.08, 0.05), CFrame.new(x, 0.06, -0.6), COL.Eye, neon)
+		if eye then
+			local l = Instance.new("PointLight")
+			l.Name = "EyeLight"
+			l.Color = COL.Eye
+			l.Range = 4 * k
+			l.Brightness = 2
+			l.Parent = eye
+		end
+	end
+	-- High collar, vest trim, the heart on the chest.
+	piece(model, k, "UpperTorso", "Collar", Vector3.new(1.6, 0.55, 1.15), CFrame.new(0, 0.95, 0.05), COL.VestDark, Enum.Material.Fabric)
+	piece(model, k, "UpperTorso", "Trim", Vector3.new(0.14, 1.5, 0.06), CFrame.new(0, 0, -0.53), COL.Gold, Enum.Material.Metal)
+	piece(model, k, "UpperTorso", "ChestHeart", Vector3.new(0.42, 0.42, 0.08), CFrame.new(0, 0.25, -0.56) * CFrame.Angles(0, 0, math.pi / 4), COL.Gold, Enum.Material.Metal)
+	piece(model, k, "LowerTorso", "Belt", Vector3.new(2.04, 0.3, 1.08), CFrame.new(0, 0.1, 0), COL.Gold, Enum.Material.Metal)
+	-- Gold heart knee pads.
+	for _, side in ipairs({ "Left", "Right" }) do
+		piece(model, k, side .. "LowerLeg", "Knee", Vector3.new(0.55, 0.55, 0.1), CFrame.new(0, 0.45, -0.52) * CFrame.Angles(0, 0, math.pi / 4), COL.Gold, Enum.Material.Metal)
+		piece(model, k, side .. "UpperArm", "Shoulder", Vector3.new(1.12, 0.32, 1.12), CFrame.new(0, 0.35, 0), COL.VestDark, Enum.Material.Fabric)
+	end
+	-- The long crimson cape.
+	piece(model, k, "UpperTorso", "Cape", Vector3.new(2.3, 4.4, 0.12), CFrame.new(0, -1.3, 0.62) * CFrame.Angles(0.12, 0, 0), COL.Cape, Enum.Material.Fabric)
+	-- The red mist.
+	local root = model:FindFirstChild("HumanoidRootPart")
+	if root then
+		local mist = Instance.new("ParticleEmitter")
+		mist.Name = "BossMist"
+		mist.Color = ColorSequence.new(COL.Blood)
+		mist.LightEmission = 0.6
+		mist.Transparency = NumberSequence.new(0.6, 1)
+		mist.Size = NumberSequence.new(1.5 * k, 3 * k)
+		mist.Lifetime = NumberRange.new(0.8, 1.4)
+		mist.Rate = 10
+		mist.Speed = NumberRange.new(1, 3)
+		mist.SpreadAngle = Vector2.new(180, 180)
+		mist.Parent = root
+		local light = Instance.new("PointLight")
+		light.Name = "BossGlow"
+		light.Color = COL.Blood
+		light.Range = 14 * k
+		light.Brightness = 1.2
+		light.Parent = root
+	end
+	model:SetAttribute("RaidBossLook", "VampireDio")
+end
+
+-- Phase 3: the mist turns thick and his eyes burn.
+function RaidBoss.enrage(model)
+	local root = model and model:FindFirstChild("HumanoidRootPart")
+	local mist = root and root:FindFirstChild("BossMist")
+	if mist then
+		mist.Rate = 34
+	end
+	local glow = root and root:FindFirstChild("BossGlow")
+	if glow then
+		glow.Brightness = 3
+	end
+	for _, d in ipairs(model:GetDescendants()) do
+		if d.Name == "EyeLight" then
+			d.Brightness = 5
+			d.Range = d.Range * 2
+		end
+	end
+	model:SetAttribute("Enraged", true)
+end
+
+---------------------------------------------------------------------------
+-- Moves
+---------------------------------------------------------------------------
+local function fxPart(props, life)
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.Material = Enum.Material.Neon
+	for key, v in pairs(props) do
+		p[key] = v
+	end
+	p.Parent = workspace
+	task.delay(life or 0.5, function()
+		p:Destroy()
+	end)
+	return p
+end
+
+local function grow(part, time, goal)
+	local ok, TweenService = pcall(function()
+		return game:GetService("TweenService")
+	end)
+	if ok and TweenService and TweenService.Create and TweenInfo then
+		TweenService:Create(part, TweenInfo.new(time, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), goal):Play()
+	end
+end
+
+-- The move's name over his head.
+local function shout(model, text, color)
+	local head = model and model:FindFirstChild("Head")
+	if not head then
+		return
+	end
+	local bb = Instance.new("BillboardGui")
+	bb.Name = "BossLine"
+	bb.Size = UDim2.fromOffset(380, 46)
+	bb.StudsOffset = Vector3.new(0, 4.5, 0)
+	bb.AlwaysOnTop = true
+	bb.MaxDistance = 160
+	local t = Instance.new("TextLabel")
+	t.BackgroundTransparency = 1
+	t.Size = UDim2.fromScale(1, 1)
+	t.Font = Enum.Font.Bangers
+	t.TextScaled = true
+	t.Text = text
+	t.TextColor3 = color
+	t.TextStrokeTransparency = 0
+	t.Parent = bb
+	bb.Parent = head
+	task.delay(1.6, function()
+		bb:Destroy()
+	end)
+end
+
+local function flat(v)
+	return Vector3.new(v.X, 0, v.Z)
+end
+
+-- Distance from a point to a segment (for the eye beams).
+local function toSegment(p, a, b)
+	local ab = b - a
+	local t = math.clamp((p - a):Dot(ab) / math.max(ab:Dot(ab), 1e-6), 0, 1)
+	return (a + ab * t - p).Magnitude
+end
+RaidBoss.toSegment = toSegment
+
+-- bot.Attack for the boss. targets() -> { character... } (the raid party
+-- and their ally); hit(bot, character, info) deals the damage.
+function RaidBoss.attack(targets, hit, lock)
+	local c = cfgBoss()
+	return function(bot, target, dist, aim)
+		local now = os.clock()
+		local model = bot.Model
+		local root = model and model:FindFirstChild("HumanoidRootPart")
+		local tr = target and target:FindFirstChild("HumanoidRootPart")
+		if not root or not tr then
+			return false
+		end
+		bot.Moves = bot.Moves or { Eyes = now + 3, Freeze = now + 5, Drain = now + 7 }
+		local rate = model:GetAttribute("Enraged") and (c.EnragedCooldown or 0.65) or 1
+		local k = scaleOf(model)
+		local M = bot.Moves
+
+		-- VAPORIZATION FREEZING: someone's right next to him.
+		if dist <= (c.FreezeRange or 13) and now >= M.Freeze then
+			M.Freeze = now + (c.FreezeEvery or 9) * rate
+			local windup = c.FreezeWindup or 0.8
+			lock(bot, windup + 0.4)
+			shout(model, "VAPORIZATION FREEZING!", COL.Frost)
+			local radius = c.FreezeRadius or 14
+			local ground = root.Position - Vector3.new(0, 2.6 * k, 0)
+			local warn = fxPart({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.2, 2, 2), CFrame = CFrame.new(ground) * CFrame.Angles(0, 0, math.pi / 2), Color = COL.Frost, Transparency = 0.5 }, windup + 0.1)
+			grow(warn, windup, { Size = Vector3.new(0.2, radius * 2, radius * 2) })
+			task.delay(windup, function()
+				if not model.Parent then
+					return
+				end
+				local burst = fxPart({ Shape = Enum.PartType.Ball, Size = Vector3.new(4, 4, 4), CFrame = CFrame.new(root.Position), Color = COL.Frost, Transparency = 0.3, Material = Enum.Material.Ice }, 0.6)
+				grow(burst, 0.4, { Size = Vector3.new(radius * 2, radius * 2, radius * 2), Transparency = 1 })
+				for _, ch in ipairs(targets()) do
+					local r2 = ch:FindFirstChild("HumanoidRootPart")
+					if r2 and (flat(r2.Position) - flat(root.Position)).Magnitude <= radius then
+						hit(bot, ch, { Damage = c.FreezeDamage or 20, Stun = c.FreezeStun or 1.8, Knockback = 0, Direction = r2.Position - root.Position, Position = r2.Position, Source = "VampireFreeze" })
+						-- (Ice on them while they're frozen.)
+						local ice = fxPart({ Size = Vector3.new(3, 5.5, 3), CFrame = r2.CFrame, Color = COL.Frost, Transparency = 0.45, Material = Enum.Material.Ice }, c.FreezeStun or 1.8)
+						ice.Name = "FrozenIce"
+					end
+				end
+			end)
+			return true
+		end
+
+		-- BLOOD DRAIN: a lunge at someone in reach.
+		if dist <= (c.DrainRange or 26) and dist > 6 and now >= M.Drain then
+			M.Drain = now + (c.DrainEvery or 11) * rate
+			lock(bot, 1.1)
+			shout(model, "YOUR BLOOD IS MINE!", COL.Blood)
+			local trail = fxPart({ Size = Vector3.new(0.6 * k, 0.6 * k, dist), CFrame = CFrame.lookAt((root.Position + tr.Position) / 2, tr.Position), Color = COL.Blood, Transparency = 0.4 }, 0.35)
+			grow(trail, 0.3, { Transparency = 1 })
+			task.delay(0.35, function()
+				if not model.Parent or not target.Parent or not tr.Parent then
+					return
+				end
+				local to = tr.Position - flat(tr.Position - root.Position).Unit * 3
+				model:PivotTo(CFrame.lookAt(to, Vector3.new(tr.Position.X, to.Y, tr.Position.Z)))
+				if hit(bot, target, { Damage = c.DrainDamage or 22, Stun = 1, Knockback = 0, Direction = tr.Position - root.Position, Position = tr.Position, Source = "VampireDrain" }) then
+					local hum = bot.Humanoid
+					if hum and hum.Health > 0 then
+						hum.Health = math.min(hum.MaxHealth, hum.Health + (c.DrainHeal or 50))
+					end
+					for i = 1, 6 do
+						local drop = fxPart({ Shape = Enum.PartType.Ball, Size = Vector3.new(0.5, 0.5, 0.5), CFrame = CFrame.new(tr.Position + Vector3.new(math.random() - 0.5, math.random(), math.random() - 0.5) * 2), Color = COL.Blood }, 0.5)
+						grow(drop, 0.45, { CFrame = CFrame.new(root.Position + Vector3.new(0, 1, 0)), Transparency = 1 })
+					end
+				end
+			end)
+			return true
+		end
+
+		-- SPACE RIPPER STINGY EYES: down a line, at range.
+		if dist <= (c.EyesRange or 70) and dist > 8 and now >= M.Eyes then
+			M.Eyes = now + (c.EyesEvery or 7) * rate
+			local windup = c.EyesWindup or 0.75
+			lock(bot, windup + 0.5)
+			shout(model, "SPACE RIPPER STINGY EYES!", COL.Eye)
+			local head = model:FindFirstChild("Head")
+			local from = head and head.Position or root.Position
+			local dir = (tr.Position - from).Unit
+			local length = c.EyesLength or 80
+			local to = from + dir * length
+			-- The warning line on the ground.
+			local mid = (flat(from) + flat(to)) / 2 + Vector3.new(0, tr.Position.Y - 2.8, 0)
+			fxPart({ Size = Vector3.new(1.2, 0.1, length), CFrame = CFrame.lookAt(mid, mid + flat(dir)), Color = COL.Eye, Transparency = 0.55 }, windup)
+			task.delay(windup, function()
+				if not model.Parent then
+					return
+				end
+				for _, side in ipairs({ -0.25, 0.25 }) do
+					local offset = (head and head.CFrame.RightVector or Vector3.new(1, 0, 0)) * side * k
+					local beam = fxPart({ Size = Vector3.new(0.3 * k, 0.3 * k, length), CFrame = CFrame.lookAt(from + offset + dir * length / 2, to + offset), Color = COL.Eye }, 0.3)
+					grow(beam, 0.28, { Transparency = 1 })
+				end
+				for _, ch in ipairs(targets()) do
+					local r2 = ch:FindFirstChild("HumanoidRootPart")
+					if r2 and toSegment(r2.Position, from, to) <= (c.EyesWidth or 3) then
+						hit(bot, ch, { Damage = c.EyesDamage or 28, Stun = 0.6, Knockback = 30, Direction = dir, Position = r2.Position, Unblockable = false, Source = "VampireEyes" })
+					end
+				end
+			end)
+			return true
+		end
+		return false
+	end
+end
+
+return RaidBoss
+end
+
+-- ======================================================================
 -- MODULE: RaidService
 -- ======================================================================
 __modules["RaidService"] = function()
@@ -11063,7 +11435,9 @@ __modules["RaidService"] = function()
 	  3. THE LINEUP: the party is brought into the Mansion's court and stood
 	     in two rows (the front row kneeling) for a lineup shot.
 	  4. THE FIGHT: VAMPIRE DIO, a big DIO NPC (StandBots.spawnCustom, using
-	     DIO's real moves), fights only the party. At 66% and 33% health his
+	     DIO's real moves plus his vampire moves and look from RaidBoss),
+	     fights only the party. Nobody in the party can hurt a teammate or
+	     Jonathan (RaidTeam). At 66% and 33% health his
 	     ultimate is charged at once (ZA WARUDO / ROAD ROLLER) and zombies
 	     climb out of the graveyard.
 	  5. THE END: DIO falls -> everyone in the party gets Cash, the "THE END?"
@@ -11136,6 +11510,20 @@ local function sendLobby(party)
 	for _, p in ipairs(party.Members) do
 		send(p, "Lobby", { Leader = party.Leader.UserId, Members = listOf(party), Invited = invited, Busy = raid ~= nil and raid.Party ~= party, InRaid = raid ~= nil and raid.Party == party, Phase = party.Phase or "Lobby" })
 	end
+end
+
+local RaidBossMod
+local function raidBoss()
+	if RaidBossMod == nil then
+		local ok, mod = pcall(function()
+			return __require("RaidBoss")
+		end)
+		RaidBossMod = ok and mod or false
+		if not ok then
+			warn("[RaidService] RaidBoss: " .. tostring(mod))
+		end
+	end
+	return RaidBossMod or nil
 end
 
 local RaidArena
@@ -11272,6 +11660,12 @@ local function dressJonathan(model)
 		if not base then
 			return nil
 		end
+		local ok, k = pcall(function()
+			return model:GetScale()
+		end)
+		k = (ok and type(k) == "number" and k > 0) and k or 1
+		size = size * k
+		offset = CFrame.new(offset.Position * k) * (offset - offset.Position)
 		local p = Instance.new("Part")
 		p.Name = "Jonathan" .. name
 		p.Size = size
@@ -11423,6 +11817,33 @@ local function aliveCount(r)
 	return n
 end
 
+-- TEAMS: everyone in the raid (and Jonathan) share one RaidTeam tag, and
+-- DIO and his zombies share another. CombatAdapter refuses any hit between
+-- two characters with the same tag: no hurting your teammates or Jonathan
+-- (and DIO's freeze can't hurt his own zombies).
+local function tagTeam(model, team)
+	if model then
+		model:SetAttribute("RaidTeam", team)
+	end
+end
+RaidService.tagTeam = tagTeam
+
+local function raidTargets(r)
+	return function()
+		local out = {}
+		for p in pairs(r.Alive) do
+			local c = r.Characters[p]
+			if c and c.Parent then
+				table.insert(out, c)
+			end
+		end
+		if r.Ally and r.Ally.Model and r.Ally.Model.Parent then
+			table.insert(out, r.Ally.Model)
+		end
+		return out
+	end
+end
+
 -- Teleport someone far away safely: ask Roblox to load the area round the
 -- spot first (with Workspace.StreamingEnabled the player would otherwise land
 -- in nothing and get "Gameplay Paused" while it loads).
@@ -11468,6 +11889,11 @@ local function endRaid(won)
 	end
 	for _, p in ipairs(party.Members) do
 		p:SetAttribute("RaidLocked", nil)
+	end
+	for _, c in pairs(r.Characters) do
+		if c.Parent then
+			c:SetAttribute("RaidTeam", nil)
+		end
 	end
 	local homeIn = 0
 	if won then
@@ -11547,6 +11973,7 @@ local function spawnMinions(r, count)
 			Aggro = 400, Leash = 600,
 		})
 		if bot then
+			tagTeam(bot.Model, "Boss" .. r.Token)
 			table.insert(r.Minions, bot)
 		end
 	end
@@ -11576,6 +12003,10 @@ local function watch(r)
 					r.Phase = 3
 					standBots().chargeUlt(boss)
 					hum.WalkSpeed = (cfg.BossWalkSpeed or 17) * 1.2
+					local RB = raidBoss()
+					if RB then
+						RB.enrage(boss.Model)
+					end
 					spawnMinions(r, (cfg.Minions or { 2, 4 })[2] + extra)
 				end
 				local ally = r.Ally and r.Ally.Humanoid
@@ -11595,6 +12026,9 @@ local function watch(r)
 					r.Alive[p] = nil
 					r.Return[p] = nil
 					p:SetAttribute("RaidLocked", nil)
+					if c then
+						c:SetAttribute("RaidTeam", nil)
+					end
 					send(p, "Out", {})
 				end
 			end
@@ -11637,6 +12071,7 @@ local function begin(party)
 			p:SetAttribute("RaidLocked", true)
 			r.Alive[p] = true
 			r.Characters[p] = c
+			tagTeam(c, "Party" .. token)
 			r.Return[p] = root.CFrame + Vector3.new(0, 2, 0)
 			hum.Health = hum.MaxHealth
 			local pos, row = spots.Entrance(i, n)
@@ -11683,6 +12118,7 @@ local function begin(party)
 		})
 		if ally then
 			r.Ally = ally
+			tagTeam(ally.Model, "Party" .. token)
 			dressJonathan(ally.Model)
 			ally.Model:PivotTo(CFrame.lookAt(pos, spots.Boss))
 		end
@@ -11699,11 +12135,20 @@ local function begin(party)
 		if raid ~= r then
 			return
 		end
+		local RB = raidBoss()
 		local boss = B and B.spawnCustom({
 			Act = act, Who = who, Name = cfg.BossName or "VAMPIRE DIO",
 			Position = spots.Boss,
 			Health = (cfg.BossHealth or 900) + (cfg.HealthPerPlayer or 500) * math.max(0, aliveCount(r) - 1),
 			Scale = cfg.BossScale or 1.45, WalkSpeed = cfg.BossWalkSpeed or 17,
+			Look = RB and RB.Look or nil, SkipOutfits = RB ~= nil,
+			Attack = RB and RB.attack(raidTargets(r), function(bot, character, info)
+				return raid == r and S.hit(bot.Player, character, info)
+			end, function(bot, seconds)
+				if bot.State and S.lock then
+					S.lock(bot.State, seconds)
+				end
+			end) or nil,
 			Filter = function(player)
 				return raid == r and r.Alive[player] == true
 			end,
@@ -11721,6 +12166,10 @@ local function begin(party)
 			return
 		end
 		r.Boss = boss
+		tagTeam(boss.Model, "Boss" .. token)
+		if RB then
+			RB.dress(boss.Model)
+		end
 		for p in pairs(r.Alive) do
 			send(p, "Started", { Boss = cfg.BossName or "VAMPIRE DIO", Health = boss.Humanoid.MaxHealth, TimeLimit = cfg.TimeLimit or 600, Ally = r.Ally and "JONATHAN JOESTAR" or nil })
 		end
