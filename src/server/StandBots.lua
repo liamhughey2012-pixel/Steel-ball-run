@@ -658,6 +658,10 @@ local function think(bot, now)
 		root.CFrame = CFrame.lookAt(root.Position, flatTarget)
 	end
 	local aim = (tr.Position - root.Position).Unit
+	-- A custom bot's own special move (the raid's Jonathan: Hamon overdrives).
+	if bot.Attack and bot.Attack(bot, target, dist, aim) then
+		return
+	end
 	local silenced = S.isSilenced and S.isSilenced(model)
 	if not bot.NoUlt and not silenced and bot.Player:GetAttribute("TuskUlt") and bot.Player:GetAttribute("TuskUlt") >= TuskConfig.Ultimate.MaxMeter and dist < 22 and now >= bot.NextUlt then
 		bot.NextUlt = now + 5
@@ -690,7 +694,9 @@ end
 --            NoUlt, Look = { Skin, Torso, Legs }, OnDied = function(bot),
 --            TargetModels = function() -> { models } (NPCs it may also fight),
 --            Follow = function() -> Vector3 (where it waits when idle),
---            SkipOutfits = true (no character outfit; build your own) }
+--            SkipOutfits = true (no character outfit; build your own),
+--            NoStand = true (no Stand shown), Attack = function(bot, target,
+--            dist, aim) -> true if it did its own move this think }
 -- Returns the bot (bot.Model, bot.Humanoid, bot.Player, bot.State) or nil.
 ---------------------------------------------------------------------------
 local customId = 0
@@ -725,6 +731,9 @@ function StandBots.spawnCustom(opts)
 	if opts.SkipOutfits then
 		model:SetAttribute("SkipOutfits", true)
 	end
+	if opts.NoStand then
+		model:SetAttribute("NoStand", true)
+	end
 	model:PivotTo(CFrame.new(opts.Position or Vector3.new()))
 	local humanoid = model:FindFirstChildOfClass("Humanoid")
 	humanoid.DisplayName = name
@@ -748,7 +757,7 @@ function StandBots.spawnCustom(opts)
 		Slot = key, Player = botPlayer, Model = model, Humanoid = humanoid, Home = opts.Position or Vector3.new(), Who = who,
 		NextThink = 0, NextAbility = os.clock() + 1.5, NextUlt = 0, SpawnedAt = os.clock(),
 		Custom = true, Filter = opts.Filter, Aggro = opts.Aggro, Leash = opts.Leash, NoAbilities = opts.NoAbilities, NoUlt = opts.NoUlt,
-		TargetModels = opts.TargetModels, Follow = opts.Follow,
+		TargetModels = opts.TargetModels, Follow = opts.Follow, Attack = opts.Attack,
 	}
 	bots[key] = bot
 	model:SetAttribute("NoBounty", true) -- (raid bosses and guardians aren't bounty targets)

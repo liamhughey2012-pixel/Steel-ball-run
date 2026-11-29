@@ -1252,6 +1252,9 @@ TuskConfig.Raid = {
 	ArenaOrigin = Vector3.new(-6000, 0, 0), -- the raid's own huge mansion, far off the map
 	SoloAlly = true, -- going alone? Jonathan Joestar fights with you
 	AllyHealth = 700,
+	Ally = { -- Jonathan: Hamon punches, plus SUNLIGHT YELLOW OVERDRIVE every few seconds
+		WalkSpeed = 19, OverdriveRange = 9, OverdriveEvery = 4.5, OverdriveDamage = 30, -- (x2 on DIO and his zombies)
+	},
 	VictoryStay = 8, -- seconds in the hall after DIO falls before everyone goes back
 }
 TuskConfig.RequiemArrow = {
@@ -10840,22 +10843,23 @@ local function build(origin)
 		for _, sx in ipairs({ -1, 1 }) do
 			part("LampPost", Vector3.new(1.4, 24, 1.4), at(sx * 22, 12, z), C.Iron, Enum.Material.Metal)
 			glow("Lamp", Vector3.new(3, 4, 3), at(sx * 22, 25, z), 40)
-			if k % 2 == 1 then
+			if k % 2 == 1 and not (sx == 1 and k == 1) then -- (none where the fountain is)
 				part("DeadTree", Vector3.new(4, 40, 4), at(sx * 60, 20, z), Color3.fromRGB(40, 32, 28), Enum.Material.Wood)
 				part("DeadBranch", Vector3.new(22, 2, 2), at(sx * 66, 30, z) * CFrame.Angles(0, 0, sx * 0.5), Color3.fromRGB(40, 32, 28), Enum.Material.Wood)
 			end
 		end
 	end
 	-- The giant fountain with DIO's golden statue.
-	local fz = 120
-	cyl("FountainRim", 4, 60, at(0, 2, fz) * CFrame.Angles(0, 0, math.pi / 2), C.Marble, Enum.Material.Marble)
-	cyl("FountainWater", 3.6, 56, at(0, 2.4, fz) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(60, 100, 130), Enum.Material.Glass)
-	part("Pedestal", Vector3.new(10, 14, 10), at(0, 7, fz), C.Marble, Enum.Material.Marble)
-	part("StatueLegs", Vector3.new(6, 9, 3), at(0, 18.5, fz), C.Gold, Enum.Material.Foil)
-	part("StatueBody", Vector3.new(8, 8, 4), at(0, 27, fz), C.Gold, Enum.Material.Foil)
-	part("StatueHead", Vector3.new(4.4, 4.4, 4.4), at(0, 33.5, fz), C.Gold, Enum.Material.Foil)
-	part("StatueArm", Vector3.new(2.4, 10, 2.4), at(-5.5, 30, fz) * CFrame.Angles(0, 0, -0.7), C.Gold, Enum.Material.Foil)
-	part("StatueArm", Vector3.new(2.4, 10, 2.4), at(5.5, 31, fz) * CFrame.Angles(0, 0, 2.5), C.Gold, Enum.Material.Foil)
+	-- (Off to the side of the drive, so nobody has to walk round it.)
+	local fx, fz = 105, 170
+	cyl("FountainRim", 4, 60, at(fx, 2, fz) * CFrame.Angles(0, 0, math.pi / 2), C.Marble, Enum.Material.Marble)
+	cyl("FountainWater", 3.6, 56, at(fx, 2.4, fz) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(60, 100, 130), Enum.Material.Glass)
+	part("Pedestal", Vector3.new(10, 14, 10), at(fx, 7, fz), C.Marble, Enum.Material.Marble)
+	part("StatueLegs", Vector3.new(6, 9, 3), at(fx, 18.5, fz), C.Gold, Enum.Material.Foil)
+	part("StatueBody", Vector3.new(8, 8, 4), at(fx, 27, fz), C.Gold, Enum.Material.Foil)
+	part("StatueHead", Vector3.new(4.4, 4.4, 4.4), at(fx, 33.5, fz), C.Gold, Enum.Material.Foil)
+	part("StatueArm", Vector3.new(2.4, 10, 2.4), at(fx - 5.5, 30, fz) * CFrame.Angles(0, 0, -0.7), C.Gold, Enum.Material.Foil)
+	part("StatueArm", Vector3.new(2.4, 10, 2.4), at(fx + 5.5, 31, fz) * CFrame.Angles(0, 0, 2.5), C.Gold, Enum.Material.Foil)
 	-- The graveyard (west) and the rose garden (east).
 	for k = 0, 17 do
 		local gx, gz = -190 + (k % 6) * 14, 60 + math.floor(k / 6) * 22
@@ -10959,6 +10963,11 @@ local function build(origin)
 	for k = 0, 3 do
 		part("Step", Vector3.new(60 - k * 6, 1.2, 8), at(0, 0.6 + k * 1.2, 22 - k * 5), C.StoneLight)
 	end
+	-- Always loaded for everyone (with StreamingEnabled the party would
+	-- otherwise arrive before it has streamed in).
+	pcall(function()
+		model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+	end)
 	model.Parent = workspace
 	return model
 end
@@ -10985,6 +10994,7 @@ function RaidArena.ensure()
 			return row(i, n, 175, -1)
 		end,
 		Boss = origin + Vector3.new(0, 5, -60),
+		AllyStart = origin + Vector3.new(0, 4, 34), -- (Jonathan, at the doors)
 		Graveyard = origin + Vector3.new(-155, 4, 80),
 		Victory = function(i, n)
 			return row(i, n, -30, 1)
@@ -11276,6 +11286,97 @@ local function dressJonathan(model)
 end
 RaidService.dressJonathan = dressJonathan
 
+-- Jonathan's own move: SUNLIGHT YELLOW OVERDRIVE. A Hamon punch that sends
+-- golden ripples through whoever it hits (double damage on DIO's vampires
+-- and zombies). He does it every few seconds when he's close; the rest of
+-- the time he throws Hamon punches (Joseph's M1 combo, with no Stand).
+local function ripple(at, size)
+	local ring = Instance.new("Part")
+	ring.Name = "HamonRipple"
+	ring.Anchored = true
+	ring.CanCollide = false
+	ring.CanQuery = false
+	ring.CanTouch = false
+	ring.Shape = Enum.PartType.Cylinder
+	ring.Material = Enum.Material.Neon
+	ring.Color = JONATHAN.Hamon
+	ring.Transparency = 0.25
+	ring.Size = Vector3.new(0.3, 2, 2)
+	ring.CFrame = CFrame.new(at) * CFrame.Angles(0, 0, math.pi / 2)
+	ring.Parent = workspace
+	local ok, TweenService = pcall(function()
+		return game:GetService("TweenService")
+	end)
+	if ok and TweenService and TweenService.Create then
+		TweenService:Create(ring, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = Vector3.new(0.3, size, size), Transparency = 1 }):Play()
+	end
+	task.delay(0.5, function()
+		ring:Destroy()
+	end)
+end
+
+local function overdriveText(model)
+	local head = model and model:FindFirstChild("Head")
+	if not head then
+		return
+	end
+	local bb = Instance.new("BillboardGui")
+	bb.Name = "OverdriveLine"
+	bb.Size = UDim2.fromOffset(320, 44)
+	bb.StudsOffset = Vector3.new(0, 3.5, 0)
+	bb.AlwaysOnTop = true
+	bb.MaxDistance = 120
+	local t = Instance.new("TextLabel")
+	t.BackgroundTransparency = 1
+	t.Size = UDim2.fromScale(1, 1)
+	t.Font = Enum.Font.Bangers
+	t.TextScaled = true
+	t.Text = "SUNLIGHT YELLOW OVERDRIVE!"
+	t.TextColor3 = JONATHAN.Hamon
+	t.TextStrokeTransparency = 0
+	t.Parent = bb
+	bb.Parent = head
+	task.delay(1.4, function()
+		bb:Destroy()
+	end)
+end
+
+local function jonathanAttack(r)
+	local c = cfg.Ally or {}
+	return function(bot, target, dist, aim)
+		local now = os.clock()
+		if dist > (c.OverdriveRange or 9) or now < (bot.NextOverdrive or 0) then
+			return false
+		end
+		bot.NextOverdrive = now + (c.OverdriveEvery or 4.5)
+		local root = bot.Model and bot.Model:FindFirstChild("HumanoidRootPart")
+		local tr = target and target:FindFirstChild("HumanoidRootPart")
+		if not root or not tr then
+			return false
+		end
+		if S.States and bot.State and S.lock then
+			S.lock(bot.State, 0.7)
+		end
+		overdriveText(bot.Model)
+		ripple(root.Position + aim * 2, 10)
+		task.delay(0.3, function()
+			if raid ~= r or not target.Parent then
+				return
+			end
+			local undead = (r.Boss and target == r.Boss.Model) or target.Name == "Zombie"
+			local damage = (c.OverdriveDamage or 30) * (undead and 2 or 1)
+			S.hit(bot.Player, target, { Damage = damage, Stun = 0.8, Knockback = 40, Launch = 8, Direction = aim, Position = tr.Position, Unblockable = true, Source = "JonathanOverdrive" })
+			ripple(tr.Position, 16)
+			task.delay(0.12, function()
+				if tr.Parent then
+					ripple(tr.Position, 22)
+				end
+			end)
+		end)
+		return true
+	end
+end
+
 local function aliveCount(r)
 	local n = 0
 	for _ in pairs(r.Alive) do
@@ -11284,6 +11385,18 @@ local function aliveCount(r)
 	return n
 end
 
+-- Teleport someone far away safely: ask Roblox to load the area round the
+-- spot first (with Workspace.StreamingEnabled the player would otherwise land
+-- in nothing and get "Gameplay Paused" while it loads).
+local function streamTo(player, position)
+	if typeof(player) == "Instance" and player.RequestStreamAroundAsync then
+		pcall(function()
+			player:RequestStreamAroundAsync(position, 5)
+		end)
+	end
+end
+RaidService.streamTo = streamTo
+
 -- Everyone in the raid goes back to where they were on the map.
 local function sendHome(r, player)
 	local back = r.Return[player]
@@ -11291,6 +11404,7 @@ local function sendHome(r, player)
 	local c = player.Parent and player.Character
 	local hum = c and c:FindFirstChildOfClass("Humanoid")
 	if back and c and hum and hum.Health > 0 and c == r.Characters[player] then
+		streamTo(player, back.Position)
 		c:PivotTo(back)
 	end
 end
@@ -11348,7 +11462,9 @@ local function endRaid(won)
 	end
 	task.delay(homeIn, function()
 		for p in pairs(r.Return) do
-			sendHome(r, p)
+			task.spawn(function()
+				sendHome(r, p)
+			end)
 		end
 	end)
 	sendLobby(party)
@@ -11486,6 +11602,7 @@ local function begin(party)
 			r.Return[p] = root.CFrame + Vector3.new(0, 2, 0)
 			hum.Health = hum.MaxHealth
 			local pos, row = spots.Entrance(i, n)
+			streamTo(p, pos)
 			c:PivotTo(CFrame.lookAt(pos, pos + spots.Facing))
 			local state = S.States and S.States[p]
 			if state and S.lock then
@@ -11506,26 +11623,30 @@ local function begin(party)
 	local B = standBots()
 	if solo and B then
 		local aAct = allyAct()
-		local pos = spots.Entrance(1, 1) + Vector3.new(6, 0, 0)
+		-- He starts at the mansion doors and goes straight in after DIO.
+		local pos = spots.AllyStart or (spots.Entrance(1, 1) + Vector3.new(6, 0, 0))
 		local ally = aAct and B.spawnCustom({
 			Act = aAct, Name = "Jonathan Joestar", Position = pos,
-			Health = cfg.AllyHealth or 700, Scale = 1.12, WalkSpeed = 17,
-			Look = JONATHAN, SkipOutfits = true,
+			Health = cfg.AllyHealth or 700, Scale = 1.12, WalkSpeed = (cfg.Ally or {}).WalkSpeed or 19,
+			Look = JONATHAN, SkipOutfits = true, NoStand = true,
+			NoAbilities = true, NoUlt = true, -- (no Hermit Purple: Hamon only)
+			Attack = jonathanAttack(r),
 			Filter = function()
 				return false -- (he never fights players)
 			end,
 			TargetModels = npcTargets(r, true),
 			Follow = function()
-				local c = lead and lead.Character
-				local root = c and c:FindFirstChild("HumanoidRootPart")
-				return root and (root.Position + root.CFrame.RightVector * 5) or nil
+				-- Nothing to hit yet: head for DIO (or the hall where he waits).
+				local boss = r.Boss and r.Boss.Model
+				local broot = boss and boss.Parent and boss:FindFirstChild("HumanoidRootPart")
+				return broot and broot.Position or spots.Boss
 			end,
-			Aggro = 400, Leash = 600,
+			Aggro = 600, Leash = 900,
 		})
 		if ally then
 			r.Ally = ally
 			dressJonathan(ally.Model)
-			ally.Model:PivotTo(CFrame.lookAt(pos, pos + spots.Facing))
+			ally.Model:PivotTo(CFrame.lookAt(pos, spots.Boss))
 		end
 	end
 	for _, p in ipairs(party.Members) do
@@ -11683,6 +11804,16 @@ function RaidService.init(service)
 	end
 	started = true
 	S = service
+	-- "Gameplay Paused: please wait while the game content loads" comes from
+	-- Roblox's content streaming, when a character lands somewhere that hasn't
+	-- loaded yet (a big hit, a teleport). Try to turn the pause off; if Roblox
+	-- won't let a script set it, set Workspace > StreamingIntegrityMode to
+	-- Disabled in Studio (or turn StreamingEnabled off).
+	pcall(function()
+		if workspace.StreamingEnabled then
+			workspace.StreamingIntegrityMode = Enum.StreamingIntegrityMode.Disabled
+		end
+	end)
 	Remote = Net.get("Raid")
 	Remote.OnServerEvent:Connect(function(player, action, a)
 		if action == "Create" then
@@ -15413,6 +15544,10 @@ local function think(bot, now)
 		root.CFrame = CFrame.lookAt(root.Position, flatTarget)
 	end
 	local aim = (tr.Position - root.Position).Unit
+	-- A custom bot's own special move (the raid's Jonathan: Hamon overdrives).
+	if bot.Attack and bot.Attack(bot, target, dist, aim) then
+		return
+	end
 	local silenced = S.isSilenced and S.isSilenced(model)
 	if not bot.NoUlt and not silenced and bot.Player:GetAttribute("TuskUlt") and bot.Player:GetAttribute("TuskUlt") >= TuskConfig.Ultimate.MaxMeter and dist < 22 and now >= bot.NextUlt then
 		bot.NextUlt = now + 5
@@ -15445,7 +15580,9 @@ end
 --            NoUlt, Look = { Skin, Torso, Legs }, OnDied = function(bot),
 --            TargetModels = function() -> { models } (NPCs it may also fight),
 --            Follow = function() -> Vector3 (where it waits when idle),
---            SkipOutfits = true (no character outfit; build your own) }
+--            SkipOutfits = true (no character outfit; build your own),
+--            NoStand = true (no Stand shown), Attack = function(bot, target,
+--            dist, aim) -> true if it did its own move this think }
 -- Returns the bot (bot.Model, bot.Humanoid, bot.Player, bot.State) or nil.
 ---------------------------------------------------------------------------
 local customId = 0
@@ -15480,6 +15617,9 @@ function StandBots.spawnCustom(opts)
 	if opts.SkipOutfits then
 		model:SetAttribute("SkipOutfits", true)
 	end
+	if opts.NoStand then
+		model:SetAttribute("NoStand", true)
+	end
 	model:PivotTo(CFrame.new(opts.Position or Vector3.new()))
 	local humanoid = model:FindFirstChildOfClass("Humanoid")
 	humanoid.DisplayName = name
@@ -15503,7 +15643,7 @@ function StandBots.spawnCustom(opts)
 		Slot = key, Player = botPlayer, Model = model, Humanoid = humanoid, Home = opts.Position or Vector3.new(), Who = who,
 		NextThink = 0, NextAbility = os.clock() + 1.5, NextUlt = 0, SpawnedAt = os.clock(),
 		Custom = true, Filter = opts.Filter, Aggro = opts.Aggro, Leash = opts.Leash, NoAbilities = opts.NoAbilities, NoUlt = opts.NoUlt,
-		TargetModels = opts.TargetModels, Follow = opts.Follow,
+		TargetModels = opts.TargetModels, Follow = opts.Follow, Attack = opts.Attack,
 	}
 	bots[key] = bot
 	model:SetAttribute("NoBounty", true) -- (raid bosses and guardians aren't bounty targets)

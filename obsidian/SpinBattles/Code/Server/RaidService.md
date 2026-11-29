@@ -300,6 +300,97 @@ local function dressJonathan(model)
 end
 RaidService.dressJonathan = dressJonathan
 
+-- Jonathan's own move: SUNLIGHT YELLOW OVERDRIVE. A Hamon punch that sends
+-- golden ripples through whoever it hits (double damage on DIO's vampires
+-- and zombies). He does it every few seconds when he's close; the rest of
+-- the time he throws Hamon punches (Joseph's M1 combo, with no Stand).
+local function ripple(at, size)
+	local ring = Instance.new("Part")
+	ring.Name = "HamonRipple"
+	ring.Anchored = true
+	ring.CanCollide = false
+	ring.CanQuery = false
+	ring.CanTouch = false
+	ring.Shape = Enum.PartType.Cylinder
+	ring.Material = Enum.Material.Neon
+	ring.Color = JONATHAN.Hamon
+	ring.Transparency = 0.25
+	ring.Size = Vector3.new(0.3, 2, 2)
+	ring.CFrame = CFrame.new(at) * CFrame.Angles(0, 0, math.pi / 2)
+	ring.Parent = workspace
+	local ok, TweenService = pcall(function()
+		return game:GetService("TweenService")
+	end)
+	if ok and TweenService and TweenService.Create then
+		TweenService:Create(ring, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = Vector3.new(0.3, size, size), Transparency = 1 }):Play()
+	end
+	task.delay(0.5, function()
+		ring:Destroy()
+	end)
+end
+
+local function overdriveText(model)
+	local head = model and model:FindFirstChild("Head")
+	if not head then
+		return
+	end
+	local bb = Instance.new("BillboardGui")
+	bb.Name = "OverdriveLine"
+	bb.Size = UDim2.fromOffset(320, 44)
+	bb.StudsOffset = Vector3.new(0, 3.5, 0)
+	bb.AlwaysOnTop = true
+	bb.MaxDistance = 120
+	local t = Instance.new("TextLabel")
+	t.BackgroundTransparency = 1
+	t.Size = UDim2.fromScale(1, 1)
+	t.Font = Enum.Font.Bangers
+	t.TextScaled = true
+	t.Text = "SUNLIGHT YELLOW OVERDRIVE!"
+	t.TextColor3 = JONATHAN.Hamon
+	t.TextStrokeTransparency = 0
+	t.Parent = bb
+	bb.Parent = head
+	task.delay(1.4, function()
+		bb:Destroy()
+	end)
+end
+
+local function jonathanAttack(r)
+	local c = cfg.Ally or {}
+	return function(bot, target, dist, aim)
+		local now = os.clock()
+		if dist > (c.OverdriveRange or 9) or now < (bot.NextOverdrive or 0) then
+			return false
+		end
+		bot.NextOverdrive = now + (c.OverdriveEvery or 4.5)
+		local root = bot.Model and bot.Model:FindFirstChild("HumanoidRootPart")
+		local tr = target and target:FindFirstChild("HumanoidRootPart")
+		if not root or not tr then
+			return false
+		end
+		if S.States and bot.State and S.lock then
+			S.lock(bot.State, 0.7)
+		end
+		overdriveText(bot.Model)
+		ripple(root.Position + aim * 2, 10)
+		task.delay(0.3, function()
+			if raid ~= r or not target.Parent then
+				return
+			end
+			local undead = (r.Boss and target == r.Boss.Model) or target.Name == "Zombie"
+			local damage = (c.OverdriveDamage or 30) * (undead and 2 or 1)
+			S.hit(bot.Player, target, { Damage = damage, Stun = 0.8, Knockback = 40, Launch = 8, Direction = aim, Position = tr.Position, Unblockable = true, Source = "JonathanOverdrive" })
+			ripple(tr.Position, 16)
+			task.delay(0.12, function()
+				if tr.Parent then
+					ripple(tr.Position, 22)
+				end
+			end)
+		end)
+		return true
+	end
+end
+
 local function aliveCount(r)
 	local n = 0
 	for _ in pairs(r.Alive) do
@@ -308,6 +399,18 @@ local function aliveCount(r)
 	return n
 end
 
+-- Teleport someone far away safely: ask Roblox to load the area round the
+-- spot first (with Workspace.StreamingEnabled the player would otherwise land
+-- in nothing and get "Gameplay Paused" while it loads).
+local function streamTo(player, position)
+	if typeof(player) == "Instance" and player.RequestStreamAroundAsync then
+		pcall(function()
+			player:RequestStreamAroundAsync(position, 5)
+		end)
+	end
+end
+RaidService.streamTo = streamTo
+
 -- Everyone in the raid goes back to where they were on the map.
 local function sendHome(r, player)
 	local back = r.Return[player]
@@ -315,6 +418,7 @@ local function sendHome(r, player)
 	local c = player.Parent and player.Character
 	local hum = c and c:FindFirstChildOfClass("Humanoid")
 	if back and c and hum and hum.Health > 0 and c == r.Characters[player] then
+		streamTo(player, back.Position)
 		c:PivotTo(back)
 	end
 end
@@ -372,7 +476,9 @@ local function endRaid(won)
 	end
 	task.delay(homeIn, function()
 		for p in pairs(r.Return) do
-			sendHome(r, p)
+			task.spawn(function()
+				sendHome(r, p)
+			end)
 		end
 	end)
 	sendLobby(party)
@@ -510,6 +616,7 @@ local function begin(party)
 			r.Return[p] = root.CFrame + Vector3.new(0, 2, 0)
 			hum.Health = hum.MaxHealth
 			local pos, row = spots.Entrance(i, n)
+			streamTo(p, pos)
 			c:PivotTo(CFrame.lookAt(pos, pos + spots.Facing))
 			local state = S.States and S.States[p]
 			if state and S.lock then
@@ -530,26 +637,30 @@ local function begin(party)
 	local B = standBots()
 	if solo and B then
 		local aAct = allyAct()
-		local pos = spots.Entrance(1, 1) + Vector3.new(6, 0, 0)
+		-- He starts at the mansion doors and goes straight in after DIO.
+		local pos = spots.AllyStart or (spots.Entrance(1, 1) + Vector3.new(6, 0, 0))
 		local ally = aAct and B.spawnCustom({
 			Act = aAct, Name = "Jonathan Joestar", Position = pos,
-			Health = cfg.AllyHealth or 700, Scale = 1.12, WalkSpeed = 17,
-			Look = JONATHAN, SkipOutfits = true,
+			Health = cfg.AllyHealth or 700, Scale = 1.12, WalkSpeed = (cfg.Ally or {}).WalkSpeed or 19,
+			Look = JONATHAN, SkipOutfits = true, NoStand = true,
+			NoAbilities = true, NoUlt = true, -- (no Hermit Purple: Hamon only)
+			Attack = jonathanAttack(r),
 			Filter = function()
 				return false -- (he never fights players)
 			end,
 			TargetModels = npcTargets(r, true),
 			Follow = function()
-				local c = lead and lead.Character
-				local root = c and c:FindFirstChild("HumanoidRootPart")
-				return root and (root.Position + root.CFrame.RightVector * 5) or nil
+				-- Nothing to hit yet: head for DIO (or the hall where he waits).
+				local boss = r.Boss and r.Boss.Model
+				local broot = boss and boss.Parent and boss:FindFirstChild("HumanoidRootPart")
+				return broot and broot.Position or spots.Boss
 			end,
-			Aggro = 400, Leash = 600,
+			Aggro = 600, Leash = 900,
 		})
 		if ally then
 			r.Ally = ally
 			dressJonathan(ally.Model)
-			ally.Model:PivotTo(CFrame.lookAt(pos, pos + spots.Facing))
+			ally.Model:PivotTo(CFrame.lookAt(pos, spots.Boss))
 		end
 	end
 	for _, p in ipairs(party.Members) do
@@ -707,6 +818,16 @@ function RaidService.init(service)
 	end
 	started = true
 	S = service
+	-- "Gameplay Paused: please wait while the game content loads" comes from
+	-- Roblox's content streaming, when a character lands somewhere that hasn't
+	-- loaded yet (a big hit, a teleport). Try to turn the pause off; if Roblox
+	-- won't let a script set it, set Workspace > StreamingIntegrityMode to
+	-- Disabled in Studio (or turn StreamingEnabled off).
+	pcall(function()
+		if workspace.StreamingEnabled then
+			workspace.StreamingIntegrityMode = Enum.StreamingIntegrityMode.Disabled
+		end
+	end)
 	Remote = Net.get("Raid")
 	Remote.OnServerEvent:Connect(function(player, action, a)
 		if action == "Create" then

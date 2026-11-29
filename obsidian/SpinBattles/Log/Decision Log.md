@@ -272,3 +272,11 @@ updated: 2026-11-22
 - **Emblems:** search results and the sidebar list show a unique emblem for each character and Stand form: a gradient tile in their colours with an SVG glyph (DIO's knife, Jotaro's star, Kars's blade and so on). Light colours get a dark glyph so it stays readable.
 - **Poses:** the 7 emote poses and Kars's final pose were rewritten with real stances (weight shift, a three-quarter twist, legs apart or crossed) and checked from the front, three-quarter and side in a forward-kinematics render.
   - Each emote plays Idle → `EmoteWind` (a crouch) → the pose on a "Back" (overshoot) ease, instead of easing straight from idle.
+
+## 2026-11-29: "Gameplay Paused" fix, Jonathan reworked
+- **The pause:** the user hit a "Gameplay Paused: please wait while the game content loads" screen after an NPC hit them. That screen comes from Roblox content streaming: the character ends up somewhere not yet streamed in.
+  - **Fixes:** raid teleports call `RequestStreamAroundAsync` first, and the raid mansion is `ModelStreamingMode = Persistent`.
+  - **The setting:** the server also tries to set `Workspace.StreamingIntegrityMode = Disabled`. If a script isn't allowed to, set it by hand in Studio.
+- **Jonathan:** he had Hermit Purple, because he borrowed Joseph's act. He now has `NoStand` (TuskStand skips models with it), no abilities or ultimate, and his own `Attack` hook (a new StandBots option): Sunlight Yellow Overdrive.
+  - **Going in:** he spawns at the doors and his `Follow` target is DIO, so he goes straight in.
+  - **The fountain:** it moved off the drive so it no longer blocks NPC paths.

@@ -27,10 +27,12 @@ Server: `RaidService`, `RaidArena` (the raid's own mansion), and `StandBots.spaw
    - **The towers:** spired towers 160 high stand at the corners, one with a giant clock.
    - **The lineup:** the party is lined up in the court in two rows facing the doors. The camera pushes in from low in front ("DIO'S MANSION" and the party's names), then pans across their faces ("VAMPIRE DIO AWAITS").
    - **Going home:** everyone's spot on the map is remembered, and they're sent back after the raid.
-   - **Going alone?** **JONATHAN JOESTAR** fights by your side. He is an NPC with his own look: blue-black hair, a navy sleeveless top, bracers, a belt, and Hamon crackling on his hands.
-     - **Moves:** he fights with Hamon (Joseph's moves, or Jotaro's or Johnny's if those aren't installed).
-     - **Targets:** he never targets players, only DIO and the zombies, and they fight him back. With nothing to fight he stays at your side.
+   - **Going alone?** **JONATHAN JOESTAR** fights with you. He is an NPC with his own look: blue-black hair, a navy sleeveless top, bracers, a belt, and Hamon crackling on his hands.
+     - **No Stand:** he has no Hermit Purple and no Stand at all (`NoStand`). He fights with Hamon punches (Joseph's M1 combo) and his own **SUNLIGHT YELLOW OVERDRIVE**: every 4.5 s, up close, a 30-damage Hamon blow with golden ripples. It does double damage on DIO and his zombies.
+     - **Straight for DIO:** he starts at the mansion doors and charges into the hall at once. He goes for DIO (or the zombies) and never targets players. DIO and the zombies fight him back.
      - **On screen:** his health shows on the party HUD, and he stands in your team pose (arms crossed).
+   - **Loading:** the raid mansion is always loaded (`Persistent`), and every teleport there and back first asks Roblox to load the area round the spot. This stops "Gameplay Paused" when you arrive.
+   - **The court:** the fountain sits beside the drive, so nothing blocks the walk from the gate to the doors.
 
 ![[raid_mansion.png]]
 ![[raid_team_poses.png]]

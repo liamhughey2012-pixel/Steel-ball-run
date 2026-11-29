@@ -631,6 +631,9 @@ TuskConfig.Raid = {
 	ArenaOrigin = Vector3.new(-6000, 0, 0), -- the raid's own huge mansion, far off the map
 	SoloAlly = true, -- going alone? Jonathan Joestar fights with you
 	AllyHealth = 700,
+	Ally = { -- Jonathan: Hamon punches, plus SUNLIGHT YELLOW OVERDRIVE every few seconds
+		WalkSpeed = 19, OverdriveRange = 9, OverdriveEvery = 4.5, OverdriveDamage = 30, -- (x2 on DIO and his zombies)
+	},
 	VictoryStay = 8, -- seconds in the hall after DIO falls before everyone goes back
 }
 TuskConfig.RequiemArrow = {
@@ -15750,7 +15753,8 @@ function TuskStand.init()
 		local camera = workspace.CurrentCamera
 		for _, player in ipairs(Fighters.list()) do
 			local character = player.Character
-			local act = character and character:GetAttribute("TuskAct")
+			-- (NoStand: a fighter with no Stand of their own, e.g. the raid's Jonathan, who uses Hamon)
+			local act = character and not character:GetAttribute("NoStand") and character:GetAttribute("TuskAct")
 			local root = character and character:FindFirstChild("HumanoidRootPart")
 			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 			-- How far from the camera: far Stands are hidden and not animated,

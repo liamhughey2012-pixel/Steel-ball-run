@@ -133,22 +133,23 @@ local function build(origin)
 		for _, sx in ipairs({ -1, 1 }) do
 			part("LampPost", Vector3.new(1.4, 24, 1.4), at(sx * 22, 12, z), C.Iron, Enum.Material.Metal)
 			glow("Lamp", Vector3.new(3, 4, 3), at(sx * 22, 25, z), 40)
-			if k % 2 == 1 then
+			if k % 2 == 1 and not (sx == 1 and k == 1) then -- (none where the fountain is)
 				part("DeadTree", Vector3.new(4, 40, 4), at(sx * 60, 20, z), Color3.fromRGB(40, 32, 28), Enum.Material.Wood)
 				part("DeadBranch", Vector3.new(22, 2, 2), at(sx * 66, 30, z) * CFrame.Angles(0, 0, sx * 0.5), Color3.fromRGB(40, 32, 28), Enum.Material.Wood)
 			end
 		end
 	end
 	-- The giant fountain with DIO's golden statue.
-	local fz = 120
-	cyl("FountainRim", 4, 60, at(0, 2, fz) * CFrame.Angles(0, 0, math.pi / 2), C.Marble, Enum.Material.Marble)
-	cyl("FountainWater", 3.6, 56, at(0, 2.4, fz) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(60, 100, 130), Enum.Material.Glass)
-	part("Pedestal", Vector3.new(10, 14, 10), at(0, 7, fz), C.Marble, Enum.Material.Marble)
-	part("StatueLegs", Vector3.new(6, 9, 3), at(0, 18.5, fz), C.Gold, Enum.Material.Foil)
-	part("StatueBody", Vector3.new(8, 8, 4), at(0, 27, fz), C.Gold, Enum.Material.Foil)
-	part("StatueHead", Vector3.new(4.4, 4.4, 4.4), at(0, 33.5, fz), C.Gold, Enum.Material.Foil)
-	part("StatueArm", Vector3.new(2.4, 10, 2.4), at(-5.5, 30, fz) * CFrame.Angles(0, 0, -0.7), C.Gold, Enum.Material.Foil)
-	part("StatueArm", Vector3.new(2.4, 10, 2.4), at(5.5, 31, fz) * CFrame.Angles(0, 0, 2.5), C.Gold, Enum.Material.Foil)
+	-- (Off to the side of the drive, so nobody has to walk round it.)
+	local fx, fz = 105, 170
+	cyl("FountainRim", 4, 60, at(fx, 2, fz) * CFrame.Angles(0, 0, math.pi / 2), C.Marble, Enum.Material.Marble)
+	cyl("FountainWater", 3.6, 56, at(fx, 2.4, fz) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(60, 100, 130), Enum.Material.Glass)
+	part("Pedestal", Vector3.new(10, 14, 10), at(fx, 7, fz), C.Marble, Enum.Material.Marble)
+	part("StatueLegs", Vector3.new(6, 9, 3), at(fx, 18.5, fz), C.Gold, Enum.Material.Foil)
+	part("StatueBody", Vector3.new(8, 8, 4), at(fx, 27, fz), C.Gold, Enum.Material.Foil)
+	part("StatueHead", Vector3.new(4.4, 4.4, 4.4), at(fx, 33.5, fz), C.Gold, Enum.Material.Foil)
+	part("StatueArm", Vector3.new(2.4, 10, 2.4), at(fx - 5.5, 30, fz) * CFrame.Angles(0, 0, -0.7), C.Gold, Enum.Material.Foil)
+	part("StatueArm", Vector3.new(2.4, 10, 2.4), at(fx + 5.5, 31, fz) * CFrame.Angles(0, 0, 2.5), C.Gold, Enum.Material.Foil)
 	-- The graveyard (west) and the rose garden (east).
 	for k = 0, 17 do
 		local gx, gz = -190 + (k % 6) * 14, 60 + math.floor(k / 6) * 22
@@ -252,6 +253,11 @@ local function build(origin)
 	for k = 0, 3 do
 		part("Step", Vector3.new(60 - k * 6, 1.2, 8), at(0, 0.6 + k * 1.2, 22 - k * 5), C.StoneLight)
 	end
+	-- Always loaded for everyone (with StreamingEnabled the party would
+	-- otherwise arrive before it has streamed in).
+	pcall(function()
+		model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+	end)
 	model.Parent = workspace
 	return model
 end
@@ -278,6 +284,7 @@ function RaidArena.ensure()
 			return row(i, n, 175, -1)
 		end,
 		Boss = origin + Vector3.new(0, 5, -60),
+		AllyStart = origin + Vector3.new(0, 4, 34), -- (Jonathan, at the doors)
 		Graveyard = origin + Vector3.new(-155, 4, 80),
 		Victory = function(i, n)
 			return row(i, n, -30, 1)

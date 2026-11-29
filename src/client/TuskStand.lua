@@ -380,7 +380,8 @@ function TuskStand.init()
 		local camera = workspace.CurrentCamera
 		for _, player in ipairs(Fighters.list()) do
 			local character = player.Character
-			local act = character and character:GetAttribute("TuskAct")
+			-- (NoStand: a fighter with no Stand of their own, e.g. the raid's Jonathan, who uses Hamon)
+			local act = character and not character:GetAttribute("NoStand") and character:GetAttribute("TuskAct")
 			local root = character and character:FindFirstChild("HumanoidRootPart")
 			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 			-- How far from the camera: far Stands are hidden and not animated,
