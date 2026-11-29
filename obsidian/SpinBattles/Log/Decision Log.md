@@ -184,3 +184,10 @@ updated: 2026-11-22
 - Both ultimates now open with a 4-shot cutscene: his face, the Stand's eyes, the stop (an inverted sphere, a clock whose hands race then freeze, colour draining away) and a wide orbit with dust frozen mid-air. Wind-ups: Jotaro 0.7 → 2.6 s, DIO 0.8 → 2.8 s. Both have iframes during the wind-up, cleared when it ends.
 - DIO's road roller gets its own short shot (looking up from the ground) on his screen.
 - Config switches: `Cutscenes.StarPlatinumTheWorld`, `Cutscenes.ZaWarudo`, `Cutscenes.RoadRoller`. Only the user sees the cutscene; everyone else sees the old label. It won't replay within 8 s.
+
+## 2026-11-29: The World Over Heaven; four new places; Second Brain redesign
+- **The World Over Heaven (Act 39)** for DIO, reached with 3 Saint's Corpse parts. The corpse was chosen because it's already in the game, it's contested, and he drops the parts when he dies, so the form has a real cost. It reverts to Act 21 on death through the usual StartAct reset.
+- DIO's time stop was moved into `Dio.timeStop(S, player, state, opts)` so Over Heaven's longer stop uses the same freeze, thaw and projectile code. The DIO test output is identical before and after.
+- **Map:** DIO's Mansion, the Colosseum, the Prison and the Launch Site, placed in free patches found by scanning the built map. They are built before the desert detail pass so no clutter lands inside them. The bundle start code adds them to saved maps.
+- **Heaven point:** Pucci's gravity point is now the Launch Site's rocket pad, as in the story's Cape Canaveral (`Heaven.UseLaunchSite`). The random far-out spot is the fallback.
+- **Second Brain page redesign:** a dashboard with the roster by Part, built from TuskActRegistry, the latest decisions and the systems. It also gets a folder sidebar, `/` search, syntax-highlighted code with Copy buttons, an "On this page" outline with backlinks, and a phone drawer.

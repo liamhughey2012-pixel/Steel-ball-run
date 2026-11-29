@@ -15,7 +15,7 @@ The last form of [[Enrico Pucci]]'s Stand: Whitesnake → [[C-Moon]] (the [[Gree
 | Script it ships in | `Pucci_Server` / `Pucci_Client` (all in the Pucci pack) |
 
 ## How to get it (the way to heaven)
-1. **Be C-Moon.** A **gravity point** is chosen for you 180–340 studs from the middle of the map (your "Cape Canaveral"). Only you see it: a tall green-white beam with rings spiralling up it, and "THE NEW MOON · 240m" over it. Nobody else sees it, and only you get its prompt.
+1. **Be C-Moon.** A **gravity point** is chosen for you: the rocket pad at the **Launch Site** (Cape Canaveral, north of the river, see [[More Places]]). If the map has no launch site, it's 180–340 studs from the middle instead. Only you see it: a tall green-white beam with rings spiralling up it, and "THE NEW MOON · 240m" over it. Nobody else sees it, and only you get its prompt.
 2. **Go there and hold E.** Say the **fourteen words**, standing still (about 12 s). Each word appears big on your screen ("7 / 14") with a spiral of light winding up round you, and anyone near sees the words over your head. The words are: SPIRAL STAIRCASE, RHINOCEROS BEETLE, DESOLATION ROW, FIG TART, RHINOCEROS BEETLE, VIA DOLOROSA, RHINOCEROS BEETLE, SINGULARITY POINT, GIOTTO, ANGEL, HYDRANGEA, RHINOCEROS BEETLE, SINGULARITY POINT, SECRET EMPEROR.
 3. **Don't get hit.** A hit, stepping off the point or stopping being C-Moon **breaks the words** ("THE WORDS WERE BROKEN"). You can start again after 4 s.
 4. **The fourteenth word: the cutscene.** It takes about 7.5 s, it's skippable, and you can't be hurt while it plays (toggle `TuskConfig.Cutscenes.MadeInHeaven`):

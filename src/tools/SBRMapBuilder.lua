@@ -13,6 +13,8 @@
 	  * desert: sand terrain, mountain ring, rocks, cacti, grass patches
 	  * desert lighting, atmosphere, clouds, spawn point
 	  * NPC spawn markers (NPCService turns them into NPCs at runtime)
+	  * more places: DIO's Mansion, the Colosseum, the prison, and the
+	    launch site (Pucci's gravity point for Heaven)
 	  * new places: Rattlesnake River with a mesa waterfall, covered bridge
 	    and railway trestle, gold-panning camp, Dustwater ghost town,
 	    Lucky Horseshoe Ranch, Fort Dust, and a signpost at the race start
@@ -1965,7 +1967,7 @@ local NPCS = {
 }
 
 local function buildNPCMarkers()
-	local f = folder("NPCSpawns")
+	local f = root:FindFirstChild("NPCSpawns") or folder("NPCSpawns")
 	for _, def in ipairs(NPCS) do
 		local marker = block(f, def[1]:gsub(" ", ""), Vector3.new(2, 1, 2), CFrame.new(def[3] + Vector3.new(0, 0.5, 0)), Color3.fromRGB(80, 200, 255), Enum.Material.Neon, {
 			Transparency = 1,
@@ -2096,6 +2098,399 @@ local function buildGravityYard(parent, flattenGround)
 	return f
 end
 
+---------------------------------------------------------------------------
+-- MORE PLACES (2026-11-28): four landmarks in the last open ground, each
+-- its own model so a place whose map was saved earlier gets them too
+-- (SBRMapBuilder.BuildExtraDistricts):
+--   * DIO'S MANSION (west): a dark manor with a grand hall you can fight
+--     in, a staircase to a balcony, two towers, a clock, an iron-fenced
+--     court and a graveyard
+--   * THE COLOSSEUM (south): a ruined ring of arches round a sand arena,
+--     tiered seats, four gates
+--   * THE PRISON (south-west): high walls, four watchtowers with
+--     searchlights, a cell block with barred windows, a yard
+--   * THE LAUNCH SITE (north, past the river): a rocket on its pad beside
+--     a steel launch tower, fuel tanks and a control bunker. Pucci's
+--     gravity point for Heaven is on this pad (HeavenService).
+---------------------------------------------------------------------------
+local XD = {
+	Mansion = Vector3.new(-180, 0, 110),
+	Colosseum = Vector3.new(100, 0, -260),
+	Prison = Vector3.new(-170, 0, -185),
+	Launch = Vector3.new(-120, 0, 390),
+}
+SBRMapBuilder.ExtraDistricts = XD
+
+local MANSION = {
+	Stone = Color3.fromRGB(70, 62, 74),
+	StoneLight = Color3.fromRGB(104, 94, 110),
+	Roof = Color3.fromRGB(40, 34, 48),
+	Trim = Color3.fromRGB(150, 120, 60),
+	Window = Color3.fromRGB(255, 196, 110),
+	Floor = Color3.fromRGB(120, 30, 36),
+	Iron = Color3.fromRGB(30, 28, 32),
+}
+
+local function npcMarker(parent, name, role, pos, wander, lines)
+	local marker = block(parent, name:gsub(" ", ""), Vector3.new(2, 1, 2), CFrame.new(pos + Vector3.new(0, 0.5, 0)), Color3.fromRGB(80, 200, 255), Enum.Material.Neon, {
+		Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false,
+	})
+	marker:SetAttribute("DisplayName", name)
+	marker:SetAttribute("Role", role)
+	marker:SetAttribute("WanderRadius", wander)
+	marker:SetAttribute("Lines", lines)
+end
+
+local function buildMansion(parent, npcs)
+	local c = XD.Mansion
+	local f = Instance.new("Model")
+	f.Name = "DioMansion"
+	local function at(x, y, z)
+		return CFrame.new(c.X + x, y, c.Z + z)
+	end
+	local function wall(name, size, cf, color, mat)
+		return block(f, name, size, cf, color or MANSION.Stone, mat or Enum.Material.Slate)
+	end
+	-- The court: dark paving inside an iron fence with a gate at the front (+Z).
+	wall("Court", Vector3.new(104, 0.8, 100), at(0, 0.3, 0), MANSION.StoneLight, Enum.Material.Cobblestone)
+	for x = -50, 50, 4 do
+		if math.abs(x) > 8 then
+			wall("FenceBar", Vector3.new(0.3, 7, 0.3), at(x, 3.5, 50), MANSION.Iron, Enum.Material.Metal)
+		end
+		wall("FenceBar", Vector3.new(0.3, 7, 0.3), at(x, 3.5, -50), MANSION.Iron, Enum.Material.Metal)
+	end
+	for z = -50, 50, 4 do
+		for _, x in ipairs({ -52, 52 }) do
+			wall("FenceBar", Vector3.new(0.3, 7, 0.3), at(x, 3.5, z), MANSION.Iron, Enum.Material.Metal)
+		end
+	end
+	for _, z in ipairs({ -50, 50 }) do
+		for _, sx in ipairs({ -1, 1 }) do
+			wall("FenceRail", Vector3.new(44, 0.4, 0.4), at(sx * 30, 6.6, z), MANSION.Iron, Enum.Material.Metal)
+		end
+	end
+	for _, x in ipairs({ -52, 52 }) do
+		wall("FenceRail", Vector3.new(0.4, 0.4, 100), at(x, 6.6, 0), MANSION.Iron, Enum.Material.Metal)
+	end
+	for _, sx in ipairs({ -1, 1 }) do
+		wall("GatePillar", Vector3.new(3, 10, 3), at(sx * 9.5, 5, 50))
+		wall("GateLamp", Vector3.new(1.4, 1.4, 1.4), at(sx * 9.5, 10.7, 50), MANSION.Window, Enum.Material.Neon)
+	end
+	-- The hall: hollow, 60 wide, 32 deep, 26 high, a doorway in the front.
+	local hw, hd, hh, hz = 60, 32, 26, -16
+	wall("HallFloor", Vector3.new(hw, 1, hd), at(0, 1, hz), MANSION.Floor, Enum.Material.Fabric)
+	wall("HallBack", Vector3.new(hw, hh, 2), at(0, hh / 2, hz - hd / 2))
+	for _, sx in ipairs({ -1, 1 }) do
+		wall("HallSide", Vector3.new(2, hh, hd), at(sx * hw / 2, hh / 2, hz))
+		wall("HallFront", Vector3.new(hw / 2 - 6, hh, 2), at(sx * (hw / 4 + 3), hh / 2, hz + hd / 2))
+		-- Tall glowing windows along the front.
+		for k = 1, 3 do
+			wall("HallWindow", Vector3.new(3, 9, 0.4), at(sx * (8 + k * 6.5), 12, hz + hd / 2 + 1.05), MANSION.Window, Enum.Material.Neon)
+		end
+	end
+	wall("HallLintel", Vector3.new(12, hh - 14, 2), at(0, 14 + (hh - 14) / 2, hz + hd / 2))
+	wall("HallCeiling", Vector3.new(hw + 2, 2, hd + 2), at(0, hh + 1, hz), MANSION.Roof)
+	-- The roof: two slopes and a ridge.
+	for _, s in ipairs({ -1, 1 }) do
+		wedge(f, "HallRoof", Vector3.new(hw + 4, 10, hd / 2 + 2), at(0, hh + 7, hz + s * (hd / 4 + 0.5)) * CFrame.Angles(0, s == 1 and 0 or math.pi, 0), MANSION.Roof, Enum.Material.Slate)
+	end
+	-- Inside: a grand staircase up to a balcony along the back wall.
+	wall("Balcony", Vector3.new(hw - 4, 1.2, 8), at(0, 12, hz - hd / 2 + 5), MANSION.StoneLight)
+	wall("BalconyRail", Vector3.new(hw - 4, 2.5, 0.4), at(0, 13.8, hz - hd / 2 + 9), MANSION.Trim, Enum.Material.Metal)
+	for k = 0, 10 do
+		wall("GrandStair", Vector3.new(12, 1.1, 2), at(0, 1.6 + k * 1.05, hz + 6 - k * 1.6), MANSION.Floor, Enum.Material.Fabric)
+	end
+	-- A coffin on the balcony, and chandeliers.
+	wall("Coffin", Vector3.new(3, 1.4, 7), at(18, 13.3, hz - hd / 2 + 5), Color3.fromRGB(50, 30, 26), Enum.Material.Wood)
+	wall("CoffinCross", Vector3.new(0.4, 0.1, 3), at(18, 14.05, hz - hd / 2 + 5), MANSION.Trim, Enum.Material.Metal)
+	for _, x in ipairs({ -16, 16 }) do
+		local ch = wall("Chandelier", Vector3.new(4, 1, 4), at(x, 21, hz), MANSION.Trim, Enum.Material.Metal)
+		local light = Instance.new("PointLight")
+		light.Color = MANSION.Window
+		light.Range = 30
+		light.Brightness = 1.4
+		light.Parent = ch
+		wall("ChandelierChain", Vector3.new(0.2, 4, 0.2), at(x, 23.5, hz), MANSION.Iron, Enum.Material.Metal)
+	end
+	-- Two towers at the front corners, the right one with a clock.
+	for _, sx in ipairs({ -1, 1 }) do
+		local tx, tz = sx * (hw / 2 + 2), hz + hd / 2 - 2
+		wall("Tower", Vector3.new(12, 40, 12), at(tx, 20, tz))
+		for y = 10, 34, 8 do
+			wall("TowerWindow", Vector3.new(2, 4, 0.4), at(tx, y, tz + 6.1), MANSION.Window, Enum.Material.Neon)
+		end
+		for k = 0, 4 do
+			local s = 13 - k * 2.6
+			wall("Spire", Vector3.new(s, 3, s), at(tx, 41.5 + k * 3, tz), MANSION.Roof)
+		end
+		wall("SpireTip", Vector3.new(0.4, 6, 0.4), at(tx, 57, tz), MANSION.Trim, Enum.Material.Metal)
+	end
+	cylinder(f, "Clock", 0.6, 8, at(hw / 2 + 2, 30, hz + hd / 2 + 4.3) * CFrame.Angles(0, math.pi / 2, 0), Color3.fromRGB(236, 226, 196), Enum.Material.SmoothPlastic)
+	wall("ClockHand", Vector3.new(0.3, 3.2, 0.2), at(hw / 2 + 2, 31.4, hz + hd / 2 + 4.7), MANSION.Iron, Enum.Material.Metal)
+	wall("ClockHand", Vector3.new(2.4, 0.3, 0.2), at(hw / 2 + 3, 30, hz + hd / 2 + 4.7), MANSION.Iron, Enum.Material.Metal)
+	-- Steps and columns at the door.
+	for k = 0, 2 do
+		wall("Step", Vector3.new(16 - k * 2, 0.6, 3), at(0, 0.9 + k * 0.6, hz + hd / 2 + 6 - k * 1.6), MANSION.StoneLight)
+	end
+	for _, sx in ipairs({ -1, 1 }) do
+		cylinder(f, "Column", 18, 1.6, CFrame.new(sx * 7.5, 10, hz + hd / 2 + 3) * CFrame.Angles(0, 0, math.pi / 2) + Vector3.new(c.X, 0, c.Z), MANSION.StoneLight, Enum.Material.Marble)
+	end
+	wall("Portico", Vector3.new(20, 1.4, 6), at(0, 19.5, hz + hd / 2 + 3), MANSION.Stone)
+	-- The graveyard in the court.
+	for k = 0, 11 do
+		local gx, gz = -40 + (k % 4) * 7, 10 + math.floor(k / 4) * 10
+		wall("Tombstone", Vector3.new(2.4, 3.2 + (k % 3) * 0.6, 0.6), at(gx, 1.9, gz) * CFrame.Angles(0, 0, (k % 5 - 2) * 0.05), Color3.fromRGB(130, 126, 134), Enum.Material.Granite)
+	end
+	wall("DeadTree", Vector3.new(1.4, 14, 1.4), at(38, 7, 22), Color3.fromRGB(46, 36, 30), Enum.Material.Wood)
+	wall("DeadBranch", Vector3.new(8, 0.8, 0.8), at(40, 11, 22) * CFrame.Angles(0, 0, 0.5), Color3.fromRGB(46, 36, 30), Enum.Material.Wood)
+	local post = wall("MansionSign", Vector3.new(14, 3, 1), at(0, 12, 50.8), MANSION.Iron, Enum.Material.Metal)
+	sign(post, Enum.NormalId.Front, "DIO'S MANSION", MANSION.Window, nil, Enum.Font.Fondamento)
+	sign(post, Enum.NormalId.Back, "DIO'S MANSION", MANSION.Window, nil, Enum.Font.Fondamento)
+	if npcs then
+		npcMarker(npcs, "Mansion Butler", "Spectator", c + Vector3.new(0, 0, 40), 8, "The master is resting. Do not wake him.|He gathers the parts of a saint's corpse... for what, I dare not ask.|Three parts, he says. Three, and he will reach Heaven.")
+	end
+	f.Parent = parent
+	return f
+end
+
+local function buildColosseum(parent, npcs)
+	local c = XD.Colosseum
+	local f = Instance.new("Model")
+	f.Name = "Colosseum"
+	local STONE, STONE_D, SAND = Color3.fromRGB(214, 190, 150), Color3.fromRGB(176, 150, 112), Color3.fromRGB(226, 204, 156)
+	local function at(x, y, z)
+		return CFrame.new(c.X + x, y, c.Z + z)
+	end
+	block(f, "Arena", Vector3.new(60, 0.6, 60), at(0, 0.3, 0), SAND, Enum.Material.Sand)
+	cylinder(f, "ArenaRound", 0.7, 62, at(0, 0.35, 0) * CFrame.Angles(0, 0, math.pi / 2), SAND, Enum.Material.Sand)
+	local N, R = 32, 44
+	for k = 0, N - 1 do
+		local a = k / N * math.pi * 2
+		local gate = k % 8 == 0
+		local ruin = (k * 7) % 11
+		local tiers = gate and 1 or (ruin < 3 and 1 or (ruin < 6 and 2 or 3))
+		local cf = CFrame.new(c.X, 0, c.Z) * CFrame.Angles(0, a, 0)
+		local seg = 2 * math.pi * R / N
+		for t = 1, tiers do
+			local y0 = (t - 1) * 11
+			-- Two piers with an arch between them.
+			for _, s in ipairs({ -1, 1 }) do
+				block(f, "Pier", Vector3.new(2.2, 9, 3), cf * CFrame.new(s * (seg / 2 - 1.1), y0 + 4.5, -R), STONE, Enum.Material.Sandstone)
+			end
+			block(f, "Arch", Vector3.new(seg + 0.2, 2, 3), cf * CFrame.new(0, y0 + 10, -R), STONE_D, Enum.Material.Sandstone)
+			block(f, "ArchCap", Vector3.new(seg * 0.5, 1, 3), cf * CFrame.new(0, y0 + 8.6, -R), STONE_D, Enum.Material.Sandstone)
+		end
+		-- Seats: rows stepping up and back (none at the gates).
+		if not gate then
+			for row = 0, 3 do
+				block(f, "Seat", Vector3.new(seg * (31 + row * 3) / R + 0.4, 1.6, 3), cf * CFrame.new(0, 2.6 + row * 1.6, -(32 + row * 3)), STONE_D, Enum.Material.Sandstone)
+			end
+		end
+	end
+	-- The podium wall round the arena (open at the four gates).
+	for k = 0, 31 do
+		if k % 8 ~= 0 then
+			local a = k / 32 * math.pi * 2
+			block(f, "Podium", Vector3.new(6.4, 3.2, 1.2), CFrame.new(c.X, 0, c.Z) * CFrame.Angles(0, a, 0) * CFrame.new(0, 1.6, -30.5), STONE, Enum.Material.Sandstone)
+		end
+	end
+	-- Fallen blocks of the ruin.
+	for k = 1, 9 do
+		local a = k * 2.1
+		block(f, "Rubble", Vector3.new(3, 2, 4), CFrame.new(c.X, 0, c.Z) * CFrame.Angles(0, a, 0) * CFrame.new(0, 1, -(48 + (k % 3) * 2)) * CFrame.Angles(0.3 * (k % 2), k, 0.2), STONE_D, Enum.Material.Sandstone)
+	end
+	placeSign(f, "THE COLOSSEUM", c.X, c.Z + 54, 0)
+	if npcs then
+		npcMarker(npcs, "Gladiator Fan", "Spectator", c + Vector3.new(0, 0, 52), 8, "Nobody has fought here in two thousand years... until today.|Step into the sand if you dare.|They say a Requiem was awakened in a place like this.")
+	end
+	f.Parent = parent
+	return f
+end
+
+local function buildPrison(parent, npcs)
+	local c = XD.Prison
+	local f = Instance.new("Model")
+	f.Name = "Prison"
+	local CONCRETE, CONCRETE_D, ROOF, BAR, LIGHT = Color3.fromRGB(176, 174, 166), Color3.fromRGB(130, 128, 122), Color3.fromRGB(80, 90, 96), Color3.fromRGB(60, 62, 66), Color3.fromRGB(255, 250, 200)
+	local function at(x, y, z)
+		return CFrame.new(c.X + x, y, c.Z + z)
+	end
+	block(f, "Yard", Vector3.new(88, 0.6, 88), at(0, 0.3, 0), Color3.fromRGB(150, 140, 120), Enum.Material.Concrete)
+	-- The outer wall (a gate in the east side, facing the town).
+	local H = 16
+	block(f, "WallN", Vector3.new(92, H, 2), at(0, H / 2, -45), CONCRETE, Enum.Material.Concrete)
+	block(f, "WallS", Vector3.new(92, H, 2), at(0, H / 2, 45), CONCRETE, Enum.Material.Concrete)
+	block(f, "WallW", Vector3.new(2, H, 92), at(-45, H / 2, 0), CONCRETE, Enum.Material.Concrete)
+	for _, s in ipairs({ -1, 1 }) do
+		block(f, "WallE", Vector3.new(2, H, 38), at(45, H / 2, s * 26), CONCRETE, Enum.Material.Concrete)
+	end
+	block(f, "GateLintel", Vector3.new(2, 4, 14), at(45, H - 2, 0), CONCRETE_D, Enum.Material.Concrete)
+	for z = -6, 6, 1.5 do
+		block(f, "GateBar", Vector3.new(0.3, 12, 0.3), at(46.2, 6, z), BAR, Enum.Material.Metal)
+	end
+	-- Barbed wire along the top.
+	for _, side in ipairs({ { 0, -45, 92, 0.4 }, { 0, 45, 92, 0.4 }, { -45, 0, 0.4, 92 } }) do
+		block(f, "Wire", Vector3.new(side[3], 0.3, side[4]), at(side[1], H + 1.2, side[2]), BAR, Enum.Material.Metal)
+	end
+	-- Watchtowers at the corners, searchlights on top.
+	for _, cx in ipairs({ -45, 45 }) do
+		for _, cz in ipairs({ -45, 45 }) do
+			block(f, "TowerLeg", Vector3.new(4, 26, 4), at(cx, 13, cz), CONCRETE_D, Enum.Material.Concrete)
+			block(f, "TowerCabin", Vector3.new(9, 6, 9), at(cx, 29, cz), CONCRETE, Enum.Material.Concrete)
+			block(f, "TowerWindow", Vector3.new(9.2, 2, 9.2), at(cx, 30, cz), Color3.fromRGB(40, 44, 52), Enum.Material.Glass, { Transparency = 0.3 })
+			block(f, "TowerRoof", Vector3.new(11, 1, 11), at(cx, 32.5, cz), ROOF, Enum.Material.Metal)
+			local lamp = block(f, "Searchlight", Vector3.new(1.6, 1.6, 2.4), at(cx, 34, cz) * CFrame.Angles(-0.5, math.atan2(-cx, -cz), 0), LIGHT, Enum.Material.Neon)
+			local spot = Instance.new("SpotLight")
+			spot.Range = 60
+			spot.Angle = 30
+			spot.Brightness = 3
+			spot.Face = Enum.NormalId.Front
+			spot.Parent = lamp
+		end
+	end
+	-- The cell block: two storeys, barred windows, a walkway.
+	local bw, bd, bh, bz = 56, 16, 18, -26
+	block(f, "CellBlock", Vector3.new(bw, bh, bd), at(0, bh / 2, bz), CONCRETE_D, Enum.Material.Concrete)
+	block(f, "CellRoof", Vector3.new(bw + 2, 1, bd + 2), at(0, bh + 0.5, bz), ROOF, Enum.Material.Metal)
+	for floor = 0, 1 do
+		for k = -6, 6 do
+			local x, y = k * 4, 5 + floor * 8
+			block(f, "CellWindow", Vector3.new(2.2, 3, 0.2), at(x, y, bz + bd / 2 + 0.1), Color3.fromRGB(26, 26, 30), Enum.Material.Slate)
+			for b = -1, 1 do
+				block(f, "CellBar", Vector3.new(0.15, 3, 0.15), at(x + b * 0.6, y, bz + bd / 2 + 0.3), BAR, Enum.Material.Metal)
+			end
+		end
+	end
+	block(f, "Walkway", Vector3.new(bw, 0.6, 3), at(0, 9, bz + bd / 2 + 1.5), CONCRETE, Enum.Material.Metal)
+	block(f, "WalkwayRail", Vector3.new(bw, 2, 0.2), at(0, 10.3, bz + bd / 2 + 3), BAR, Enum.Material.Metal)
+	local plate = block(f, "PrisonSign", Vector3.new(26, 3.2, 0.4), at(0, bh - 2.5, bz + bd / 2 + 0.25), Color3.fromRGB(30, 60, 50), Enum.Material.Metal)
+	sign(plate, Enum.NormalId.Front, "GREEN DOLPHIN STREET PRISON", Color3.fromRGB(230, 240, 220), nil, Enum.Font.Oswald)
+	-- The yard: a hoop, benches, a pull-up bar.
+	block(f, "HoopPole", Vector3.new(0.6, 10, 0.6), at(-30, 5, 26), BAR, Enum.Material.Metal)
+	block(f, "Backboard", Vector3.new(6, 4, 0.3), at(-30, 10, 25.4), Color3.fromRGB(240, 240, 240), Enum.Material.SmoothPlastic)
+	cylinder(f, "Hoop", 0.3, 2.4, at(-30, 9, 24.2) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(220, 90, 40), Enum.Material.Metal)
+	for k = 0, 2 do
+		block(f, "Bench", Vector3.new(8, 1, 2), at(10 + k * 10, 1.2, 30), Color3.fromRGB(110, 80, 50), Enum.Material.Wood)
+	end
+	block(f, "PullUpBar", Vector3.new(6, 0.3, 0.3), at(30, 7, 10), BAR, Enum.Material.Metal)
+	for _, s in ipairs({ -1, 1 }) do
+		block(f, "PullUpPost", Vector3.new(0.4, 7, 0.4), at(30 + s * 3, 3.5, 10), BAR, Enum.Material.Metal)
+	end
+	placeSign(f, "GREEN DOLPHIN ST.", c.X + 56, c.Z + 12, math.pi / 2)
+	if npcs then
+		npcMarker(npcs, "Prison Guard", "Guard", c + Vector3.new(52, 0, 0), 6, "Visiting hours are over.|An inmate went missing from her cell. Again.|The priest walks the yard at night. He gives me the creeps.")
+	end
+	f.Parent = parent
+	return f
+end
+
+local function buildLaunchSite(parent, npcs)
+	local c = XD.Launch
+	local f = Instance.new("Model")
+	f.Name = "LaunchSite"
+	local PAD, STEEL, RED, WHITE, DARK = Color3.fromRGB(150, 150, 146), Color3.fromRGB(196, 70, 50), Color3.fromRGB(200, 40, 36), Color3.fromRGB(240, 240, 236), Color3.fromRGB(50, 52, 58)
+	local function at(x, y, z)
+		return CFrame.new(c.X + x, y, c.Z + z)
+	end
+	block(f, "Pad", Vector3.new(50, 1.2, 50), at(0, 0.6, 0), PAD, Enum.Material.Concrete)
+	block(f, "FlameTrench", Vector3.new(10, 0.2, 30), at(-8, 1.25, 0), DARK, Enum.Material.Slate)
+	-- The rocket: a white body in stages, a nose cone, four fins.
+	local rx, rz = -8, 0
+	cylinder(f, "RocketStage1", 22, 7, at(rx, 13, rz) * CFrame.Angles(0, 0, math.pi / 2), WHITE, Enum.Material.SmoothPlastic)
+	cylinder(f, "RocketBand", 1.2, 7.2, at(rx, 24, rz) * CFrame.Angles(0, 0, math.pi / 2), DARK, Enum.Material.Metal)
+	cylinder(f, "RocketStage2", 14, 6, at(rx, 31.6, rz) * CFrame.Angles(0, 0, math.pi / 2), WHITE, Enum.Material.SmoothPlastic)
+	cylinder(f, "RocketBand", 1, 6.2, at(rx, 38.8, rz) * CFrame.Angles(0, 0, math.pi / 2), RED, Enum.Material.SmoothPlastic)
+	for k = 0, 4 do
+		local d = 5.6 - k * 1.1
+		cylinder(f, "NoseCone", 1.6, d, at(rx, 40 + k * 1.6, rz) * CFrame.Angles(0, 0, math.pi / 2), k % 2 == 0 and WHITE or RED, Enum.Material.SmoothPlastic)
+	end
+	for k = 0, 3 do
+		local a = k * math.pi / 2
+		wedge(f, "Fin", Vector3.new(0.5, 6, 4), CFrame.new(c.X + rx, 0, c.Z + rz) * CFrame.Angles(0, a, 0) * CFrame.new(0, 5, -5), RED, Enum.Material.SmoothPlastic)
+	end
+	-- The launch tower: four steel legs with cross-braces, two swing arms to the rocket.
+	local tx, tz, TH = 8, 0, 56
+	for _, sx in ipairs({ -1, 1 }) do
+		for _, sz in ipairs({ -1, 1 }) do
+			block(f, "TowerLeg", Vector3.new(1, TH, 1), at(tx + sx * 3, TH / 2 + 1, tz + sz * 3), STEEL, Enum.Material.Metal)
+		end
+	end
+	for y = 6, TH, 6 do
+		for _, sz in ipairs({ -1, 1 }) do
+			block(f, "Brace", Vector3.new(6.8, 0.5, 0.5), at(tx, y, tz + sz * 3), STEEL, Enum.Material.Metal)
+			block(f, "Brace", Vector3.new(0.5, 0.5, 6.8), at(tx + sz * 3, y, tz), STEEL, Enum.Material.Metal)
+		end
+		block(f, "Cross", Vector3.new(0.4, 8.4, 0.4), at(tx, y - 3, tz + 3) * CFrame.Angles(0, 0, 0.78), STEEL, Enum.Material.Metal)
+	end
+	for _, y in ipairs({ 20, 36 }) do
+		block(f, "SwingArm", Vector3.new(10, 1, 2), at(tx - 7, y, tz), STEEL, Enum.Material.Metal)
+		block(f, "Platform", Vector3.new(8, 0.6, 8), at(tx, y - 0.2, tz), DARK, Enum.Material.DiamondPlate)
+	end
+	block(f, "TowerTop", Vector3.new(8, 0.6, 8), at(tx, TH + 1, tz), DARK, Enum.Material.DiamondPlate)
+	local beacon = block(f, "Beacon", Vector3.new(1.2, 1.2, 1.2), at(tx, TH + 2, tz), RED, Enum.Material.Neon)
+	local bl = Instance.new("PointLight")
+	bl.Color = RED
+	bl.Range = 24
+	bl.Parent = beacon
+	-- Fuel tanks and pipes.
+	for k, z in ipairs({ -16, 16 }) do
+		local tank = block(f, "FuelTank", Vector3.new(9, 9, 9), at(18, 5.5, z), WHITE, Enum.Material.SmoothPlastic, { Shape = Enum.PartType.Ball })
+		tank.Shape = Enum.PartType.Ball
+		block(f, "TankLegs", Vector3.new(6, 2, 6), at(18, 1.6, z), DARK, Enum.Material.Metal)
+		block(f, "Pipe", Vector3.new(10, 0.8, 0.8), at(12, 2, z * (k == 1 and 0.6 or 0.6)), DARK, Enum.Material.Metal)
+	end
+	-- The control bunker, half sunk behind a berm.
+	block(f, "Bunker", Vector3.new(16, 6, 10), at(0, 3, 38), PAD, Enum.Material.Concrete)
+	block(f, "BunkerSlit", Vector3.new(12, 1, 0.4), at(0, 4.4, 32.9), Color3.fromRGB(80, 200, 255), Enum.Material.Neon)
+	wedge(f, "Berm", Vector3.new(18, 5, 6), at(0, 2.5, 30) * CFrame.Angles(0, math.pi, 0), Color3.fromRGB(194, 168, 120), Enum.Material.Sand)
+	-- Where Pucci's gravity point is: a painted ring on the pad.
+	local ring = block(f, "NewMoonPad", Vector3.new(10, 0.15, 10), at(-8, 1.3, 16), Color3.fromRGB(150, 220, 140), Enum.Material.Neon, { CanCollide = false, Transparency = 0.5 })
+	ring:SetAttribute("HeavenPoint", true)
+	placeSign(f, "CAPE CANAVERAL", c.X, c.Z - 32, math.pi)
+	if npcs then
+		npcMarker(npcs, "Launch Engineer", "Official", c + Vector3.new(6, 0, 30), 6, "T-minus... oh, it's never launching. Out of fuel since 1870.|Strange fellow came by, said gravity is strongest right on that pad.|He kept muttering words. Spiral staircase... fig tart...")
+	end
+	f.Parent = parent
+	return f
+end
+
+local EXTRA = {
+	{ "DioMansion", buildMansion, 70 },
+	{ "Colosseum", buildColosseum, 60 },
+	{ "Prison", buildPrison, 62 },
+	{ "LaunchSite", buildLaunchSite, 40 },
+}
+local EXTRA_AT = { DioMansion = "Mansion", Colosseum = "Colosseum", Prison = "Prison", LaunchSite = "Launch" }
+
+local function buildExtras(parent, flattenGround)
+	local npcs = parent:FindFirstChild("NPCSpawns")
+	if not npcs and parent.Name == "SBRMap" then
+		npcs = Instance.new("Folder")
+		npcs.Name = "NPCSpawns"
+		npcs.Parent = parent
+	end
+	local made = {}
+	for _, e in ipairs(EXTRA) do
+		if not parent:FindFirstChild(e[1]) then
+			local c = XD[EXTRA_AT[e[1]]]
+			if flattenGround then
+				pcall(flatten, c.X, c.Z, e[3])
+			end
+			table.insert(made, e[2](parent, npcs))
+		end
+	end
+	return made
+end
+
+-- Adds the Mansion, Colosseum, Prison and Launch Site to an already-built
+-- map (only the ones it doesn't have yet).
+function SBRMapBuilder.BuildExtraDistricts(options)
+	options = options or {}
+	local map = workspace:FindFirstChild("SBRMap")
+	origin = options.Origin or (map and map:GetAttribute("Origin")) or Vector3.new(0, 0, 0)
+	return buildExtras(map or workspace, options.Flatten ~= false)
+end
+
 -- Adds Spiral Heights to an already-built map (or the workspace).
 function SBRMapBuilder.BuildGravityDistrict(options)
 	options = options or {}
@@ -2136,6 +2531,7 @@ function SBRMapBuilder.Build(options)
 	buildUpgrades()
 	buildNewPlaces()
 	buildGravityYard(root, options.Terrain ~= false)
+	buildExtras(root, options.Terrain ~= false) -- (before the detail pass, so no clutter lands inside)
 	buildRaceDetail()
 	buildCampDetail()
 	buildDesertDetail() -- last: fills only the open ground left over

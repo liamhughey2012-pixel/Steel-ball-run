@@ -2,8 +2,9 @@
 	HeavenService  (ServerScriptService.SpinServer.HeavenService)
 
 	THE WAY TO HEAVEN: how Enrico Pucci's C-MOON becomes MADE IN HEAVEN.
-	  1. While he's C-Moon (Act 37), a GRAVITY POINT is chosen for him
-	     somewhere far out on the map (his "Cape Canaveral"). Only he sees
+	  1. While he's C-Moon (Act 37), a GRAVITY POINT is chosen for him:
+	     the rocket pad at the LAUNCH SITE (Cape Canaveral) on the map, or
+	     somewhere far out if the map has none. Only he sees
 	     it: a green-white beam and a spiral (HeavenVFX via the character
 	     attribute NewMoonPoint), and only he gets its "hold E" prompt.
 	  2. At the point he says the FOURTEEN WORDS, one by one, standing still
@@ -48,8 +49,26 @@ local function fx(data)
 	WorldFX:FireAllClients("Heaven", data)
 end
 
--- Far out on open, low ground (at least MinRadius from the middle).
+-- On the launch site's pad (Cape Canaveral, from SBRMapBuilder), if the
+-- map has one; otherwise far out on open, low ground.
+local function launchPad()
+	if cfg.UseLaunchSite == false then
+		return nil
+	end
+	local map = workspace:FindFirstChild("SBRMap")
+	local site = (map and map:FindFirstChild("LaunchSite")) or workspace:FindFirstChild("LaunchSite")
+	local pad = site and site:FindFirstChild("NewMoonPad")
+	if pad and pad:IsA("BasePart") then
+		return pad.Position + Vector3.new(0, 0.1, 0)
+	end
+	return nil
+end
+
 local function findSpot()
+	local pad = launchPad()
+	if pad then
+		return pad
+	end
 	local map = workspace:FindFirstChild("SBRMap")
 	local origin = map and map:GetAttribute("Origin") or Vector3.new()
 	local ignore = {}

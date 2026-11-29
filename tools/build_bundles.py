@@ -148,8 +148,8 @@ PACKS = [
      "Ringo Roadagain: Mandom (six seconds back)."),
     ("Jotaro", {"server": ["Jotaro", "JotaroOutfit"], "client": ["JotaroVFX", "StarPlatinumStand"]},
      "Jotaro Kujo: Star Platinum (and its time stop)."),
-    ("Dio", {"server": ["Dio", "DioOutfit"], "client": ["DioVFX", "TheWorldDioStand"]},
-     "DIO (Part 3): The World, knives and a road roller."),
+    ("Dio", {"server": ["Dio", "DioOutfit", "OverHeaven"], "client": ["DioVFX", "TheWorldDioStand", "OverHeavenVFX", "OverHeavenStand"]},
+     "DIO (Part 3): The World, knives and a road roller; The World Over Heaven from the Saint's Corpse."),
     ("Joseph", {"server": ["Joseph", "JosephOutfit"], "client": ["JosephVFX", "HermitPurpleStand"]},
      "Joseph Joestar (Part 3): Hermit Purple and Hamon."),
     ("Polnareff", {"server": ["Polnareff", "PolnareffOutfit", "ChariotRequiem"], "client": ["PolnareffVFX", "SilverChariotStand", "ChariotRequiemVFX", "ChariotRequiemStand"]},
@@ -358,12 +358,15 @@ if BUILD_MAP_ON_START and __hasModule("SBRMapBuilder") and not workspace:FindFir
 		warn("[Spin] Map build failed: " .. tostring(err))
 	end
 end
--- Spiral Heights (the wall-walking district) goes into a map that was saved before it existed.
+-- Spiral Heights and the newer places (Mansion, Colosseum, Prison, Launch Site) go into a map saved before they existed.
 if BUILD_MAP_ON_START and __hasModule("SBRMapBuilder") then
 	local ok, err = pcall(function()
 		local builder = __require("SBRMapBuilder")
 		if builder.BuildGravityDistrict then
 			builder.BuildGravityDistrict({ Origin = MAP_ORIGIN })
+		end
+		if builder.BuildExtraDistricts then
+			builder.BuildExtraDistricts({ Origin = MAP_ORIGIN })
 		end
 	end)
 	if not ok then

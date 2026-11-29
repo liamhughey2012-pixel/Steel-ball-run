@@ -48,6 +48,7 @@ local Players = game:GetService("Players")
 
 local DioOutfit = {}
 DioOutfit.Act = 21
+DioOutfit.Acts = { [21] = true, [39] = true } -- (and as The World Over Heaven)
 
 local C = {
 	Hair = Color3.fromRGB(246, 216, 96),
@@ -299,9 +300,9 @@ end
 
 local function watch(character)
 	local function update()
-		if character:GetAttribute("TuskAct") == DioOutfit.Act then
+		if DioOutfit.Acts[character:GetAttribute("TuskAct") or 0] then
 			task.delay(0.3, function()
-				if character.Parent and character:GetAttribute("TuskAct") == DioOutfit.Act then
+				if character.Parent and DioOutfit.Acts[character:GetAttribute("TuskAct") or 0] then
 					DioOutfit.apply(character)
 				end
 			end)

@@ -176,6 +176,8 @@ TuskConfig.Cutscenes = {
 	CorpseComplete = true, -- a golden orbit when you complete the Saint's Corpse
 	LoveTrain = true, -- Funny Valentine completing the Saint's Corpse: the parts fly into him, the wall of light comes down, D4C -LOVE TRAIN-
 	JohnnyArm = true, -- Johnny taking the Saint's Corpse LEFT ARM: Tusk Act 1's first appearance, out of his palm (the anime clip)
+	OverHeaven = true, -- DIO reaching Heaven: the corpse parts, the light, The World turning white
+	OverHeavenUlt = true, -- The World Over Heaven's ultimate
 	StarPlatinumTheWorld = true, -- Jotaro's ultimate: his face, Star Platinum's eyes, the world inverts and a clock's hands stop, everything frozen: "THE WORLD!"
 	ZaWarudo = true, -- DIO's ultimate: the same for The World, "ZA WARUDO! TOKI WO TOMARE!"
 	RoadRoller = true, -- DIO's road roller: looking up from the ground as it comes down
@@ -1720,7 +1722,8 @@ TuskConfig.GreenBaby = {
 ---------------------------------------------------------------------------
 TuskConfig.Heaven = {
 	Enabled = true,
-	MinRadius = 180, MaxRadius = 340, -- how far from the map's middle the point is
+	UseLaunchSite = true, -- the point is the rocket pad at the Launch Site (Cape Canaveral) when the map has it
+	MinRadius = 180, MaxRadius = 340, -- otherwise: how far from the map's middle the point is
 	MaxHeight = 12,
 	PointRadius = 9, -- stay this close while you say the words
 	WordEvery = 0.85, -- 14 words: about 12 s
@@ -1918,6 +1921,51 @@ TuskConfig.Dio = {
 		RollerRadius = 9, RollerDamage = 22, RollerStun = 1.2, RollerKnockback = 30,
 	},
 	CorpseDrain = { Radius = 18, Damage = 7, Stun = 0.6, HealPerDamage = 0.6 }, -- corpse move WRYYY: drains everyone round him
+}
+
+---------------------------------------------------------------------------
+-- THE WORLD OVER HEAVEN (DIO, Act 39): DIO who reached Heaven through the
+-- Saint's Corpse. He OVERWRITES REALITY. Back to The World when he goes down.
+---------------------------------------------------------------------------
+TuskConfig.OverHeaven = {
+	Enabled = true,
+	CorpseParts = 3, -- DIO holding this many Saint's Corpse parts ascends
+	CutsceneTime = 8, -- he's untouchable this long; then he's The World Over Heaven
+	M1 = { -- OVER HEAVEN COMBO: heavier blows; the 4th crackles with holy light
+		Interval = 0.25, ResetAfter = 1.1, EndLag = 0.8, Windup = 0.07,
+		HitboxSize = Vector3.new(5.5, 5, 7), HitboxForward = 3.8, MaxTargets = 3,
+		Hits = {
+			{ Damage = 4, Stun = 0.45, Knockback = 3 },
+			{ Damage = 4, Stun = 0.45, Knockback = 3 },
+			{ Damage = 4.6, Stun = 0.45, Knockback = 5 },
+			{ Damage = 8.5, Stun = 0.6, Knockback = 40, Launch = 20, ShockwaveRadius = 8, AoeRadius = 7 },
+		},
+	},
+	OverwritePunch = { -- 1: he's in front of them at once; the punch OVERWRITES them (no abilities for a while)
+		Cooldown = 11, MissCooldown = 4, Windup = 0.28,
+		Range = 30, Cone = 70, Reach = 9, MissStep = 10,
+		Damage = 13, Stun = 1.0, Knockback = 28, Launch = 8,
+		Silence = 3, -- seconds they can't use abilities
+	},
+	HeavenlyLightning = { -- 2: bolts of holy lightning walk out along his aim
+		Cooldown = 10, Windup = 0.35, Gap = 0.16,
+		Distances = { 8, 15, 22, 30 },
+		Radius = 6, Damage = 7, LastDamage = 12,
+		Stun = 0.6, Knockback = 8, Launch = 12,
+	},
+	RealityOverwrite = { -- 3: his wounds close, debuffs vanish, and he's behind the enemy in front
+		Cooldown = 15, Heal = 15, IFrames = 0.5,
+		Range = 40, Cone = 60, Behind = 3.5,
+	},
+	Ultimate = { -- OVER HEAVEN: a bigger, longer time stop; then every frozen enemy is OVERWRITTEN
+		Windup = 3.2, -- (the cutscene plays in this; he's untouchable)
+		Duration = 6, BotDuration = 4,
+		Range = 70,
+		SpeedMultiplier = 1.3,
+		ResetCooldowns = { "OverwritePunch", "HeavenlyLightning" },
+		OverwriteAt = 1.0, -- seconds before time moves again
+		OverwriteDamage = 20, OverwriteStun = 1.3, OverwriteKnockback = 26, OverwriteSilence = 2.5,
+	},
 }
 
 ---------------------------------------------------------------------------

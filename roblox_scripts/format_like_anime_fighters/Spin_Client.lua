@@ -10163,6 +10163,23 @@ TuskActRegistry.Acts = {
 		ClientModule = "MadeInHeavenVFX", -- client visuals (TuskActVFX.MadeInHeavenVFX)
 		CardTitle = "STAND  ·  MADE IN HEAVEN",
 	},
+	-- THE WORLD OVER HEAVEN: DIO's The World after he gathers enough of the
+	-- Saint's Corpse (back to Act 21 when he goes down).
+	[39] = {
+		Name = "THE WORLD OVER HEAVEN",
+		Character = "Dio",
+		Tagline = "I will overwrite reality itself",
+		Implemented = true,
+		Theme = { Primary = Color3.fromRGB(244, 240, 228), Secondary = Color3.fromRGB(255, 206, 80) },
+		M1 = "OVER HEAVEN COMBO",
+		Abilities = { "OVERWRITE PUNCH", "HEAVENLY LIGHTNING", "REALITY OVERWRITE" },
+		AbilityKinds = { "Press", "Press", "Press" },
+		Ultimate = "OVER HEAVEN",
+		Next = nil,
+		Module = "OverHeaven", -- server moves
+		ClientModule = "OverHeavenVFX", -- client visuals (TuskActVFX.OverHeavenVFX)
+		CardTitle = "STAND  ·  THE WORLD OVER HEAVEN",
+	},
 }
 
 -- Which character an Act belongs to ("Johnny" for Tusk Acts 1-4).

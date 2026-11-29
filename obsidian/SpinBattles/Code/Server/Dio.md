@@ -358,7 +358,7 @@ local function resume(S, character, token)
 	if S.Projectiles and S.Projectiles.resumeTime then
 		S.Projectiles.resumeTime(token)
 	end
-	S.fx("Ultimate", { Character = character, Act = ACT, Phase = "Resume", Position = stop.Center })
+	S.fx("Ultimate", { Character = character, Act = stop.Act or ACT, Phase = "Resume", Position = stop.Center })
 end
 
 function Dio.Ultimate(S, player, state, aim)
@@ -385,57 +385,92 @@ function Dio.Ultimate(S, player, state, aim)
 			return
 		end
 		S.finishUltimate(player, state)
-		local char, _, r = alive(S, player)
-		local duration = (typeof(player) == "table" and player.IsBot) and u.BotDuration or u.Duration
-		local token = tostring({})
-		local center, radius = r.Position, u.Range
-		local frozen, isFrozen = {}, {}
-		-- Everyone inside the zone freezes, and so does anyone who walks in.
-		local function sweep()
-			for _, target in ipairs(S.Hitbox.inRadius(char, center, radius, 40)) do
-				local hum = target:FindFirstChildOfClass("Humanoid")
-				if not isFrozen[target] and hum and hum.Health > 0 and target ~= char and freeze(target) then
-					isFrozen[target] = true
-					table.insert(frozen, target)
-				end
+		Dio.timeStop(S, player, state, {
+			Act = ACT,
+			Config = u,
+			Slots = { VampireDrain = 1, StingyEyes = 2, Knives = 3 },
+			-- ROAD ROLLER DA!: just before time moves again.
+			BeforeEnd = u.RollerAt,
+			OnBeforeEnd = function(char, stop)
+				roadRoller(S, player, state, char, stop)
+			end,
+		})
+	end)
+end
+
+--[[ TIME STOP (shared with The World Over Heaven, TuskActs/OverHeaven):
+	opts = { Act, Config (Duration, BotDuration, Range, SpeedMultiplier,
+	ResetCooldowns), Slots = { moveName = slot }, BeforeEnd = seconds,
+	OnBeforeEnd = function(char, stop) } ]]
+function Dio.timeStop(S, player, state, opts)
+	local u = opts.Config
+	local act = opts.Act or ACT
+	local life = state.Life
+	local char, _, r = alive(S, player)
+	if not char or not r then
+		return
+	end
+	local duration = (typeof(player) == "table" and player.IsBot) and u.BotDuration or u.Duration
+	local token = tostring({})
+	local center, radius = r.Position, u.Range
+	local frozen, isFrozen = {}, {}
+	-- Everyone inside the zone freezes, and so does anyone who walks in.
+	local function sweep()
+		for _, target in ipairs(S.Hitbox.inRadius(char, center, radius, 40)) do
+			local hum = target:FindFirstChildOfClass("Humanoid")
+			if not isFrozen[target] and hum and hum.Health > 0 and target ~= char and freeze(target) then
+				isFrozen[target] = true
+				table.insert(frozen, target)
 			end
+		end
+	end
+	sweep()
+	stops[char] = { Token = token, Frozen = frozen, Center = center, Act = act }
+	char:SetAttribute("TimeStopper", now() + duration)
+	-- In stopped time he's quicker, and some moves are ready at once.
+	local _, hum = alive(S, player)
+	if hum then
+		S.Adapter.setMoveModifier(hum, "TimeStop", u.SpeedMultiplier)
+	end
+	local slots = opts.Slots or {}
+	for _, name in ipairs(u.ResetCooldowns or {}) do
+		S.startCooldown(player, state, name, 0, slots[name])
+	end
+	if S.Projectiles and S.Projectiles.stopTime then
+		S.Projectiles.stopTime(token, center, radius, player)
+	end
+	S.fx("Ultimate", { Character = char, Act = act, Phase = "Stop", Position = center, Range = radius, Duration = duration, Frozen = frozen })
+	local function tick()
+		local stop = stops[char]
+		if not stop or stop.Token ~= token then
+			return
 		end
 		sweep()
-		stops[char] = { Token = token, Frozen = frozen, Center = center }
-		char:SetAttribute("TimeStopper", now() + duration)
-		-- In stopped time he's quicker, and his grab and knives are ready at once.
-		local _, hum = alive(S, player)
-		if hum then
-			S.Adapter.setMoveModifier(hum, "TimeStop", u.SpeedMultiplier)
-		end
-		local slots = { VampireDrain = 1, StingyEyes = 2, Knives = 3 }
-		for _, name in ipairs(u.ResetCooldowns or {}) do
-			S.startCooldown(player, state, name, 0, slots[name])
-		end
-		if S.Projectiles and S.Projectiles.stopTime then
-			S.Projectiles.stopTime(token, center, radius, player)
-		end
-		S.fx("Ultimate", { Character = char, Act = ACT, Phase = "Stop", Position = center, Range = radius, Duration = duration, Frozen = frozen })
-		local function tick()
-			local stop = stops[char]
-			if not stop or stop.Token ~= token then
-				return
-			end
-			sweep()
-			task.delay(0.2, tick)
-		end
 		task.delay(0.2, tick)
-		-- ROAD ROLLER DA!: just before time moves again.
-		task.delay(math.max(0.3, duration - u.RollerAt), function()
+	end
+	task.delay(0.2, tick)
+	if opts.OnBeforeEnd then
+		task.delay(math.max(0.3, duration - (opts.BeforeEnd or 1)), function()
 			local stop = stops[char]
 			if stop and stop.Token == token and state.Life == life then
-				roadRoller(S, player, state, char, stop)
+				opts.OnBeforeEnd(char, stop)
 			end
 		end)
-		task.delay(duration, function()
-			resume(S, char, token)
-		end)
+	end
+	task.delay(duration, function()
+		resume(S, char, token)
 	end)
+	return token
+end
+
+-- (for The World Over Heaven)
+Dio.freeze, Dio.thaw, Dio.pin, Dio.unpin = freeze, thaw, pin, unpin
+Dio.inStoppedTime = inStoppedTime
+function Dio.endTimeStop(S, character)
+	local stop = stops[character]
+	if stop then
+		resume(S, character, stop.Token)
+	end
 end
 
 function Dio.Cleanup(S, player, state)
