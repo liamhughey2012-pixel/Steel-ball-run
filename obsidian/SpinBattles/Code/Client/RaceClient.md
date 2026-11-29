@@ -176,7 +176,9 @@ end
 -- UI
 ---------------------------------------------------------------------------
 local function buildUI()
-	gui = new("ScreenGui", { Name = "SteelBallRun", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 7, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, player:WaitForChild("PlayerGui"))
+	-- (Same top-bar inset as the button column at the top right, so the race
+	-- card lines up under it instead of riding up over the buttons.)
+	gui = new("ScreenGui", { Name = "SteelBallRun", ResetOnSpawn = false, IgnoreGuiInset = false, DisplayOrder = 7, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, player:WaitForChild("PlayerGui"))
 	-- Entry banner: a wooden board with a parchment notice and a JOIN button.
 	entryPanel = new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 64), Size = UDim2.fromOffset(420, 92), Visible = false }, gui)
 	UITheme.wood(entryPanel, { Planks = 2, Border = 5, Brackets = true, BracketSize = 14 })
@@ -202,7 +204,9 @@ local function buildUI()
 	inkOutline(countdownLabel, 5)
 	new("UIScale", { Scale = 1 }, countdownLabel)
 	-- Race card (top right): a framed board with a parchment standings sheet.
-	card = new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 232), Size = UDim2.fromOffset(230, 200), Visible = false }, gui)
+	-- Under the whole top-right column (OUTFITS, VFX, RAID, POSES, TUSK ACTS,
+	-- CREW) and the phone menu button.
+	card = new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 284), Size = UDim2.fromOffset(230, 200), Visible = false }, gui)
 	UITheme.wood(card, { Planks = 4, Border = 5, Brackets = true, BracketSize = 14 })
 	label(card, { Name = "Title", Position = UDim2.fromOffset(12, 6), Size = UDim2.new(1, -84, 0, 22), Text = "STEEL BALL RUN", Font = UITheme.Font.Title, TextColor3 = C.GOLD, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3 })
 	local sheet = new("Frame", { Name = "Sheet", Position = UDim2.fromOffset(9, 32), Size = UDim2.new(1, -18, 1, -46), ZIndex = 2 }, card)

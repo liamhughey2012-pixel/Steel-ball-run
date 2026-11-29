@@ -331,3 +331,8 @@ The user found him too hard.
 - **Per-raid settings:** each raid in `TuskConfig.Raid.List` can now set its own `Health`, `HealthPerPlayer`, `WalkSpeed`, `Minions` and `ChargeUlt` (whether a phase change fills the boss's ultimate). DIO keeps the old defaults.
 - **Valentine's base numbers:** 1100 to 750 HP, +500 to +350 per extra player, walk speed 17 to 15, soldiers {2, 4} to {1, 2}, and his ultimate is no longer refilled each phase.
 - **His moves:** Flag Hop 26 dmg every 8 s to 16 every 11 s (a longer warning); clones 2 to 1, with 160 to 100 HP; Love Train 20% taken for 5 s to 50% for 3 s, less often; phase 3 speed-up 35% to 15%.
+
+## 2026-11-29: Race card no longer overlaps the top-right buttons
+- **The cause:** the race ScreenGui used `IgnoreGuiInset = true` while every top-right button's ScreenGui doesn't. On screen the race card sat about a top-bar's height higher than its y says, over the lower buttons.
+- **The fix:** it now uses the same inset as the buttons, and the card moved to y=284, under the whole column (OUTFITS 12, VFX 48, RAID 84, POSES 120, TUSK ACTS 156, CREW 192, phone menu 232-276).
+- POSES was already directly under RAID.
