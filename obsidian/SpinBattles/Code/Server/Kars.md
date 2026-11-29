@@ -12,7 +12,7 @@ updated: 2026-11-22
 | **Put it in** | `ServerScriptService › SpinServer › TuskActs` |
 | **Exact name** | `Kars` (capitals matter) |
 
-**What it does:** KARS (Part 2): a Pillar Man. No Stand: blades of light grow from his forearms. Registered as "Act" 41. M1        LIGHT MODE COMBO: blade slashes; the 4th is a rising slash Ability 1 BRILLIANT BLADE: he's through them in a flash of light: everyone on the line is cut Ability 2 FLESH ABSORPTION: he grabs the nearest enemy and his flesh absorbs theirs: held and hurt, and he heals; then thrown off Ability 3 PILLAR MAN'S AMBUSH: he melts into the ground and bursts up behind the nearest enemy with an uppercut Ultimate  SHINING BLADE STORM: a whirlwind of light blades round him, pulling people in, then a burst THE RED STONE OF AJA: one is hidden somewhere in Fort Dust, guarded by two HAMON GUARDIANS (NPCs that go after Kars players). Only Kars sees it glow red (through walls) and can take it: hold E, then hold on to it for 6 s (CHANNEL) while staying close; any hit breaks it (and a short wait before trying again), and everyone is told where he is. With it he becomes the ULTIMATE LIFEFORM (TuskActs/UltimateKars) after a cutscene. It's on the bounty board (Kars.OnTaken / OnSpawned) and turns up again elsewhere a while later. Numbers: TuskConfig.Kars. All damage goes through S.hit.
+**What it does:** KARS (Part 2): a Pillar Man. No Stand: blades of light grow from his forearms. Registered as "Act" 41. M1        LIGHT MODE COMBO: blade slashes; the 4th is a rising slash Ability 1 BRILLIANT BLADE: he's through them in a flash of light: everyone on the line is cut Ability 2 FLESH ABSORPTION: he grabs the nearest enemy and his flesh absorbs theirs: held and hurt, and he heals; then thrown off Ability 3 PILLAR MAN'S AMBUSH: he melts into the ground and bursts up behind the nearest enemy with an uppercut Ultimate  SHINING BLADE STORM: a whirlwind of light blades round him, pulling people in, then a burst THE RED STONE OF AJA: one is hidden somewhere in Fort Dust, guarded by a HAMON GUARDIAN (an NPC that goes after Kars players). Only Kars sees it glow red (through walls) and can take it: hold E, then hold on to it for 3 s (CHANNEL) while staying close; a real hit from a PLAYER breaks it (8+ damage; guardians and NPCs can't), with a short wait before trying again, and everyone is told where he is. With it he becomes the ULTIMATE LIFEFORM (TuskActs/UltimateKars) after a cutscene. It's on the bounty board (Kars.OnTaken / OnSpawned) and turns up again elsewhere a while later. Numbers: TuskConfig.Kars. All damage goes through S.hit.
 
 ## How to add it
 1. In Studio's Explorer, find **TuskActs** (ServerScriptService › SpinServer › TuskActs).
@@ -39,10 +39,11 @@ Back to [[Where To Put Code]]
 	  Ultimate  SHINING BLADE STORM: a whirlwind of light blades round him,
 	            pulling people in, then a burst
 	THE RED STONE OF AJA: one is hidden somewhere in Fort Dust, guarded by
-	two HAMON GUARDIANS (NPCs that go after Kars players). Only Kars sees it
+	a HAMON GUARDIAN (an NPC that goes after Kars players). Only Kars sees it
 	glow red (through walls) and can take it: hold E, then hold on to it
-	for 6 s (CHANNEL) while staying close; any hit breaks it (and a short
-	wait before trying again), and everyone is told where he is. With it he
+	for 3 s (CHANNEL) while staying close; a real hit from a PLAYER breaks
+	it (8+ damage; guardians and NPCs can't), with a short wait before
+	trying again, and everyone is told where he is. With it he
 	becomes the ULTIMATE LIFEFORM (TuskActs/UltimateKars) after a
 	cutscene. It's on the bounty board (Kars.OnTaken / OnSpawned) and turns
 	up again elsewhere a while later.
@@ -488,7 +489,7 @@ local function takeStone(S, player)
 	local token = tostring({})
 	local time = cfg.Stone.Channel
 	channel = { Player = player, Character = character, Token = token, Until = workspace:GetServerTimeNow() + time }
-	S.Adapter.setMoveModifier(hum, "RedStoneChannel", 0.25)
+	S.Adapter.setMoveModifier(hum, "RedStoneChannel", cfg.Stone.ChannelSlow or 0.25)
 	-- Everyone is told where he is.
 	fireAll({ Phase = "Channel", Player = player.UserId, Name = player.DisplayName, Character = character, Position = at, Time = time })
 	task.spawn(function()
@@ -606,10 +607,19 @@ function Kars.Init(S)
 	end)
 	-- A hit on the Kars holding the stone breaks his channel.
 	if S.Adapter and S.Adapter.on then
-		S.Adapter.on("Hit", function(_, target)
-			if channel and target == channel.Character then
-				breakChannel(S, "StoneBroken")
+		S.Adapter.on("Hit", function(attacker, target, damage)
+			if not channel or target ~= channel.Character then
+				return
 			end
+			-- (Only a real hit breaks it: big enough, and, unless BreakByNPCs, from a player.)
+			if (damage or 0) < (cfg.Stone.BreakDamage or 0) then
+				return
+			end
+			local fromPlayer = typeof(attacker) == "Instance" and attacker:IsA("Player")
+			if not fromPlayer and cfg.Stone.BreakByNPCs == false then
+				return
+			end
+			breakChannel(S, "StoneBroken")
 		end)
 	end
 end

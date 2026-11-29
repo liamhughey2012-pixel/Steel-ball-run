@@ -1394,11 +1394,15 @@ TuskConfig.Kars = {
 		BurstDamage = 14, BurstStun = 1.1, BurstKnockback = 46, BurstLaunch = 18,
 	},
 	Stone = { -- THE RED STONE OF AJA: hidden in Fort Dust; Kars takes it to become the Ultimate Lifeform
-		FirstSpawn = 20, Respawn = 240, CutsceneTime = 8,
-		Channel = 6, -- seconds Kars must hold it (staying close) to take it; any hit breaks it
-		ChannelRange = 10,
-		RetryDelay = 5, -- after the channel breaks
-		Guardians = 2, GuardianHealth = 260, -- Hamon guardians that attack Kars players near the stone
+		-- (Made easier 2026-11-29: was a 6 s hold broken by any hit, 2 guardians with 260 HP, back every 4 min.)
+		FirstSpawn = 10, Respawn = 150, CutsceneTime = 8,
+		Channel = 3, -- seconds Kars must hold it (staying close) to take it
+		ChannelRange = 14,
+		ChannelSlow = 0.6, -- his walk speed while holding it (x)
+		BreakDamage = 8, -- only a hit this big breaks the hold...
+		BreakByNPCs = false, -- ...and only from a player (guardians and NPCs can't break it)
+		RetryDelay = 2, -- after the hold breaks
+		Guardians = 1, GuardianHealth = 150, -- Hamon guardians that attack Kars players near the stone
 		GuardianLeash = 45,
 		Bounty = 300, -- the bounty board's contract on the stone (paid to the Kars who takes it)
 		UltimateBounty = 300, -- the Ultimate Lifeform is worth this much more on the bounty board

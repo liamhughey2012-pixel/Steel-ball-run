@@ -442,6 +442,50 @@ TuskConfig.Horses = {
 	},
 	NameMaxLength = 20, -- name your horse (filtered); it's shown above it
 }
+TuskConfig.Kars = {
+	M1 = { -- LIGHT MODE COMBO: blades of light from his forearms; the 4th is a rising slash
+		Interval = 0.24, ResetAfter = 1.1, EndLag = 0.8, Windup = 0.06,
+		HitboxSize = Vector3.new(6, 5, 7.5), HitboxForward = 4, MaxTargets = 3,
+		Hits = {
+			{ Damage = 3.8, Stun = 0.45, Knockback = 3 },
+			{ Damage = 3.8, Stun = 0.45, Knockback = 3 },
+			{ Damage = 4.2, Stun = 0.45, Knockback = 5 },
+			{ Damage = 7.5, Stun = 0.6, Knockback = 30, Launch = 22, ShockwaveRadius = 7, AoeRadius = 6.5 },
+		},
+	},
+	BladeDash = { -- 1: he's through them in a flash of light: everyone on the line is cut
+		Cooldown = 9, Windup = 0.18, Distance = 26, Width = 5,
+		Damage = 11, Stun = 0.8, Knockback = 14,
+	},
+	Absorb = { -- 2: grab the nearest enemy; his flesh absorbs theirs (held, hurt, he heals)
+		Cooldown = 13, MissCooldown = 3, Windup = 0.2, Range = 8, Cone = 80,
+		Time = 1.5, Tick = 0.3, TickDamage = 3, HealPerDamage = 0.9,
+		EndKnockback = 32, EndStun = 0.6,
+	},
+	Ambush = { -- 3: he melts into the ground and bursts up behind the nearest enemy with an uppercut
+		Cooldown = 12, MissCooldown = 3, Windup = 0.45, Range = 40, Cone = 80, Behind = 3,
+		Damage = 10, Stun = 0.9, Launch = 26, Knockback = 8,
+	},
+	Ultimate = { -- SHINING BLADE STORM: a whirlwind of light blades round him, then a burst
+		Windup = 2.2, -- (a short cutscene; he's untouchable)
+		Radius = 13, Time = 3, Tick = 0.25, TickDamage = 2.5, Pull = 6,
+		BurstDamage = 14, BurstStun = 1.1, BurstKnockback = 46, BurstLaunch = 18,
+	},
+	Stone = { -- THE RED STONE OF AJA: hidden in Fort Dust; Kars takes it to become the Ultimate Lifeform
+		-- (Made easier 2026-11-29: was a 6 s hold broken by any hit, 2 guardians with 260 HP, back every 4 min.)
+		FirstSpawn = 10, Respawn = 150, CutsceneTime = 8,
+		Channel = 3, -- seconds Kars must hold it (staying close) to take it
+		ChannelRange = 14,
+		ChannelSlow = 0.6, -- his walk speed while holding it (x)
+		BreakDamage = 8, -- only a hit this big breaks the hold...
+		BreakByNPCs = false, -- ...and only from a player (guardians and NPCs can't break it)
+		RetryDelay = 2, -- after the hold breaks
+		Guardians = 1, GuardianHealth = 150, -- Hamon guardians that attack Kars players near the stone
+		GuardianLeash = 45,
+		Bounty = 300, -- the bounty board's contract on the stone (paid to the Kars who takes it)
+		UltimateBounty = 300, -- the Ultimate Lifeform is worth this much more on the bounty board
+	},
+}
 TuskConfig.Keys = {
 	M1 = { Keyboard = Enum.UserInputType.MouseButton1, Gamepad = Enum.KeyCode.ButtonR1 },
 	Ability1 = { Keyboard = Enum.KeyCode.One, Gamepad = Enum.KeyCode.ButtonX },
@@ -2326,7 +2370,7 @@ local function showConfirm(entry)
 	local minutes = math.floor((TuskConfig.Bounty and TuskConfig.Bounty.Duration or 300) / 60)
 	body:FindFirstChild("Note").Text = (current and current.Key ~= entry.Key) and ("This replaces your bounty on " .. current.Name .. ".")
 		or (entry.Kind == "Arrow" and "Nobody knows where it is: somewhere out in the desert. Find it and take it. Paid the moment you do.")
-		or (entry.Kind == "Stone" and "In Fort Dust, guarded. Only Kars can take it: hold it for 6 s without being hit. Paid the moment you do.")
+		or (entry.Kind == "Stone" and ("In Fort Dust, guarded. Only Kars can take it: hold it for " .. tostring(((TuskConfig.Kars or {}).Stone or {}).Channel or 3) .. " s without a player knocking you off it. Paid the moment you do."))
 		or (entry.Kind == "Corpse" and (entry.HeldBy and (entry.HeldBy .. " is carrying it: take them down, then take the part. Paid the moment you take it.") or "It's lying out in the desert under a pillar of light. Paid the moment you take it."))
 		or (entry.Corpse and ("Carrying the Saint's Corpse: " .. entry.Corpse .. ". Take them down and the parts drop."))
 		or (minutes .. " minutes to find them. Land the final hit to claim the reward.")

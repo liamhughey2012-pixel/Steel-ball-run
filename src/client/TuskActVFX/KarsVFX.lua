@@ -11,7 +11,7 @@
 	    then a whirlwind of light blades round him and a burst
 	  * THE RED STONE OF AJA (WorldFX "RedStone"): only Kars sees it glow
 	    red (through walls) with a red beam into the sky, and gets its
-	    prompt; while a Kars holds it (6 s) everyone sees a red pillar there; the transformation cutscene for him
+	    prompt; while a Kars holds it (3 s) everyone sees a red pillar there; the transformation cutscene for him
 	    (Cutscenes.UltimateLifeform); a red sun-flare for everyone else
 	Shared pieces (label, blade, flare) are exported for UltimateKarsVFX.
 ]]

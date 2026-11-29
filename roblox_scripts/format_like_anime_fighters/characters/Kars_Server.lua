@@ -42,11 +42,15 @@ TuskConfig.Kars = {
 		BurstDamage = 14, BurstStun = 1.1, BurstKnockback = 46, BurstLaunch = 18,
 	},
 	Stone = { -- THE RED STONE OF AJA: hidden in Fort Dust; Kars takes it to become the Ultimate Lifeform
-		FirstSpawn = 20, Respawn = 240, CutsceneTime = 8,
-		Channel = 6, -- seconds Kars must hold it (staying close) to take it; any hit breaks it
-		ChannelRange = 10,
-		RetryDelay = 5, -- after the channel breaks
-		Guardians = 2, GuardianHealth = 260, -- Hamon guardians that attack Kars players near the stone
+		-- (Made easier 2026-11-29: was a 6 s hold broken by any hit, 2 guardians with 260 HP, back every 4 min.)
+		FirstSpawn = 10, Respawn = 150, CutsceneTime = 8,
+		Channel = 3, -- seconds Kars must hold it (staying close) to take it
+		ChannelRange = 14,
+		ChannelSlow = 0.6, -- his walk speed while holding it (x)
+		BreakDamage = 8, -- only a hit this big breaks the hold...
+		BreakByNPCs = false, -- ...and only from a player (guardians and NPCs can't break it)
+		RetryDelay = 2, -- after the hold breaks
+		Guardians = 1, GuardianHealth = 150, -- Hamon guardians that attack Kars players near the stone
 		GuardianLeash = 45,
 		Bounty = 300, -- the bounty board's contract on the stone (paid to the Kars who takes it)
 		UltimateBounty = 300, -- the Ultimate Lifeform is worth this much more on the bounty board
@@ -125,10 +129,11 @@ __modules["Kars"] = function()
 	  Ultimate  SHINING BLADE STORM: a whirlwind of light blades round him,
 	            pulling people in, then a burst
 	THE RED STONE OF AJA: one is hidden somewhere in Fort Dust, guarded by
-	two HAMON GUARDIANS (NPCs that go after Kars players). Only Kars sees it
+	a HAMON GUARDIAN (an NPC that goes after Kars players). Only Kars sees it
 	glow red (through walls) and can take it: hold E, then hold on to it
-	for 6 s (CHANNEL) while staying close; any hit breaks it (and a short
-	wait before trying again), and everyone is told where he is. With it he
+	for 3 s (CHANNEL) while staying close; a real hit from a PLAYER breaks
+	it (8+ damage; guardians and NPCs can't), with a short wait before
+	trying again, and everyone is told where he is. With it he
 	becomes the ULTIMATE LIFEFORM (TuskActs/UltimateKars) after a
 	cutscene. It's on the bounty board (Kars.OnTaken / OnSpawned) and turns
 	up again elsewhere a while later.
@@ -574,7 +579,7 @@ local function takeStone(S, player)
 	local token = tostring({})
 	local time = cfg.Stone.Channel
 	channel = { Player = player, Character = character, Token = token, Until = workspace:GetServerTimeNow() + time }
-	S.Adapter.setMoveModifier(hum, "RedStoneChannel", 0.25)
+	S.Adapter.setMoveModifier(hum, "RedStoneChannel", cfg.Stone.ChannelSlow or 0.25)
 	-- Everyone is told where he is.
 	fireAll({ Phase = "Channel", Player = player.UserId, Name = player.DisplayName, Character = character, Position = at, Time = time })
 	task.spawn(function()
@@ -692,10 +697,19 @@ function Kars.Init(S)
 	end)
 	-- A hit on the Kars holding the stone breaks his channel.
 	if S.Adapter and S.Adapter.on then
-		S.Adapter.on("Hit", function(_, target)
-			if channel and target == channel.Character then
-				breakChannel(S, "StoneBroken")
+		S.Adapter.on("Hit", function(attacker, target, damage)
+			if not channel or target ~= channel.Character then
+				return
 			end
+			-- (Only a real hit breaks it: big enough, and, unless BreakByNPCs, from a player.)
+			if (damage or 0) < (cfg.Stone.BreakDamage or 0) then
+				return
+			end
+			local fromPlayer = typeof(attacker) == "Instance" and attacker:IsA("Player")
+			if not fromPlayer and cfg.Stone.BreakByNPCs == false then
+				return
+			end
+			breakChannel(S, "StoneBroken")
 		end)
 	end
 end

@@ -345,3 +345,11 @@ The user found him too hard.
   - **Style and sound:** camera pushes, speed lines, letterbox bars, and a synthesized beat (a drone, kicks, snares, an impact on each cut).
 - **On the site:** it's the first block on the home page ("The trailer"), with a big gold play button. It plays with sound on click, and the video's own controls appear once it plays.
 - **Remaking it:** run `python3 tools/make_trailer.py` again after adding renders, then rebuild the site.
+
+## 2026-11-29: The Red Stone of Aja made easier
+The user asked for it to be easier to get.
+- **The hold:** 6 s to **3 s**, range 10 to 14, and the slowdown goes from 25% speed to 60% speed.
+- **What breaks it:** only a hit of **8+ damage** from a **player** (`BreakDamage`, `BreakByNPCs = false`). The guardian, bots and small hits no longer break it.
+- **Guardians:** 2 with 260 HP to **1 with 150 HP**.
+- **Timing:** the retry wait goes from 5 s to 2 s, the first spawn from 20 s to 10 s, and the respawn from 240 s to 150 s.
+- The bounty board's contract text now reads the hold time from the config.
