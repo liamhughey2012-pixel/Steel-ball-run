@@ -9,8 +9,15 @@
 	    PLAYERS. LEAVE PARTY. It says if the Mansion is busy.
 	  * an invite card: "<name> invited you to raid DIO's Mansion" with
 	    ACCEPT / DECLINE (it goes away after a while)
-	  * PICK YOUR FIGHTER · 10: a countdown before characters are locked
-	  * the LINEUP: the party stood in two rows in the Mansion's court (the
+	  * THE TEAM POSE (START RAID): nobody is sent anywhere yet. The whole
+	    party is shown posed together, like the crusaders: the back row
+	    standing, the front row sitting on desert rocks, a blue sky behind
+	    (their real characters, copied into a 3D view). Going alone, JONATHAN
+	    JOESTAR stands with you. CHANGE FIGHTER tucks it away so you can
+	    pick someone else (the pose updates for everyone). The leader presses
+	    START -> a countdown -> characters lock and the party goes to the
+	    raid's own mansion. BACK returns to the board.
+	  * the LINEUP: the party stood in two rows in the mansion's court (the
 	    front row kneeling), shot from low in front, like the crusaders at
 	    the end of their journey (TuskConfig.Cutscenes.RaidLineup)
 	  * in the raid: VAMPIRE DIO's health bar at the top (phase pips), the
@@ -40,6 +47,8 @@ local GOLDEN = Color3.fromRGB(255, 205, 90)
 local Remote
 local gui, openButton, board, partyList, lobbyList, startButton, leaveButton, status, title
 local inviteCard, pickBanner, bossBar, bossFill, bossName, bossPips, partyHud, toast
+local poseScreen, poseView, poseWorld, poseCam, poseNames, poseStart, poseWait, poseBack, poseCount, poseTab
+local poseData, poseCountEnds, poseClock
 local lobby -- the last "Lobby" state
 local isOpen = false
 local pickEnds
@@ -127,8 +136,8 @@ local function refresh()
 	leaveButton.Visible = mine ~= nil and not mine.InRaid
 	if mine and mine.Busy then
 		status.Text = "SOMEONE IS ALREADY RAIDING THE MANSION · WAIT FOR THEM TO FINISH"
-	elseif mine and mine.Phase == "Pick" then
-		status.Text = "PICK YOUR FIGHTER: THE RAID IS ABOUT TO BEGIN"
+	elseif mine and (mine.Phase == "Pose" or mine.Phase == "Countdown") then
+		status.Text = "THE TEAM IS POSING · THE RAID IS ABOUT TO BEGIN"
 	elseif mine and mine.InRaid then
 		status.Text = "THE RAID IS UNDER WAY"
 	elseif mine and not leader then
@@ -330,6 +339,280 @@ local function lineup(data, victory)
 end
 
 ---------------------------------------------------------------------------
+-- The team pose
+---------------------------------------------------------------------------
+local SAND = Color3.fromRGB(214, 176, 120)
+local ROCK = Color3.fromRGB(150, 116, 86)
+local MESA = Color3.fromRGB(186, 120, 76)
+local BACK_POSES = { "PoseJotaro", "RaidArmsCrossed", "RaidStand", "RaidHip", "PoseDio", "RaidArmsCrossed" }
+local FRONT_POSES = { "RaidSit", "GyroKneel", "RaidSitLean", "RaidSit" }
+
+local function scenePart(size, cf, color, material, shape)
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.Size = size
+	p.CFrame = cf
+	p.Color = color
+	p.Material = material or Enum.Material.Sand
+	if shape then
+		p.Shape = shape
+	end
+	p.Parent = poseWorld
+	return p
+end
+
+-- A still copy of someone's character for the pose.
+local function copyCharacter(character)
+	local was = character.Archivable
+	character.Archivable = true
+	local ok, clone = pcall(function()
+		return character:Clone()
+	end)
+	character.Archivable = was
+	if not ok or not clone then
+		return nil
+	end
+	for _, d in ipairs(clone:GetDescendants()) do
+		if d:IsA("Script") or d:IsA("LocalScript") or d:IsA("ModuleScript") or d:IsA("Sound") or d:IsA("BillboardGui") or d:IsA("ForceField") then
+			d:Destroy()
+		elseif d:IsA("BasePart") then
+			d.Anchored = false
+			d.CanCollide = false
+		end
+	end
+	local hum = clone:FindFirstChildOfClass("Humanoid")
+	if hum then
+		hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+		hum.PlatformStand = true
+	end
+	return clone
+end
+
+-- Jonathan, for a raider going alone (the same look as the server's NPC).
+local function jonathanFigure()
+	local desc = Instance.new("HumanoidDescription")
+	local skin, top, legs = Color3.fromRGB(234, 196, 160), Color3.fromRGB(30, 38, 70), Color3.fromRGB(34, 32, 44)
+	desc.HeadColor, desc.LeftArmColor, desc.RightArmColor = skin, skin, skin
+	desc.TorsoColor, desc.LeftLegColor, desc.RightLegColor = top, legs, legs
+	local ok, model = pcall(function()
+		return Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15)
+	end)
+	if not ok or not model then
+		return nil
+	end
+	local head = model:FindFirstChild("Head")
+	if head then
+		for _, spec in ipairs({ { Vector3.new(1.35, 0.55, 1.3), CFrame.new(0, 0.5, 0.05) }, { Vector3.new(1.3, 1, 0.4), CFrame.new(0, 0.05, 0.55) } }) do
+			local hair = Instance.new("Part")
+			hair.Size = spec[1]
+			hair.Color = Color3.fromRGB(26, 30, 56)
+			hair.Material = Enum.Material.Fabric
+			hair.CanCollide = false
+			hair.Massless = true
+			hair.CFrame = head.CFrame * spec[2]
+			local w = Instance.new("WeldConstraint")
+			w.Part0, w.Part1 = head, hair
+			w.Parent = hair
+			hair.Parent = model
+		end
+	end
+	for _, side in ipairs({ "Left", "Right" }) do
+		local hand = model:FindFirstChild(side .. "Hand")
+		if hand then
+			hand.Color = Color3.fromRGB(255, 214, 90)
+			hand.Material = Enum.Material.Neon
+		end
+	end
+	return model
+end
+
+local function placeFigure(model, source, pos, poseName)
+	local root = model:FindFirstChild("HumanoidRootPart")
+	local hum = model:FindFirstChildOfClass("Humanoid")
+	if not root then
+		model:Destroy()
+		return
+	end
+	root.Anchored = true
+	local height = (hum and hum.HipHeight or 2) + root.Size.Y / 2
+	model.Parent = poseWorld
+	model:PivotTo(CFrame.lookAt(pos + Vector3.new(0, height, 0), pos + Vector3.new(0, height, 10)))
+	pcall(TuskAnimation.poseClone, model, source or model, poseName)
+end
+
+local function buildPose(data)
+	if not poseWorld then
+		return
+	end
+	poseWorld:ClearAllChildren()
+	local members = {}
+	for _, m in ipairs(data.Members or {}) do
+		table.insert(members, m)
+	end
+	if data.Solo then
+		table.insert(members, { Jonathan = true, Name = "Jonathan Joestar", Row = "Back" })
+	end
+	-- Two rows: half standing at the back, the rest on rocks in front.
+	local n = #members
+	local backN = math.ceil(n / 2)
+	if data.Solo then
+		backN = 2
+	end
+	local frontN = n - backN
+	local spacing = 3.6
+	local width = math.max(backN, frontN, 1) * spacing
+	local b, f = 0, 0
+	local names = {}
+	for _, m in ipairs(members) do
+		local front = (not data.Solo) and f < frontN and b >= backN
+		local pos, poseName
+		if front then
+			f = f + 1
+			pos = Vector3.new((f - (frontN + 1) / 2) * spacing, 0, 4.2)
+			poseName = FRONT_POSES[(f - 1) % #FRONT_POSES + 1]
+			if poseName ~= "GyroKneel" then
+				scenePart(Vector3.new(2.8, 1.6, 2.4), CFrame.new(pos + Vector3.new(0, 0.8, -0.5)) * CFrame.Angles(0, f * 0.7, 0.06), ROCK, Enum.Material.Slate)
+			end
+		else
+			b = b + 1
+			pos = Vector3.new((b - (backN + 1) / 2) * spacing, 0, 0)
+			poseName = BACK_POSES[(b - 1) % #BACK_POSES + 1]
+		end
+		if m.Jonathan then
+			local j = jonathanFigure()
+			if j then
+				placeFigure(j, nil, pos, "RaidArmsCrossed")
+			end
+		else
+			local p = Players:GetPlayerByUserId(m.UserId or 0)
+			local c = p and p.Character
+			local clone = c and copyCharacter(c)
+			if clone then
+				placeFigure(clone, c, pos, poseName)
+			end
+		end
+		table.insert(names, (m.Leader and "♛ " or "") .. string.upper(tostring(m.Name)))
+	end
+	-- The desert: sand, rocks, mesas far off.
+	scenePart(Vector3.new(400, 1, 400), CFrame.new(0, -0.5, -80), SAND)
+	for k = -4, 4 do
+		local h = 12 + (k % 3) * 9
+		scenePart(Vector3.new(26 + (k % 2) * 14, h, 18), CFrame.new(k * 38, h / 2 - 1, -120 - (k % 2) * 30), MESA, Enum.Material.Sandstone)
+	end
+	for k = 1, 10 do
+		local x = (k % 2 == 0 and 1 or -1) * (width / 2 + 2 + k * 1.3)
+		scenePart(Vector3.new(2 + k % 3, 1.4 + k % 2, 2.2), CFrame.new(x, 0.6, -2 + (k % 4) * 2) * CFrame.Angles(0, k, 0.1), ROCK, Enum.Material.Slate)
+	end
+	scenePart(Vector3.new(width + 14, 0.4, 14), CFrame.new(0, 0.05, 1.5), Color3.fromRGB(200, 160, 108))
+	-- The camera: low in front, looking up a little at them.
+	local dist = math.max(15, width * 1.15 + 6)
+	poseClock = os.clock()
+	poseCam.FieldOfView = 46
+	poseCam.CFrame = CFrame.lookAt(Vector3.new(0, 2.6, dist), Vector3.new(0, 3.6, 1))
+	poseCam:SetAttribute("Dist", dist)
+	poseNames.Text = table.concat(names, "   ·   ")
+end
+
+local function showPose(data)
+	poseData = data
+	setOpen(false)
+	poseScreen.Visible = true
+	poseTab.Visible = false
+	local leader = data.Leader == player.UserId
+	poseStart.Visible = leader and not poseCountEnds
+	poseBack.Visible = leader and not poseCountEnds
+	poseWait.Visible = not leader and not poseCountEnds
+	buildPose(data)
+end
+
+local function hidePose()
+	poseData = nil
+	poseCountEnds = nil
+	if poseScreen then
+		poseScreen.Visible = false
+		poseTab.Visible = false
+		poseCount.Visible = false
+		if poseWorld then
+			poseWorld:ClearAllChildren()
+		end
+	end
+end
+RaidUI.hidePose = hidePose
+
+local function buildPoseScreen()
+	poseScreen = new("Frame", { Name = "TeamPose", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(60, 130, 220), BorderSizePixel = 0, Visible = false, ZIndex = 70 }, gui)
+	-- The blue sky: deep at the top, pale at the horizon.
+	local grad = Instance.new("UIGradient")
+	grad.Rotation = 90
+	grad.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(40, 104, 206)),
+		ColorSequenceKeypoint.new(0.55, Color3.fromRGB(118, 178, 236)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(214, 232, 246)),
+	})
+	grad.Parent = poseScreen
+	for k = 1, 5 do
+		local cloud = new("Frame", { BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.35, BorderSizePixel = 0, Position = UDim2.fromScale(0.05 + k * 0.17, 0.06 + (k % 3) * 0.07), Size = UDim2.fromOffset(120 + (k % 2) * 80, 26), ZIndex = 70 }, poseScreen)
+		UITheme.corner(cloud, 13)
+	end
+	poseView = new("ViewportFrame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Ambient = Color3.fromRGB(150, 140, 130), LightColor = Color3.fromRGB(255, 240, 214), LightDirection = Vector3.new(-0.5, -1, -0.6), ZIndex = 71 }, poseScreen)
+	poseWorld = Instance.new("WorldModel")
+	poseWorld.Parent = poseView
+	poseCam = Instance.new("Camera")
+	poseCam.Parent = poseView
+	poseView.CurrentCamera = poseCam
+	UITheme.label(poseScreen, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 22), Size = UDim2.fromOffset(700, 44), Text = "THE PARTY", Font = F.Title, TextSize = 40, TextColor3 = Color3.new(1, 1, 1), TextStrokeTransparency = 0.2, ZIndex = 73 })
+	UITheme.label(poseScreen, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 66), Size = UDim2.fromOffset(700, 24), Text = "BOSS RAID · DIO'S MANSION · VAMPIRE DIO AWAITS", Font = F.Title, TextColor3 = GOLDEN, TextStrokeTransparency = 0.2, ZIndex = 73 })
+	poseNames = UITheme.label(poseScreen, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -86), Size = UDim2.new(1, -40, 0, 28), Text = "", Font = F.Title, TextColor3 = Color3.new(1, 1, 1), TextStrokeTransparency = 0.1, ZIndex = 73 })
+	poseStart = UITheme.button(poseScreen, "START", RED, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -24), Size = UDim2.fromOffset(240, 54), ZIndex = 74 })
+	poseStart.MouseButton1Click:Connect(function()
+		Remote:FireServer("Launch")
+	end)
+	poseWait = UITheme.label(poseScreen, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -30), Size = UDim2.fromOffset(500, 40), Text = "WAITING FOR THE LEADER TO PRESS START", Font = F.Title, TextColor3 = GOLDEN, TextStrokeTransparency = 0.1, ZIndex = 74 })
+	poseBack = UITheme.button(poseScreen, "BACK", C.STEEL, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 20, 1, -24), Size = UDim2.fromOffset(130, 44), ZIndex = 74 })
+	poseBack.MouseButton1Click:Connect(function()
+		Remote:FireServer("Back")
+	end)
+	local change = UITheme.button(poseScreen, "CHANGE FIGHTER", C.GREEN, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -20, 1, -24), Size = UDim2.fromOffset(190, 44), ZIndex = 74 })
+	change.MouseButton1Click:Connect(function()
+		-- Tuck it away so the character list can be used; the tab brings it back.
+		poseScreen.Visible = false
+		poseTab.Visible = true
+	end)
+	local leave = UITheme.button(poseScreen, "LEAVE PARTY", C.STEEL, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -20, 0, 20), Size = UDim2.fromOffset(150, 36), ZIndex = 74 })
+	leave.MouseButton1Click:Connect(function()
+		Remote:FireServer("Leave")
+		lobby = nil
+		hidePose()
+		refresh()
+	end)
+	poseCount = UITheme.label(poseScreen, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromOffset(300, 160), Text = "3", Font = F.Title, TextSize = 140, TextColor3 = Color3.new(1, 1, 1), TextStrokeTransparency = 0, Visible = false, ZIndex = 75 })
+	poseTab = UITheme.button(gui, "TEAM POSE ▸", RED, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 100), Size = UDim2.fromOffset(220, 38), Visible = false, ZIndex = 46 })
+	poseTab.MouseButton1Click:Connect(function()
+		if poseData then
+			showPose(poseData)
+		else
+			poseTab.Visible = false
+		end
+	end)
+end
+
+local function stepPose()
+	if poseScreen and poseScreen.Visible and poseClock then
+		-- A slow push-in.
+		local dist = poseCam:GetAttribute("Dist") or 16
+		local t = math.min(1, (os.clock() - poseClock) / 6)
+		local e = 1 - (1 - t) ^ 3
+		poseCam.CFrame = CFrame.lookAt(Vector3.new(math.sin(os.clock() * 0.3) * 0.6, 2.6, dist - e * 2.5), Vector3.new(0, 3.6, 1))
+	end
+	if poseCountEnds then
+		local left = math.max(0, math.ceil(poseCountEnds - os.clock()))
+		poseCount.Text = tostring(left)
+		poseTab.Text = "THE RAID BEGINS IN " .. left
+	end
+end
+
+---------------------------------------------------------------------------
 -- Events
 ---------------------------------------------------------------------------
 local function onEvent(kind, data)
@@ -337,11 +620,16 @@ local function onEvent(kind, data)
 	if kind == "Lobby" then
 		lobby = data
 		refresh()
+		if data.Phase == "Lobby" and poseData then
+			hidePose() -- (the leader went BACK to the board)
+			setOpen(true)
+		end
 		if data.InRaid and not inRaid then
 			inRaid = true
 		end
 	elseif kind == "Closed" then
 		lobby = nil
+		hidePose()
 		refresh()
 	elseif kind == "Invite" then
 		showInvite(data)
@@ -350,22 +638,52 @@ local function onEvent(kind, data)
 		pickEnds = os.clock() + (data.Time or 10)
 		pickBanner.Visible = true
 		Cinematic.title("THE RAID IS ABOUT TO BEGIN", "PICK YOUR FIGHTER", GOLDEN, "OPEN THE CHARACTER LIST · YOU CAN'T SWITCH ONCE IT STARTS", 2)
+	elseif kind == "Pose" then
+		poseCountEnds = nil
+		poseCount.Visible = false
+		if poseScreen.Visible or not poseTab.Visible then
+			showPose(data)
+		else
+			poseData = data -- (tucked away: the tab brings back the new pose)
+		end
+	elseif kind == "Countdown" then
+		poseCountEnds = os.clock() + (data.Time or 3)
+		poseCount.Visible = true
+		poseStart.Visible = false
+		poseBack.Visible = false
+		poseWait.Visible = false
+		if poseData and not poseScreen.Visible and not poseTab.Visible then
+			showPose(poseData)
+		end
+		Cinematic.title("THE RAID IS ABOUT TO BEGIN", "TO DIO'S MANSION", GOLDEN, "CHARACTERS LOCK WHEN THE COUNT ENDS", 1.6)
 	elseif kind == "Lineup" then
+		hidePose()
 		pickEnds = nil
 		pickBanner.Visible = false
 		inRaid = true
 		rebuildPartyHud(data.Names)
+		if data.Ally then
+			local row = new("Frame", { Name = "Ally", LayoutOrder = 99, Size = UDim2.fromOffset(170, 30), BackgroundColor3 = Color3.fromRGB(30, 38, 70), BackgroundTransparency = 0.15, ZIndex = 45 }, partyHud)
+			UITheme.corner(row, 5)
+			UITheme.label(row, { Position = UDim2.fromOffset(6, 1), Size = UDim2.new(1, -12, 0, 15), Text = "✦ " .. tostring(data.Ally), Font = F.Title, TextColor3 = Color3.fromRGB(255, 214, 90), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 46 })
+			local _, fill = UITheme.bar(row, Color3.fromRGB(255, 200, 70), { Name = "AllyHP", Position = UDim2.fromOffset(6, 17), Size = UDim2.new(1, -12, 0, 9), ZIndex = 46 })
+			fill.Name = "AllyFill"
+		end
 		partyHud.Visible = true
 		lineup(data, false)
 	elseif kind == "Started" then
 		bossBar.Visible = true
 		bossName.Text = tostring(data.Boss or "VAMPIRE DIO")
 		bossFill.Size = UDim2.fromScale(1, 1)
-		Cinematic.title("THE RAID HAS BEGUN", tostring(data.Boss or "VAMPIRE DIO"), RED, "TAKE HIM DOWN BEFORE TIME RUNS OUT", 2)
+		Cinematic.title("THE RAID HAS BEGUN", tostring(data.Boss or "VAMPIRE DIO"), RED, data.Ally and "JONATHAN JOESTAR FIGHTS BY YOUR SIDE" or "TAKE HIM DOWN BEFORE TIME RUNS OUT", 2)
 	elseif kind == "Boss" then
 		bossBar.Visible = true
 		bossFill.Size = UDim2.fromScale(math.clamp((data.Health or 0) / math.max(1, data.MaxHealth or 1), 0, 1), 1)
 		bossPips.Text = string.rep("◆", data.Phase or 1) .. string.rep("◇", 3 - (data.Phase or 1))
+		local allyFill = partyHud:FindFirstChild("AllyFill", true)
+		if allyFill and typeof(data.Ally) == "table" then
+			allyFill.Size = UDim2.fromScale(math.clamp((data.Ally.Health or 0) / math.max(1, data.Ally.MaxHealth or 1), 0, 1), 1)
+		end
 	elseif kind == "Minions" then
 		Cinematic.title("THE GRAVES OPEN", "ZOMBIES RISE", Color3.fromRGB(140, 200, 120), tostring(data.Count or 0) .. " OF DIO'S ZOMBIES", 1.6)
 	elseif kind == "Out" then
@@ -383,6 +701,7 @@ local function onEvent(kind, data)
 			Cinematic.title("DIO'S MANSION", "RAID CLEARED", GOLDEN, "+$" .. tostring(data.Reward or 0) .. " TO EVERYONE IN THE PARTY", 2.6)
 		end)
 	elseif kind == "Failed" then
+		hidePose()
 		bossBar.Visible = false
 		partyHud.Visible = false
 		inRaid = false
@@ -405,6 +724,7 @@ function RaidUI.init()
 	end)
 	buildBoard()
 	buildHud()
+	buildPoseScreen()
 	Remote.OnClientEvent:Connect(onEvent)
 	Players.PlayerAdded:Connect(function()
 		if isOpen then
@@ -418,7 +738,10 @@ function RaidUI.init()
 			end
 		end)
 	end)
-	RunService.RenderStepped:Connect(stepHud)
+	RunService.RenderStepped:Connect(function()
+		stepHud()
+		stepPose()
+	end)
 end
 
 return RaidUI

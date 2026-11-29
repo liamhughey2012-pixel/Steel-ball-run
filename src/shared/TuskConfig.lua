@@ -2562,7 +2562,8 @@ TuskConfig.DevilsPalm = {
 ---------------------------------------------------------------------------
 TuskConfig.Raid = {
 	Enabled = true,
-	PickTime = 10, -- seconds to pick a fighter before the raid locks characters
+	PickTime = 10, -- (old flow; the team pose now has no time limit: pick your fighter on it)
+	LaunchCountdown = 3, -- after the leader presses START on the team pose
 	MaxParty = 12,
 	InviteTimeout = 30,
 	BossName = "VAMPIRE DIO",
@@ -2574,7 +2575,10 @@ TuskConfig.Raid = {
 	MinionHealth = 90,
 	LineupTime = 4, -- the party lineup shot at the start
 	Reward = 400, -- Cash to everyone in the party when DIO falls
-	KeepOut = true, -- anyone not in the raid is put outside the gate while it's on
+	ArenaOrigin = Vector3.new(-6000, 0, 0), -- the raid's own huge mansion, far off the map
+	SoloAlly = true, -- going alone? Jonathan Joestar fights with you
+	AllyHealth = 700,
+	VictoryStay = 8, -- seconds in the hall after DIO falls before everyone goes back
 }
 
 ---------------------------------------------------------------------------

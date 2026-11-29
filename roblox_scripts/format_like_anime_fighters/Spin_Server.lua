@@ -1236,7 +1236,8 @@ TuskConfig.Race = {
 }
 TuskConfig.Raid = {
 	Enabled = true,
-	PickTime = 10, -- seconds to pick a fighter before the raid locks characters
+	PickTime = 10, -- (old flow; the team pose now has no time limit: pick your fighter on it)
+	LaunchCountdown = 3, -- after the leader presses START on the team pose
 	MaxParty = 12,
 	InviteTimeout = 30,
 	BossName = "VAMPIRE DIO",
@@ -1248,7 +1249,10 @@ TuskConfig.Raid = {
 	MinionHealth = 90,
 	LineupTime = 4, -- the party lineup shot at the start
 	Reward = 400, -- Cash to everyone in the party when DIO falls
-	KeepOut = true, -- anyone not in the raid is put outside the gate while it's on
+	ArenaOrigin = Vector3.new(-6000, 0, 0), -- the raid's own huge mansion, far off the map
+	SoloAlly = true, -- going alone? Jonathan Joestar fights with you
+	AllyHealth = 700,
+	VictoryStay = 8, -- seconds in the hall after DIO falls before everyone goes back
 }
 TuskConfig.RequiemArrow = {
 	Enabled = true,
@@ -6706,6 +6710,9 @@ end
 
 -- Built in the look chosen for this character (OutfitVariants), then the colours go back.
 function JohnnyOutfit.apply(character)
+	if character:GetAttribute("SkipOutfits") then
+		return -- (an NPC with its own look, e.g. the raid's Jonathan)
+	end
 	local restore = OutfitVariants.push(C, WHO, character)
 	local ok, err = pcall(JohnnyOutfit.applyLook, character)
 	restore()
@@ -10721,6 +10728,275 @@ return RaceService
 end
 
 -- ======================================================================
+-- MODULE: RaidArena
+-- ======================================================================
+__modules["RaidArena"] = function()
+--[[
+	RaidArena  (ServerScriptService.SpinServer.RaidArena)
+
+	The BOSS RAID's own place: a HUGE DIO's Mansion, far away from the map
+	(TuskConfig.Raid.ArenaOrigin), built the first time a raid needs it.
+	Nothing else is out there: a dark stone island in the night with an
+	iron fence round it, so only the raid party is ever in it.
+	  * the court: a long drive lined with lamps and dead trees, a giant
+	    fountain with DIO's golden statue, a graveyard (where the zombies
+	    climb out) and a rose garden
+	  * the mansion: a hall 200 wide, 120 deep and 80 high with a red
+	    carpet, a checkered marble floor, eight giant columns, two grand
+	    staircases up to a balcony with DIO's throne, three chandeliers, a
+	    rose window and tall glowing windows; spired towers 160 high at the
+	    corners and a giant clock
+	RaidArena.ensure() builds it (once) and returns the spots the raid uses:
+	{ Center, Entrance(i, n), Boss, Graveyard, Victory(i, n), Facing }.
+]]
+
+local Shared = nil -- (bundled: modules are inlined)
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
+
+local RaidArena = {}
+local cfg = TuskConfig.Raid or {}
+local built
+
+local C = {
+	Stone = Color3.fromRGB(64, 58, 70),
+	StoneLight = Color3.fromRGB(100, 92, 108),
+	Roof = Color3.fromRGB(36, 30, 44),
+	Trim = Color3.fromRGB(150, 120, 60),
+	Window = Color3.fromRGB(255, 196, 110),
+	Carpet = Color3.fromRGB(130, 22, 32),
+	Marble = Color3.fromRGB(226, 220, 214),
+	MarbleDark = Color3.fromRGB(56, 50, 60),
+	Iron = Color3.fromRGB(28, 26, 30),
+	Ground = Color3.fromRGB(70, 64, 60),
+	Gold = Color3.fromRGB(212, 170, 60),
+	Hedge = Color3.fromRGB(40, 70, 46),
+	Bone = Color3.fromRGB(200, 196, 200),
+}
+
+local function build(origin)
+	local model = Instance.new("Model")
+	model.Name = "RaidMansion"
+	local function part(name, size, cf, color, material, props)
+		local p = Instance.new("Part")
+		p.Name = name
+		p.Anchored = true
+		p.Size = size
+		p.CFrame = CFrame.new(origin) * cf
+		p.Color = color or C.Stone
+		p.Material = material or Enum.Material.Slate
+		p.TopSurface = Enum.SurfaceType.Smooth
+		p.BottomSurface = Enum.SurfaceType.Smooth
+		if props then
+			for k, v in pairs(props) do
+				p[k] = v
+			end
+		end
+		p.Parent = model
+		return p
+	end
+	local function glow(name, size, cf, range)
+		local p = part(name, size, cf, C.Window, Enum.Material.Neon)
+		if range then
+			local l = Instance.new("PointLight")
+			l.Color = C.Window
+			l.Range = range
+			l.Brightness = 1.4
+			l.Parent = p
+		end
+		return p
+	end
+	local function cyl(name, length, d, cf, color, material)
+		local p = part(name, Vector3.new(length, d, d), cf, color, material)
+		p.Shape = Enum.PartType.Cylinder
+		return p
+	end
+	local function at(x, y, z)
+		return CFrame.new(x, y, z)
+	end
+
+	-- The island and the fence round it.
+	part("Island", Vector3.new(520, 20, 520), at(0, -10, 40), C.Ground, Enum.Material.Cobblestone)
+	part("Drive", Vector3.new(30, 0.4, 210), at(0, 0.2, 100), C.StoneLight, Enum.Material.Pavement)
+	for k = -26, 26 do
+		local x = k * 9.5
+		if math.abs(x) > 22 then
+			part("FenceBar", Vector3.new(0.8, 18, 0.8), at(x, 9, 230), C.Iron, Enum.Material.Metal)
+		end
+		part("FenceBar", Vector3.new(0.8, 18, 0.8), at(x, 9, -160), C.Iron, Enum.Material.Metal)
+	end
+	for k = -20, 20 do
+		local z = 35 + k * 9.75
+		for _, x in ipairs({ -250, 250 }) do
+			part("FenceBar", Vector3.new(0.8, 18, 0.8), at(x, 9, z), C.Iron, Enum.Material.Metal)
+		end
+	end
+	for _, sx in ipairs({ -1, 1 }) do
+		part("GatePillar", Vector3.new(10, 32, 10), at(sx * 22, 16, 230), C.StoneLight)
+		glow("GateLamp", Vector3.new(4, 5, 4), at(sx * 22, 34.5, 230), 50)
+	end
+	-- Lamps and dead trees along the drive.
+	for k = 0, 5 do
+		local z = 210 - k * 30
+		for _, sx in ipairs({ -1, 1 }) do
+			part("LampPost", Vector3.new(1.4, 24, 1.4), at(sx * 22, 12, z), C.Iron, Enum.Material.Metal)
+			glow("Lamp", Vector3.new(3, 4, 3), at(sx * 22, 25, z), 40)
+			if k % 2 == 1 then
+				part("DeadTree", Vector3.new(4, 40, 4), at(sx * 60, 20, z), Color3.fromRGB(40, 32, 28), Enum.Material.Wood)
+				part("DeadBranch", Vector3.new(22, 2, 2), at(sx * 66, 30, z) * CFrame.Angles(0, 0, sx * 0.5), Color3.fromRGB(40, 32, 28), Enum.Material.Wood)
+			end
+		end
+	end
+	-- The giant fountain with DIO's golden statue.
+	local fz = 120
+	cyl("FountainRim", 4, 60, at(0, 2, fz) * CFrame.Angles(0, 0, math.pi / 2), C.Marble, Enum.Material.Marble)
+	cyl("FountainWater", 3.6, 56, at(0, 2.4, fz) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(60, 100, 130), Enum.Material.Glass)
+	part("Pedestal", Vector3.new(10, 14, 10), at(0, 7, fz), C.Marble, Enum.Material.Marble)
+	part("StatueLegs", Vector3.new(6, 9, 3), at(0, 18.5, fz), C.Gold, Enum.Material.Foil)
+	part("StatueBody", Vector3.new(8, 8, 4), at(0, 27, fz), C.Gold, Enum.Material.Foil)
+	part("StatueHead", Vector3.new(4.4, 4.4, 4.4), at(0, 33.5, fz), C.Gold, Enum.Material.Foil)
+	part("StatueArm", Vector3.new(2.4, 10, 2.4), at(-5.5, 30, fz) * CFrame.Angles(0, 0, -0.7), C.Gold, Enum.Material.Foil)
+	part("StatueArm", Vector3.new(2.4, 10, 2.4), at(5.5, 31, fz) * CFrame.Angles(0, 0, 2.5), C.Gold, Enum.Material.Foil)
+	-- The graveyard (west) and the rose garden (east).
+	for k = 0, 17 do
+		local gx, gz = -190 + (k % 6) * 14, 60 + math.floor(k / 6) * 22
+		part("Tombstone", Vector3.new(6, 8 + (k % 3) * 2, 1.6), at(gx, 4.5, gz) * CFrame.Angles(0, 0, (k % 5 - 2) * 0.05), Color3.fromRGB(120, 116, 124), Enum.Material.Granite)
+	end
+	for k = 0, 5 do
+		part("Hedge", Vector3.new(20, 6, 30), at(110 + (k % 3) * 30, 3, 60 + math.floor(k / 3) * 50), C.Hedge, Enum.Material.Grass)
+	end
+
+	-- THE MANSION: the hall (hollow), 200 x 120 x 80, front at z = 0.
+	local hw, hd, hh = 200, 120, 80
+	local zb = -hd -- the back wall
+	-- Checkered marble floor and the red carpet.
+	for i = 0, 9 do
+		for j = 0, 5 do
+			part("FloorTile", Vector3.new(20, 1, 20), at(-90 + i * 20, 0.5, zb + 10 + j * 20), (i + j) % 2 == 0 and C.Marble or C.MarbleDark, Enum.Material.Marble)
+		end
+	end
+	part("Carpet", Vector3.new(18, 0.3, 110), at(0, 1.15, -55), C.Carpet, Enum.Material.Fabric)
+	part("HallBack", Vector3.new(hw, hh, 6), at(0, hh / 2, zb))
+	for _, sx in ipairs({ -1, 1 }) do
+		part("HallSide", Vector3.new(6, hh, hd), at(sx * hw / 2, hh / 2, -hd / 2))
+		part("HallFront", Vector3.new(hw / 2 - 18, hh, 6), at(sx * (hw / 4 + 9), hh / 2, 0))
+		-- Tall glowing windows on the front and sides.
+		for k = 0, 3 do
+			glow("Window", Vector3.new(10, 26, 1), at(sx * (30 + k * 18), 30, 3.2))
+			glow("WindowHigh", Vector3.new(10, 14, 1), at(sx * (30 + k * 18), 62, 3.2))
+			glow("SideWindow", Vector3.new(1, 26, 10), at(sx * (hw / 2 + 3.2), 30, -20 - k * 26))
+		end
+	end
+	part("HallLintel", Vector3.new(36, hh - 44, 6), at(0, 44 + (hh - 44) / 2, 0))
+	part("HallCeiling", Vector3.new(hw + 6, 6, hd + 6), at(0, hh + 3, -hd / 2), C.Roof)
+	for _, s in ipairs({ -1, 1 }) do
+		local w = Instance.new("WedgePart")
+		w.Name = "Roof"
+		w.Anchored = true
+		w.Size = Vector3.new(hw + 12, 40, hd / 2 + 6)
+		w.CFrame = CFrame.new(origin) * at(0, hh + 26, -hd / 2 + s * (hd / 4 + 1.5)) * CFrame.Angles(0, s == 1 and math.pi or 0, 0)
+		w.Color = C.Roof
+		w.Material = Enum.Material.Slate
+		w.Parent = model
+	end
+	-- The rose window over the door.
+	cyl("RoseWindow", 1.2, 26, at(0, 60, 3.4) * CFrame.Angles(0, math.pi / 2, 0), Color3.fromRGB(200, 40, 50), Enum.Material.Neon)
+	-- Inside: eight giant columns.
+	for _, sx in ipairs({ -1, 1 }) do
+		for k = 0, 3 do
+			cyl("Column", hh - 6, 7, at(sx * 60, (hh - 6) / 2 + 1, -18 - k * 26) * CFrame.Angles(0, 0, math.pi / 2), C.Marble, Enum.Material.Marble)
+		end
+	end
+	-- The balcony across the back, two grand staircases up to it, DIO's throne.
+	local by = 34
+	part("Balcony", Vector3.new(hw - 12, 3, 26), at(0, by, zb + 16), C.StoneLight, Enum.Material.Marble)
+	part("BalconyRail", Vector3.new(hw - 12, 6, 1.4), at(0, by + 4.5, zb + 29), C.Trim, Enum.Material.Metal)
+	for _, sx in ipairs({ -1, 1 }) do
+		for k = 0, 16 do
+			part("GrandStair", Vector3.new(22, 2.2, 5), at(sx * 82, 1.6 + k * 2.05, -20 - k * 4.6), C.Carpet, Enum.Material.Fabric)
+		end
+	end
+	part("ThroneSeat", Vector3.new(14, 4, 12), at(0, by + 3.5, zb + 12), C.Carpet, Enum.Material.Fabric)
+	part("ThroneBack", Vector3.new(16, 26, 3), at(0, by + 15, zb + 5), C.Gold, Enum.Material.Foil)
+	part("ThroneCrest", Vector3.new(7, 7, 2), at(0, by + 30, zb + 5) * CFrame.Angles(0, 0, math.pi / 4), C.Gold, Enum.Material.Foil)
+	-- Three chandeliers.
+	for _, x in ipairs({ -50, 0, 50 }) do
+		part("Chain", Vector3.new(0.6, 14, 0.6), at(x, hh - 7, -55), C.Iron, Enum.Material.Metal)
+		local ch = part("Chandelier", Vector3.new(16, 2, 16), at(x, hh - 15, -55), C.Trim, Enum.Material.Metal)
+		local l = Instance.new("PointLight")
+		l.Color = C.Window
+		l.Range = 60
+		l.Brightness = 1.6
+		l.Parent = ch
+		for k = 0, 7 do
+			local a = k / 8 * math.pi * 2
+			glow("Candle", Vector3.new(0.8, 2.4, 0.8), at(x + math.cos(a) * 7.5, hh - 12.8, -55 + math.sin(a) * 7.5))
+		end
+	end
+	-- Portraits on the walls.
+	for _, sx in ipairs({ -1, 1 }) do
+		for k = 0, 2 do
+			part("PortraitFrame", Vector3.new(1, 18, 14), at(sx * (hw / 2 - 3.6), 22, -30 - k * 30), C.Trim, Enum.Material.Metal)
+			part("Portrait", Vector3.new(1.1, 15, 11), at(sx * (hw / 2 - 3.7), 22, -30 - k * 30), k % 2 == 0 and Color3.fromRGB(70, 40, 60) or Color3.fromRGB(40, 50, 70), Enum.Material.Fabric)
+		end
+	end
+	-- Towers at the four corners, with spires; a giant clock on the right front one.
+	for _, sx in ipairs({ -1, 1 }) do
+		for _, z in ipairs({ 0, zb }) do
+			part("Tower", Vector3.new(36, 140, 36), at(sx * (hw / 2 + 14), 70, z), C.Stone)
+			for k = 0, 5 do
+				local s = 40 - k * 7
+				part("Spire", Vector3.new(s, 9, s), at(sx * (hw / 2 + 14), 144 + k * 9, z), C.Roof)
+			end
+			for y = 20, 120, 25 do
+				glow("TowerWindow", Vector3.new(6, 12, 1), at(sx * (hw / 2 + 14), y, z + 18.2))
+			end
+		end
+	end
+	cyl("Clock", 2, 28, at(hw / 2 + 14, 100, 19.5) * CFrame.Angles(0, math.pi / 2, 0), Color3.fromRGB(236, 226, 196), Enum.Material.SmoothPlastic)
+	part("ClockHand", Vector3.new(1.2, 11, 0.6), at(hw / 2 + 14, 105, 20.8), C.Iron, Enum.Material.Metal)
+	part("ClockHand", Vector3.new(9, 1.2, 0.6), at(hw / 2 + 18, 100, 20.8), C.Iron, Enum.Material.Metal)
+	-- Steps up to the door.
+	for k = 0, 3 do
+		part("Step", Vector3.new(60 - k * 6, 1.2, 8), at(0, 0.6 + k * 1.2, 22 - k * 5), C.StoneLight)
+	end
+	model.Parent = workspace
+	return model
+end
+
+function RaidArena.ensure()
+	local origin = cfg.ArenaOrigin or Vector3.new(-6000, 0, 0)
+	if not built or not built.Parent then
+		local old = workspace:FindFirstChild("RaidMansion")
+		built = old or build(origin)
+	end
+	local function row(i, n, z, facingZ)
+		local back = math.ceil(n / 2)
+		local front = n - back
+		if i <= back then
+			return origin + Vector3.new((i - (back + 1) / 2) * 6, 4, z), "Back"
+		end
+		local j = i - back
+		return origin + Vector3.new((j - (front + 1) / 2) * 6, 4, z + facingZ * 5), "Front"
+	end
+	return {
+		Center = origin,
+		Facing = Vector3.new(0, 0, -1), -- (the party faces the mansion)
+		Entrance = function(i, n)
+			return row(i, n, 175, -1)
+		end,
+		Boss = origin + Vector3.new(0, 5, -60),
+		Graveyard = origin + Vector3.new(-155, 4, 80),
+		Victory = function(i, n)
+			return row(i, n, -30, 1)
+		end,
+		Model = built,
+	}
+end
+
+return RaidArena
+end
+
+-- ======================================================================
 -- MODULE: RaidService
 -- ======================================================================
 __modules["RaidService"] = function()
@@ -10741,13 +11017,13 @@ __modules["RaidService"] = function()
 	  4. THE FIGHT: VAMPIRE DIO, a big DIO NPC (StandBots.spawnCustom, using
 	     DIO's real moves), fights only the party. At 66% and 33% health his
 	     ultimate is charged at once (ZA WARUDO / ROAD ROLLER) and zombies
-	     climb out of the graveyard. Anyone not in the raid is put outside
-	     the gate while it's on.
+	     climb out of the graveyard.
 	  5. THE END: DIO falls -> everyone in the party gets Cash, the "THE END?"
-	     lineup and achievement. Everyone in it goes down (or time runs
-	     out) -> the raid fails. Someone who goes down is out of the raid
+	     lineup and achievement, then they're sent back to where they
+	     were on the map. Everyone in it goes down (or time runs out) ->
+	     the raid fails. Someone who goes down is out of the raid
 	     (and free to switch characters again).
-	Only one raid at a time (there's one Mansion). Numbers: TuskConfig.Raid.
+	Only one raid at a time (there's one raid mansion). Numbers: TuskConfig.Raid.
 ]]
 
 local Players = game:GetService("Players")
@@ -10794,8 +11070,10 @@ end
 
 local function listOf(party)
 	local out = {}
-	for _, p in ipairs(party.Members) do
-		table.insert(out, { UserId = p.UserId, Name = p.DisplayName, Leader = p == party.Leader })
+	local n = #party.Members
+	local back = math.ceil(n / 2)
+	for i, p in ipairs(party.Members) do
+		table.insert(out, { UserId = p.UserId, Name = p.DisplayName, Leader = p == party.Leader, Row = i <= back and "Back" or "Front" })
 	end
 	return out
 end
@@ -10812,17 +11090,19 @@ local function sendLobby(party)
 	end
 end
 
--- The Mansion (from the map builder's place, or the map's origin).
-local function mansionCenter()
-	local map = workspace:FindFirstChild("SBRMap")
-	local origin = map and map:GetAttribute("Origin") or Vector3.new()
-	local m = map and map:FindFirstChild("DioMansion")
-	if m then
-		return origin + Vector3.new(-180, 0, 110)
+local RaidArena
+local function arena()
+	if RaidArena == nil then
+		local ok, mod = pcall(function()
+			return __require("RaidArena")
+		end)
+		RaidArena = ok and mod or false
+		if not ok then
+			warn("[RaidService] RaidArena: " .. tostring(mod))
+		end
 	end
-	return origin + Vector3.new(-180, 0, 110)
+	return RaidArena and RaidArena.ensure() or nil
 end
-RaidService.mansionCenter = mansionCenter
 
 ---------------------------------------------------------------------------
 -- Parties
@@ -10915,18 +11195,104 @@ local function bossAct()
 	return 1, "Johnny"
 end
 
--- Two rows facing the hall: the back row standing, the front row kneeling.
-local function lineupSpots(center, n, z)
-	local back = math.ceil(n / 2)
-	local front = n - back
-	local spots = {}
-	for i = 1, back do
-		table.insert(spots, { Position = center + Vector3.new((i - (back + 1) / 2) * 4.2, 3, z), Row = "Back" })
+-- Jonathan fights with Hamon (Joseph's moves), or whoever else is installed.
+local function allyAct()
+	for _, who in ipairs({ "Joseph", "Jotaro", "Johnny" }) do
+		local act = Registry.StartAct[who]
+		if act and S.hasAct and S.hasAct(act) then
+			return act, who
+		end
 	end
-	for i = 1, front do
-		table.insert(spots, { Position = center + Vector3.new((i - (front + 1) / 2) * 4.2, 3, z - 4), Row = "Front" })
+	return nil
+end
+
+-- JONATHAN JOESTAR's own look (the raid's NPC skips character outfits):
+-- blue-black hair, a dark navy sleeveless top, bracers, a belt, dark
+-- trousers, and Hamon crackling on his hands.
+local JONATHAN = {
+	Skin = Color3.fromRGB(234, 196, 160),
+	Torso = Color3.fromRGB(30, 38, 70),
+	Legs = Color3.fromRGB(34, 32, 44),
+	Hair = Color3.fromRGB(26, 30, 56),
+	Bracer = Color3.fromRGB(90, 70, 50),
+	Belt = Color3.fromRGB(60, 44, 32),
+	Hamon = Color3.fromRGB(255, 214, 90),
+}
+local function dressJonathan(model)
+	local function add(name, size, partName, offset, color, material)
+		local base = model:FindFirstChild(partName)
+		if not base then
+			return nil
+		end
+		local p = Instance.new("Part")
+		p.Name = "Jonathan" .. name
+		p.Size = size
+		p.Color = color
+		p.Material = material or Enum.Material.SmoothPlastic
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.Massless = true
+		p.CFrame = base.CFrame * offset
+		local w = Instance.new("WeldConstraint")
+		w.Part0 = base
+		w.Part1 = p
+		w.Parent = p
+		p.Parent = model
+		return p
 	end
-	return spots
+	for _, acc in ipairs(model:GetChildren()) do
+		if acc:IsA("Accessory") then
+			acc:Destroy()
+		end
+	end
+	add("Hair", Vector3.new(1.35, 0.55, 1.3), "Head", CFrame.new(0, 0.5, 0.05), JONATHAN.Hair, Enum.Material.Fabric)
+	add("HairBack", Vector3.new(1.3, 1.0, 0.4), "Head", CFrame.new(0, 0.05, 0.55), JONATHAN.Hair, Enum.Material.Fabric)
+	add("HairTuft", Vector3.new(0.5, 0.35, 0.5), "Head", CFrame.new(0.3, 0.75, -0.3) * CFrame.Angles(0.4, 0, 0.3), JONATHAN.Hair, Enum.Material.Fabric)
+	add("Belt", Vector3.new(2.05, 0.3, 1.1), "LowerTorso", CFrame.new(0, 0.1, 0), JONATHAN.Belt, Enum.Material.Leather)
+	add("Buckle", Vector3.new(0.4, 0.3, 0.1), "LowerTorso", CFrame.new(0, 0.1, -0.56), Color3.fromRGB(200, 170, 80), Enum.Material.Metal)
+	for _, side in ipairs({ "Left", "Right" }) do
+		add(side .. "Bracer", Vector3.new(1.08, 0.6, 1.08), side .. "LowerArm", CFrame.new(0, -0.1, 0), JONATHAN.Bracer, Enum.Material.Leather)
+		local hand = add(side .. "Hamon", Vector3.new(0.9, 0.9, 0.9), side .. "Hand", CFrame.new(), JONATHAN.Hamon, Enum.Material.ForceField)
+		if hand then
+			hand.Transparency = 0.35
+			local l = Instance.new("PointLight")
+			l.Color = JONATHAN.Hamon
+			l.Range = 8
+			l.Brightness = 2
+			l.Parent = hand
+			local sparks = Instance.new("ParticleEmitter")
+			sparks.Color = ColorSequence.new(JONATHAN.Hamon)
+			sparks.LightEmission = 1
+			sparks.Size = NumberSequence.new(0.25, 0)
+			sparks.Lifetime = NumberRange.new(0.2, 0.4)
+			sparks.Rate = 18
+			sparks.Speed = NumberRange.new(2, 4)
+			sparks.SpreadAngle = Vector2.new(180, 180)
+			sparks.Parent = hand
+		end
+	end
+	model:SetAttribute("RaidAlly", "Jonathan")
+end
+RaidService.dressJonathan = dressJonathan
+
+local function aliveCount(r)
+	local n = 0
+	for _ in pairs(r.Alive) do
+		n = n + 1
+	end
+	return n
+end
+
+-- Everyone in the raid goes back to where they were on the map.
+local function sendHome(r, player)
+	local back = r.Return[player]
+	r.Return[player] = nil
+	local c = player.Parent and player.Character
+	local hum = c and c:FindFirstChildOfClass("Humanoid")
+	if back and c and hum and hum.Health > 0 and c == r.Characters[player] then
+		c:PivotTo(back)
+	end
 end
 
 local function endRaid(won)
@@ -10938,31 +11304,32 @@ local function endRaid(won)
 	local party = r.Party
 	party.Phase = "Lobby"
 	local B = standBots()
-	if r.Boss and B then
-		B.removeCustom(r.Boss)
-	end
-	for _, m in ipairs(r.Minions) do
-		if B then
+	if B then
+		for _, bot in ipairs({ r.Boss, r.Ally }) do
+			if bot then
+				B.removeCustom(bot)
+			end
+		end
+		for _, m in ipairs(r.Minions) do
 			B.removeCustom(m)
 		end
 	end
-	local members = {}
 	for _, p in ipairs(party.Members) do
 		p:SetAttribute("RaidLocked", nil)
-		table.insert(members, p.UserId)
 	end
+	local homeIn = 0
 	if won then
-		-- The lineup on the rubble, and the reward.
-		local spots = lineupSpots(r.Center, #party.Members, -2)
+		-- The lineup in the hall where DIO fell, and the reward.
+		local spot = r.Arena.Victory
 		local order = {}
 		for i, p in ipairs(party.Members) do
 			local c = p.Character
-			local root = c and c:FindFirstChild("HumanoidRootPart")
 			local hum = c and c:FindFirstChildOfClass("Humanoid")
-			if root and hum and hum.Health > 0 and spots[i] then
-				c:PivotTo(CFrame.lookAt(spots[i].Position, spots[i].Position + Vector3.new(0, 0, 10)))
+			local pos, row = spot(i, #party.Members)
+			if c and hum and hum.Health > 0 and r.Return[p] then
+				c:PivotTo(CFrame.lookAt(pos, pos + Vector3.new(0, 0, 10)))
 			end
-			table.insert(order, { UserId = p.UserId, Row = spots[i] and spots[i].Row or "Back" })
+			table.insert(order, { UserId = p.UserId, Row = row })
 			local ls = p:FindFirstChild("leaderstats")
 			local cash = ls and ls:FindFirstChild("Cash")
 			if cash then
@@ -10970,16 +11337,42 @@ local function endRaid(won)
 			end
 		end
 		for _, p in ipairs(party.Members) do
-			send(p, "Victory", { Members = order, Center = r.Center, Facing = Vector3.new(0, 0, 1), Reward = cfg.Reward or 400, Names = listOf(party) })
+			send(p, "Victory", { Members = order, Center = r.Arena.Center + Vector3.new(0, 0, -30), Facing = Vector3.new(0, 0, 1), Reward = cfg.Reward or 400, Names = listOf(party) })
 		end
+		homeIn = cfg.VictoryStay or 8
 	else
 		for _, p in ipairs(party.Members) do
 			send(p, "Failed", { Reason = r.FailReason or "THE PARTY FELL" })
 		end
+		homeIn = 3
 	end
+	task.delay(homeIn, function()
+		for p in pairs(r.Return) do
+			sendHome(r, p)
+		end
+	end)
 	sendLobby(party)
 end
 RaidService.endRaid = endRaid
+
+local function npcTargets(r, forAlly)
+	return function()
+		local out = {}
+		if forAlly then
+			if r.Boss and r.Boss.Model then
+				table.insert(out, r.Boss.Model)
+			end
+			for _, m in ipairs(r.Minions) do
+				if m.Model then
+					table.insert(out, m.Model)
+				end
+			end
+		elseif r.Ally and r.Ally.Model then
+			table.insert(out, r.Ally.Model)
+		end
+		return out
+	end
+end
 
 local function spawnMinions(r, count)
 	local B = standBots()
@@ -10990,13 +11383,14 @@ local function spawnMinions(r, count)
 	for k = 1, count do
 		local a = k / count * math.pi * 2
 		local bot = B.spawnCustom({
-			Act = act, Name = "Zombie", Position = r.Center + Vector3.new(-34 + math.cos(a) * 5, 3, 24 + math.sin(a) * 5),
+			Act = act, Name = "Zombie", Position = r.Arena.Graveyard + Vector3.new(math.cos(a) * 8, 0, math.sin(a) * 8),
 			Health = cfg.MinionHealth or 90, WalkSpeed = 13, NoAbilities = true, NoUlt = true,
 			Look = { Skin = Color3.fromRGB(120, 150, 110), Torso = Color3.fromRGB(70, 60, 60), Legs = Color3.fromRGB(50, 46, 44) },
 			Filter = function(player)
 				return raid == r and r.Alive[player] == true
 			end,
-			Aggro = 140, Leash = 200,
+			TargetModels = npcTargets(r, false),
+			Aggro = 400, Leash = 600,
 		})
 		if bot then
 			table.insert(r.Minions, bot)
@@ -11030,25 +11424,27 @@ local function watch(r)
 					hum.WalkSpeed = (cfg.BossWalkSpeed or 17) * 1.2
 					spawnMinions(r, (cfg.Minions or { 2, 4 })[2] + extra)
 				end
+				local ally = r.Ally and r.Ally.Humanoid
 				for p in pairs(r.Alive) do
-					send(p, "Boss", { Health = hum.Health, MaxHealth = hum.MaxHealth, Phase = r.Phase, Name = cfg.BossName or "VAMPIRE DIO" })
+					send(p, "Boss", {
+						Health = hum.Health, MaxHealth = hum.MaxHealth, Phase = r.Phase, Name = cfg.BossName or "VAMPIRE DIO",
+						Ally = ally and { Name = "JONATHAN", Health = math.max(0, ally.Health), MaxHealth = ally.MaxHealth } or nil,
+					})
 				end
 			end
-			-- Party members: who's still in.
+			-- Party members: who's still in. (Someone who goes down respawns
+			-- back on the map, out of the raid.)
 			for p in pairs(r.Alive) do
 				local c = p.Parent and p.Character
 				local h = c and c:FindFirstChildOfClass("Humanoid")
 				if not h or h.Health <= 0 or c ~= r.Characters[p] then
 					r.Alive[p] = nil
+					r.Return[p] = nil
 					p:SetAttribute("RaidLocked", nil)
 					send(p, "Out", {})
 				end
 			end
-			local anyone = false
-			for _ in pairs(r.Alive) do
-				anyone = true
-			end
-			if not anyone then
+			if aliveCount(r) == 0 then
 				r.FailReason = "THE PARTY FELL"
 				endRaid(false)
 				return
@@ -11058,76 +11454,102 @@ local function watch(r)
 				endRaid(false)
 				return
 			end
-			-- Anyone not in the raid is put outside the gate.
-			if cfg.KeepOut ~= false then
-				for _, p in ipairs(Players:GetPlayers()) do
-					if not r.Alive[p] then
-						local c = p.Character
-						local root = c and c:FindFirstChild("HumanoidRootPart")
-						if root then
-							local off = root.Position - r.Center
-							if math.abs(off.X) < 54 and math.abs(off.Z) < 52 and off.Y < 40 then
-								c:PivotTo(CFrame.new(r.Center + Vector3.new(0, 3, 64)))
-								tell(p, "RaidUnderWay")
-							end
-						end
-					end
-				end
-			end
 		end
 	end)
 end
 
 local function begin(party)
-	local center = mansionCenter()
+	local spots = arena()
+	if not spots then
+		party.Phase = "Lobby"
+		tell(party.Leader, "RaidBusy")
+		sendLobby(party)
+		return
+	end
 	local act, who = bossAct()
 	local token = tostring({})
-	local r = { Party = party, Alive = {}, Characters = {}, Minions = {}, Phase = 1, Token = token, Center = center, Deadline = now() + (cfg.TimeLimit or 600) }
+	local r = { Party = party, Alive = {}, Characters = {}, Return = {}, Minions = {}, Phase = 1, Token = token, Arena = spots, Center = spots.Center, Deadline = now() + (cfg.TimeLimit or 600) }
 	raid = r
 	party.Phase = "Fight"
-	-- Lock characters; bring everyone into the court in two rows.
-	local spots = lineupSpots(center, #party.Members, 26)
+	-- Lock characters; take everyone to the raid's own mansion, in two rows
+	-- in its court, facing the doors.
 	local order = {}
+	local n = #party.Members
 	for i, p in ipairs(party.Members) do
 		local c = p.Character
 		local hum = c and c:FindFirstChildOfClass("Humanoid")
-		if c and hum and hum.Health > 0 then
+		local root = c and c:FindFirstChild("HumanoidRootPart")
+		if c and hum and root and hum.Health > 0 then
 			p:SetAttribute("RaidLocked", true)
 			r.Alive[p] = true
 			r.Characters[p] = c
+			r.Return[p] = root.CFrame + Vector3.new(0, 2, 0)
 			hum.Health = hum.MaxHealth
-			local spot = spots[i]
-			c:PivotTo(CFrame.lookAt(spot.Position, spot.Position + Vector3.new(0, 0, 10)))
+			local pos, row = spots.Entrance(i, n)
+			c:PivotTo(CFrame.lookAt(pos, pos + spots.Facing))
 			local state = S.States and S.States[p]
 			if state and S.lock then
 				S.lock(state, cfg.LineupTime or 4)
 			end
-			table.insert(order, { UserId = p.UserId, Row = spot.Row })
+			table.insert(order, { UserId = p.UserId, Row = row })
+		end
+	end
+	if aliveCount(r) == 0 then
+		raid = nil
+		party.Phase = "Lobby"
+		sendLobby(party)
+		return
+	end
+	-- Going alone: Jonathan Joestar comes to help.
+	local solo = aliveCount(r) == 1 and cfg.SoloAlly ~= false
+	local lead = next(r.Alive)
+	local B = standBots()
+	if solo and B then
+		local aAct = allyAct()
+		local pos = spots.Entrance(1, 1) + Vector3.new(6, 0, 0)
+		local ally = aAct and B.spawnCustom({
+			Act = aAct, Name = "Jonathan Joestar", Position = pos,
+			Health = cfg.AllyHealth or 700, Scale = 1.12, WalkSpeed = 17,
+			Look = JONATHAN, SkipOutfits = true,
+			Filter = function()
+				return false -- (he never fights players)
+			end,
+			TargetModels = npcTargets(r, true),
+			Follow = function()
+				local c = lead and lead.Character
+				local root = c and c:FindFirstChild("HumanoidRootPart")
+				return root and (root.Position + root.CFrame.RightVector * 5) or nil
+			end,
+			Aggro = 400, Leash = 600,
+		})
+		if ally then
+			r.Ally = ally
+			dressJonathan(ally.Model)
+			ally.Model:PivotTo(CFrame.lookAt(pos, pos + spots.Facing))
 		end
 	end
 	for _, p in ipairs(party.Members) do
-		send(p, "Lineup", { Members = order, Center = center + Vector3.new(0, 0, 26), Facing = Vector3.new(0, 0, 1), Time = cfg.LineupTime or 4, Names = listOf(party), Boss = cfg.BossName or "VAMPIRE DIO" })
+		send(p, "Lineup", {
+			Members = order, Center = spots.Center + Vector3.new(0, 0, 175), Facing = spots.Facing, Time = cfg.LineupTime or 4,
+			Names = listOf(party), Boss = cfg.BossName or "VAMPIRE DIO", Ally = r.Ally and "JONATHAN JOESTAR" or nil,
+		})
 	end
 	sendLobby(party)
-	-- Then DIO.
+	-- Then DIO, in the hall.
 	task.delay(cfg.LineupTime or 4, function()
 		if raid ~= r then
 			return
 		end
-		local B = standBots()
-		local n = 0
-		for _ in pairs(r.Alive) do
-			n = n + 1
-		end
 		local boss = B and B.spawnCustom({
 			Act = act, Who = who, Name = cfg.BossName or "VAMPIRE DIO",
-			Position = center + Vector3.new(0, 4, -14),
-			Health = (cfg.BossHealth or 900) + (cfg.HealthPerPlayer or 500) * math.max(0, n - 1),
+			Position = spots.Boss,
+			Health = (cfg.BossHealth or 900) + (cfg.HealthPerPlayer or 500) * math.max(0, aliveCount(r) - 1),
 			Scale = cfg.BossScale or 1.45, WalkSpeed = cfg.BossWalkSpeed or 17,
 			Filter = function(player)
 				return raid == r and r.Alive[player] == true
 			end,
-			Aggro = 160, Leash = 220,
+			TargetModels = npcTargets(r, false),
+			Aggro = 400, Leash = 600,
 			OnDied = function()
 				if raid == r then
 					endRaid(true)
@@ -11141,13 +11563,51 @@ local function begin(party)
 		end
 		r.Boss = boss
 		for p in pairs(r.Alive) do
-			send(p, "Started", { Boss = cfg.BossName or "VAMPIRE DIO", Health = boss.Humanoid.MaxHealth, TimeLimit = cfg.TimeLimit or 600 })
+			send(p, "Started", { Boss = cfg.BossName or "VAMPIRE DIO", Health = boss.Humanoid.MaxHealth, TimeLimit = cfg.TimeLimit or 600, Ally = r.Ally and "JONATHAN JOESTAR" or nil })
 		end
 		watch(r)
 	end)
 end
 RaidService.begin = begin
 
+-- The team pose: who's in it and what they look like right now. Sent again
+-- whenever someone in the party changes fighter.
+local function sendPose(party)
+	for _, p in ipairs(party.Members) do
+		send(p, "Pose", { Leader = party.Leader.UserId, Members = listOf(party), Busy = raid ~= nil, Solo = #party.Members == 1 and cfg.SoloAlly ~= false })
+	end
+end
+RaidService.sendPose = sendPose
+
+local function watchPose(party)
+	task.spawn(function()
+		local seen = {}
+		while party.Phase == "Pose" and parties[party.Leader] == party do
+			local changed = false
+			local count = 0
+			for _, p in ipairs(party.Members) do
+				count = count + 1
+				local c = p.Character
+				local id = c and (tostring(c) .. ":" .. tostring(p:GetAttribute("TuskAct")) .. ":" .. tostring(p:GetAttribute("OutfitVariant"))) or "none"
+				if seen[p] ~= id then
+					seen[p] = id
+					changed = true
+				end
+			end
+			if count ~= seen.__n then
+				seen.__n = count
+				changed = true
+			end
+			if changed and seen.__sent then
+				sendPose(party)
+			end
+			seen.__sent = true
+			task.wait(1)
+		end
+	end)
+end
+
+-- The START RAID button: the team pose (nobody goes anywhere yet).
 local function start(leader)
 	local party = partyOf[leader]
 	if not party or party.Leader ~= leader or party.Phase ~= "Lobby" then
@@ -11157,15 +11617,34 @@ local function start(leader)
 		tell(leader, "RaidBusy")
 		return
 	end
-	party.Phase = "Pick"
-	local pick = cfg.PickTime or 10
+	party.Phase = "Pose"
 	for _, p in ipairs(party.Members) do
 		p:SetAttribute("RaidLocked", nil)
-		send(p, "Pick", { Time = pick, Members = listOf(party) })
+	end
+	sendPose(party)
+	sendLobby(party)
+	watchPose(party)
+end
+RaidService.start = start
+
+-- The START button on the pose: a short countdown, then off to the mansion.
+local function launch(leader)
+	local party = partyOf[leader]
+	if not party or party.Leader ~= leader or party.Phase ~= "Pose" then
+		return
+	end
+	if raid then
+		tell(leader, "RaidBusy")
+		return
+	end
+	party.Phase = "Countdown"
+	local t = cfg.LaunchCountdown or 3
+	for _, p in ipairs(party.Members) do
+		send(p, "Countdown", { Time = t, Members = listOf(party) })
 	end
 	sendLobby(party)
-	task.delay(pick, function()
-		if party.Phase ~= "Pick" or parties[party.Leader] ~= party then
+	task.delay(t, function()
+		if party.Phase ~= "Countdown" or parties[party.Leader] ~= party then
 			return
 		end
 		if raid then
@@ -11177,7 +11656,17 @@ local function start(leader)
 		begin(party)
 	end)
 end
-RaidService.start = start
+RaidService.launch = launch
+
+-- BACK (on the pose): the leader goes back to the party board.
+local function back(leader)
+	local party = partyOf[leader]
+	if party and party.Leader == leader and party.Phase == "Pose" then
+		party.Phase = "Lobby"
+		sendLobby(party)
+	end
+end
+RaidService.back = back
 
 function RaidService.current()
 	return raid
@@ -11224,6 +11713,10 @@ function RaidService.init(service)
 			end
 		elseif action == "Start" then
 			start(player)
+		elseif action == "Launch" then
+			launch(player)
+		elseif action == "Back" then
+			back(player)
 		elseif action == "Refresh" then
 			local party = partyOf[player]
 			if party then
@@ -14714,6 +15207,19 @@ local function findTarget(bot, root)
 			end
 		end
 	end
+	-- Custom bots can also go after other NPCs (a raid ally after DIO, DIO after the ally).
+	if bot.TargetModels then
+		for _, model in ipairs(bot.TargetModels() or {}) do
+			local tr = model and model.Parent and model:FindFirstChild("HumanoidRootPart")
+			local hum = tr and model:FindFirstChildOfClass("Humanoid")
+			if tr and hum and hum.Health > 0 and model ~= bot.Model and S.Adapter.canBeHit(bot.Player, model) then
+				local d = (tr.Position - root.Position).Magnitude
+				if d <= (bot.Aggro or cfg.AggroRange or 70) and (not bestDist or d < bestDist) then
+					best, bestDist = model, d
+				end
+			end
+		end
+	end
 	-- Tell a sneaking target they've been spotted (the HUD shows it).
 	if best and best:GetAttribute("TuskSneaking") then
 		best:SetAttribute("SpottedUntil", workspace:GetServerTimeNow() + 1)
@@ -14852,6 +15358,14 @@ local function think(bot, now)
 		if not bot.Custom and seekCorpse(bot, root) then
 			return
 		end
+		-- An ally with nothing to fight stays by the player it's helping.
+		local follow = bot.Follow and bot.Follow()
+		if follow then
+			if (root.Position - follow).Magnitude > 9 then
+				humanoid:MoveTo(follow)
+			end
+			return
+		end
 		if (root.Position - bot.Home).Magnitude > 6 then
 			humanoid:MoveTo(bot.Home)
 		end
@@ -14928,7 +15442,10 @@ end
 -- allows, never respawns, and tells `OnDied` when it goes down.
 --   opts = { Who, Act, Name, Position, Health, Scale, WalkSpeed, Filter =
 --            function(player, character) -> bool, Aggro, Leash, NoAbilities,
---            NoUlt, Look = { Skin, Torso, Legs }, OnDied = function(bot) }
+--            NoUlt, Look = { Skin, Torso, Legs }, OnDied = function(bot),
+--            TargetModels = function() -> { models } (NPCs it may also fight),
+--            Follow = function() -> Vector3 (where it waits when idle),
+--            SkipOutfits = true (no character outfit; build your own) }
 -- Returns the bot (bot.Model, bot.Humanoid, bot.Player, bot.State) or nil.
 ---------------------------------------------------------------------------
 local customId = 0
@@ -14960,6 +15477,9 @@ function StandBots.spawnCustom(opts)
 			model:ScaleTo(opts.Scale)
 		end)
 	end
+	if opts.SkipOutfits then
+		model:SetAttribute("SkipOutfits", true)
+	end
 	model:PivotTo(CFrame.new(opts.Position or Vector3.new()))
 	local humanoid = model:FindFirstChildOfClass("Humanoid")
 	humanoid.DisplayName = name
@@ -14983,6 +15503,7 @@ function StandBots.spawnCustom(opts)
 		Slot = key, Player = botPlayer, Model = model, Humanoid = humanoid, Home = opts.Position or Vector3.new(), Who = who,
 		NextThink = 0, NextAbility = os.clock() + 1.5, NextUlt = 0, SpawnedAt = os.clock(),
 		Custom = true, Filter = opts.Filter, Aggro = opts.Aggro, Leash = opts.Leash, NoAbilities = opts.NoAbilities, NoUlt = opts.NoUlt,
+		TargetModels = opts.TargetModels, Follow = opts.Follow,
 	}
 	bots[key] = bot
 	model:SetAttribute("NoBounty", true) -- (raid bosses and guardians aren't bounty targets)

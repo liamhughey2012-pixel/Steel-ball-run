@@ -111,6 +111,12 @@ TuskAnimation.Poses = {
 	-- GYRO: a ball thrower: weight shifts, leg lifts, full follow-through.
 	GyroIdle = { RightArm = { 55, 0, 14 }, RightElbow = { 45, 0, 0 }, LeftArm = { 12, 0, -10 }, Waist = { 0, -6, 0 }, Neck = { 0, 4, 0 } },
 	-- Gyro kneeling in the sand, the Saint's eye in his open palm, head bowed over it.
+	-- The raid's TEAM POSE (RaidUI): the back row standing, the front row sitting on rocks.
+	RaidStand = { Root = { 0, 6, 0 }, Waist = { 2, -4, 0 }, Neck = { 4, 6, 0 }, RightArm = { 6, 0, 10 }, RightElbow = { 12, 0, 0 }, LeftArm = { 4, 0, -10 }, LeftElbow = { 10, 0, 0 }, RightHip = { 0, 0, 6 }, LeftHip = { 2, 0, -6 } },
+	RaidArmsCrossed = { Root = { 0, -8, 0 }, Waist = { -2, 0, 0 }, Neck = { 6, -8, 0 }, RightArm = { 62, 0, -30 }, RightElbow = { 105, 0, 0 }, LeftArm = { 58, 0, 34 }, LeftElbow = { 108, 0, 0 }, RightHip = { 0, 0, 8 }, LeftHip = { 0, 0, -8 } },
+	RaidHip = { Root = { 0, 12, 0 }, Waist = { 0, 6, 4 }, Neck = { 2, -10, 0 }, RightArm = { 20, 0, 50 }, RightElbow = { 95, 0, 0 }, LeftArm = { 14, 0, -6 }, LeftElbow = { 18, 0, 0 }, RightHip = { 0, 0, 4 }, LeftHip = { 6, 0, -10 }, LeftKnee = { -10, 0, 0 } },
+	RaidSit = { Root = { 0, 0, 0, -0.7, 0 }, Waist = { 8, 0, 0 }, Neck = { -4, 0, 0 }, RightHip = { 86, 0, 8 }, RightKnee = { -86, 0, 0 }, LeftHip = { 80, 0, -8 }, LeftKnee = { -74, 0, 0 }, RightArm = { 36, 0, 8 }, RightElbow = { 40, 0, 0 }, LeftArm = { 30, 0, -8 }, LeftElbow = { 46, 0, 0 } },
+	RaidSitLean = { Root = { 0, -10, 0, -0.7, 0 }, Waist = { 14, 0, 0 }, Neck = { -10, 0, 0 }, RightHip = { 110, 0, 10 }, RightKnee = { -120, 0, 0 }, LeftHip = { 80, 0, -12 }, LeftKnee = { -80, 0, 0 }, RightArm = { 60, 0, 6 }, RightElbow = { 30, 0, 0 }, LeftArm = { 20, 0, -14 }, LeftElbow = { 60, 0, 0 } },
 	GyroKneel = { Root = { -6, 0, 0, -1.15, 0.1 }, Waist = { -22, 0, 0 }, Neck = { -26, 0, 0 }, RightArm = { 62, 0, 8 }, RightElbow = { 70, 0, 0 }, LeftArm = { 30, 0, -24 }, LeftElbow = { 40, 0, 0 }, RightHip = { 92, 0, 0 }, RightKnee = { -95, 0, 0 }, LeftHip = { -12, 0, 0 }, LeftKnee = { -100, 0, 0 } },
 	GyroKneelLook = { Root = { -6, 0, 0, -1.15, 0.1 }, Waist = { -14, 0, 0 }, Neck = { 6, 0, 0 }, RightArm = { 40, 0, 8 }, RightElbow = { 50, 0, 0 }, LeftArm = { 30, 0, -24 }, LeftElbow = { 40, 0, 0 }, RightHip = { 92, 0, 0 }, RightKnee = { -95, 0, 0 }, LeftHip = { -12, 0, 0 }, LeftKnee = { -100, 0, 0 } },
 	GyroGrin = { Root = { 0, 4, 0, 0 }, Waist = { 4, 0, 0 }, Neck = { 12, -6, 0 }, RightArm = { 55, 0, 14 }, RightElbow = { 45, 0, 0 }, LeftArm = { 12, 0, -10 } },
@@ -995,6 +1001,28 @@ function TuskAnimation.play(character, name)
 end
 
 -- Sustained pose (e.g. "Sneak", "ChargeNail"). stopHold() releases it.
+-- Pose a still copy of a character (a clone in a ViewportFrame) from the
+-- real character's joints: every joint is set straight to the pose.
+function TuskAnimation.poseClone(clone, source, poseName)
+	local pose = resolvePose(poseName)
+	local from = motorsOf(source)
+	for name, motor in pairs(motorsOf(clone)) do
+		local src = from[name]
+		local base = src and JointCache.original(src) or JointCache.read(motor)
+		local value = pose[name]
+		local cf = base
+		if value then
+			local rotation = CFrame.Angles(math.rad(value[1]), math.rad(value[2]), math.rad(value[3]))
+			local position = base.Position + Vector3.new(0, value[4] or 0, -(value[5] or 0))
+			cf = CFrame.new(position) * rotation * (base - base.Position)
+		end
+		JointCache.write(motor, cf)
+		if motor:IsA("Motor6D") then
+			motor.Transform = CFrame.new()
+		end
+	end
+end
+
 function TuskAnimation.hold(character, poseName)
 	if not character then
 		return

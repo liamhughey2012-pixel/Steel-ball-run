@@ -478,6 +478,19 @@ local function findTarget(bot, root)
 			end
 		end
 	end
+	-- Custom bots can also go after other NPCs (a raid ally after DIO, DIO after the ally).
+	if bot.TargetModels then
+		for _, model in ipairs(bot.TargetModels() or {}) do
+			local tr = model and model.Parent and model:FindFirstChild("HumanoidRootPart")
+			local hum = tr and model:FindFirstChildOfClass("Humanoid")
+			if tr and hum and hum.Health > 0 and model ~= bot.Model and S.Adapter.canBeHit(bot.Player, model) then
+				local d = (tr.Position - root.Position).Magnitude
+				if d <= (bot.Aggro or cfg.AggroRange or 70) and (not bestDist or d < bestDist) then
+					best, bestDist = model, d
+				end
+			end
+		end
+	end
 	-- Tell a sneaking target they've been spotted (the HUD shows it).
 	if best and best:GetAttribute("TuskSneaking") then
 		best:SetAttribute("SpottedUntil", workspace:GetServerTimeNow() + 1)
@@ -616,6 +629,14 @@ local function think(bot, now)
 		if not bot.Custom and seekCorpse(bot, root) then
 			return
 		end
+		-- An ally with nothing to fight stays by the player it's helping.
+		local follow = bot.Follow and bot.Follow()
+		if follow then
+			if (root.Position - follow).Magnitude > 9 then
+				humanoid:MoveTo(follow)
+			end
+			return
+		end
 		if (root.Position - bot.Home).Magnitude > 6 then
 			humanoid:MoveTo(bot.Home)
 		end
@@ -692,7 +713,10 @@ end
 -- allows, never respawns, and tells `OnDied` when it goes down.
 --   opts = { Who, Act, Name, Position, Health, Scale, WalkSpeed, Filter =
 --            function(player, character) -> bool, Aggro, Leash, NoAbilities,
---            NoUlt, Look = { Skin, Torso, Legs }, OnDied = function(bot) }
+--            NoUlt, Look = { Skin, Torso, Legs }, OnDied = function(bot),
+--            TargetModels = function() -> { models } (NPCs it may also fight),
+--            Follow = function() -> Vector3 (where it waits when idle),
+--            SkipOutfits = true (no character outfit; build your own) }
 -- Returns the bot (bot.Model, bot.Humanoid, bot.Player, bot.State) or nil.
 ---------------------------------------------------------------------------
 local customId = 0
@@ -724,6 +748,9 @@ function StandBots.spawnCustom(opts)
 			model:ScaleTo(opts.Scale)
 		end)
 	end
+	if opts.SkipOutfits then
+		model:SetAttribute("SkipOutfits", true)
+	end
 	model:PivotTo(CFrame.new(opts.Position or Vector3.new()))
 	local humanoid = model:FindFirstChildOfClass("Humanoid")
 	humanoid.DisplayName = name
@@ -747,6 +774,7 @@ function StandBots.spawnCustom(opts)
 		Slot = key, Player = botPlayer, Model = model, Humanoid = humanoid, Home = opts.Position or Vector3.new(), Who = who,
 		NextThink = 0, NextAbility = os.clock() + 1.5, NextUlt = 0, SpawnedAt = os.clock(),
 		Custom = true, Filter = opts.Filter, Aggro = opts.Aggro, Leash = opts.Leash, NoAbilities = opts.NoAbilities, NoUlt = opts.NoUlt,
+		TargetModels = opts.TargetModels, Follow = opts.Follow,
 	}
 	bots[key] = bot
 	model:SetAttribute("NoBounty", true) -- (raid bosses and guardians aren't bounty targets)

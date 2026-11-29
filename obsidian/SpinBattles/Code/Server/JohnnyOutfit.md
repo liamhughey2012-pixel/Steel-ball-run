@@ -236,6 +236,9 @@ end
 
 -- Built in the look chosen for this character (OutfitVariants), then the colours go back.
 function JohnnyOutfit.apply(character)
+	if character:GetAttribute("SkipOutfits") then
+		return -- (an NPC with its own look, e.g. the raid's Jonathan)
+	end
 	local restore = OutfitVariants.push(C, WHO, character)
 	local ok, err = pcall(JohnnyOutfit.applyLook, character)
 	restore()

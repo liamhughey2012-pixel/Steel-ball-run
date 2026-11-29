@@ -254,3 +254,16 @@ updated: 2026-11-22
 - A pose is held, and the character's previous stance (`TuskAnimation.currentHold`) is restored afterwards.
 - It ends on movement or a jump (root velocity, which replicates, unlike MoveDirection) or on any TuskFX event from that character. Otherwise the hold would snap back after an attack.
 - The top-right column is now OUTFITS, VFX, RAID, POSES (B). TUSK ACTS, the race card and the phone menu pill moved below it.
+
+## 2026-11-29: Raid team pose, the raid's own mansion, and Jonathan
+- **START RAID** no longer sends anyone anywhere. It opens a **team pose** screen copied from the user's Stardust Crusaders picture: the back row stands, the front row sits on rocks, with a blue sky behind.
+  - The figures are client-side clones of the real characters in a ViewportFrame, posed with the new `TuskAnimation.poseClone`. It writes joint C0s straight from the source character's original C0s.
+  - The leader presses **START** on it, then a 3 s countdown runs.
+  - The 10 s pick timer is gone. You pick on the pose screen, and it updates when anyone switches. The server polls each member's character, act and outfit every second.
+- The raid is in a **whole new place**: `RaidArena` builds a huge mansion at (-6000, 0, 0), far from both the map and the race track (+6000).
+  - The old KeepOut push for the map Mansion went away, since nobody wanders in there.
+  - Return CFrames are stored, and players go home after the victory lineup (8 s) or a failure (3 s).
+- **Solo raiders get Jonathan Joestar:** a `StandBots.spawnCustom` ally.
+  - **New StandBots options:** `TargetModels` (NPC targets), `Follow` (where to idle) and `SkipOutfits`.
+  - **Outfits:** all 30 outfit modules skip a model marked `SkipOutfits`, so Jonathan keeps his own look.
+  - **Targeting:** DIO and the zombies get `TargetModels = {Jonathan}`, so they fight back.
