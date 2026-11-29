@@ -10,7 +10,7 @@ Server moves: `TuskActs/Dio`. Outfit: `DioOutfit`. Visuals: `TuskActVFX/DioVFX`.
 ![[dio_preview.png]]
 ![[the_world_dio_preview.png]]
 
-**Heaven:** with 3 parts of the Saint's Corpse he becomes [[The World Over Heaven]] (Act 39) until he goes down.
+**Heaven:** by reading **DIO's Diary**, hidden in DIO's Mansion, he becomes [[The World Over Heaven]] (Act 39) until he goes down.
 **DIO (updated 2026-11-26 to the art):**
 - Wild, spiky blond hair, and a thin band with a **green heart** on his forehead.
 - A tight **black bodysuit** with the muscles drawn on it, a turtleneck with a silver ring, running down over his hips like a leotard.

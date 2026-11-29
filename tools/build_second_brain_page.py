@@ -96,6 +96,7 @@ def read_registry():
             "act": int(m.group(1)), "name": field("Name"), "character": field("Character") or "Johnny",
             "tagline": field("Tagline"), "colors": cols or ["#8a7fb0", "#d9b13b"],
             "implemented": "Implemented = true" in body,
+            "module": field("Module"), "client": field("ClientModule"),
         }
     sm = re.search(r"StartAct = \{([^}]*)\}", src)
     if sm:
@@ -346,6 +347,85 @@ def build_dashboard(notes, data):
 
 
 
+# ---------------------------------------------------------------------------
+# Per-note info for the reader's hero headers: characters and forms (from the
+# registry), and code files (where they go, which script ships them).
+# ---------------------------------------------------------------------------
+BUNDLES = "tools/build_bundles.py"
+
+
+def read_packs():
+    packs = {}
+    if not os.path.exists(BUNDLES):
+        return packs
+    src = open(BUNDLES, encoding="utf-8").read()
+    for m in re.finditer(r'\(\"(\w+)\", \{"server": \[([^\]]*)\], "client": \[([^\]]*)\]\}', src):
+        name = m.group(1)
+        for side, lst in (("server", m.group(2)), ("client", m.group(3))):
+            for mod in re.findall(r'"(\w+)"', lst):
+                packs[mod] = (name, side)
+    return packs
+
+
+def build_info(notes, note_theme):
+    acts, start = read_registry()
+    packs = read_packs()
+    ranked = sorted(notes, key=lambda n: n["folder"] != "Code")
+    by_title = {n["title"]: n for n in ranked}
+    by_title_l = {n["title"].lower(): n for n in ranked}
+    info = {}
+
+    def ships(a):
+        p = packs.get(a.get("module") or "") or packs.get(a.get("client") or "")
+        return ("%s_Server + %s_Client" % (p[0], p[0])) if p else "Spin_Server + Spin_Client"
+
+    for who, base in start.items():
+        b = acts.get(base)
+        note = by_title.get(CHAR_NOTE.get(who, ""))
+        if not b or not note:
+            continue
+        pm = re.search(r"Part (\d)", note["raw"])
+        part = PART_OVERRIDE.get(who) or (int(pm.group(1)) if pm else 7)
+        forms = [a for a in sorted(acts.values(), key=lambda a: a["act"]) if a["character"] == who and a["act"] != base and a["implemented"]]
+
+        def chip(a):
+            fn = by_title_l.get(a["name"].lower())
+            return [nice_case(a["name"]), fn["id"] if fn else "", a["act"], a["colors"][0]]
+
+        info[note["id"]] = {"kind": "char", "act": base, "stand": nice_case(b["name"]), "tagline": b["tagline"], "c": (b["colors"] + b["colors"])[:2],
+                            "forms": [chip(a) for a in forms], "part": "%s · %s" % PART_NAMES.get(part, ("Part ?", "")), "ships": ships(b),
+                            "img": first_image(note["raw"])}
+        for a in forms:
+            fn = by_title_l.get(a["name"].lower())
+            if fn and fn["id"] not in info:
+                info[fn["id"]] = {"kind": "form", "act": a["act"], "stand": nice_case(a["name"]), "tagline": a["tagline"], "c": (a["colors"] + a["colors"])[:2],
+                                  "forms": [chip(x) for x in forms if x is not a] + [[note["title"], note["id"], base, b["colors"][0]]],
+                                  "part": "%s · %s" % PART_NAMES.get(part, ("Part ?", "")), "ships": ships(a), "img": first_image(fn["raw"]),
+                                  "user": note["title"]}
+    for n in notes:
+        if n["folder"] == "Code":
+            meta, body = frontmatter(n["raw"])
+            code = "".join(re.findall(r"```[^\n]*\n(.*?)```", body, re.S))
+            p = packs.get(n["title"])
+            if p:
+                ship = "%s_%s" % (p[0], "Server" if p[1] == "server" else "Client")
+            elif n["title"] == "TuskConfig":
+                ship = "TuskConfig"
+            elif n["sub"] == "Client":
+                ship = "Spin_Client"
+            elif n["sub"] == "Shared":
+                ship = "Spin_Server + Spin_Client"
+            else:
+                ship = "Spin_Server"
+            info[n["id"]] = {"kind": "code", "type": meta.get("type", "ModuleScript"), "loc": meta.get("location", "").strip('"'),
+                             "ships": ship, "lines": code.count("\n"), "side": n["sub"]}
+        elif n["id"] not in info:
+            img = first_image(n["raw"])
+            if img:
+                info[n["id"]] = {"kind": "note", "img": img}
+    return info
+
+
 def main():
     notes = read_notes()
     by_title = {}
@@ -420,9 +500,11 @@ def main():
     home = next(d for d in data if d["folder"] == "Home")
     nav = [{k: d[k] for k in ("id", "title", "folder", "sub")} for d in data]
     dash_html, note_theme = build_dashboard(notes, data)
+    note_info = build_info(notes, note_theme)
     page = open("tools/second_brain_page_template.html", encoding="utf-8").read()
     page = page.replace("__NAV__", json.dumps(nav, ensure_ascii=False))
     page = page.replace("__NOTE_THEME__", json.dumps(note_theme))
+    page = page.replace("__NOTE_INFO__", json.dumps(note_info, ensure_ascii=False))
     page = page.replace("__HOME_ID__", home["id"])
     page = page.replace("__COUNT__", str(len(data)))
     page = page.replace("__DASH_HTML__", dash_html)
