@@ -336,3 +336,12 @@ The user found him too hard.
 - **The cause:** the race ScreenGui used `IgnoreGuiInset = true` while every top-right button's ScreenGui doesn't. On screen the race card sat about a top-bar's height higher than its y says, over the lower buttons.
 - **The fix:** it now uses the same inset as the buttons, and the card moved to y=284, under the whole column (OUTFITS 12, VFX 48, RAID 84, POSES 120, TUSK ACTS 156, CREW 192, phone menu 232-276).
 - POSES was already directly under RAID.
+
+## 2026-11-29: A trailer on the home page
+- `tools/make_trailer.py` cuts a 40 s, 1280×720 trailer from the game's own renders in the vault's Assets, with no recorded gameplay. It writes `trailer.mp4` and `trailer_poster.jpg` into the vault's Assets.
+  - **Opening:** a ゴゴゴ intro and the logo, then the race.
+  - **Fighters:** a fast character montage (name and Stand on a colour slash, white-flash cuts), then the ultimates (The World Over Heaven, Made in Heaven, Love Train, Joseph's plane).
+  - **Places:** the map's places, then BOSS RAIDS (both raids, the team pose), then the logo outro.
+  - **Style and sound:** camera pushes, speed lines, letterbox bars, and a synthesized beat (a drone, kicks, snares, an impact on each cut).
+- **On the site:** it's the first block on the home page ("The trailer"), with a big gold play button. It plays with sound on click, and the video's own controls appear once it plays.
+- **Remaking it:** run `python3 tools/make_trailer.py` again after adding renders, then rebuild the site.
