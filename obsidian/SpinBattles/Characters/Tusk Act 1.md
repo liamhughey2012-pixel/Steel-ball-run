@@ -21,7 +21,7 @@ Counterplay: M1 wind-up is cancelled by a stun; Spinning Nail is interrupted by 
 Status: 🧪 code complete, waiting for the owner's Studio test. See [[Test Checklist]].
 
 ## Ultimate pacing
-The meter fills slower each Act (`GainByAct`), and the ultimate stays locked for 45 s after each awakening (`MinSecondsPerAct`). Studio test helpers (`StudioStartFull`, `StudioRefill`) are now OFF by default.
+The meter fills slower each Act (`GainByAct`), and the ultimate is ready as soon as the meter is full (`MinSecondsPerAct` = 0; it used to stay locked for 45 s after each awakening, so Johnny can now go from Act 1 to Act 4 as fast as he fills the meter). Studio test helpers (`StudioStartFull`, `StudioRefill`) are now OFF by default.
 
 ## Nail shots
 Cyan glowing nails with **blue Spin whirls** (3-armed spirals, cyan centre fading to blue) that keep spinning around the shot, plus the cyan/blue helix trail. Shot = 2 whirls, M1/Barrage = 1, Spinning Nail = 2–3 (golden at full charge). Act 4's golden shots get golden whirls.

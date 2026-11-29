@@ -101,9 +101,10 @@ TuskConfig.Ultimate = {
 	-- Higher Acts fill the meter slower, so Act 4 takes real effort:
 	-- Act 1 ~110 damage, Act 2 ~160, Act 3 ~220 to awaken the next Act.
 	GainByAct = { 1, 0.7, 0.5, 0.45 },
-	-- After awakening, the ultimate stays locked this long (seconds),
-	-- so you can't chain straight from Act 1 to Act 4.
-	MinSecondsPerAct = 45,
+	-- After switching character or awakening, the ultimate can stay locked
+	-- this long (seconds). 0 = never locked: a full meter is ready at once.
+	-- (Set it to e.g. 45 to stop Johnny chaining straight from Act 1 to Act 4.)
+	MinSecondsPerAct = 0,
 	-- Studio testing helpers (OFF by default; turn on to test every Act quickly):
 	StudioStartFull = false, -- start with a full meter
 	StudioRefill = false, -- refill after each ultimate

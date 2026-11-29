@@ -321,3 +321,7 @@ updated: 2026-11-22
   - **No friendly fire** comes from `CrewId` on characters, checked in `canBeHit`.
   - **Bounty share:** BountyService calls `CrewService.onBountyPaid`.
 - **Layout:** the top-right column is now OUTFITS, VFX, RAID, POSES (B), TUSK ACTS, CREW. The race card and the phone menu pill moved to y=232.
+
+## 2026-11-29: Ultimates are never locked
+- The user asked that ultimates not be locked when they get them. `TuskConfig.Ultimate.MinSecondsPerAct` went from 45 to **0**, so a full meter is READY at once, for every character, right after switching or awakening.
+- **Side effect:** Johnny can now chain Act 1 to Act 4 as fast as he fills the meter (each Act's meter still fills slower: `GainByAct`). Set it back to 45 to bring the lock back.

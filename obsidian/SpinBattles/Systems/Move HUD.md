@@ -15,7 +15,7 @@ updated: 2026-11-22
 | M1 card | combo name, squashes on every click |
 | Ability cards 1–3 | key badge, a drawn icon per move, name; cooldown shade drains with a countdown and greys the card, then a white "ready" flash and pop |
 | Hold moves | charge bar above the card; STAGE n (Act 4) or FULL! with a glowing border |
-| ULT card | meter rises from the bottom, %; READY = pulsing glow, spinning shine on the border, toast "… READY!"; LOCKED + timer after an awakening |
+| ULT card | meter rises from the bottom, %; READY = pulsing glow, spinning shine on the border, toast "… READY!"; LOCKED + timer after an awakening (only if `MinSecondsPerAct` > 0; it's 0 now, so a full meter is always READY) |
 | Pressed / denied | cards squash while the key, mouse or touch is held; a denied move wobbles its card and shows a toast pill |
 | Sneak chip | Johnny only; lights up as SNEAKING with the attack hint |
 | Combo counter | big number that pops, turns theme colour at 8 hits and gold at 15, with a draining timer bar |
