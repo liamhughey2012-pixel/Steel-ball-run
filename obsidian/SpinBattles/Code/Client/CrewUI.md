@@ -12,7 +12,7 @@ updated: 2026-11-22
 | **Put it in** | `StarterPlayer › StarterPlayerScripts › SpinClient › UI` |
 | **Exact name** | `CrewUI` (capitals matter) |
 
-**What it does:** CREWS on screen (server: CrewService, remote "Crew"). a CREW button at the top right (under TUSK ACTS) NO CREW YET: type a name, pick one of 8 colours, MAKE CREW IN A CREW: the crew's name in its colour; YOUR CREW (the leader ♛, who's online, X to kick for the leader); IN THE SERVER with INVITE (for the leader, while there's room); LEAVE CREW; and CREW CHAT (a message list and a box: Enter sends) an invite card: "<name> invited you to [CREW]" with ACCEPT / DECLINE a toast when a crewmate's bounty pays you a share
+**What it does:** CREWS on screen (server: CrewService, remote "Crew"). a CREW button at the top right (right under POSES) NO CREW YET: type a name, pick one of 8 colours, MAKE CREW IN A CREW: the crew's name in its colour; YOUR CREW (the leader ♛, who's online, X to kick for the leader); IN THE SERVER with INVITE (for the leader, while there's room); LEAVE CREW; and CREW CHAT (a message list and a box: Enter sends) an invite card: "<name> invited you to [CREW]" with ACCEPT / DECLINE a toast when a crewmate's bounty pays you a share
 
 ## How to add it
 1. In Studio's Explorer, find **UI** (StarterPlayer › StarterPlayerScripts › SpinClient › UI).
@@ -28,7 +28,7 @@ Back to [[Where To Put Code]]
 	CrewUI  (StarterPlayerScripts.SpinClient.UI.CrewUI)
 
 	CREWS on screen (server: CrewService, remote "Crew").
-	  * a CREW button at the top right (under TUSK ACTS)
+	  * a CREW button at the top right (right under POSES)
 	  * NO CREW YET: type a name, pick one of 8 colours, MAKE CREW
 	  * IN A CREW: the crew's name in its colour; YOUR CREW (the leader ♛,
 	    who's online, X to kick for the leader); IN THE SERVER with INVITE
@@ -333,8 +333,8 @@ function CrewUI.init()
 	end
 	Remote = Net.get("Crew")
 	gui = new("ScreenGui", { Name = "SpinCrew", ResetOnSpawn = false, DisplayOrder = 10 }, player:WaitForChild("PlayerGui"))
-	-- Top right, under TUSK ACTS.
-	openButton = UITheme.button(gui, "CREW", Color3.fromRGB(60, 110, 170), { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 192), Size = UDim2.fromOffset(130, 30), ZIndex = 30 })
+	-- Top right, right under POSES.
+	openButton = UITheme.button(gui, "CREW", Color3.fromRGB(60, 110, 170), { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 156), Size = UDim2.fromOffset(130, 30), ZIndex = 30 })
 	openButton.MouseButton1Click:Connect(function()
 		setOpen(not isOpen)
 	end)

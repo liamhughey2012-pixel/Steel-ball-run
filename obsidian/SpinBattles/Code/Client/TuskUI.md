@@ -1013,7 +1013,7 @@ function TuskUI.init(cb)
 
 	-- MOVESET button (opens the Act menu), Studio only in Awaken mode.
 	if TuskUI.menuAllowed() then
-		local moveset = UITheme.button(gui, "TUSK ACTS (T)", C.WOOD_LIGHT, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 156), Size = UDim2.fromOffset(130, 30) })
+		local moveset = UITheme.button(gui, "TUSK ACTS (T)", C.WOOD_LIGHT, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 192), Size = UDim2.fromOffset(130, 30) })
 		moveset.Activated:Connect(TuskUI.toggleMenu)
 
 		buildMenu()

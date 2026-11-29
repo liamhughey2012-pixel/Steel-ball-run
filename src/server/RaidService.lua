@@ -39,6 +39,7 @@ local Registry = require(Shared.TuskActRegistry)
 local Net = require(Shared.Net)
 
 local RaidService = {}
+local GYRO_LOOK, dressGyro, gyroAttack -- (the raid's Gyro without his pack; below)
 local cfg = TuskConfig.Raid or {}
 local S
 local Remote
@@ -357,7 +358,7 @@ local function ripple(at, size)
 	end)
 end
 
-local function overdriveText(model)
+local function overdriveText(model, text, color)
 	local head = model and model:FindFirstChild("Head")
 	if not head then
 		return
@@ -373,8 +374,8 @@ local function overdriveText(model)
 	t.Size = UDim2.fromScale(1, 1)
 	t.Font = Enum.Font.Bangers
 	t.TextScaled = true
-	t.Text = "SUNLIGHT YELLOW OVERDRIVE!"
-	t.TextColor3 = JONATHAN.Hamon
+	t.Text = text or "SUNLIGHT YELLOW OVERDRIVE!"
+	t.TextColor3 = color or JONATHAN.Hamon
 	t.TextStrokeTransparency = 0
 	t.Parent = bb
 	bb.Parent = head
@@ -416,6 +417,102 @@ local function jonathanAttack(r)
 			end)
 		end)
 		return true
+	end
+end
+
+-- GYRO without his pack: his look, and steel balls (a built-in kit).
+GYRO_LOOK = { Skin = Color3.fromRGB(226, 186, 146), Torso = Color3.fromRGB(110, 70, 150), Legs = Color3.fromRGB(80, 60, 110) }
+dressGyro = function(model)
+	local head = model:FindFirstChild("Head")
+	if not head then
+		return
+	end
+	local function add(name, size, offset, color)
+		local p = Instance.new("Part")
+		p.Name = "Gyro" .. name
+		p.Size = size
+		p.Color = color
+		p.Material = Enum.Material.Fabric
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.Massless = true
+		p.CFrame = head.CFrame * offset
+		local w = Instance.new("WeldConstraint")
+		w.Part0 = head
+		w.Part1 = p
+		w.Parent = p
+		p.Parent = model
+	end
+	add("HatBrim", Vector3.new(3, 0.18, 3), CFrame.new(0, 0.55, 0), Color3.fromRGB(214, 196, 150))
+	add("HatCrown", Vector3.new(1.3, 0.8, 1.3), CFrame.new(0, 0.95, 0), Color3.fromRGB(214, 196, 150))
+	add("HatBand", Vector3.new(1.34, 0.18, 1.34), CFrame.new(0, 0.66, 0), Color3.fromRGB(110, 70, 150))
+	add("Hair", Vector3.new(1.3, 1, 0.4), CFrame.new(0, -0.1, 0.55), Color3.fromRGB(240, 210, 120))
+end
+
+local function steelBall(from, to, time)
+	local ball = Instance.new("Part")
+	ball.Name = "RaidSteelBall"
+	ball.Shape = Enum.PartType.Ball
+	ball.Size = Vector3.new(1.2, 1.2, 1.2)
+	ball.Material = Enum.Material.Metal
+	ball.Color = Color3.fromRGB(190, 196, 206)
+	ball.Anchored = true
+	ball.CanCollide = false
+	ball.CanQuery = false
+	ball.CanTouch = false
+	ball.CFrame = CFrame.new(from)
+	ball.Parent = workspace
+	local trail = Instance.new("PointLight")
+	trail.Color = Color3.fromRGB(120, 230, 110)
+	trail.Range = 8
+	trail.Parent = ball
+	pcall(function()
+		game:GetService("TweenService"):Create(ball, TweenInfo.new(time, Enum.EasingStyle.Linear), { CFrame = CFrame.new(to) * CFrame.Angles(0, math.pi * 6, 0) }):Play()
+	end)
+	task.delay(time + 0.05, function()
+		ball:Destroy()
+	end)
+end
+
+gyroAttack = function(r)
+	return function(bot, target, dist, aim)
+		local now = os.clock()
+		local root = bot.Model and bot.Model:FindFirstChild("HumanoidRootPart")
+		local tr = target and target:FindFirstChild("HumanoidRootPart")
+		if not root or not tr then
+			return false
+		end
+		-- BALL BREAKER up close every so often; otherwise a steel ball.
+		if dist <= 14 and now >= (bot.NextBreaker or 0) then
+			bot.NextBreaker = now + 12
+			if S.lock and bot.State then
+				S.lock(bot.State, 0.8)
+			end
+			overdriveText(bot.Model, "BALL BREAKER!", Color3.fromRGB(120, 230, 110))
+			task.delay(0.5, function()
+				if raid == r and target.Parent then
+					S.hit(bot.Player, target, { Damage = 28, Stun = 1.2, Knockback = 45, Launch = 12, Direction = aim, Position = tr.Position, Unblockable = true, Source = "RaidGyroBreaker" })
+				end
+			end)
+			return true
+		end
+		if dist <= 40 and now >= (bot.NextBall or 0) then
+			bot.NextBall = now + 2.2
+			if S.lock and bot.State then
+				S.lock(bot.State, 0.4)
+			end
+			local from = root.Position + Vector3.new(0, 1, 0)
+			local time = math.clamp(dist / 80, 0.1, 0.6)
+			steelBall(from, tr.Position, time)
+			task.delay(time, function()
+				if raid == r and target.Parent then
+					S.hit(bot.Player, target, { Damage = 12, Stun = 0.8, Knockback = 18, Direction = aim, Position = tr.Position, Source = "RaidGyroBall" })
+				end
+			end)
+			return true
+		end
+		return false
 	end
 end
 
@@ -787,6 +884,13 @@ local function begin(party)
 	if solo and B then
 		local aAct = allyAct(def)
 		local gyro = def.Ally == "Gyro"
+		-- Gyro fights with his own pack's moves (Steel Ball Throw, Spin
+		-- Tornado, Spin Vibration, Ball Breaker). Without the Gyro pack he
+		-- still looks like Gyro and throws steel balls (gyroAttack).
+		local realGyro = gyro and Registry.StartAct.Gyro and aAct == Registry.StartAct.Gyro
+		if gyro and not realGyro then
+			warn("[RaidService] The Gyro pack (Gyro_Server / Gyro_Client) isn't installed: the raid's Gyro uses built-in steel balls instead of his full moveset.")
+		end
 		-- He starts at the mansion doors and goes straight in after DIO.
 		local pos = spots.AllyStart or (spots.Entrance(1, 1) + Vector3.new(6, 0, 0))
 		local ally = aAct and B.spawnCustom({
@@ -794,9 +898,10 @@ local function begin(party)
 			Health = cfg.AllyHealth or 700, Scale = gyro and 1 or 1.12, WalkSpeed = (cfg.Ally or {}).WalkSpeed or 19,
 			-- Jonathan: his own look, no Stand, Hamon only. Gyro: his own
 			-- outfit and steel balls (no ultimate).
-			Look = (not gyro) and JONATHAN or nil, SkipOutfits = not gyro, NoStand = true,
-			NoAbilities = not gyro, NoUlt = true,
-			Attack = (not gyro) and jonathanAttack(r) or nil,
+			Look = (not gyro) and JONATHAN or (not realGyro and GYRO_LOOK) or nil,
+			SkipOutfits = not realGyro, NoStand = not realGyro,
+			NoAbilities = not realGyro, NoUlt = not realGyro, AbilityEvery = realGyro and 1.7 or nil,
+			Attack = (not gyro) and jonathanAttack(r) or (not realGyro and gyroAttack(r)) or nil,
 			Filter = function()
 				return false -- (he never fights players)
 			end,
@@ -816,6 +921,9 @@ local function begin(party)
 				dressJonathan(ally.Model)
 			else
 				ally.Model:SetAttribute("RaidAlly", "Gyro")
+				if not realGyro then
+					dressGyro(ally.Model)
+				end
 			end
 			ally.Model:PivotTo(CFrame.lookAt(pos, spots.Boss))
 		end

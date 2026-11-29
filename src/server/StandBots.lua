@@ -676,7 +676,7 @@ local function think(bot, now)
 		return
 	end
 	if not bot.NoAbilities and now >= bot.NextAbility and dist < (cfg.AbilityRange or 35) then
-		bot.NextAbility = now + (cfg.AbilityEvery or 2.5) * (0.7 + math.random() * 0.6)
+		bot.NextAbility = now + (bot.AbilityEvery or cfg.AbilityEvery or 2.5) * (0.7 + math.random() * 0.6)
 		if not silenced then
 			useAbility(bot, module, math.random(1, 3), aim)
 		end
@@ -759,7 +759,7 @@ function StandBots.spawnCustom(opts)
 		Slot = key, Player = botPlayer, Model = model, Humanoid = humanoid, Home = opts.Position or Vector3.new(), Who = who,
 		NextThink = 0, NextAbility = os.clock() + 1.5, NextUlt = 0, SpawnedAt = os.clock(),
 		Custom = true, Filter = opts.Filter, Aggro = opts.Aggro, Leash = opts.Leash, NoAbilities = opts.NoAbilities, NoUlt = opts.NoUlt,
-		TargetModels = opts.TargetModels, Follow = opts.Follow, Attack = opts.Attack,
+		TargetModels = opts.TargetModels, Follow = opts.Follow, Attack = opts.Attack, AbilityEvery = opts.AbilityEvery,
 	}
 	bots[key] = bot
 	model:SetAttribute("NoBounty", true) -- (raid bosses and guardians aren't bounty targets)

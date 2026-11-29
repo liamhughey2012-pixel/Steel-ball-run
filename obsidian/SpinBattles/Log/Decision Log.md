@@ -353,3 +353,8 @@ The user asked for it to be easier to get.
 - **Guardians:** 2 with 260 HP to **1 with 150 HP**.
 - **Timing:** the retry wait goes from 5 s to 2 s, the first spawn from 20 s to 10 s, and the respawn from 240 s to 150 s.
 - The bounty board's contract text now reads the hold time from the config.
+
+## 2026-11-29: Raid Gyro gets his real moveset; CREW under POSES
+- **The raid Gyro:** he now uses the Gyro pack's whole kit, his ultimate (Ball Breaker) included, and casts abilities more often (`AbilityEvery` 1.7 s, a new StandBots custom-bot option).
+  - **Without the Gyro pack:** he used to fall back to Johnny's act (and Johnny's look). Now he keeps Gyro's look (`dressGyro`) and gets a built-in steel-ball kit (`gyroAttack`), and Output warns that the pack is missing.
+- **Top-right column:** OUTFITS, VFX, RAID, POSES, **CREW**, TUSK ACTS. CREW and TUSK ACTS swapped places.

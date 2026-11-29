@@ -90,7 +90,7 @@ The RAID board starts with **one card per raid** (`TuskConfig.Raid.List`).
 | Boss | Vampire DIO (900 HP) | **Funny Valentine** with D4C (750 HP, +350 per extra player), in his own outfit |
 | Place | The huge mansion at (-6000, 0, 0) | A **sunset railroad** at (-6000, 0, -3000) |
 | Minions | Zombies from the graveyard | **Parallel Soldiers** (pale white figures) beside the cars |
-| Solo ally | Jonathan Joestar (Hamon) | **Gyro Zeppeli** (his own outfit and steel balls) |
+| Solo ally | Jonathan Joestar (Hamon) | **Gyro Zeppeli** with his **full moveset** (Steel Ball Throw, Spin Tornado, Spin Vibration and his Ball Breaker ultimate) and his own outfit. Without the Gyro pack he still looks like Gyro and throws steel balls, plus a Ball Breaker up close, and Output says the pack is missing. |
 | Death cutscene | The sun rises; he turns to dust | A flag drops over him; he's pulled into another world |
 | Achievement | "The End?" | "Dirty Deeds Done Dirt Cheap" |
 | Reward | $400 | $500 |

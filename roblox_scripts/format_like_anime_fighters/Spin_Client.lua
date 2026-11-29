@@ -6086,7 +6086,7 @@ __modules["CrewUI"] = function()
 	CrewUI  (StarterPlayerScripts.SpinClient.UI.CrewUI)
 
 	CREWS on screen (server: CrewService, remote "Crew").
-	  * a CREW button at the top right (under TUSK ACTS)
+	  * a CREW button at the top right (right under POSES)
 	  * NO CREW YET: type a name, pick one of 8 colours, MAKE CREW
 	  * IN A CREW: the crew's name in its colour; YOUR CREW (the leader ♛,
 	    who's online, X to kick for the leader); IN THE SERVER with INVITE
@@ -6391,8 +6391,8 @@ function CrewUI.init()
 	end
 	Remote = Net.get("Crew")
 	gui = new("ScreenGui", { Name = "SpinCrew", ResetOnSpawn = false, DisplayOrder = 10 }, player:WaitForChild("PlayerGui"))
-	-- Top right, under TUSK ACTS.
-	openButton = UITheme.button(gui, "CREW", Color3.fromRGB(60, 110, 170), { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 192), Size = UDim2.fromOffset(130, 30), ZIndex = 30 })
+	-- Top right, right under POSES.
+	openButton = UITheme.button(gui, "CREW", Color3.fromRGB(60, 110, 170), { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 156), Size = UDim2.fromOffset(130, 30), ZIndex = 30 })
 	openButton.MouseButton1Click:Connect(function()
 		setOpen(not isOpen)
 	end)
@@ -18820,7 +18820,7 @@ function TuskUI.init(cb)
 
 	-- MOVESET button (opens the Act menu), Studio only in Awaken mode.
 	if TuskUI.menuAllowed() then
-		local moveset = UITheme.button(gui, "TUSK ACTS (T)", C.WOOD_LIGHT, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 156), Size = UDim2.fromOffset(130, 30) })
+		local moveset = UITheme.button(gui, "TUSK ACTS (T)", C.WOOD_LIGHT, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 192), Size = UDim2.fromOffset(130, 30) })
 		moveset.Activated:Connect(TuskUI.toggleMenu)
 
 		buildMenu()
