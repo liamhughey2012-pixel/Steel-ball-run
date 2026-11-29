@@ -358,3 +358,12 @@ The user asked for it to be easier to get.
 - **The raid Gyro:** he now uses the Gyro pack's whole kit, his ultimate (Ball Breaker) included, and casts abilities more often (`AbilityEvery` 1.7 s, a new StandBots custom-bot option).
   - **Without the Gyro pack:** he used to fall back to Johnny's act (and Johnny's look). Now he keeps Gyro's look (`dressGyro`) and gets a built-in steel-ball kit (`gyroAttack`), and Output warns that the pack is missing.
 - **Top-right column:** OUTFITS, VFX, RAID, POSES, **CREW**, TUSK ACTS. CREW and TUSK ACTS swapped places.
+
+## 2026-11-29: The Gallery (graph view) on the site
+- There's a new **Gallery** tab in the site's header (`#/gallery`): an Obsidian-style graph of the whole vault.
+  - **Dots and lines:** every page is a dot, sized by how many links it has and coloured by section (characters in their own colours). Every wikilink between pages is a line.
+  - **Controls:** drag to pan, scroll or pinch to zoom, drag a dot to move it. Hovering lights up its links and neighbours and shows its name and link count, and clicking opens the page.
+  - **Finding and filtering:** "Find a page" highlights matches (Enter flies to the first). Section chips show or hide each folder; the 231 Code pages start hidden. "Reset view" fits everything.
+- **How it's built:**
+  - **The link list:** it's baked into the page at build time (`GRAPH`, from the same backlinks the notes use), so the graph draws without waiting for `notes.json`.
+  - **The drawing:** a small force layout in plain JS on a canvas, with no libraries. Pages of a section gather together, and it follows light/dark mode.

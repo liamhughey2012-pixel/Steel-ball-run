@@ -557,6 +557,15 @@ def main():
     dash_html, note_theme = build_dashboard(notes, data)
     note_info = build_info(notes, note_theme)
     page = open("tools/second_brain_page_template.html", encoding="utf-8").read()
+    # THE GALLERY (graph view): every link between notes, as [from, to] NAV indexes.
+    index_of = {d["id"]: i for i, d in enumerate(data)}
+    edges = set()
+    for d in data:
+        for src in d["from"]:
+            if src in index_of and d["id"] in index_of and src != d["id"]:
+                a, b = index_of[src], index_of[d["id"]]
+                edges.add((min(a, b), max(a, b)))
+    page = page.replace("__GRAPH__", json.dumps(sorted(edges)))
     page = page.replace("__NAV__", json.dumps(nav, ensure_ascii=False))
     page = page.replace("__NOTE_THEME__", json.dumps(note_theme))
     page = page.replace("__NOTE_INFO__", json.dumps(note_info, ensure_ascii=False))

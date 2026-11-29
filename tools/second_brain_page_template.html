@@ -786,6 +786,29 @@ article#view .note>ul.leads,article#view .note>ol.leads{list-style:none;padding:
 .trailer .tplay b{font:800 italic 26px/1 var(--display, "Inter", sans-serif);letter-spacing:.04em;text-shadow:0 3px 0 rgba(0,0,0,.5)}
 .trailer .tplay small{font:600 13px var(--mono, monospace);letter-spacing:.12em;opacity:.85}
 @media (max-width:600px){.trailer .tplay-ring{width:68px;height:68px}.trailer .tplay b{font-size:19px}}
+
+/* THE GALLERY: the graph view */
+#gallery{display:flex;flex-direction:column;min-height:calc(100vh - var(--barh))}
+#gallery[hidden]{display:none}
+body.galmode main{max-width:none;padding:0}
+.gal-bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;padding:16px 20px;border-bottom:1px solid var(--line);background:var(--panel)}
+.gal-title h1{margin:0;font:800 italic 30px/1 var(--display, "Inter", sans-serif);letter-spacing:.01em}
+.gal-title p{margin:4px 0 0;color:var(--muted);font:500 12.5px var(--mono, monospace)}
+#galQ{flex:1 1 220px;max-width:340px;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--sunk);color:var(--ink);font:inherit}
+.gal-chips{display:flex;flex-wrap:wrap;gap:6px}
+.gal-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:var(--sunk);color:var(--ink);font:600 12px var(--mono, monospace);cursor:pointer}
+.gal-chip i{width:9px;height:9px;border-radius:50%;background:var(--cc)}
+.gal-chip em{font-style:normal;color:var(--muted)}
+.gal-chip.off{opacity:.45;text-decoration:line-through}
+.gal-btn{margin-left:auto;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:600 13px inherit;cursor:pointer}
+.gal-stage{position:relative;flex:1 1 auto;min-height:520px;background:radial-gradient(ellipse at center,var(--panel),var(--bg))}
+#galCanvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+.gal-tip{position:absolute;pointer-events:none;max-width:220px;padding:8px 11px;border-radius:10px;background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow);z-index:3}
+.gal-tip small{display:block;font:600 10px var(--mono, monospace);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.gal-tip b{display:block;font-size:14px;margin:2px 0}
+.gal-tip em{font-style:normal;font-size:12px;color:var(--muted)}
+.gal-help{position:absolute;left:16px;bottom:12px;margin:0;font:500 12px var(--mono, monospace);color:var(--muted);pointer-events:none}
+@media (max-width:640px){.gal-btn{margin-left:0}.gal-stage{min-height:420px}.gal-help{display:none}}
 </style>
 <a class="skip" href="#main">Skip to content</a>
 <header class="bar site" id="site">
@@ -808,6 +831,16 @@ article#view .note>ul.leads,article#view .note>ol.leads{list-style:none;padding:
   <main id="main" tabindex="-1">
     <div id="dash">__DASH_HTML__</div>
     <div id="section" hidden></div>
+    <div id="gallery" hidden>
+      <div class="gal-bar">
+        <div class="gal-title"><h1>Gallery</h1><p id="galCount"></p></div>
+        <input id="galQ" type="search" placeholder="Find a page in the graph…" autocomplete="off" aria-label="Find a page in the graph">
+        <div class="gal-chips" id="galChips"></div>
+        <button class="gal-btn" id="galReset" type="button">Reset view</button>
+      </div>
+      <div class="gal-stage"><canvas id="galCanvas" aria-label="Graph of every page and the links between them"></canvas><div class="gal-tip" id="galTip" hidden></div>
+        <p class="gal-help">Drag to move · scroll or pinch to zoom · hover to see links · click to open</p></div>
+    </div>
     <div id="reader" hidden>
       <header class="nhero" id="nhero"></header>
       <div class="reader" id="rgrid">
@@ -824,6 +857,7 @@ article#view .note>ul.leads,article#view .note>ol.leads{list-style:none;padding:
 (function(){
   var NAV = __NAV__;
   var THEME = __NOTE_THEME__;
+  var GRAPH = __GRAPH__; // the gallery: every link between notes, [a, b] NAV indexes
   // A special emblem for each character in the search results: their colours
   // as a gradient tile with a glyph for their Stand.
   var CHAR_ICONS = {
@@ -925,6 +959,7 @@ article#view .note>ul.leads,article#view .note>ol.leads{list-style:none;padding:
     if (!h || h === "/") return { view: "home" };
     if (h.charAt(0) !== "/") return byId[h] ? { view: "note", id: h, legacy: true } : { view: "home" };
     var parts = h.slice(1).split("/").filter(Boolean);
+    if (parts[0] === "gallery") return { view: "gallery" };
     if (parts.length === 1) return SEC_BY_KEY[parts[0]] ? { view: "section", key: parts[0] } : (byId[parts[0]] ? { view: "note", id: parts[0], legacy: true } : { view: "lost" });
     if (byId[parts[1]]) return { view: "note", id: parts[1], key: parts[0] };
     return { view: "lost" };
@@ -1309,7 +1344,7 @@ article#view .note>ul.leads,article#view .note>ol.leads{list-style:none;padding:
   }
   // The header's site links, the Install button, the footer, and home's explore tiles.
   function buildChrome(){
-    document.getElementById("prim").innerHTML = '<a href="#/" data-sec="home">Home</a>' + SECTIONS.filter(function(x){ return x.nav; }).map(function(x){ return '<a href="#/' + x.key + '" data-sec="' + x.key + '">' + esc(x.label) + "</a>"; }).join("");
+    document.getElementById("prim").innerHTML = '<a href="#/" data-sec="home">Home</a>' + SECTIONS.filter(function(x){ return x.nav; }).map(function(x){ return '<a href="#/' + x.key + '" data-sec="' + x.key + '">' + esc(x.label) + "</a>"; }).join("") + '<a href="#/gallery" data-sec="gallery">Gallery</a>';
     var qi = byTitle("Quick Install");
     var hcta = document.getElementById("hcta");
     if (qi) hcta.setAttribute("href", route(qi.id)); else hcta.setAttribute("href", "#/install");
@@ -1319,7 +1354,7 @@ article#view .note>ul.leads,article#view .note>ol.leads{list-style:none;padding:
       "<div><h4>The game</h4><ul>" + sli("characters") + sli("world") + sli("systems") + sli("ideas") + "</ul></div>" +
       "<div><h4>Build it</h4><ul>" + sli("install") + li("Quick Install") + li("Where To Put Code") + sli("code") + "</ul></div>" +
       "<div><h4>Project</h4><ul>" + sli("updates") + li("Decision Log") + li("Roadmap") + li("Known Issues") + li("Test Checklist") + "</ul></div>" +
-      "<div><h4>More</h4><ul>" + sli("project") + sli("assets") + '<li><a href="#/">Front page</a></li></ul></div></div>' +
+      "<div><h4>More</h4><ul>" + '<li><a href="#/gallery">Gallery (the graph)</a></li>' + sli("project") + sli("assets") + '<li><a href="#/">Front page</a></li></ul></div></div>' +
       '<div class="foot-base"><span>© SPIN BATTLEGROUNDS · Steel Ball Run</span><span>Updated ' + esc(UPDATED) + " · " + NAV.length + " pages</span><span>A fan-made Roblox game inspired by JoJo's Bizarre Adventure</span></div>";
     var body = dash.querySelector(".dash-body");
     if (body && !body.querySelector(".explore")) {
@@ -1345,6 +1380,240 @@ article#view .note>ul.leads,article#view .note>ol.leads{list-style:none;padding:
     }
     fixLinks(dash);
   }
+
+  // ---------------------------------------------------------------------
+  // THE GALLERY: the graph view, like an Obsidian vault. Every page is a
+  // dot (sized by how many links it has, coloured by its section) and every
+  // link between pages is a line. Drag to pan, scroll/pinch to zoom, drag a
+  // dot to move it, hover to light up its links, click to open the page.
+  // ---------------------------------------------------------------------
+  var Gallery = (function(){
+    var canvas, ctx, tip, qBox, chips, started = false, running = false, raf = 0;
+    var nodes = [], links = [], adj = [], hidden = {}, hover = -1, found = {};
+    var cam = { x: 0, y: 0, k: 1 }, alpha = 1, dpr = 1, W = 0, H = 0;
+    var FOLDER_COLORS = { Characters: "#9a5ae0", World: "#e08a3c", Systems: "#3c8ee0", Ideas: "#e05a9a", Code: "#7a8496", Log: "#e0c03c", Install: "#3cc49a", Project: "#b07ae0", Assets: "#5ac4e0", Home: "#f1c232" };
+    function colorOf(n){ return (THEME[n.id] && THEME[n.id][0]) || FOLDER_COLORS[n.folder] || "#9a94b0"; }
+    function build(){
+      var folders = {};
+      NAV.forEach(function(n, i){ folders[n.folder] = (folders[n.folder] || 0) + 1; });
+      var names = Object.keys(folders);
+      // Each section gets a home on a circle, so its pages gather together.
+      var anchor = {};
+      names.forEach(function(f, i){ var a = i / names.length * Math.PI * 2; anchor[f] = { x: Math.cos(a) * 420, y: Math.sin(a) * 420 }; });
+      nodes = NAV.map(function(n, i){
+        var an = anchor[n.folder];
+        return { i: i, id: n.id, title: n.title, folder: n.folder, x: an.x + (Math.random() - 0.5) * 200, y: an.y + (Math.random() - 0.5) * 200, vx: 0, vy: 0, deg: 0, ax: an.x, ay: an.y, color: colorOf(n) };
+      });
+      adj = nodes.map(function(){ return []; });
+      links = GRAPH.map(function(e){ nodes[e[0]].deg++; nodes[e[1]].deg++; adj[e[0]].push(e[1]); adj[e[1]].push(e[0]); return { a: e[0], b: e[1] }; });
+      nodes.forEach(function(n){ n.r = 3 + Math.sqrt(n.deg) * 1.7; });
+      hidden.Code = true; // (231 script pages: off at first, one click away)
+      chips.innerHTML = names.map(function(f){
+        return '<button type="button" class="gal-chip' + (hidden[f] ? " off" : "") + '" data-f="' + esc(f) + '" style="--cc:' + (FOLDER_COLORS[f] || "#9a94b0") + '"><i></i>' + esc(f) + " <em>" + folders[f] + "</em></button>";
+      }).join("");
+      chips.addEventListener("click", function(e){
+        var b = e.target.closest(".gal-chip"); if (!b) return;
+        var f = b.getAttribute("data-f"); hidden[f] = !hidden[f]; b.classList.toggle("off", !!hidden[f]);
+        alpha = Math.max(alpha, 0.5); kick(); count();
+      });
+    }
+    function visible(n){ return !hidden[n.folder]; }
+    function count(){
+      var vn = nodes.filter(visible).length, vl = links.filter(function(l){ return visible(nodes[l.a]) && visible(nodes[l.b]); }).length;
+      document.getElementById("galCount").textContent = vn + " pages · " + vl + " links";
+    }
+    function step(){
+      var vis = nodes.filter(visible), n = vis.length;
+      // Repulsion (every pair; a few hundred pages is fine).
+      for (var i = 0; i < n; i++) {
+        var a = vis[i];
+        for (var j = i + 1; j < n; j++) {
+          var b = vis[j], dx = b.x - a.x, dy = b.y - a.y, d2 = dx * dx + dy * dy + 0.01;
+          if (d2 > 90000) continue;
+          var f = 900 / d2, d = Math.sqrt(d2);
+          var fx = dx / d * f, fy = dy / d * f;
+          a.vx -= fx; a.vy -= fy; b.vx += fx; b.vy += fy;
+        }
+      }
+      // Springs along links.
+      links.forEach(function(l){
+        var a = nodes[l.a], b = nodes[l.b];
+        if (!visible(a) || !visible(b)) return;
+        var dx = b.x - a.x, dy = b.y - a.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
+        var f = (d - 60) * 0.012;
+        a.vx += dx / d * f; a.vy += dy / d * f; b.vx -= dx / d * f; b.vy -= dy / d * f;
+      });
+      vis.forEach(function(p){
+        if (p.fixed) { p.vx = p.vy = 0; return; }
+        p.vx += (p.ax - p.x) * 0.0015 - p.x * 0.0006; // (towards its section, and the middle)
+        p.vy += (p.ay - p.y) * 0.0015 - p.y * 0.0006;
+        p.vx *= 0.82; p.vy *= 0.82;
+        p.x += p.vx * alpha; p.y += p.vy * alpha;
+      });
+      alpha = Math.max(0, alpha * 0.985);
+    }
+    function css(name){ return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "#888"; }
+    function draw(){
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+      ctx.save();
+      ctx.translate(W / 2 + cam.x, H / 2 + cam.y); ctx.scale(cam.k, cam.k);
+      var lit = {};
+      if (hover >= 0) { lit[hover] = true; adj[hover].forEach(function(j){ lit[j] = true; }); }
+      var anyFound = Object.keys(found).length > 0;
+      var line = css("--muted");
+      ctx.lineWidth = 0.8 / cam.k;
+      links.forEach(function(l){
+        var a = nodes[l.a], b = nodes[l.b];
+        if (!visible(a) || !visible(b)) return;
+        var on = hover >= 0 && (l.a === hover || l.b === hover);
+        ctx.globalAlpha = on ? 0.9 : (hover >= 0 ? 0.05 : 0.18);
+        ctx.strokeStyle = on ? nodes[hover].color : line;
+        ctx.lineWidth = (on ? 1.8 : 0.8) / cam.k;
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      });
+      var ink = css("--ink");
+      nodes.forEach(function(p){
+        if (!visible(p)) return;
+        var dim = (hover >= 0 && !lit[p.i]) || (anyFound && !found[p.i]);
+        ctx.globalAlpha = dim ? 0.18 : 1;
+        ctx.fillStyle = p.color;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (found[p.i] ? 1.6 : 1), 0, Math.PI * 2); ctx.fill();
+        if (p.i === hover || found[p.i]) { ctx.lineWidth = 2 / cam.k; ctx.strokeStyle = ink; ctx.stroke(); }
+      });
+      // Labels: big pages always, the rest when zoomed in or lit up.
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = ink;
+      ctx.textAlign = "center";
+      var fs = 11 / cam.k;
+      ctx.font = "600 " + fs + "px Inter, system-ui, sans-serif";
+      nodes.forEach(function(p){
+        if (!visible(p)) return;
+        var show = lit[p.i] || found[p.i] || (cam.k > 1.5) || (p.deg >= 8 && cam.k > 0.5) || (p.deg >= 5 && cam.k > 0.9);
+        if (!show) return;
+        if (hover >= 0 && !lit[p.i]) return;
+        ctx.globalAlpha = hover >= 0 || found[p.i] ? 1 : 0.85;
+        ctx.fillText(p.title.length > 34 ? p.title.slice(0, 32) + "…" : p.title, p.x, p.y + p.r + fs * 1.1);
+      });
+      ctx.restore();
+    }
+    function frame(){
+      raf = 0;
+      if (!running) return;
+      if (alpha > 0.02 || drag) step();
+      draw();
+      if (alpha > 0.02 || drag) raf = requestAnimationFrame(frame);
+    }
+    function kick(){ if (running && !raf) raf = requestAnimationFrame(frame); }
+    function resize(){
+      var r = canvas.parentNode.getBoundingClientRect();
+      dpr = window.devicePixelRatio || 1; W = r.width; H = r.height;
+      canvas.width = W * dpr; canvas.height = H * dpr; canvas.style.width = W + "px"; canvas.style.height = H + "px";
+      kick(); draw();
+    }
+    function toWorld(cx, cy){ return { x: (cx - W / 2 - cam.x) / cam.k, y: (cy - H / 2 - cam.y) / cam.k }; }
+    function pick(cx, cy){
+      var w = toWorld(cx, cy), best = -1, bd = Infinity;
+      nodes.forEach(function(p){ if (!visible(p)) return; var dx = p.x - w.x, dy = p.y - w.y, d = dx * dx + dy * dy, rr = Math.max(p.r + 4 / cam.k, 8 / cam.k); if (d < rr * rr && d < bd) { bd = d; best = p.i; } });
+      return best;
+    }
+    var drag = null, pointers = {}, pinch = null;
+    function local(e){ var r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+    function setTip(i, at){
+      if (i < 0) { tip.hidden = true; canvas.style.cursor = drag ? "grabbing" : "grab"; return; }
+      var n = nodes[i];
+      tip.innerHTML = "<small>" + esc(n.folder) + "</small><b>" + esc(n.title) + "</b><em>" + adj[i].length + " link" + (adj[i].length === 1 ? "" : "s") + " · click to open</em>";
+      tip.style.left = Math.min(W - 230, at.x + 14) + "px"; tip.style.top = Math.max(8, at.y - 10) + "px";
+      tip.hidden = false; canvas.style.cursor = "pointer";
+    }
+    function wire(){
+      canvas.addEventListener("pointerdown", function(e){
+        canvas.setPointerCapture(e.pointerId);
+        var p = local(e); pointers[e.pointerId] = p;
+        var ids = Object.keys(pointers);
+        if (ids.length === 2) { var a = pointers[ids[0]], b = pointers[ids[1]]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), k: cam.k }; drag = null; return; }
+        var hit = pick(p.x, p.y);
+        drag = { node: hit, sx: p.x, sy: p.y, cx: cam.x, cy: cam.y, moved: false };
+        if (hit >= 0) { nodes[hit].fixed = true; alpha = Math.max(alpha, 0.3); }
+        kick();
+      });
+      canvas.addEventListener("pointermove", function(e){
+        var p = local(e);
+        if (pointers[e.pointerId]) pointers[e.pointerId] = p;
+        if (pinch) {
+          var ids = Object.keys(pointers); if (ids.length < 2) return;
+          var a = pointers[ids[0]], b = pointers[ids[1]];
+          cam.k = Math.max(0.15, Math.min(5, pinch.k * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d)); draw(); return;
+        }
+        if (drag) {
+          if (Math.abs(p.x - drag.sx) + Math.abs(p.y - drag.sy) > 4) drag.moved = true;
+          if (drag.node >= 0) { var w = toWorld(p.x, p.y); nodes[drag.node].x = w.x; nodes[drag.node].y = w.y; alpha = Math.max(alpha, 0.3); kick(); }
+          else { cam.x = drag.cx + (p.x - drag.sx); cam.y = drag.cy + (p.y - drag.sy); draw(); }
+          return;
+        }
+        var h = pick(p.x, p.y);
+        if (h !== hover) { hover = h; draw(); }
+        setTip(h, p);
+      });
+      function up(e){
+        delete pointers[e.pointerId];
+        if (pinch) { if (Object.keys(pointers).length < 2) pinch = null; return; }
+        if (!drag) return;
+        var d = drag; drag = null;
+        if (d.node >= 0) {
+          nodes[d.node].fixed = false;
+          if (!d.moved) { location.hash = route(nodes[d.node].id); return; }
+        }
+        kick();
+      }
+      canvas.addEventListener("pointerup", up);
+      canvas.addEventListener("pointercancel", up);
+      canvas.addEventListener("pointerleave", function(){ if (!drag) { hover = -1; tip.hidden = true; draw(); } });
+      canvas.addEventListener("wheel", function(e){
+        e.preventDefault();
+        var p = local(e), before = toWorld(p.x, p.y);
+        cam.k = Math.max(0.15, Math.min(5, cam.k * Math.exp(-e.deltaY * 0.0015)));
+        cam.x = p.x - W / 2 - before.x * cam.k; cam.y = p.y - H / 2 - before.y * cam.k;
+        draw();
+      }, { passive: false });
+      qBox.addEventListener("input", function(){
+        var t = qBox.value.trim().toLowerCase(); found = {};
+        if (t) nodes.forEach(function(p){ if (visible(p) && p.title.toLowerCase().indexOf(t) > -1) found[p.i] = true; });
+        draw();
+      });
+      qBox.addEventListener("keydown", function(e){
+        if (e.key !== "Enter") return;
+        var first = Object.keys(found)[0]; if (first === undefined) return;
+        var p = nodes[first]; cam.k = Math.max(cam.k, 1.6); cam.x = -p.x * cam.k; cam.y = -p.y * cam.k; hover = p.i; draw();
+      });
+      document.getElementById("galReset").addEventListener("click", function(){ fit(); });
+      window.addEventListener("resize", function(){ if (running) resize(); });
+    }
+    function fit(){
+      var vis = nodes.filter(visible); if (!vis.length) return;
+      var minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      vis.forEach(function(p){ minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x); minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y); });
+      cam.k = Math.max(0.15, Math.min(2, 0.9 * Math.min(W / (maxX - minX + 80), H / (maxY - minY + 80))));
+      cam.x = -(minX + maxX) / 2 * cam.k; cam.y = -(minY + maxY) / 2 * cam.k;
+      draw();
+    }
+    return {
+      open: function(){
+        if (!started) {
+          started = true;
+          canvas = document.getElementById("galCanvas"); ctx = canvas.getContext("2d");
+          tip = document.getElementById("galTip"); qBox = document.getElementById("galQ"); chips = document.getElementById("galChips");
+          build(); wire(); count();
+          // Settle the layout before the first frame, then fit it to the screen.
+          running = true; resize();
+          for (var k = 0; k < 220; k++) step();
+          fit();
+        }
+        running = true; resize(); kick();
+      },
+      close: function(){ running = false; if (raf) { cancelAnimationFrame(raf); raf = 0; } }
+    };
+  })();
   var secEl = document.getElementById("section");
   function setActive(key){
     [].forEach.call(document.querySelectorAll("[data-sec]"), function(a){
@@ -1360,6 +1629,14 @@ article#view .note>ul.leads,article#view .note>ol.leads{list-style:none;padding:
     var f = r.view === "note" ? byId[r.id].folder : r.view === "section" ? SEC_BY_KEY[r.key].folder : "";
     if (f !== navFolder) { navFolder = f; if (!q.value.trim()) renderNav(""); }
     document.body.classList.toggle("side", r.view === "note" || r.view === "section");
+    var galEl = document.getElementById("gallery");
+    if (r.view === "gallery") {
+      dash.hidden = true; reader.hidden = true; secEl.hidden = true; galEl.hidden = false;
+      document.body.classList.add("galmode");
+      document.title = "Gallery · " + SITE;
+      setActive("gallery"); Gallery.open(); mark(); return;
+    }
+    galEl.hidden = true; document.body.classList.remove("galmode"); Gallery.close();
     if (r.view === "home") {
       dash.hidden = false; reader.hidden = true; secEl.hidden = true;
       document.title = SITE + " · Official Site";
