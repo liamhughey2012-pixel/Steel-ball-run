@@ -8,7 +8,7 @@ Ideas for what SPIN BATTLEGROUNDS could get next, each built on systems the game
 
 **Checked against the game on 2026-11-29.** Every idea marked "Idea" was searched for in the code and is not in the game yet.
 - **Removed:** "Horses in the Open World" was already in the game. You call your horse with **M**, and coats and blankets are sold in the shop (`TuskConfig.Horses`).
-- **Already built:** [[Kira Bites the Dust]], [[Mobile and Gamepad Controls]], [[Alternate Outfits]], [[Kars and the Red Stone of Aja]].
+- **Already built:** [[Boss Raid - DIO's Mansion]], [[Kira Bites the Dust]], [[Mobile and Gamepad Controls]], [[Alternate Outfits]], [[Kars and the Red Stone of Aja]].
 
 | # | Idea | Kind | Effort | Impact | Status | Pitch |
 |---|---|---|---|---|---|---|
@@ -33,7 +33,7 @@ Ideas for what SPIN BATTLEGROUNDS could get next, each built on systems the game
 | 19 | [[Sandstorms]] | World | Medium | Medium | Idea | A new weather: a sandstorm rolls across the desert, cutting visibility, pushing everyone sideways, and powering up sand and wind users. |
 | 20 | [[Stand Bot Survival]] | Mode | Medium | Medium | Idea | A wave-survival mode: hold Fort Dust against waves of Stand-user bots that get stronger each wave, solo or with friends. |
 | 21 | [[The Running Train]] | World | Medium | Medium | Idea | The locomotive at the station runs along the railway every few minutes; ride it, fight on its roof, or get hit by it. |
-| 22 | [[Boss Raid - DIO's Mansion]] | Mode | Large | Medium | Idea | A weekly raid: up to 6 players storm DIO's Mansion and fight Vampire DIO, a boss NPC with phases, The World and a road roller. |
+| 22 | [[Boss Raid - DIO's Mansion]] | Mode | Large | Medium | ✓ Built | A weekly raid: up to 6 players storm DIO's Mansion and fight Vampire DIO, a boss NPC with phases, The World and a road roller. |
 | 23 | [[Jonathan Joestar and Part 1]] | Character | Large | Medium | Idea | The first JoJo: Jonathan Joestar with Hamon (Zoom Punch, Sendo Wave Kick, Scarlet Overdrive) to round out the roster with Part 1. |
 | 24 | [[Pillar Men Awakening Event]] | World | Large | Medium | Idea | Once an hour, Wamuu and Esidisi wake in the Colosseum ruins as boss NPCs; everyone can team up to put them back to sleep. |
 | 25 | [[Calamity World Event (Wonder of U)]] | World | Medium | Low | Idea | Rarely, Wonder of U appears in town. Anyone who chases it is hit by 'calamity': falling signs, cracking ground and stray bullets. |
@@ -53,4 +53,3 @@ Ideas for what SPIN BATTLEGROUNDS could get next, each built on systems the game
 - [[Colosseum Ranked Arena]]
 - [[Crews]]
 - [[Avdol and Magician's Red]]
-- [[Boss Raid - DIO's Mansion]]

@@ -572,6 +572,11 @@ local function onRequest(player, action, a, b, c)
 	if rateLimited(player) or typeof(action) ~= "string" then
 		return
 	end
+	-- In a raid, characters are locked.
+	if (action == "Select" or action == "Character") and typeof(player) == "Instance" and player:GetAttribute("RaidLocked") then
+		TuskService.tell(player, "Denied", { Reason = "RaidLocked" })
+		return
+	end
 	if action == "Select" then
 		TuskService.select(player, a)
 		return

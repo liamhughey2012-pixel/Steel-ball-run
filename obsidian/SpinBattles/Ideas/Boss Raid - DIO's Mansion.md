@@ -1,6 +1,6 @@
 ---
 tags: [idea, mode]
-status: idea
+status: built
 updated: 2026-11-29
 kind: mode
 effort: L
@@ -8,6 +8,8 @@ impact: Medium
 pitch: "A weekly raid: up to 6 players storm DIO's Mansion and fight Vampire DIO, a boss NPC with phases, The World and a road roller."
 ---
 # Boss Raid - DIO's Mansion
+> **BUILT 2026-11-29**: see [[Boss Raid]] (Systems).
+>
 > A weekly raid: up to 6 players storm DIO's Mansion and fight Vampire DIO, a boss NPC with phases, The World and a road roller.
 
 ## How it would work

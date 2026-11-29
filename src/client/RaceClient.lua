@@ -176,7 +176,7 @@ local function buildUI()
 	inkOutline(countdownLabel, 5)
 	new("UIScale", { Scale = 1 }, countdownLabel)
 	-- Race card (top right): a framed board with a parchment standings sheet.
-	card = new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 64), Size = UDim2.fromOffset(230, 200), Visible = false }, gui)
+	card = new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 160), Size = UDim2.fromOffset(230, 200), Visible = false }, gui)
 	UITheme.wood(card, { Planks = 4, Border = 5, Brackets = true, BracketSize = 14 })
 	label(card, { Name = "Title", Position = UDim2.fromOffset(12, 6), Size = UDim2.new(1, -84, 0, 22), Text = "STEEL BALL RUN", Font = UITheme.Font.Title, TextColor3 = C.GOLD, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3 })
 	local sheet = new("Frame", { Name = "Sheet", Position = UDim2.fromOffset(9, 32), Size = UDim2.new(1, -18, 1, -46), ZIndex = 2 }, card)

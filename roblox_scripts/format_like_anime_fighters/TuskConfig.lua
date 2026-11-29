@@ -151,6 +151,7 @@ TuskConfig.Cutscenes = {
 	CorpseComplete = true, -- a golden orbit when you complete the Saint's Corpse
 	LoveTrain = true, -- Funny Valentine completing the Saint's Corpse: the parts fly into him, the wall of light comes down, D4C -LOVE TRAIN-
 	JohnnyArm = true, -- Johnny taking the Saint's Corpse LEFT ARM: Tusk Act 1's first appearance, out of his palm (the anime clip)
+	RaidLineup = true, -- the raid party lineup shots (start and 'The End?')
 	DevilsPalm = true, -- the Palm's Awakening: a short cinematic for whoever is awakened
 	KarsUlt = true, -- Kars: Shining Blade Storm
 	UltimateLifeform = true, -- the Red Stone of Aja: Kars becomes the Ultimate Lifeform
@@ -1391,6 +1392,13 @@ TuskConfig.Kars = {
 	},
 	Stone = { -- THE RED STONE OF AJA: hidden in Fort Dust; Kars takes it to become the Ultimate Lifeform
 		FirstSpawn = 20, Respawn = 240, CutsceneTime = 8,
+		Channel = 6, -- seconds Kars must hold it (staying close) to take it; any hit breaks it
+		ChannelRange = 10,
+		RetryDelay = 5, -- after the channel breaks
+		Guardians = 2, GuardianHealth = 260, -- Hamon guardians that attack Kars players near the stone
+		GuardianLeash = 45,
+		Bounty = 300, -- the bounty board's contract on the stone (paid to the Kars who takes it)
+		UltimateBounty = 300, -- the Ultimate Lifeform is worth this much more on the bounty board
 	},
 }
 
@@ -2546,6 +2554,28 @@ TuskConfig.DevilsPalm = {
 		UltBonus = 50, -- added to the ultimate meter at once
 		TuskAwaken = true, -- Johnny on Tusk Acts 1-3 awakens one Act higher
 	},
+}
+
+---------------------------------------------------------------------------
+-- BOSS RAID: DIO'S MANSION (RaidService / RaidUI). Make a party from the
+-- lobby (or go alone), 10 s to pick a fighter, then characters are locked
+-- and the party storms the Mansion against VAMPIRE DIO.
+---------------------------------------------------------------------------
+TuskConfig.Raid = {
+	Enabled = true,
+	PickTime = 10, -- seconds to pick a fighter before the raid locks characters
+	MaxParty = 12,
+	InviteTimeout = 30,
+	BossName = "VAMPIRE DIO",
+	BossHealth = 900, HealthPerPlayer = 500, -- more players, more health
+	BossScale = 1.45,
+	BossWalkSpeed = 17,
+	TimeLimit = 600, -- seconds before the raid fails
+	Minions = { 2, 4 }, -- zombies at phase 2 and phase 3 (plus one per extra player)
+	MinionHealth = 90,
+	LineupTime = 4, -- the party lineup shot at the start
+	Reward = 400, -- Cash to everyone in the party when DIO falls
+	KeepOut = true, -- anyone not in the raid is put outside the gate while it's on
 }
 
 TuskConfig.Save = {

@@ -55,7 +55,7 @@ function SettingsUI.init()
 	local qualityButton = Instance.new("TextButton")
 	qualityButton.Name = "VFXQuality"
 	qualityButton.AnchorPoint = Vector2.new(1, 0)
-	qualityButton.Position = UDim2.new(1, -12, 0, 12)
+	qualityButton.Position = UDim2.new(1, -12, 0, 48) -- (under OUTFITS; RAID is under it)
 	qualityButton.Size = UDim2.fromOffset(130, 30)
 	qualityButton.AutoButtonColor = false
 	qualityButton.Font = UITheme.Font.Title

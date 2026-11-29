@@ -12,7 +12,7 @@ updated: 2026-11-22
 | **Put it in** | `StarterPlayer › StarterPlayerScripts › SpinClient › UI` |
 | **Exact name** | `OutfitClient` (capitals matter) |
 
-**What it does:** THE WARDROBE: a small "OUTFITS" button at the left of the screen opens a board with every look for the character you're playing (SpinShared. OutfitVariants): a swatch, its name, and either WEAR / WEARING or how many KOs it still needs ("12 / 15 KOs"). Wearing one asks the server (remote "Outfit"); OutfitService checks it's unlocked. When a KO unlocks a new look you get a banner.
+**What it does:** THE WARDROBE: an "OUTFITS" button at the top right (above VFX) opens a board with every look for the character you're playing (SpinShared. OutfitVariants): a swatch, its name, and either WEAR / WEARING or how many KOs it still needs ("12 / 15 KOs"). Wearing one asks the server (remote "Outfit"); OutfitService checks it's unlocked. When a KO unlocks a new look you get a banner.
 
 ## How to add it
 1. In Studio's Explorer, find **UI** (StarterPlayer › StarterPlayerScripts › SpinClient › UI).
@@ -27,7 +27,7 @@ Back to [[Where To Put Code]]
 --[[
 	OutfitClient  (StarterPlayerScripts.SpinClient.UI.OutfitClient)
 
-	THE WARDROBE: a small "OUTFITS" button at the left of the screen opens a
+	THE WARDROBE: an "OUTFITS" button at the top right (above VFX) opens a
 	board with every look for the character you're playing (SpinShared.
 	OutfitVariants): a swatch, its name, and either WEAR / WEARING or how
 	many KOs it still needs ("12 / 15 KOs"). Wearing one asks the server
@@ -122,11 +122,12 @@ end
 
 function OutfitClient.init()
 	gui = UITheme.new("ScreenGui", { Name = "SpinOutfits", ResetOnSpawn = false, DisplayOrder = 8 }, player:WaitForChild("PlayerGui"))
-	openButton = UITheme.button(gui, "OUTFITS", C.BURNT, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 10, 0.5, 60), Size = UDim2.fromOffset(96, 30), ZIndex = 30 })
+	-- Top right, above VFX (it used to sit on the left, over the character list).
+	openButton = UITheme.button(gui, "OUTFITS", C.BURNT, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 12), Size = UDim2.fromOffset(130, 30), ZIndex = 30 })
 	openButton.MouseButton1Click:Connect(function()
 		setOpen(not isOpen)
 	end)
-	board = UITheme.new("Frame", { Name = "Wardrobe", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 112, 0.5, 60), Size = UDim2.fromOffset(320, 300), Visible = false, ZIndex = 30 }, gui)
+	board = UITheme.new("Frame", { Name = "Wardrobe", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -152, 0, 12), Size = UDim2.fromOffset(320, 300), Visible = false, ZIndex = 30 }, gui)
 	UITheme.wood(board)
 	UITheme.label(board, { Name = "Title", Position = UDim2.fromOffset(12, 10), Size = UDim2.new(1, -54, 0, 26), Text = "OUTFITS", Font = UITheme.Font.Title, TextColor3 = C.GOLD, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 32 })
 	local close = UITheme.button(board, "X", C.RED, { Position = UDim2.new(1, -40, 0, 8), Size = UDim2.fromOffset(30, 30), ZIndex = 32 })

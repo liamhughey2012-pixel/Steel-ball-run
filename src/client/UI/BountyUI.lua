@@ -171,6 +171,13 @@ local function photoFor(entry, parent)
 		label(photo, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -2), Size = UDim2.new(1, -6, 0, 14), Text = "?", Font = Enum.Font.Bangers, TextColor3 = PAPER })
 		return photo
 	end
+	if entry.Kind == "Stone" then
+		-- The Red Stone of Aja: a red gem on a dark backdrop.
+		photo.BackgroundColor3 = Color3.fromRGB(50, 20, 24)
+		label(photo, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.48), Size = UDim2.fromScale(0.7, 0.7), Text = "◆", Font = Enum.Font.GothamBlack, TextColor3 = Color3.fromRGB(230, 40, 50) })
+		label(photo, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -2), Size = UDim2.new(1, -6, 0, 14), Text = "FORT DUST", Font = Enum.Font.Bangers, TextColor3 = PAPER })
+		return photo
+	end
 	if entry.Kind == "Corpse" then
 		-- The relic on a gold backdrop, or the face of whoever carries it.
 		photo.BackgroundColor3 = Color3.fromRGB(214, 178, 96)
@@ -310,7 +317,7 @@ local function showConfirm(entry)
 	new("UIStroke", { Color = WOOD_DARK, Thickness = 4 }, photo)
 	body:FindFirstChild("Who").Text = string.upper(entry.Name)
 	local stand = standOf(entry.Act)
-	if entry.Kind == "Corpse" or entry.Kind == "Arrow" then
+	if entry.Kind == "Corpse" or entry.Kind == "Arrow" or entry.Kind == "Stone" then
 		body:FindFirstChild("Stand").Text = "GIVES: " .. string.upper(entry.Boost or "")
 		body:FindFirstChild("Stand").TextColor3 = Color3.fromRGB(150, 100, 20)
 	else
@@ -325,6 +332,7 @@ local function showConfirm(entry)
 	local minutes = math.floor((TuskConfig.Bounty and TuskConfig.Bounty.Duration or 300) / 60)
 	body:FindFirstChild("Note").Text = (current and current.Key ~= entry.Key) and ("This replaces your bounty on " .. current.Name .. ".")
 		or (entry.Kind == "Arrow" and "Nobody knows where it is: somewhere out in the desert. Find it and take it. Paid the moment you do.")
+		or (entry.Kind == "Stone" and "In Fort Dust, guarded. Only Kars can take it: hold it for 6 s without being hit. Paid the moment you do.")
 		or (entry.Kind == "Corpse" and (entry.HeldBy and (entry.HeldBy .. " is carrying it: take them down, then take the part. Paid the moment you take it.") or "It's lying out in the desert under a pillar of light. Paid the moment you take it."))
 		or (entry.Corpse and ("Carrying the Saint's Corpse: " .. entry.Corpse .. ". Take them down and the parts drop."))
 		or (minutes .. " minutes to find them. Land the final hit to claim the reward.")
@@ -363,8 +371,9 @@ local function makePoster(entry, index)
 	new("Frame", { BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.4, Size = UDim2.fromOffset(4, 4), Position = UDim2.fromOffset(3, 3), ZIndex = 3 }, pin)
 	local isCorpse = entry.Kind == "Corpse"
 	local isArrow = entry.Kind == "Arrow"
-	label(paper, { Position = UDim2.fromScale(0.06, 0.06), Size = UDim2.fromScale(0.88, 0.13), Text = isArrow and "FIND IT" or (isCorpse and "RETRIEVE" or "WANTED"), Font = Enum.Font.Bangers, TextColor3 = isArrow and Color3.fromRGB(110, 60, 140) or (isCorpse and Color3.fromRGB(150, 100, 20) or INK) })
-	label(paper, { Position = UDim2.fromScale(0.1, 0.185), Size = UDim2.fromScale(0.8, 0.05), Text = isArrow and "LOCATION UNKNOWN" or (isCorpse and "SAINT'S CORPSE" or "DEAD OR ALIVE"), Font = Enum.Font.GothamBold, TextColor3 = INK:Lerp(PAPER, 0.25) })
+	local isStone = entry.Kind == "Stone"
+	label(paper, { Position = UDim2.fromScale(0.06, 0.06), Size = UDim2.fromScale(0.88, 0.13), Text = isStone and "TAKE IT" or (isArrow and "FIND IT" or (isCorpse and "RETRIEVE" or "WANTED")), Font = Enum.Font.Bangers, TextColor3 = isStone and Color3.fromRGB(180, 30, 40) or (isArrow and Color3.fromRGB(110, 60, 140) or (isCorpse and Color3.fromRGB(150, 100, 20) or INK)) })
+	label(paper, { Position = UDim2.fromScale(0.1, 0.185), Size = UDim2.fromScale(0.8, 0.05), Text = isStone and "KARS ONLY · FORT DUST" or (isArrow and "LOCATION UNKNOWN" or (isCorpse and "SAINT'S CORPSE" or "DEAD OR ALIVE")), Font = Enum.Font.GothamBold, TextColor3 = INK:Lerp(PAPER, 0.25) })
 	local photo = photoFor(entry, paper)
 	photo.Position = UDim2.fromScale(0.15, 0.25)
 	photo.Size = UDim2.fromScale(0.7, 0.36)

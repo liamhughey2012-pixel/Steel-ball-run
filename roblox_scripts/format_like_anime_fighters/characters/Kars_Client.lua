@@ -21,6 +21,7 @@ TuskConfig.Cutscenes = {
 	CorpseComplete = true, -- a golden orbit when you complete the Saint's Corpse
 	LoveTrain = true, -- Funny Valentine completing the Saint's Corpse: the parts fly into him, the wall of light comes down, D4C -LOVE TRAIN-
 	JohnnyArm = true, -- Johnny taking the Saint's Corpse LEFT ARM: Tusk Act 1's first appearance, out of his palm (the anime clip)
+	RaidLineup = true, -- the raid party lineup shots (start and 'The End?')
 	DevilsPalm = true, -- the Palm's Awakening: a short cinematic for whoever is awakened
 	KarsUlt = true, -- Kars: Shining Blade Storm
 	UltimateLifeform = true, -- the Red Stone of Aja: Kars becomes the Ultimate Lifeform
@@ -101,7 +102,8 @@ __modules["KarsVFX"] = function()
 	  * SHINING BLADE STORM: a short cutscene for him (Cutscenes.KarsUlt),
 	    then a whirlwind of light blades round him and a burst
 	  * THE RED STONE OF AJA (WorldFX "RedStone"): only Kars sees it glow
-	    and gets its prompt; the transformation cutscene for him
+	    red (through walls) with a red beam into the sky, and gets its
+	    prompt; while a Kars holds it (6 s) everyone sees a red pillar there; the transformation cutscene for him
 	    (Cutscenes.UltimateLifeform); a red sun-flare for everyone else
 	Shared pieces (label, blade, flare) are exported for UltimateKarsVFX.
 ]]
@@ -486,6 +488,8 @@ local function ascendCutscene(character, time)
 	return true
 end
 
+local channelFx -- the red pillar while someone holds the stone
+
 local function onWorld(kind, data)
 	if kind ~= "RedStone" or typeof(data) ~= "table" then
 		return
@@ -497,7 +501,37 @@ local function onWorld(kind, data)
 		if c and c:GetAttribute("TuskAct") == ACT then
 			label(c:FindFirstChild("Head"), "THE RED STONE OF AJA IS IN FORT DUST", RED, 3.5, 440)
 		end
+	elseif data.Phase == "Channel" and data.Position then
+		-- Everyone sees where he is: a red pillar over the stone while he holds it.
+		local time = data.Time or 6
+		local beam = VFXLib.part({ Size = Vector3.new(4, 200, 4), CFrame = CFrame.new(data.Position + Vector3.new(0, 100, 0)), Color = RED, Material = Enum.Material.Neon, Transparency = 0.4 })
+		channelFx = { Beam = beam, Character = character, Until = os.clock() + time, Time = time }
+		VFXLib.animate(time, function(a)
+			if channelFx and channelFx.Beam == beam then
+				beam.Transparency = 0.4 + 0.2 * math.sin(a * 30)
+			end
+		end, function()
+			beam:Destroy()
+		end)
+		local c = localPlayer and localPlayer.Character
+		if mine then
+			label(character and character:FindFirstChild("Head"), "HOLD ON TO IT · DON'T GET HIT", RED, 2, 360)
+		elseif c then
+			label(c:FindFirstChild("Head"), string.upper(data.Name or "KARS") .. " IS TAKING THE RED STONE (FORT DUST)", RED, 3, 440)
+		end
+	elseif data.Phase == "ChannelBroken" then
+		if channelFx and channelFx.Beam then
+			channelFx.Beam:Destroy()
+		end
+		channelFx = nil
+		if typeof(character) == "Instance" then
+			label(character:FindFirstChild("Head"), "THE STONE SLIPPED AWAY", RED, 1.6, 300)
+		end
 	elseif data.Phase == "Taken" then
+		if channelFx and channelFx.Beam then
+			channelFx.Beam:Destroy()
+		end
+		channelFx = nil
 		local c = localPlayer and localPlayer.Character
 		if not mine and c then
 			label(c:FindFirstChild("Head"), string.upper(data.Name or "KARS") .. " TOOK THE RED STONE OF AJA", RED, 3, 420)
@@ -536,17 +570,19 @@ local function stepStone()
 		end
 		local fx = lit[model]
 		if isKars and not fx and model.PrimaryPart then
+			-- Red, through walls, and a red beam into the sky so Kars can find it.
 			local hl = Instance.new("Highlight")
 			hl.FillColor = RED
-			hl.FillTransparency = 0.4
-			hl.OutlineColor = SUN
+			hl.FillTransparency = 0.25
+			hl.OutlineColor = Color3.fromRGB(255, 90, 90)
+			hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
 			hl.Adornee = model
 			hl.Parent = VFXLib.Folder
-			local anchor = VFXLib.part({ Size = Vector3.new(0.2, 0.2, 0.2), CFrame = model.PrimaryPart.CFrame, Transparency = 1 })
+			local anchor = VFXLib.part({ Size = Vector3.new(1.2, 220, 1.2), CFrame = model.PrimaryPart.CFrame * CFrame.new(0, 111, 0), Color = RED, Material = Enum.Material.Neon, Transparency = 0.55 })
 			local light = Instance.new("PointLight")
 			light.Color = RED
-			light.Range = 16
-			light.Brightness = 2.5
+			light.Range = 18
+			light.Brightness = 3
 			light.Parent = anchor
 			lit[model] = { hl, anchor }
 		elseif not isKars and fx then
@@ -583,7 +619,24 @@ function KarsVFX.handle(name, data)
 end
 
 local slow = 0
+local lastShown
+local function stepChannel()
+	if not channelFx then
+		return
+	end
+	local left = math.ceil(channelFx.Until - os.clock())
+	if left < 0 then
+		channelFx = nil
+		return
+	end
+	if left ~= lastShown and typeof(channelFx.Character) == "Instance" then
+		lastShown = left
+		label(channelFx.Character:FindFirstChild("Head"), "THE RED STONE · " .. math.max(0, left), RED, 0.9, 240)
+	end
+end
+
 function KarsVFX.step(dt)
+	stepChannel()
 	slow = slow + (dt or 1 / 60)
 	if slow > 0.1 then
 		slow = 0

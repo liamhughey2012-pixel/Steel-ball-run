@@ -43,6 +43,13 @@ TuskConfig.Kars = {
 	},
 	Stone = { -- THE RED STONE OF AJA: hidden in Fort Dust; Kars takes it to become the Ultimate Lifeform
 		FirstSpawn = 20, Respawn = 240, CutsceneTime = 8,
+		Channel = 6, -- seconds Kars must hold it (staying close) to take it; any hit breaks it
+		ChannelRange = 10,
+		RetryDelay = 5, -- after the channel breaks
+		Guardians = 2, GuardianHealth = 260, -- Hamon guardians that attack Kars players near the stone
+		GuardianLeash = 45,
+		Bounty = 300, -- the bounty board's contract on the stone (paid to the Kars who takes it)
+		UltimateBounty = 300, -- the Ultimate Lifeform is worth this much more on the bounty board
 	},
 }
 TuskConfig.UltimateKars = {
@@ -117,10 +124,14 @@ __modules["Kars"] = function()
 	            behind the nearest enemy with an uppercut
 	  Ultimate  SHINING BLADE STORM: a whirlwind of light blades round him,
 	            pulling people in, then a burst
-	THE RED STONE OF AJA: one is hidden somewhere in Fort Dust. Only Kars
-	sees it glow and can take it ("hold E"); with it he becomes the
-	ULTIMATE LIFEFORM (Act 42, TuskActs/UltimateKars) after a cutscene. It
-	turns up again elsewhere a while later.
+	THE RED STONE OF AJA: one is hidden somewhere in Fort Dust, guarded by
+	two HAMON GUARDIANS (NPCs that go after Kars players). Only Kars sees it
+	glow red (through walls) and can take it: hold E, then hold on to it
+	for 6 s (CHANNEL) while staying close; any hit breaks it (and a short
+	wait before trying again), and everyone is told where he is. With it he
+	becomes the ULTIMATE LIFEFORM (TuskActs/UltimateKars) after a
+	cutscene. It's on the bounty board (Kars.OnTaken / OnSpawned) and turns
+	up again elsewhere a while later.
 	Numbers: TuskConfig.Kars. All damage goes through S.hit.
 ]]
 
@@ -130,6 +141,10 @@ local Shared = nil -- (bundled: modules are inlined)
 local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Net = __require("Net")
 local Moves = __require("TuskMoves")
+local Registry = __require("TuskActRegistry")
+local function TuskActRegistryStart(who)
+	return Registry.StartAct[who]
+end
 
 local Kars = {}
 local cfg = TuskConfig.Kars
@@ -444,7 +459,7 @@ local function buildStone(at)
 	prompt.Name = "TakeStone"
 	prompt.ActionText = "Take the stone"
 	prompt.ObjectText = "THE RED STONE OF AJA"
-	prompt.HoldDuration = 1.5
+	prompt.HoldDuration = 1
 	prompt.MaxActivationDistance = 9
 	prompt.RequiresLineOfSight = false
 	prompt.Enabled = false -- (Kars's client turns it on)
@@ -485,8 +500,55 @@ local function ascend(S, player, character)
 end
 Kars.ascend = ascend
 
+Kars.OnTaken = {} -- function(player) when a Kars takes the stone (the bounty board)
+Kars.OnSpawned = {}
+local channel -- { Player, Character, Token, Until }
+local retryAt = setmetatable({}, { __mode = "k" })
+local guardians = {}
+
+local function breakChannel(S, reason)
+	local ch = channel
+	if not ch then
+		return
+	end
+	channel = nil
+	retryAt[ch.Player] = workspace:GetServerTimeNow() + cfg.Stone.RetryDelay
+	local hum = ch.Character:FindFirstChildOfClass("Humanoid")
+	if hum then
+		S.Adapter.setMoveModifier(hum, "RedStoneChannel", nil)
+	end
+	if S.tell and reason then
+		S.tell(ch.Player, "Denied", { Reason = reason })
+	end
+	fireAll({ Phase = "ChannelBroken", Player = ch.Player.UserId, Character = ch.Character })
+end
+Kars.breakChannel = breakChannel
+
+local function finishTake(S, player, character)
+	local model = stone and stone.Model
+	stone = nil
+	if model then
+		model:Destroy()
+	end
+	for _, g in ipairs(guardians) do
+		pcall(function()
+			__require("StandBots").removeCustom(g)
+		end)
+	end
+	guardians = {}
+	fireAll({ Phase = "Taken", Player = player.UserId, Name = player.DisplayName })
+	for _, fn in ipairs(Kars.OnTaken) do
+		task.spawn(fn, player)
+	end
+	ascend(S, player, character)
+	task.delay(cfg.Stone.Respawn, function()
+		spawnStone(S)
+	end)
+end
+
+-- Hold E: the CHANNEL begins. Stay close, don't get hit.
 local function takeStone(S, player)
-	if not stone then
+	if not stone or channel then
 		return
 	end
 	local state = S.States[player]
@@ -499,19 +561,85 @@ local function takeStone(S, player)
 		end
 		return
 	end
-	local model = stone.Model
-	if (root.Position - model:GetPivot().Position).Magnitude > 12 then
+	if (retryAt[player] or 0) > workspace:GetServerTimeNow() then
+		if S.tell then
+			S.tell(player, "Denied", { Reason = "StoneRetry" })
+		end
 		return
 	end
-	stone = nil
-	model:Destroy()
-	fireAll({ Phase = "Taken", Player = player.UserId, Name = player.DisplayName })
-	ascend(S, player, character)
-	task.delay(cfg.Stone.Respawn, function()
-		spawnStone(S)
+	local at = stone.Model:GetPivot().Position
+	if (root.Position - at).Magnitude > 12 then
+		return
+	end
+	local token = tostring({})
+	local time = cfg.Stone.Channel
+	channel = { Player = player, Character = character, Token = token, Until = workspace:GetServerTimeNow() + time }
+	S.Adapter.setMoveModifier(hum, "RedStoneChannel", 0.25)
+	-- Everyone is told where he is.
+	fireAll({ Phase = "Channel", Player = player.UserId, Name = player.DisplayName, Character = character, Position = at, Time = time })
+	task.spawn(function()
+		while channel and channel.Token == token do
+			task.wait(0.2)
+			if not channel or channel.Token ~= token then
+				return
+			end
+			local h = character:FindFirstChildOfClass("Humanoid")
+			local r = character:FindFirstChild("HumanoidRootPart")
+			local st = S.States[player]
+			if not h or h.Health <= 0 or not r or not st or st.Act ~= ACT or not stone then
+				breakChannel(S, nil)
+				return
+			end
+			if (r.Position - at).Magnitude > cfg.Stone.ChannelRange then
+				breakChannel(S, "StoneBroken")
+				return
+			end
+			if workspace:GetServerTimeNow() >= channel.Until then
+				channel = nil
+				S.Adapter.setMoveModifier(h, "RedStoneChannel", nil)
+				finishTake(S, player, character)
+				return
+			end
+		end
 	end)
 end
 Kars.takeStone = takeStone
+
+-- The stone's Hamon guardians: they go after Kars players near it.
+local function spawnGuardians(S, at)
+	local ok, StandBots = pcall(function()
+		return __require("StandBots")
+	end)
+	if not ok or not StandBots or not StandBots.spawnCustom then
+		return
+	end
+	local act
+	for _, who in ipairs({ "Joseph", "Jotaro", "Polnareff", "Johnny" }) do
+		local a = TuskActRegistryStart(who)
+		if a and S.hasAct and S.hasAct(a) then
+			act = a
+			break
+		end
+	end
+	if not act then
+		return
+	end
+	for k = 1, cfg.Stone.Guardians do
+		local ang = k / cfg.Stone.Guardians * math.pi * 2
+		local bot = StandBots.spawnCustom({
+			Act = act, Name = "Hamon Guardian", Position = at + Vector3.new(math.cos(ang) * 7, 2, math.sin(ang) * 7),
+			Health = cfg.Stone.GuardianHealth, Aggro = 50, Leash = cfg.Stone.GuardianLeash,
+			Look = { Skin = Color3.fromRGB(226, 190, 150), Torso = Color3.fromRGB(150, 40, 40), Legs = Color3.fromRGB(60, 50, 40) },
+			Filter = function(player, character)
+				local st = S.States[player]
+				return st ~= nil and (st.Act == ACT or st.Act == ULTIMATE)
+			end,
+		})
+		if bot then
+			table.insert(guardians, bot)
+		end
+	end
+end
 
 spawnStone = function(S)
 	if stone then
@@ -536,7 +664,17 @@ spawnStone = function(S)
 	prompt.Triggered:Connect(function(who)
 		takeStone(S, who)
 	end)
+	for _, g in ipairs(guardians) do
+		pcall(function()
+			__require("StandBots").removeCustom(g)
+		end)
+	end
+	guardians = {}
+	pcall(spawnGuardians, S, spot.Position)
 	fireAll({ Phase = "Spawned", Position = spot.Position })
+	for _, fn in ipairs(Kars.OnSpawned) do
+		task.spawn(fn)
+	end
 end
 Kars.spawnStone = spawnStone
 function Kars.stone()
@@ -552,6 +690,14 @@ function Kars.Init(S)
 	task.delay(cfg.Stone.FirstSpawn, function()
 		pcall(spawnStone, S)
 	end)
+	-- A hit on the Kars holding the stone breaks his channel.
+	if S.Adapter and S.Adapter.on then
+		S.Adapter.on("Hit", function(_, target)
+			if channel and target == channel.Character then
+				breakChannel(S, "StoneBroken")
+			end
+		end)
+	end
 end
 
 return Kars

@@ -987,7 +987,7 @@ function TuskUI.init(cb)
 
 	-- MOVESET button (opens the Act menu), Studio only in Awaken mode.
 	if TuskUI.menuAllowed() then
-		local moveset = UITheme.button(gui, "TUSK ACTS (T)", C.WOOD_LIGHT, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 46), Size = UDim2.fromOffset(130, 30) })
+		local moveset = UITheme.button(gui, "TUSK ACTS (T)", C.WOOD_LIGHT, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 120), Size = UDim2.fromOffset(130, 30) })
 		moveset.Activated:Connect(TuskUI.toggleMenu)
 
 		buildMenu()
@@ -1343,6 +1343,11 @@ local DENY_TEXT = {
 	HeavenRetry = "THE WORDS WERE BROKEN: WAIT A MOMENT",
 	DiaryNotDio = "ONLY DIO CAN READ THIS DIARY",
 	StoneNotKars = "ONLY KARS CAN TAKE THE RED STONE OF AJA",
+	StoneBroken = "THE STONE SLIPPED AWAY: YOU WERE HIT",
+	StoneRetry = "WAIT A MOMENT BEFORE TRYING AGAIN",
+	RaidLocked = "YOU CAN'T SWITCH CHARACTERS IN A RAID",
+	RaidBusy = "SOMEONE IS ALREADY RAIDING THE MANSION",
+	RaidUnderWay = "A RAID IS UNDER WAY IN THE MANSION",
 }
 
 -- Wobble a card (denied input).

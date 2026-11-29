@@ -428,10 +428,10 @@ local function findTarget(bot, root)
 		local character = player.Character
 		local tr = character and character:FindFirstChild("HumanoidRootPart")
 		local hum = character and character:FindFirstChildOfClass("Humanoid")
-		if tr and hum and hum.Health > 0 and S.Adapter.canBeHit(bot.Player, character) then
+		if tr and hum and hum.Health > 0 and S.Adapter.canBeHit(bot.Player, character) and (not bot.Filter or bot.Filter(player, character)) then
 			local d = (tr.Position - root.Position).Magnitude
 			local fromHome = (tr.Position - bot.Home).Magnitude
-			if d <= (cfg.AggroRange or 70) and fromHome <= (cfg.LeashRange or 120) and notices(bot, player, character, d) and (not bestDist or d < bestDist) then
+			if d <= (bot.Aggro or cfg.AggroRange or 70) and fromHome <= (bot.Leash or cfg.LeashRange or 120) and (bot.Filter or notices(bot, player, character, d)) and (not bestDist or d < bestDist) then
 				best, bestDist = character, d
 			end
 			-- A remote Stand (John Rod) being steered near them: they go after
@@ -587,7 +587,7 @@ local function think(bot, now)
 		if bot.RainWalk then
 			endRainWalk(bot, false)
 		end
-		if seekCorpse(bot, root) then
+		if not bot.Custom and seekCorpse(bot, root) then
 			return
 		end
 		if (root.Position - bot.Home).Magnitude > 6 then
@@ -638,17 +638,17 @@ local function think(bot, now)
 	end
 	local aim = (tr.Position - root.Position).Unit
 	local silenced = S.isSilenced and S.isSilenced(model)
-	if not silenced and bot.Player:GetAttribute("TuskUlt") and bot.Player:GetAttribute("TuskUlt") >= TuskConfig.Ultimate.MaxMeter and dist < 22 and now >= bot.NextUlt then
+	if not bot.NoUlt and not silenced and bot.Player:GetAttribute("TuskUlt") and bot.Player:GetAttribute("TuskUlt") >= TuskConfig.Ultimate.MaxMeter and dist < 22 and now >= bot.NextUlt then
 		bot.NextUlt = now + 5
 		module.Ultimate(S, bot.Player, state, aim)
 		return
 	end
 	-- Holding a corpse part: use the corpse move now and then.
-	if model:GetAttribute("CorpseParts") and dist < 22 and (model:GetAttribute("CorpseReadyAt") or 0) <= workspace:GetServerTimeNow() and math.random() < (cfg.CorpseMoveChance or 0.12) and S.CorpseMove then
+	if not bot.Custom and model:GetAttribute("CorpseParts") and dist < 22 and (model:GetAttribute("CorpseReadyAt") or 0) <= workspace:GetServerTimeNow() and math.random() < (cfg.CorpseMoveChance or 0.12) and S.CorpseMove then
 		S.CorpseMove(bot.Player, state, aim)
 		return
 	end
-	if now >= bot.NextAbility and dist < (cfg.AbilityRange or 35) then
+	if not bot.NoAbilities and now >= bot.NextAbility and dist < (cfg.AbilityRange or 35) then
 		bot.NextAbility = now + (cfg.AbilityEvery or 2.5) * (0.7 + math.random() * 0.6)
 		if not silenced then
 			useAbility(bot, module, math.random(1, 3), aim)
@@ -660,20 +660,116 @@ local function think(bot, now)
 	end
 end
 
+---------------------------------------------------------------------------
+-- CUSTOM BOTS (raid bosses, raid minions, the Red Stone's guardians): one
+-- NPC playing a given character, that only goes after whoever `Filter`
+-- allows, never respawns, and tells `OnDied` when it goes down.
+--   opts = { Who, Act, Name, Position, Health, Scale, WalkSpeed, Filter =
+--            function(player, character) -> bool, Aggro, Leash, NoAbilities,
+--            NoUlt, Look = { Skin, Torso, Legs }, OnDied = function(bot) }
+-- Returns the bot (bot.Model, bot.Humanoid, bot.Player, bot.State) or nil.
+---------------------------------------------------------------------------
+local customId = 0
+
+function StandBots.playable(act)
+	return S ~= nil and S.hasAct(act)
+end
+
+function StandBots.spawnCustom(opts)
+	if not S or not folder then
+		return nil
+	end
+	local act = opts.Act or Registry.StartAct[opts.Who or ""]
+	if not act or not S.hasAct(act) then
+		return nil
+	end
+	local who = opts.Who or Registry.characterOf(act)
+	if opts.Look then
+		LOOKS["__custom"] = opts.Look
+	end
+	local model = buildModel(opts.Look and "__custom" or who)
+	if not model then
+		return nil
+	end
+	local name = opts.Name or who
+	model.Name = name
+	if opts.Scale and opts.Scale ~= 1 then
+		pcall(function()
+			model:ScaleTo(opts.Scale)
+		end)
+	end
+	model:PivotTo(CFrame.new(opts.Position or Vector3.new()))
+	local humanoid = model:FindFirstChildOfClass("Humanoid")
+	humanoid.DisplayName = name
+	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.Viewer
+	humanoid.NameDisplayDistance = 100
+	humanoid.HealthDisplayDistance = 100
+	humanoid.MaxHealth = opts.Health or 300
+	humanoid.Health = humanoid.MaxHealth
+	humanoid.WalkSpeed = opts.WalkSpeed or cfg.WalkSpeed or 15
+	model.Parent = folder
+	local root = model:FindFirstChild("HumanoidRootPart")
+	if root then
+		pcall(function()
+			root:SetNetworkOwner(nil)
+		end)
+	end
+	customId = customId + 1
+	local key = "custom" .. customId
+	local botPlayer = newBotPlayer(name, model)
+	local bot = {
+		Slot = key, Player = botPlayer, Model = model, Humanoid = humanoid, Home = opts.Position or Vector3.new(), Who = who,
+		NextThink = 0, NextAbility = os.clock() + 1.5, NextUlt = 0, SpawnedAt = os.clock(),
+		Custom = true, Filter = opts.Filter, Aggro = opts.Aggro, Leash = opts.Leash, NoAbilities = opts.NoAbilities, NoUlt = opts.NoUlt,
+	}
+	bots[key] = bot
+	model:SetAttribute("NoBounty", true) -- (raid bosses and guardians aren't bounty targets)
+	bot.State = S.addBot(botPlayer, act)
+	CollectionService:AddTag(model, "SpinFighter")
+	humanoid.Died:Connect(function()
+		if opts.OnDied then
+			task.spawn(opts.OnDied, bot)
+		end
+		task.delay(4, function()
+			StandBots.removeCustom(bot)
+		end)
+	end)
+	return bot
+end
+
+function StandBots.removeCustom(bot)
+	if not bot or bots[bot.Slot] ~= bot then
+		return
+	end
+	bots[bot.Slot] = nil
+	pcall(S.removeBot, bot.Player)
+	if bot.Model then
+		bot.Model:Destroy()
+	end
+end
+
+-- Fill a bot's ultimate meter (a raid boss changing phase).
+function StandBots.chargeUlt(bot)
+	if bot and bot.Player then
+		bot.Player:SetAttribute("TuskUlt", TuskConfig.Ultimate.MaxMeter)
+		bot.NextUlt = 0
+	end
+end
+
 function StandBots.init(TuskService)
 	S = TuskService
 	cfg = TuskConfig.StandBots or {}
-	if cfg.Enabled == false or (cfg.Count or 0) <= 0 then
-		return
-	end
 	folder = Instance.new("Folder")
 	folder.Name = "SpinStandBots"
 	folder.Parent = workspace
-	task.delay(cfg.StartDelay or 3, function()
-		for slot = 1, cfg.Count do
-			spawnBot(slot)
-		end
-	end)
+	-- (the think loop below always runs: raids and guardians use custom bots)
+	if cfg.Enabled ~= false and (cfg.Count or 0) > 0 then
+		task.delay(cfg.StartDelay or 3, function()
+			for slot = 1, cfg.Count do
+				spawnBot(slot)
+			end
+		end)
+	end
 	local accumulator = 0
 	RunService.Heartbeat:Connect(function(dt)
 		stepRainWalks()

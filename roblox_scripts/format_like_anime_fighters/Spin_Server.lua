@@ -857,6 +857,46 @@ TuskConfig.Jotaro = {
 	},
 	CorpseOra = { Radius = 16, Hits = 6, Gap = 0.08, Damage = 2, FinalDamage = 6, Stun = 0.6 }, -- corpse move ORA BARRAGE: a 360 rush
 }
+TuskConfig.Kars = {
+	M1 = { -- LIGHT MODE COMBO: blades of light from his forearms; the 4th is a rising slash
+		Interval = 0.24, ResetAfter = 1.1, EndLag = 0.8, Windup = 0.06,
+		HitboxSize = Vector3.new(6, 5, 7.5), HitboxForward = 4, MaxTargets = 3,
+		Hits = {
+			{ Damage = 3.8, Stun = 0.45, Knockback = 3 },
+			{ Damage = 3.8, Stun = 0.45, Knockback = 3 },
+			{ Damage = 4.2, Stun = 0.45, Knockback = 5 },
+			{ Damage = 7.5, Stun = 0.6, Knockback = 30, Launch = 22, ShockwaveRadius = 7, AoeRadius = 6.5 },
+		},
+	},
+	BladeDash = { -- 1: he's through them in a flash of light: everyone on the line is cut
+		Cooldown = 9, Windup = 0.18, Distance = 26, Width = 5,
+		Damage = 11, Stun = 0.8, Knockback = 14,
+	},
+	Absorb = { -- 2: grab the nearest enemy; his flesh absorbs theirs (held, hurt, he heals)
+		Cooldown = 13, MissCooldown = 3, Windup = 0.2, Range = 8, Cone = 80,
+		Time = 1.5, Tick = 0.3, TickDamage = 3, HealPerDamage = 0.9,
+		EndKnockback = 32, EndStun = 0.6,
+	},
+	Ambush = { -- 3: he melts into the ground and bursts up behind the nearest enemy with an uppercut
+		Cooldown = 12, MissCooldown = 3, Windup = 0.45, Range = 40, Cone = 80, Behind = 3,
+		Damage = 10, Stun = 0.9, Launch = 26, Knockback = 8,
+	},
+	Ultimate = { -- SHINING BLADE STORM: a whirlwind of light blades round him, then a burst
+		Windup = 2.2, -- (a short cutscene; he's untouchable)
+		Radius = 13, Time = 3, Tick = 0.25, TickDamage = 2.5, Pull = 6,
+		BurstDamage = 14, BurstStun = 1.1, BurstKnockback = 46, BurstLaunch = 18,
+	},
+	Stone = { -- THE RED STONE OF AJA: hidden in Fort Dust; Kars takes it to become the Ultimate Lifeform
+		FirstSpawn = 20, Respawn = 240, CutsceneTime = 8,
+		Channel = 6, -- seconds Kars must hold it (staying close) to take it; any hit breaks it
+		ChannelRange = 10,
+		RetryDelay = 5, -- after the channel breaks
+		Guardians = 2, GuardianHealth = 260, -- Hamon guardians that attack Kars players near the stone
+		GuardianLeash = 45,
+		Bounty = 300, -- the bounty board's contract on the stone (paid to the Kars who takes it)
+		UltimateBounty = 300, -- the Ultimate Lifeform is worth this much more on the bounty board
+	},
+}
 TuskConfig.Kira = {
 	M1 = { -- KILLER QUEEN COMBO: Killer Queen strikes with him; the 4th is a chop that launches
 		Interval = 0.26, ResetAfter = 1.1, EndLag = 0.85, Windup = 0.07,
@@ -1178,6 +1218,22 @@ TuskConfig.Race = {
 		Damage = 6, Stun = 0.45, Knockback = 26,
 	},
 	-- RECORDS: your best total time (all 9 stages) and your wins are saved (DataService).
+}
+TuskConfig.Raid = {
+	Enabled = true,
+	PickTime = 10, -- seconds to pick a fighter before the raid locks characters
+	MaxParty = 12,
+	InviteTimeout = 30,
+	BossName = "VAMPIRE DIO",
+	BossHealth = 900, HealthPerPlayer = 500, -- more players, more health
+	BossScale = 1.45,
+	BossWalkSpeed = 17,
+	TimeLimit = 600, -- seconds before the raid fails
+	Minions = { 2, 4 }, -- zombies at phase 2 and phase 3 (plus one per extra player)
+	MinionHealth = 90,
+	LineupTime = 4, -- the party lineup shot at the start
+	Reward = 400, -- Cash to everyone in the party when DIO falls
+	KeepOut = true, -- anyone not in the raid is put outside the gate while it's on
 }
 TuskConfig.RequiemArrow = {
 	Enabled = true,
@@ -2340,6 +2396,34 @@ local function arrowBounty()
 	}
 end
 
+-- THE RED STONE OF AJA (Kars's pack, TuskActs/Kars): a contract to take it.
+-- Only Kars can; whoever takes it is paid. Where it is is in Fort Dust.
+local Kars
+local function karsModule()
+	if Kars == nil then
+		local ok, mod = pcall(function()
+			return __require("Kars")
+		end)
+		Kars = ok and type(mod) == "table" and mod or false
+	end
+	return Kars or nil
+end
+
+local function stoneBounty()
+	local K = karsModule()
+	if not K or not K.stone or not K.stone() then
+		return nil
+	end
+	local st = (TuskConfig.Kars or {}).Stone or {}
+	return {
+		Key = "STONE",
+		Kind = "Stone",
+		Name = "THE RED STONE OF AJA",
+		Reward = st.Bounty or 300,
+		Boost = "Kars only: the Ultimate Lifeform · guarded by Hamon guardians in Fort Dust",
+	}
+end
+
 local function retrieveBounties(viewer)
 	local C = corpseService()
 	local corpse = TuskConfig.Corpse
@@ -2379,6 +2463,10 @@ local function listBounties(viewer)
 			if p.Character:GetAttribute("CorpseComplete") then
 				bonus = bonus + (corpse.CompleteBounty or 500)
 			end
+			-- The Ultimate Lifeform is worth more.
+			if p.Character:GetAttribute("TuskAct") == 42 then
+				bonus = bonus + (((TuskConfig.Kars or {}).Stone or {}).UltimateBounty or 300)
+			end
 			for id in string.gmatch(parts or "", "[^,]+") do
 				bonus = bonus + ((corpse.BigParts or {})[id] or corpse.PartBounty or 40)
 				for _, info in ipairs(corpse.Parts or {}) do
@@ -2401,7 +2489,7 @@ local function listBounties(viewer)
 		end
 	end
 	for _, model in ipairs(CollectionService:GetTagged("SpinFighter")) do
-		if aliveModel(model) then
+		if aliveModel(model) and not model:GetAttribute("NoBounty") then
 			local h = model:FindFirstChildOfClass("Humanoid")
 			-- NPCs carrying corpse parts are worth more too.
 			local corpse = TuskConfig.Corpse or {}
@@ -2435,6 +2523,10 @@ local function listBounties(viewer)
 	local arrow = arrowBounty()
 	if arrow then
 		table.insert(list, arrow)
+	end
+	local stoneEntry = stoneBounty()
+	if stoneEntry then
+		table.insert(list, stoneEntry)
 	end
 	table.sort(list, function(a, b)
 		return a.Reward > b.Reward
@@ -2875,7 +2967,7 @@ local function postTargets(viewer)
 		end
 	end
 	for _, model in ipairs(CollectionService:GetTagged("SpinFighter")) do
-		if aliveModel(model) then
+		if aliveModel(model) and not model:GetAttribute("NoBounty") then
 			local h = model:FindFirstChildOfClass("Humanoid")
 			add({ Key = npcId(model), Kind = "NPC", Model = model, Name = h.DisplayName ~= "" and h.DisplayName or model.Name, Posted = model:GetAttribute("PlacedBounty") or 0, Act = model:GetAttribute("TuskAct") })
 		end
@@ -3257,6 +3349,34 @@ function BountyService.init()
 					else
 						active[hunter] = nil
 						send(hunter, "Lost", { Reason = player.DisplayName .. " took the Requiem Arrow." })
+					end
+				end
+			end
+		end)
+	end
+	-- The Red Stone of Aja: paid to the Kars hunter who takes it; anyone
+	-- else hunting it loses the contract.
+	local K = karsModule()
+	if K and K.OnTaken then
+		table.insert(K.OnTaken, function(player)
+			for hunter, b in pairs(active) do
+				if b.Kind == "Stone" then
+					if hunter == player then
+						local ls = leaderstats(hunter)
+						local cash, claimed = ls:FindFirstChild("Cash"), ls:FindFirstChild("Bounties")
+						local reward = bonusPay(hunter, b.Reward)
+						if cash then
+							cash.Value = cash.Value + reward
+						end
+						if claimed then
+							claimed.Value = claimed.Value + 1
+						end
+						active[hunter] = nil
+						send(hunter, "Complete", { Name = b.Name, Reward = reward })
+						jobProgress(hunter, "Bounties", 1)
+					else
+						active[hunter] = nil
+						send(hunter, "Lost", { Reason = player.DisplayName .. " took the Red Stone of Aja." })
 					end
 				end
 			end
@@ -6823,7 +6943,7 @@ __modules["Net"] = function()
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
-local REMOTES = { "SpinRequest", "SpinFX", "TuskRequest", "TuskFX", "WorldFX", "Bounty", "Race", "Outfit" }
+local REMOTES = { "SpinRequest", "SpinFX", "TuskRequest", "TuskFX", "WorldFX", "Bounty", "Race", "Outfit", "Raid" }
 
 local Net = {}
 local folder
@@ -10523,6 +10643,530 @@ return RaceService
 end
 
 -- ======================================================================
+-- MODULE: RaidService
+-- ======================================================================
+__modules["RaidService"] = function()
+--[[
+	RaidService  (ServerScriptService.SpinServer.RaidService)
+
+	BOSS RAID: DIO'S MANSION. (The client side, the RAID button and its
+	board, is UI/RaidUI; remote "Raid".)
+	  1. THE PARTY: anyone opens the RAID board and makes a party. The leader
+	     invites anyone in the server (they get an ACCEPT / DECLINE card) or
+	     goes alone; there's no fixed size (up to TuskConfig.Raid.MaxParty).
+	     Everyone in the party is shown on the board.
+	  2. PICK YOUR FIGHTER: the leader starts it; everyone has 10 s to pick a
+	     character. Then characters are LOCKED for the whole raid (TuskService
+	     refuses "Select"/"Character" while the player has RaidLocked).
+	  3. THE LINEUP: the party is brought into the Mansion's court and stood
+	     in two rows (the front row kneeling) for a lineup shot.
+	  4. THE FIGHT: VAMPIRE DIO, a big DIO NPC (StandBots.spawnCustom, using
+	     DIO's real moves), fights only the party. At 66% and 33% health his
+	     ultimate is charged at once (ZA WARUDO / ROAD ROLLER) and zombies
+	     climb out of the graveyard. Anyone not in the raid is put outside
+	     the gate while it's on.
+	  5. THE END: DIO falls -> everyone in the party gets Cash, the "THE END?"
+	     lineup and achievement. Everyone in it goes down (or time runs
+	     out) -> the raid fails. Someone who goes down is out of the raid
+	     (and free to switch characters again).
+	Only one raid at a time (there's one Mansion). Numbers: TuskConfig.Raid.
+]]
+
+local Players = game:GetService("Players")
+
+local Shared = nil -- (bundled: modules are inlined)
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
+local Registry = __require("TuskActRegistry")
+local Net = __require("Net")
+
+local RaidService = {}
+local cfg = TuskConfig.Raid or {}
+local S
+local Remote
+local parties = {} -- [leader] = party { Leader, Members = { player... }, Invited = {[player] = expires} }
+local partyOf = {} -- [player] = party
+local raid -- the raid under way: { Party, Alive = {[player] = true}, Boss, Minions = {}, Phase, Token, Center }
+local StandBots
+
+local function now()
+	return workspace:GetServerTimeNow()
+end
+
+local function standBots()
+	if StandBots == nil then
+		local ok, mod = pcall(function()
+			return __require("StandBots")
+		end)
+		StandBots = ok and mod or false
+	end
+	return StandBots or nil
+end
+
+local function send(player, kind, data)
+	if Remote and typeof(player) == "Instance" and player.Parent then
+		Remote:FireClient(player, kind, data or {})
+	end
+end
+
+local function tell(player, reason)
+	if S and S.tell then
+		S.tell(player, "Denied", { Reason = reason })
+	end
+end
+
+local function listOf(party)
+	local out = {}
+	for _, p in ipairs(party.Members) do
+		table.insert(out, { UserId = p.UserId, Name = p.DisplayName, Leader = p == party.Leader })
+	end
+	return out
+end
+
+local function sendLobby(party)
+	local invited = {}
+	for p, expires in pairs(party.Invited) do
+		if expires > now() and p.Parent then
+			table.insert(invited, p.UserId)
+		end
+	end
+	for _, p in ipairs(party.Members) do
+		send(p, "Lobby", { Leader = party.Leader.UserId, Members = listOf(party), Invited = invited, Busy = raid ~= nil and raid.Party ~= party, InRaid = raid ~= nil and raid.Party == party, Phase = party.Phase or "Lobby" })
+	end
+end
+
+-- The Mansion (from the map builder's place, or the map's origin).
+local function mansionCenter()
+	local map = workspace:FindFirstChild("SBRMap")
+	local origin = map and map:GetAttribute("Origin") or Vector3.new()
+	local m = map and map:FindFirstChild("DioMansion")
+	if m then
+		return origin + Vector3.new(-180, 0, 110)
+	end
+	return origin + Vector3.new(-180, 0, 110)
+end
+RaidService.mansionCenter = mansionCenter
+
+---------------------------------------------------------------------------
+-- Parties
+---------------------------------------------------------------------------
+local function leave(player)
+	local party = partyOf[player]
+	if not party then
+		return
+	end
+	partyOf[player] = nil
+	for i, p in ipairs(party.Members) do
+		if p == player then
+			table.remove(party.Members, i)
+			break
+		end
+	end
+	send(player, "Closed", {})
+	if raid and raid.Party == party then
+		raid.Alive[player] = nil
+		player:SetAttribute("RaidLocked", nil)
+	end
+	if #party.Members == 0 then
+		parties[party.Leader] = nil
+		return
+	end
+	if party.Leader == player then
+		parties[player] = nil
+		party.Leader = party.Members[1]
+		parties[party.Leader] = party
+	end
+	sendLobby(party)
+end
+RaidService.leave = leave
+
+local function create(player)
+	if partyOf[player] then
+		sendLobby(partyOf[player])
+		return partyOf[player]
+	end
+	local party = { Leader = player, Members = { player }, Invited = {}, Phase = "Lobby" }
+	parties[player] = party
+	partyOf[player] = party
+	sendLobby(party)
+	return party
+end
+RaidService.create = create
+
+local function invite(leader, target)
+	local party = partyOf[leader]
+	if not party or party.Leader ~= leader or party.Phase ~= "Lobby" then
+		return
+	end
+	if typeof(target) ~= "Instance" or not target:IsA("Player") or target == leader or partyOf[target] == party then
+		return
+	end
+	if #party.Members >= (cfg.MaxParty or 12) then
+		return
+	end
+	party.Invited[target] = now() + (cfg.InviteTimeout or 30)
+	send(target, "Invite", { From = leader.UserId, FromName = leader.DisplayName, Count = #party.Members, Timeout = cfg.InviteTimeout or 30 })
+	sendLobby(party)
+end
+RaidService.invite = invite
+
+local function accept(player, leader)
+	local party = leader and parties[leader]
+	if not party or party.Phase ~= "Lobby" or not party.Invited[player] or party.Invited[player] < now() then
+		return
+	end
+	party.Invited[player] = nil
+	if partyOf[player] then
+		leave(player)
+	end
+	table.insert(party.Members, player)
+	partyOf[player] = party
+	sendLobby(party)
+end
+RaidService.accept = accept
+
+---------------------------------------------------------------------------
+-- The raid
+---------------------------------------------------------------------------
+local function bossAct()
+	for _, who in ipairs({ "Dio", "Diavolo", "Pucci", "Jotaro", "Kira", "Johnny" }) do
+		local act = Registry.StartAct[who]
+		if act and S.hasAct and S.hasAct(act) then
+			return act, who
+		end
+	end
+	return 1, "Johnny"
+end
+
+-- Two rows facing the hall: the back row standing, the front row kneeling.
+local function lineupSpots(center, n, z)
+	local back = math.ceil(n / 2)
+	local front = n - back
+	local spots = {}
+	for i = 1, back do
+		table.insert(spots, { Position = center + Vector3.new((i - (back + 1) / 2) * 4.2, 3, z), Row = "Back" })
+	end
+	for i = 1, front do
+		table.insert(spots, { Position = center + Vector3.new((i - (front + 1) / 2) * 4.2, 3, z - 4), Row = "Front" })
+	end
+	return spots
+end
+
+local function endRaid(won)
+	local r = raid
+	if not r then
+		return
+	end
+	raid = nil
+	local party = r.Party
+	party.Phase = "Lobby"
+	local B = standBots()
+	if r.Boss and B then
+		B.removeCustom(r.Boss)
+	end
+	for _, m in ipairs(r.Minions) do
+		if B then
+			B.removeCustom(m)
+		end
+	end
+	local members = {}
+	for _, p in ipairs(party.Members) do
+		p:SetAttribute("RaidLocked", nil)
+		table.insert(members, p.UserId)
+	end
+	if won then
+		-- The lineup on the rubble, and the reward.
+		local spots = lineupSpots(r.Center, #party.Members, -2)
+		local order = {}
+		for i, p in ipairs(party.Members) do
+			local c = p.Character
+			local root = c and c:FindFirstChild("HumanoidRootPart")
+			local hum = c and c:FindFirstChildOfClass("Humanoid")
+			if root and hum and hum.Health > 0 and spots[i] then
+				c:PivotTo(CFrame.lookAt(spots[i].Position, spots[i].Position + Vector3.new(0, 0, 10)))
+			end
+			table.insert(order, { UserId = p.UserId, Row = spots[i] and spots[i].Row or "Back" })
+			local ls = p:FindFirstChild("leaderstats")
+			local cash = ls and ls:FindFirstChild("Cash")
+			if cash then
+				cash.Value = cash.Value + (cfg.Reward or 400)
+			end
+		end
+		for _, p in ipairs(party.Members) do
+			send(p, "Victory", { Members = order, Center = r.Center, Facing = Vector3.new(0, 0, 1), Reward = cfg.Reward or 400, Names = listOf(party) })
+		end
+	else
+		for _, p in ipairs(party.Members) do
+			send(p, "Failed", { Reason = r.FailReason or "THE PARTY FELL" })
+		end
+	end
+	sendLobby(party)
+end
+RaidService.endRaid = endRaid
+
+local function spawnMinions(r, count)
+	local B = standBots()
+	if not B then
+		return
+	end
+	local act = bossAct()
+	for k = 1, count do
+		local a = k / count * math.pi * 2
+		local bot = B.spawnCustom({
+			Act = act, Name = "Zombie", Position = r.Center + Vector3.new(-34 + math.cos(a) * 5, 3, 24 + math.sin(a) * 5),
+			Health = cfg.MinionHealth or 90, WalkSpeed = 13, NoAbilities = true, NoUlt = true,
+			Look = { Skin = Color3.fromRGB(120, 150, 110), Torso = Color3.fromRGB(70, 60, 60), Legs = Color3.fromRGB(50, 46, 44) },
+			Filter = function(player)
+				return raid == r and r.Alive[player] == true
+			end,
+			Aggro = 140, Leash = 200,
+		})
+		if bot then
+			table.insert(r.Minions, bot)
+		end
+	end
+	for p in pairs(r.Alive) do
+		send(p, "Minions", { Count = count })
+	end
+end
+
+local function watch(r)
+	task.spawn(function()
+		while raid == r do
+			task.wait(0.5)
+			if raid ~= r then
+				return
+			end
+			-- The boss: phases.
+			local boss = r.Boss
+			local hum = boss and boss.Humanoid
+			if hum then
+				local frac = hum.Health / math.max(1, hum.MaxHealth)
+				local extra = math.max(0, #r.Party.Members - 1)
+				if r.Phase == 1 and frac <= 0.66 then
+					r.Phase = 2
+					standBots().chargeUlt(boss)
+					spawnMinions(r, (cfg.Minions or { 2, 4 })[1] + extra)
+				elseif r.Phase == 2 and frac <= 0.33 then
+					r.Phase = 3
+					standBots().chargeUlt(boss)
+					hum.WalkSpeed = (cfg.BossWalkSpeed or 17) * 1.2
+					spawnMinions(r, (cfg.Minions or { 2, 4 })[2] + extra)
+				end
+				for p in pairs(r.Alive) do
+					send(p, "Boss", { Health = hum.Health, MaxHealth = hum.MaxHealth, Phase = r.Phase, Name = cfg.BossName or "VAMPIRE DIO" })
+				end
+			end
+			-- Party members: who's still in.
+			for p in pairs(r.Alive) do
+				local c = p.Parent and p.Character
+				local h = c and c:FindFirstChildOfClass("Humanoid")
+				if not h or h.Health <= 0 or c ~= r.Characters[p] then
+					r.Alive[p] = nil
+					p:SetAttribute("RaidLocked", nil)
+					send(p, "Out", {})
+				end
+			end
+			local anyone = false
+			for _ in pairs(r.Alive) do
+				anyone = true
+			end
+			if not anyone then
+				r.FailReason = "THE PARTY FELL"
+				endRaid(false)
+				return
+			end
+			if now() > r.Deadline then
+				r.FailReason = "OUT OF TIME"
+				endRaid(false)
+				return
+			end
+			-- Anyone not in the raid is put outside the gate.
+			if cfg.KeepOut ~= false then
+				for _, p in ipairs(Players:GetPlayers()) do
+					if not r.Alive[p] then
+						local c = p.Character
+						local root = c and c:FindFirstChild("HumanoidRootPart")
+						if root then
+							local off = root.Position - r.Center
+							if math.abs(off.X) < 54 and math.abs(off.Z) < 52 and off.Y < 40 then
+								c:PivotTo(CFrame.new(r.Center + Vector3.new(0, 3, 64)))
+								tell(p, "RaidUnderWay")
+							end
+						end
+					end
+				end
+			end
+		end
+	end)
+end
+
+local function begin(party)
+	local center = mansionCenter()
+	local act, who = bossAct()
+	local token = tostring({})
+	local r = { Party = party, Alive = {}, Characters = {}, Minions = {}, Phase = 1, Token = token, Center = center, Deadline = now() + (cfg.TimeLimit or 600) }
+	raid = r
+	party.Phase = "Fight"
+	-- Lock characters; bring everyone into the court in two rows.
+	local spots = lineupSpots(center, #party.Members, 26)
+	local order = {}
+	for i, p in ipairs(party.Members) do
+		local c = p.Character
+		local hum = c and c:FindFirstChildOfClass("Humanoid")
+		if c and hum and hum.Health > 0 then
+			p:SetAttribute("RaidLocked", true)
+			r.Alive[p] = true
+			r.Characters[p] = c
+			hum.Health = hum.MaxHealth
+			local spot = spots[i]
+			c:PivotTo(CFrame.lookAt(spot.Position, spot.Position + Vector3.new(0, 0, 10)))
+			local state = S.States and S.States[p]
+			if state and S.lock then
+				S.lock(state, cfg.LineupTime or 4)
+			end
+			table.insert(order, { UserId = p.UserId, Row = spot.Row })
+		end
+	end
+	for _, p in ipairs(party.Members) do
+		send(p, "Lineup", { Members = order, Center = center + Vector3.new(0, 0, 26), Facing = Vector3.new(0, 0, 1), Time = cfg.LineupTime or 4, Names = listOf(party), Boss = cfg.BossName or "VAMPIRE DIO" })
+	end
+	sendLobby(party)
+	-- Then DIO.
+	task.delay(cfg.LineupTime or 4, function()
+		if raid ~= r then
+			return
+		end
+		local B = standBots()
+		local n = 0
+		for _ in pairs(r.Alive) do
+			n = n + 1
+		end
+		local boss = B and B.spawnCustom({
+			Act = act, Who = who, Name = cfg.BossName or "VAMPIRE DIO",
+			Position = center + Vector3.new(0, 4, -14),
+			Health = (cfg.BossHealth or 900) + (cfg.HealthPerPlayer or 500) * math.max(0, n - 1),
+			Scale = cfg.BossScale or 1.45, WalkSpeed = cfg.BossWalkSpeed or 17,
+			Filter = function(player)
+				return raid == r and r.Alive[player] == true
+			end,
+			Aggro = 160, Leash = 220,
+			OnDied = function()
+				if raid == r then
+					endRaid(true)
+				end
+			end,
+		})
+		if not boss then
+			r.FailReason = "THE BOSS COULDN'T BE SUMMONED (IS A CHARACTER PACK INSTALLED?)"
+			endRaid(false)
+			return
+		end
+		r.Boss = boss
+		for p in pairs(r.Alive) do
+			send(p, "Started", { Boss = cfg.BossName or "VAMPIRE DIO", Health = boss.Humanoid.MaxHealth, TimeLimit = cfg.TimeLimit or 600 })
+		end
+		watch(r)
+	end)
+end
+RaidService.begin = begin
+
+local function start(leader)
+	local party = partyOf[leader]
+	if not party or party.Leader ~= leader or party.Phase ~= "Lobby" then
+		return
+	end
+	if raid then
+		tell(leader, "RaidBusy")
+		return
+	end
+	party.Phase = "Pick"
+	local pick = cfg.PickTime or 10
+	for _, p in ipairs(party.Members) do
+		p:SetAttribute("RaidLocked", nil)
+		send(p, "Pick", { Time = pick, Members = listOf(party) })
+	end
+	sendLobby(party)
+	task.delay(pick, function()
+		if party.Phase ~= "Pick" or parties[party.Leader] ~= party then
+			return
+		end
+		if raid then
+			party.Phase = "Lobby"
+			tell(party.Leader, "RaidBusy")
+			sendLobby(party)
+			return
+		end
+		begin(party)
+	end)
+end
+RaidService.start = start
+
+function RaidService.current()
+	return raid
+end
+
+function RaidService.partyOf(player)
+	return partyOf[player]
+end
+
+local started = false
+function RaidService.init(service)
+	if started or cfg.Enabled == false then
+		return
+	end
+	started = true
+	S = service
+	Remote = Net.get("Raid")
+	Remote.OnServerEvent:Connect(function(player, action, a)
+		if action == "Create" then
+			create(player)
+		elseif action == "Invite" then
+			local target = typeof(a) == "number" and Players:GetPlayerByUserId(a)
+			if target then
+				invite(player, target)
+			end
+		elseif action == "Accept" then
+			accept(player, typeof(a) == "number" and Players:GetPlayerByUserId(a) or nil)
+		elseif action == "Decline" then
+			local leader = typeof(a) == "number" and Players:GetPlayerByUserId(a)
+			local party = leader and parties[leader]
+			if party then
+				party.Invited[player] = nil
+				sendLobby(party)
+			end
+		elseif action == "Leave" then
+			if not (raid and raid.Party == partyOf[player] and raid.Alive[player]) then
+				leave(player)
+			end
+		elseif action == "Kick" then
+			local party = partyOf[player]
+			local target = typeof(a) == "number" and Players:GetPlayerByUserId(a)
+			if party and party.Leader == player and target and target ~= player and partyOf[target] == party and party.Phase == "Lobby" then
+				leave(target)
+			end
+		elseif action == "Start" then
+			start(player)
+		elseif action == "Refresh" then
+			local party = partyOf[player]
+			if party then
+				sendLobby(party)
+			else
+				send(player, "Closed", { Busy = raid ~= nil })
+			end
+		end
+	end)
+	Players.PlayerRemoving:Connect(function(player)
+		leave(player)
+		for _, party in pairs(parties) do
+			party.Invited[player] = nil
+		end
+	end)
+end
+
+return RaidService
+end
+
+-- ======================================================================
 -- MODULE: SBRMapBuilder
 -- ======================================================================
 __modules["SBRMapBuilder"] = function()
@@ -13968,10 +14612,10 @@ local function findTarget(bot, root)
 		local character = player.Character
 		local tr = character and character:FindFirstChild("HumanoidRootPart")
 		local hum = character and character:FindFirstChildOfClass("Humanoid")
-		if tr and hum and hum.Health > 0 and S.Adapter.canBeHit(bot.Player, character) then
+		if tr and hum and hum.Health > 0 and S.Adapter.canBeHit(bot.Player, character) and (not bot.Filter or bot.Filter(player, character)) then
 			local d = (tr.Position - root.Position).Magnitude
 			local fromHome = (tr.Position - bot.Home).Magnitude
-			if d <= (cfg.AggroRange or 70) and fromHome <= (cfg.LeashRange or 120) and notices(bot, player, character, d) and (not bestDist or d < bestDist) then
+			if d <= (bot.Aggro or cfg.AggroRange or 70) and fromHome <= (bot.Leash or cfg.LeashRange or 120) and (bot.Filter or notices(bot, player, character, d)) and (not bestDist or d < bestDist) then
 				best, bestDist = character, d
 			end
 			-- A remote Stand (John Rod) being steered near them: they go after
@@ -14127,7 +14771,7 @@ local function think(bot, now)
 		if bot.RainWalk then
 			endRainWalk(bot, false)
 		end
-		if seekCorpse(bot, root) then
+		if not bot.Custom and seekCorpse(bot, root) then
 			return
 		end
 		if (root.Position - bot.Home).Magnitude > 6 then
@@ -14178,17 +14822,17 @@ local function think(bot, now)
 	end
 	local aim = (tr.Position - root.Position).Unit
 	local silenced = S.isSilenced and S.isSilenced(model)
-	if not silenced and bot.Player:GetAttribute("TuskUlt") and bot.Player:GetAttribute("TuskUlt") >= TuskConfig.Ultimate.MaxMeter and dist < 22 and now >= bot.NextUlt then
+	if not bot.NoUlt and not silenced and bot.Player:GetAttribute("TuskUlt") and bot.Player:GetAttribute("TuskUlt") >= TuskConfig.Ultimate.MaxMeter and dist < 22 and now >= bot.NextUlt then
 		bot.NextUlt = now + 5
 		module.Ultimate(S, bot.Player, state, aim)
 		return
 	end
 	-- Holding a corpse part: use the corpse move now and then.
-	if model:GetAttribute("CorpseParts") and dist < 22 and (model:GetAttribute("CorpseReadyAt") or 0) <= workspace:GetServerTimeNow() and math.random() < (cfg.CorpseMoveChance or 0.12) and S.CorpseMove then
+	if not bot.Custom and model:GetAttribute("CorpseParts") and dist < 22 and (model:GetAttribute("CorpseReadyAt") or 0) <= workspace:GetServerTimeNow() and math.random() < (cfg.CorpseMoveChance or 0.12) and S.CorpseMove then
 		S.CorpseMove(bot.Player, state, aim)
 		return
 	end
-	if now >= bot.NextAbility and dist < (cfg.AbilityRange or 35) then
+	if not bot.NoAbilities and now >= bot.NextAbility and dist < (cfg.AbilityRange or 35) then
 		bot.NextAbility = now + (cfg.AbilityEvery or 2.5) * (0.7 + math.random() * 0.6)
 		if not silenced then
 			useAbility(bot, module, math.random(1, 3), aim)
@@ -14200,20 +14844,116 @@ local function think(bot, now)
 	end
 end
 
+---------------------------------------------------------------------------
+-- CUSTOM BOTS (raid bosses, raid minions, the Red Stone's guardians): one
+-- NPC playing a given character, that only goes after whoever `Filter`
+-- allows, never respawns, and tells `OnDied` when it goes down.
+--   opts = { Who, Act, Name, Position, Health, Scale, WalkSpeed, Filter =
+--            function(player, character) -> bool, Aggro, Leash, NoAbilities,
+--            NoUlt, Look = { Skin, Torso, Legs }, OnDied = function(bot) }
+-- Returns the bot (bot.Model, bot.Humanoid, bot.Player, bot.State) or nil.
+---------------------------------------------------------------------------
+local customId = 0
+
+function StandBots.playable(act)
+	return S ~= nil and S.hasAct(act)
+end
+
+function StandBots.spawnCustom(opts)
+	if not S or not folder then
+		return nil
+	end
+	local act = opts.Act or Registry.StartAct[opts.Who or ""]
+	if not act or not S.hasAct(act) then
+		return nil
+	end
+	local who = opts.Who or Registry.characterOf(act)
+	if opts.Look then
+		LOOKS["__custom"] = opts.Look
+	end
+	local model = buildModel(opts.Look and "__custom" or who)
+	if not model then
+		return nil
+	end
+	local name = opts.Name or who
+	model.Name = name
+	if opts.Scale and opts.Scale ~= 1 then
+		pcall(function()
+			model:ScaleTo(opts.Scale)
+		end)
+	end
+	model:PivotTo(CFrame.new(opts.Position or Vector3.new()))
+	local humanoid = model:FindFirstChildOfClass("Humanoid")
+	humanoid.DisplayName = name
+	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.Viewer
+	humanoid.NameDisplayDistance = 100
+	humanoid.HealthDisplayDistance = 100
+	humanoid.MaxHealth = opts.Health or 300
+	humanoid.Health = humanoid.MaxHealth
+	humanoid.WalkSpeed = opts.WalkSpeed or cfg.WalkSpeed or 15
+	model.Parent = folder
+	local root = model:FindFirstChild("HumanoidRootPart")
+	if root then
+		pcall(function()
+			root:SetNetworkOwner(nil)
+		end)
+	end
+	customId = customId + 1
+	local key = "custom" .. customId
+	local botPlayer = newBotPlayer(name, model)
+	local bot = {
+		Slot = key, Player = botPlayer, Model = model, Humanoid = humanoid, Home = opts.Position or Vector3.new(), Who = who,
+		NextThink = 0, NextAbility = os.clock() + 1.5, NextUlt = 0, SpawnedAt = os.clock(),
+		Custom = true, Filter = opts.Filter, Aggro = opts.Aggro, Leash = opts.Leash, NoAbilities = opts.NoAbilities, NoUlt = opts.NoUlt,
+	}
+	bots[key] = bot
+	model:SetAttribute("NoBounty", true) -- (raid bosses and guardians aren't bounty targets)
+	bot.State = S.addBot(botPlayer, act)
+	CollectionService:AddTag(model, "SpinFighter")
+	humanoid.Died:Connect(function()
+		if opts.OnDied then
+			task.spawn(opts.OnDied, bot)
+		end
+		task.delay(4, function()
+			StandBots.removeCustom(bot)
+		end)
+	end)
+	return bot
+end
+
+function StandBots.removeCustom(bot)
+	if not bot or bots[bot.Slot] ~= bot then
+		return
+	end
+	bots[bot.Slot] = nil
+	pcall(S.removeBot, bot.Player)
+	if bot.Model then
+		bot.Model:Destroy()
+	end
+end
+
+-- Fill a bot's ultimate meter (a raid boss changing phase).
+function StandBots.chargeUlt(bot)
+	if bot and bot.Player then
+		bot.Player:SetAttribute("TuskUlt", TuskConfig.Ultimate.MaxMeter)
+		bot.NextUlt = 0
+	end
+end
+
 function StandBots.init(TuskService)
 	S = TuskService
 	cfg = TuskConfig.StandBots or {}
-	if cfg.Enabled == false or (cfg.Count or 0) <= 0 then
-		return
-	end
 	folder = Instance.new("Folder")
 	folder.Name = "SpinStandBots"
 	folder.Parent = workspace
-	task.delay(cfg.StartDelay or 3, function()
-		for slot = 1, cfg.Count do
-			spawnBot(slot)
-		end
-	end)
+	-- (the think loop below always runs: raids and guardians use custom bots)
+	if cfg.Enabled ~= false and (cfg.Count or 0) > 0 then
+		task.delay(cfg.StartDelay or 3, function()
+			for slot = 1, cfg.Count do
+				spawnBot(slot)
+			end
+		end)
+	end
 	local accumulator = 0
 	RunService.Heartbeat:Connect(function(dt)
 		stepRainWalks()
@@ -17080,6 +17820,11 @@ local function onRequest(player, action, a, b, c)
 	if rateLimited(player) or typeof(action) ~= "string" then
 		return
 	end
+	-- In a raid, characters are locked.
+	if (action == "Select" or action == "Character") and typeof(player) == "Instance" and player:GetAttribute("RaidLocked") then
+		TuskService.tell(player, "Denied", { Reason = "RaidLocked" })
+		return
+	end
 	if action == "Select" then
 		TuskService.select(player, a)
 		return
@@ -17909,6 +18654,7 @@ __start("CorpseService", TuskService)
 __start("ArrowService", TuskService)
 __start("OutfitService", TuskService)
 __start("DevilsPalmService", TuskService)
+__start("RaidService", TuskService)
 __start("ShopBalls", TuskService)
 __start("RaceService")
 __start("NPCService")

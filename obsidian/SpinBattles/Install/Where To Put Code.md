@@ -108,65 +108,66 @@ Damage, cooldowns, projectiles, Tusk, Sneak, NPCs. Players can't see or change t
 | 38 | [[PucciOutfit]] | ModuleScript | `ServerScriptService › SpinServer` |
 | 39 | [[RaceMap]] | ModuleScript | `ServerScriptService › SpinServer` |
 | 40 | [[RaceService]] | ModuleScript | `ServerScriptService › SpinServer` |
-| 41 | [[RingoOutfit]] | ModuleScript | `ServerScriptService › SpinServer` |
-| 42 | [[RohanOutfit]] | ModuleScript | `ServerScriptService › SpinServer` |
-| 43 | [[SandmanOutfit]] | ModuleScript | `ServerScriptService › SpinServer` |
-| 44 | [[ShopBalls]] | ModuleScript | `ServerScriptService › SpinServer` |
-| 45 | [[StandAssetLoader]] | ModuleScript | `ServerScriptService › SpinServer` |
-| 46 | [[StandBots]] | ModuleScript | `ServerScriptService › SpinServer` |
-| 47 | [[TestDummies]] | ModuleScript | `ServerScriptService › SpinServer` |
-| 48 | [[TooruOutfit]] | ModuleScript | `ServerScriptService › SpinServer` |
-| 49 | [[TuskAwakening]] | ModuleScript | `ServerScriptService › SpinServer` |
-| 50 | [[TuskHitbox]] | ModuleScript | `ServerScriptService › SpinServer` |
-| 51 | [[TuskMoves]] | ModuleScript | `ServerScriptService › SpinServer` |
-| 52 | [[TuskService]] | ModuleScript | `ServerScriptService › SpinServer` |
-| 53 | [[TuskSneakService]] | ModuleScript | `ServerScriptService › SpinServer` |
-| 54 | [[ValentineOutfit]] | ModuleScript | `ServerScriptService › SpinServer` |
-| 55 | [[WeatherReportOutfit]] | ModuleScript | `ServerScriptService › SpinServer` |
-| 56 | [[WeatherService]] | ModuleScript | `ServerScriptService › SpinServer` |
-| 57 | [[SpinServer]] | Script | `ServerScriptService` |
-| 58 | [[Axl]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
-| 59 | [[BitesTheDust]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
-| 60 | [[Blackmore]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
-| 61 | [[CMoon]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
-| 62 | [[ChariotRequiem]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
-| 63 | [[Diavolo]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
-| 64 | [[DiegoAU]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
-| 65 | [[DiegoBrando]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
-| 66 | [[Dio]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
-| 67 | [[Giorno]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
-| 68 | [[GoldExperienceRequiem]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
-| 69 | [[GyroEyes]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
-| 70 | [[GyroZeppeli]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
-| 71 | [[HotPants]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
-| 72 | [[Jodio]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
-| 73 | [[JohnRod]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
-| 74 | [[Jolyne]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
-| 75 | [[Joseph]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
-| 76 | [[Josuke]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
-| 77 | [[Josuke4]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
-| 78 | [[Jotaro]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
-| 79 | [[Kars]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
-| 80 | [[Kira]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
-| 81 | [[LoveTrain]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
-| 82 | [[MadeInHeaven]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
-| 83 | [[MountainTim]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
-| 84 | [[Okuyasu]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
-| 85 | [[OverHeaven]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
-| 86 | [[Polnareff]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
-| 87 | [[PorkPieHatKid]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
-| 88 | [[Pucci]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
-| 89 | [[Ringo]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
-| 90 | [[Rohan]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
-| 91 | [[Sandman]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
-| 92 | [[Tooru]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
-| 93 | [[TuskAct1]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
-| 94 | [[TuskAct2]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
-| 95 | [[TuskAct3]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
-| 96 | [[TuskAct4]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
-| 97 | [[UltimateKars]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
-| 98 | [[Valentine]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
-| 99 | [[WeatherReport]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
+| 41 | [[RaidService]] | ModuleScript | `ServerScriptService › SpinServer` |
+| 42 | [[RingoOutfit]] | ModuleScript | `ServerScriptService › SpinServer` |
+| 43 | [[RohanOutfit]] | ModuleScript | `ServerScriptService › SpinServer` |
+| 44 | [[SandmanOutfit]] | ModuleScript | `ServerScriptService › SpinServer` |
+| 45 | [[ShopBalls]] | ModuleScript | `ServerScriptService › SpinServer` |
+| 46 | [[StandAssetLoader]] | ModuleScript | `ServerScriptService › SpinServer` |
+| 47 | [[StandBots]] | ModuleScript | `ServerScriptService › SpinServer` |
+| 48 | [[TestDummies]] | ModuleScript | `ServerScriptService › SpinServer` |
+| 49 | [[TooruOutfit]] | ModuleScript | `ServerScriptService › SpinServer` |
+| 50 | [[TuskAwakening]] | ModuleScript | `ServerScriptService › SpinServer` |
+| 51 | [[TuskHitbox]] | ModuleScript | `ServerScriptService › SpinServer` |
+| 52 | [[TuskMoves]] | ModuleScript | `ServerScriptService › SpinServer` |
+| 53 | [[TuskService]] | ModuleScript | `ServerScriptService › SpinServer` |
+| 54 | [[TuskSneakService]] | ModuleScript | `ServerScriptService › SpinServer` |
+| 55 | [[ValentineOutfit]] | ModuleScript | `ServerScriptService › SpinServer` |
+| 56 | [[WeatherReportOutfit]] | ModuleScript | `ServerScriptService › SpinServer` |
+| 57 | [[WeatherService]] | ModuleScript | `ServerScriptService › SpinServer` |
+| 58 | [[SpinServer]] | Script | `ServerScriptService` |
+| 59 | [[Axl]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
+| 60 | [[BitesTheDust]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
+| 61 | [[Blackmore]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
+| 62 | [[CMoon]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
+| 63 | [[ChariotRequiem]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
+| 64 | [[Diavolo]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
+| 65 | [[DiegoAU]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
+| 66 | [[DiegoBrando]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
+| 67 | [[Dio]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
+| 68 | [[Giorno]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
+| 69 | [[GoldExperienceRequiem]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
+| 70 | [[GyroEyes]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
+| 71 | [[GyroZeppeli]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
+| 72 | [[HotPants]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
+| 73 | [[Jodio]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
+| 74 | [[JohnRod]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
+| 75 | [[Jolyne]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
+| 76 | [[Joseph]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
+| 77 | [[Josuke]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
+| 78 | [[Josuke4]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
+| 79 | [[Jotaro]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
+| 80 | [[Kars]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
+| 81 | [[Kira]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
+| 82 | [[LoveTrain]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
+| 83 | [[MadeInHeaven]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
+| 84 | [[MountainTim]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
+| 85 | [[Okuyasu]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
+| 86 | [[OverHeaven]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
+| 87 | [[Polnareff]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
+| 88 | [[PorkPieHatKid]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
+| 89 | [[Pucci]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
+| 90 | [[Ringo]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
+| 91 | [[Rohan]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
+| 92 | [[Sandman]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
+| 93 | [[Tooru]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
+| 94 | [[TuskAct1]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
+| 95 | [[TuskAct2]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
+| 96 | [[TuskAct3]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
+| 97 | [[TuskAct4]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
+| 98 | [[UltimateKars]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
+| 99 | [[Valentine]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
+| 100 | [[WeatherReport]] | ModuleScript | `ServerScriptService › SpinServer › TuskActs` |
 
 ## Client: StarterPlayer › StarterPlayerScripts › SpinClient
 Controls, effects, the Tusk Stand, HUD, NPC speech bubbles.
@@ -271,9 +272,10 @@ Controls, effects, the Tusk Stand, HUD, NPC speech bubbles.
 | 97 | [[CombatUI]] | ModuleScript | `StarterPlayer › StarterPlayerScripts › SpinClient › UI` |
 | 98 | [[MobileControls]] | ModuleScript | `StarterPlayer › StarterPlayerScripts › SpinClient › UI` |
 | 99 | [[OutfitClient]] | ModuleScript | `StarterPlayer › StarterPlayerScripts › SpinClient › UI` |
-| 100 | [[SettingsUI]] | ModuleScript | `StarterPlayer › StarterPlayerScripts › SpinClient › UI` |
-| 101 | [[TuskUI]] | ModuleScript | `StarterPlayer › StarterPlayerScripts › SpinClient › UI` |
-| 102 | [[UITheme]] | ModuleScript | `StarterPlayer › StarterPlayerScripts › SpinClient › UI` |
+| 100 | [[RaidUI]] | ModuleScript | `StarterPlayer › StarterPlayerScripts › SpinClient › UI` |
+| 101 | [[SettingsUI]] | ModuleScript | `StarterPlayer › StarterPlayerScripts › SpinClient › UI` |
+| 102 | [[TuskUI]] | ModuleScript | `StarterPlayer › StarterPlayerScripts › SpinClient › UI` |
+| 103 | [[UITheme]] | ModuleScript | `StarterPlayer › StarterPlayerScripts › SpinClient › UI` |
 
 ## Tools: ServerStorage › SpinTools
 Only used in Studio, to build the map once.

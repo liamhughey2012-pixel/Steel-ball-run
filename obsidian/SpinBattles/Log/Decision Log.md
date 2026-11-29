@@ -232,3 +232,16 @@ updated: 2026-11-22
   - "Horses in the Open World" was **already in the game** (M calls your horse; the shop sells coats and blankets), so it was removed.
   - 15 new ideas were added, none of which exist in the game or the old list: Avdol, Kakyoin, Bucciarati, Mista, Caesar, a Pillar Men world event, crews, leaderboards, achievements/titles, a pose emote wheel, the running train, sandstorms, daily/weekly challenges, Stand Bot survival and a death recap.
   - The Upcoming Ideas hub is now rebuilt from the idea notes' frontmatter.
+
+## 2026-11-29: Boss Raid (DIO's Mansion); Red Stone harder plus a bounty; button column
+- **Raid:** `RaidService` handles the party lobby (invite anyone, or go alone, no fixed size), the 10 s pick, the lock (`RaidLocked`, checked in TuskService's request handler), the lineup, the fight and the end.
+  - The boss and zombies come from the new `StandBots.spawnCustom`: a custom NPC with a target `Filter`, leash, scale, NoAbilities/NoUlt and OnDied. They use the same think loop and the same move code as players.
+  - `NoBounty` keeps them off the bounty board. Stand Bots' think loop now always runs, even with camp bots off, so raids work either way.
+- **The lineup** copies the "end of the journey" group shot (two rows, the front kneeling via `GyroKneel`), with a Minecraft-style "Achievement Made! / The End?" toast on victory.
+- **Red Stone of Aja:**
+  - It's taken through a 6 s **channel** that a hit breaks (with a retry delay). Everyone is told where.
+  - Two **Hamon Guardian** custom bots defend it.
+  - It glows red **through walls** (Highlight AlwaysOnTop), with a red sky beam for Kars only.
+  - A bounty board contract (`Kind = "Stone"`) and a bounty bonus on the Ultimate Lifeform were added.
+  - The channel's timing uses server time, not `os.clock` (a test caught it).
+- **Top-right button column:** OUTFITS, then VFX, then RAID. OUTFITS no longer overlaps the "Choose your fighter" list. TUSK ACTS, the race card and the phone menu pill moved below the column.

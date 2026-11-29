@@ -36,12 +36,18 @@ As the [[Ultimate Lifeform]] his eyes glow red, small white wings sit at his tem
 | G | SHINING BLADE STORM | A short cutscene, then a whirlwind of light blades round him for 3 s. They pull people in and hit every 0.25 s, then burst (14, launches). |
 
 ## The Red Stone of Aja: becoming the Ultimate Lifeform
-- One **Red Stone of Aja** sits on a little plinth somewhere in **Fort Dust**, in one of six spots, starting 20 s after the server starts.
-- **Only Kars** sees it glow red and gets "Take the stone" (hold E). Anyone else gets "ONLY KARS CAN TAKE THE RED STONE OF AJA". The first time you play Kars while it's out, you get the hint "THE RED STONE OF AJA IS IN FORT DUST".
-- Taking it starts an **8 s cutscene** in which he can't be hurt:
-  1. the Stone Mask closes on his face, the Red Stone set into it;
+(Made harder on 2026-11-29.)
+- **Where:** one **Red Stone of Aja** sits on a plinth somewhere in **Fort Dust**, in one of six spots, starting 20 s after the server starts.
+- **Guarded:** two **Hamon Guardians** (NPCs) stand by it and go after any Kars or Ultimate Lifeform player who comes near.
+- **Only Kars can see it:** it glows red **through walls**, with a **red beam into the sky** over it. Anyone else gets "ONLY KARS CAN TAKE THE RED STONE OF AJA".
+- **Taking it:**
+  - hold E, then **hold on to it for 6 seconds**, staying within 10 studs (he's slowed to a crawl);
+  - **any hit breaks it** ("THE STONE SLIPPED AWAY"), and he has to wait 5 s before trying again;
+  - while he holds it, **everyone** sees a red pillar over the stone and is told "<NAME> IS TAKING THE RED STONE (FORT DUST)", so they can come and stop him.
+- **The bounty board** has a **"THE RED STONE OF AJA"** contract (TAKE IT · KARS ONLY · FORT DUST, $300), paid to the Kars hunter who takes it. Anyone else hunting it loses the contract. The **Ultimate Lifeform** is worth **$300 more** on the bounty board.
+- **The cutscene (8 s):** taking it starts the cutscene, and he can't be hurt while it plays:
+  1. the Stone Mask closes on his face with the Red Stone set into it;
   2. "THE STONE MASK";
-  3. a beam of sunlight from the sky into the stone ("THE SUN... HAS NO POWER OVER ME");
+  3. sunlight beams from the sky into the stone ("THE SUN... HAS NO POWER OVER ME");
   4. a red flare, and he's [[Ultimate Lifeform|THE ULTIMATE LIFEFORM]].
-- Everyone else sees a red flare and a beam of sunlight.
-- It turns up again 4 minutes later in a different spot.
+- **Respawn:** the stone turns up again 4 minutes later in a different spot, with new guardians.

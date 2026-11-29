@@ -280,6 +280,34 @@ local function arrowBounty()
 	}
 end
 
+-- THE RED STONE OF AJA (Kars's pack, TuskActs/Kars): a contract to take it.
+-- Only Kars can; whoever takes it is paid. Where it is is in Fort Dust.
+local Kars
+local function karsModule()
+	if Kars == nil then
+		local ok, mod = pcall(function()
+			return require(script.Parent.TuskActs.Kars)
+		end)
+		Kars = ok and type(mod) == "table" and mod or false
+	end
+	return Kars or nil
+end
+
+local function stoneBounty()
+	local K = karsModule()
+	if not K or not K.stone or not K.stone() then
+		return nil
+	end
+	local st = (TuskConfig.Kars or {}).Stone or {}
+	return {
+		Key = "STONE",
+		Kind = "Stone",
+		Name = "THE RED STONE OF AJA",
+		Reward = st.Bounty or 300,
+		Boost = "Kars only: the Ultimate Lifeform · guarded by Hamon guardians in Fort Dust",
+	}
+end
+
 local function retrieveBounties(viewer)
 	local C = corpseService()
 	local corpse = TuskConfig.Corpse
@@ -319,6 +347,10 @@ local function listBounties(viewer)
 			if p.Character:GetAttribute("CorpseComplete") then
 				bonus = bonus + (corpse.CompleteBounty or 500)
 			end
+			-- The Ultimate Lifeform is worth more.
+			if p.Character:GetAttribute("TuskAct") == 42 then
+				bonus = bonus + (((TuskConfig.Kars or {}).Stone or {}).UltimateBounty or 300)
+			end
 			for id in string.gmatch(parts or "", "[^,]+") do
 				bonus = bonus + ((corpse.BigParts or {})[id] or corpse.PartBounty or 40)
 				for _, info in ipairs(corpse.Parts or {}) do
@@ -341,7 +373,7 @@ local function listBounties(viewer)
 		end
 	end
 	for _, model in ipairs(CollectionService:GetTagged("SpinFighter")) do
-		if aliveModel(model) then
+		if aliveModel(model) and not model:GetAttribute("NoBounty") then
 			local h = model:FindFirstChildOfClass("Humanoid")
 			-- NPCs carrying corpse parts are worth more too.
 			local corpse = TuskConfig.Corpse or {}
@@ -375,6 +407,10 @@ local function listBounties(viewer)
 	local arrow = arrowBounty()
 	if arrow then
 		table.insert(list, arrow)
+	end
+	local stoneEntry = stoneBounty()
+	if stoneEntry then
+		table.insert(list, stoneEntry)
 	end
 	table.sort(list, function(a, b)
 		return a.Reward > b.Reward
@@ -815,7 +851,7 @@ local function postTargets(viewer)
 		end
 	end
 	for _, model in ipairs(CollectionService:GetTagged("SpinFighter")) do
-		if aliveModel(model) then
+		if aliveModel(model) and not model:GetAttribute("NoBounty") then
 			local h = model:FindFirstChildOfClass("Humanoid")
 			add({ Key = npcId(model), Kind = "NPC", Model = model, Name = h.DisplayName ~= "" and h.DisplayName or model.Name, Posted = model:GetAttribute("PlacedBounty") or 0, Act = model:GetAttribute("TuskAct") })
 		end
@@ -1197,6 +1233,34 @@ function BountyService.init()
 					else
 						active[hunter] = nil
 						send(hunter, "Lost", { Reason = player.DisplayName .. " took the Requiem Arrow." })
+					end
+				end
+			end
+		end)
+	end
+	-- The Red Stone of Aja: paid to the Kars hunter who takes it; anyone
+	-- else hunting it loses the contract.
+	local K = karsModule()
+	if K and K.OnTaken then
+		table.insert(K.OnTaken, function(player)
+			for hunter, b in pairs(active) do
+				if b.Kind == "Stone" then
+					if hunter == player then
+						local ls = leaderstats(hunter)
+						local cash, claimed = ls:FindFirstChild("Cash"), ls:FindFirstChild("Bounties")
+						local reward = bonusPay(hunter, b.Reward)
+						if cash then
+							cash.Value = cash.Value + reward
+						end
+						if claimed then
+							claimed.Value = claimed.Value + 1
+						end
+						active[hunter] = nil
+						send(hunter, "Complete", { Name = b.Name, Reward = reward })
+						jobProgress(hunter, "Bounties", 1)
+					else
+						active[hunter] = nil
+						send(hunter, "Lost", { Reason = player.DisplayName .. " took the Red Stone of Aja." })
 					end
 				end
 			end
