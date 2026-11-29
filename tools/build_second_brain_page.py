@@ -123,6 +123,90 @@ def first_image(raw):
     return m.group(1) if m else ""
 
 
+# ---------------------------------------------------------------------------
+# Part banners: one themed strip per Part above its roster cards. All art is
+# inline SVG (viewBox 640x170, anchored right) over a CSS gradient set by the
+# .pb-N class in the template.
+# ---------------------------------------------------------------------------
+def _stars(n, seed, w=640, h=120, r=(0.6, 1.6), fill="#fff", op=0.8):
+    import random
+    rnd = random.Random(seed)
+    s = []
+    for _ in range(n):
+        s.append('<circle cx="%.1f" cy="%.1f" r="%.2f" fill="%s" opacity="%.2f"/>' % (rnd.uniform(0, w), rnd.uniform(0, h), rnd.uniform(*r), fill, rnd.uniform(op * 0.4, op)))
+    return "".join(s)
+
+
+PART_ART = {
+    7: ('<circle cx="470" cy="118" r="62" fill="#ffd88a" opacity=".55"/><circle cx="470" cy="118" r="40" fill="#ffe7b0" opacity=".8"/>'
+        '<path d="M0 170V128l40-6 18-30h70l16 30 60 4 30-22h64l14 26 120 2 24-34h88l20 32 76-2v40z" fill="#7a2f1d" opacity=".55"/>'
+        '<path d="M0 170v-22c80-10 160 6 240-2s170-14 250-4 110 8 150 4v24z" fill="#4a1a10" opacity=".75"/>'
+        '<path d="M-10 150 C 160 132, 330 160, 650 138" stroke="#fff3d6" stroke-width="2" stroke-dasharray="10 9" fill="none" opacity=".7"/>'
+        '<g transform="translate(560 58)" opacity=".9"><path d="M-26 22 A30 30 0 1 1 26 22" fill="none" stroke="#fff3d6" stroke-width="9" stroke-linecap="round"/>'
+        '<g fill="#7a2f1d">' + "".join('<circle cx="%.1f" cy="%.1f" r="2.4"/>' % (30 * __import__("math").cos(a), 30 * __import__("math").sin(a)) for a in [3.0, 3.6, 4.2, 4.71, 5.2, 5.8, 6.4]) + '</g></g>'
+        '<g transform="translate(395 50)"><circle r="21" fill="#e9eef5"/><path d="M-15-8c9-6 22-3 27 6M-17 4c11-8 26-5 32 4M-12 14c8-4 17-3 22 1" stroke="#7d8796" stroke-width="2.2" fill="none"/>'
+        '<circle r="21" fill="none" stroke="#fff" stroke-width="1.5" opacity=".7"/><circle cx="-7" cy="-8" r="5" fill="#fff" opacity=".8"/></g>'),
+    8: ('<g opacity=".18" stroke="#fff" stroke-width="10">' + "".join('<line x1="%d" y1="0" x2="%d" y2="170"/>' % (x, x - 60) for x in range(260, 720, 34)) + '</g>'
+        '<path d="M300 170c30-18 60-18 90 0s60 18 90 0 60-18 90 0 60 18 90 0v0z" fill="#9db7e0" opacity=".4"/>'
+        '<path d="M250 150c30-14 60-14 90 0s60 14 90 0 60-14 90 0 60 14 90 0 60-14 90 0V170H250z" fill="#fff" opacity=".22"/>'
+        + "".join('<path transform="translate(%d %d) scale(%.2f)" d="M0-20 5.9-6.2 21-6.2 8.6 2.4 13 17 0 8.3-13 17-8.6 2.4-21-6.2-5.9-6.2z" fill="%s"/>' % (x, y, sc, c)
+                  for x, y, sc, c in [(560, 60, 1.9, "#f4d03f"), (470, 40, 1.0, "#fff"), (610, 128, 0.9, "#fff"), (420, 104, 0.7, "#f4d03f")])
+        + '<g transform="translate(360 70)" fill="#c7a77c" opacity=".9"><ellipse rx="22" ry="20"/><circle cx="-10" cy="-6" r="4" fill="#9a7a50"/><circle cx="8" cy="4" r="5" fill="#9a7a50"/><circle cx="2" cy="-12" r="3" fill="#9a7a50"/></g>'),
+    9: ('<circle cx="500" cy="96" r="54" fill="#ffcf6b" opacity=".85"/>'
+        '<path d="M330 170c40-22 80-22 120 0s80 22 120 0 80-22 120 0v0z" fill="#ffa25a" opacity=".5"/>'
+        '<path d="M250 170v-26c32-14 64-14 96 0s64 14 96 0 64-14 96 0 64 14 96 0 64-14 96 0v26z" fill="#0b6d73" opacity=".85"/>'
+        '<path d="M250 160c32-10 64-10 96 0s64 10 96 0 64-10 96 0 64 10 96 0 64-10 96 0" stroke="#bff3ef" stroke-width="2.5" fill="none" opacity=".8"/>'
+        + "".join('<g transform="translate(%d 170) scale(%.2f)"><path d="M0 0c4-40 2-80-8-120" stroke="#0b3b3f" stroke-width="7" fill="none"/>'
+                  '<g fill="#0b3b3f" transform="translate(-8 -120)"><path d="M0 0c-20-14-44-12-60 4 22-6 40-2 60-4z"/><path d="M0 0c22-16 48-12 62 6-22-8-42-4-62-6z"/><path d="M0 0c-8-22-28-32-48-30 20 6 34 16 48 30z"/><path d="M0 0c10-22 30-30 50-26-20 4-36 12-50 26z"/><path d="M0 0c-24-2-40 12-46 30 12-16 28-24 46-30z"/></g></g>' % (x, sc)
+                  for x, sc in [(400, 1.0), (590, 0.82), (628, 0.6)])),
+    3: (_stars(40, 3, op=.9)
+        + '<circle cx="520" cy="112" r="50" fill="#ffb347" opacity=".85"/><circle cx="520" cy="112" r="72" fill="#ffb347" opacity=".18"/>'
+        '<path d="M300 170 405 64 510 170z" fill="#2b2252"/><path d="M405 64 510 170h-40z" fill="#1a1440"/>'
+        '<path d="M470 170 545 94 620 170z" fill="#2b2252"/><path d="M545 94 620 170h-28z" fill="#1a1440"/>'
+        '<path d="M590 170 630 128 670 170z" fill="#2b2252"/>'
+        '<path d="M250 170c60-16 140-20 220-10s130 6 170 0v10z" fill="#c98a3a" opacity=".85"/>'
+        '<path d="M405 64l2 2" stroke="#ffd88a" stroke-width="4" stroke-linecap="round"/>'),
+    4: ('<g opacity=".95">'
+        + "".join('<g transform="translate(%d %d)"><rect width="%d" height="%d" fill="%s"/><path d="M-6 0 %d -%d %d 0z" fill="%s"/>%s</g>' % (
+            x, 170 - h, w, h, c, w / 2, w * 0.45, w + 6, r,
+            "".join('<rect x="%d" y="%d" width="7" height="9" fill="#fff" opacity=".75"/>' % (wx, wy) for wx in range(7, w - 9, 15) for wy in range(12, h - 14, 20)))
+            for x, h, w, c, r in [(300, 70, 52, "#ffd3e2", "#e66a9a"), (360, 96, 46, "#c7f0f4", "#3fa7b8"), (414, 62, 60, "#fff1c4", "#e0a640"),
+                                  (482, 108, 50, "#e6dcff", "#8a6ad8"), (540, 80, 56, "#ffd3e2", "#e66a9a"), (604, 58, 50, "#c7f0f4", "#3fa7b8")])
+        + '</g>'
+        + "".join('<path transform="translate(%d %d) scale(%.2f)" d="M0-18 14 0 0 18-14 0z" fill="%s" stroke="#fff" stroke-width="2"/>' % (x, y, sc, c)
+                  for x, y, sc, c in [(330, 34, 1.3, "#7fe3f0"), (450, 26, 0.9, "#ff9ec3"), (580, 30, 1.5, "#b6f3ff"), (628, 76, 0.7, "#ff9ec3")])),
+    5: ('<g fill="#fff" opacity=".7">' + "".join('<path d="M%d 170V84a26 26 0 0 1 52 0v86h-8V86a18 18 0 0 0-36 0v84z"/>' % x for x in range(280, 660, 60)) + '</g>'
+        '<rect x="270" y="52" width="400" height="10" fill="#fff" opacity=".75"/><rect x="270" y="40" width="400" height="6" fill="#fff" opacity=".55"/>'
+        '<g transform="translate(520 92)"><ellipse rx="34" ry="30" fill="#d8323b"/><path d="M0-30V30" stroke="#2a1010" stroke-width="3"/>'
+        '<circle cx="-24" cy="-26" r="10" fill="#2a1010"/><circle cx="-14" cy="-4" r="6" fill="#2a1010"/><circle cx="14" cy="-8" r="6" fill="#2a1010"/><circle cx="-16" cy="14" r="5" fill="#2a1010"/><circle cx="16" cy="14" r="5" fill="#2a1010"/>'
+        '<ellipse rx="34" ry="30" fill="none" stroke="#f6d36b" stroke-width="5"/></g>'
+        + "".join('<path transform="translate(%d %d) scale(%.2f)" d="M0-12 3-3 12 0 3 3 0 12-3 3-12 0-3-3z" fill="#fff8d0"/>' % (x, y, sc) for x, y, sc in [(440, 30, 1.2), (600, 40, 0.9), (380, 120, 0.8), (620, 130, 1.1)])),
+    6: (_stars(30, 6, op=.8)
+        + '<g stroke="#bff5df" stroke-width="3" opacity=".22">' + "".join('<line x1="%d" y1="0" x2="%d" y2="170"/>' % (x, x) for x in range(300, 660, 22)) + '</g>'
+        '<path d="M250 170v-34c30-12 60-12 90 0s60 12 90 0 60-12 90 0 60 12 90 0 60-12 90 0v34z" fill="#0b5a4e" opacity=".85"/>'
+        '<path d="M250 150c30-10 60-10 90 0s60 10 90 0 60-10 90 0 60 10 90 0 60-10 90 0" stroke="#c9ffe8" stroke-width="2.5" fill="none" opacity=".75"/>'
+        '<g transform="translate(520 70) rotate(-12)"><path d="M0 0C-10-30-46-38-52-14-56 6-24 12 0 0z" fill="#7cf0c1"/><path d="M0 0C10-30 46-38 52-14 56 6 24 12 0 0z" fill="#7cf0c1"/>'
+        '<path d="M0 0C-8 18-34 30-40 16-44 4-20 0 0 0z" fill="#3fd39a"/><path d="M0 0C8 18 34 30 40 16 44 4 20 0 0 0z" fill="#3fd39a"/>'
+        '<path d="M0-14V22" stroke="#0b3b33" stroke-width="4" stroke-linecap="round"/><path d="M0-14-8-28M0-14 8-28" stroke="#0b3b33" stroke-width="2"/></g>'),
+}
+PART_LINE = {
+    7: "San Diego to New York · 6,000 km on horseback",
+    8: "Morioh · the wall eyes and the Rokakaka",
+    9: "Hawaii · a crew, a mountain, a fortune",
+    3: "Tokyo to Cairo · fifty days to save a life",
+    4: "Morioh, 1999 · a quiet town with a killer",
+    5: "Naples · a dream to take the city",
+    6: "Green Dolphin Street Prison · Florida, 2011",
+}
+
+
+def part_banner(part, num, name, count):
+    art = PART_ART.get(part, _stars(50, part))
+    return ('<div class="pbanner pb-%d"><svg class="pb-art" viewBox="0 0 640 170" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">%s</svg>'
+            '<div class="pb-text"><div class="pb-pills"><span class="pb-num">%s</span><span class="pb-count">%d fighter%s</span></div><h3>%s</h3><p>%s</p></div></div>') % (
+                part, art, esc(num), count, "" if count == 1 else "s", esc(name), esc(PART_LINE.get(part, "")))
+
+
 def build_dashboard(notes, data):
     acts, start = read_registry()
     # (code notes share titles with characters: prefer the non-code note)
@@ -160,30 +244,56 @@ def build_dashboard(notes, data):
     total_acts = len([a for a in acts.values() if a["implemented"]])
     code_notes = len([d for d in data if d["folder"] == "Code"])
     updated = max((d["updated"] for d in data if d["updated"]), default="")
-    out.append('<section class="hero"><div class="hero-in">')
-    out.append('<div class="menace" aria-hidden="true">ゴ<span>ゴ</span>ゴ</div>')
-    out.append('<p class="kicker">Roblox battlegrounds · the project\'s memory</p>')
-    out.append('<h1 class="mast">Spin<br>Battlegrounds</h1>')
+    # Spotlight: the newest implemented form/character with a note.
+    spot = None
+    for a in sorted(acts.values(), key=lambda a: -a["act"]):
+        n = by_title_l.get(a["name"].lower()) or by_title.get(CHAR_NOTE.get(a["character"], ""))
+        if a["implemented"] and n and first_image(n["raw"]):
+            spot = (a, n)
+            break
+    ticker = [nice_case(a["name"]) for a in sorted(acts.values(), key=lambda a: a["act"]) if a["implemented"]]
+    out.append('<section class="hero">')
+    out.append('<div class="hero-bg" aria-hidden="true"><div class="hl hl-sun"></div><div class="hl hl-rays"></div><div class="hl hl-floor"></div>'
+               '<div class="hl hl-dust"></div><div class="menace">ゴ<span>ゴ</span>ゴ</div></div>')
+    out.append('<div class="hero-in"><div class="hero-copy">')
+    out.append('<p class="kicker"><span class="pip"></span>Roblox battlegrounds · the project\'s memory</p>')
+    out.append('<h1 class="mast"><span class="m1">Spin</span><span class="m2">Battle<span class="out">grounds</span></span></h1>')
     out.append('<p class="lede">Every character, Stand, system and script in the game, and every decision that shaped them. Read it before a session; update it after.</p>')
-    out.append('<dl class="stats"><div><dt>Characters</dt><dd>%d</dd></div><div><dt>Stands &amp; forms</dt><dd>%d</dd></div><div><dt>Scripts</dt><dd>%d</dd></div><div><dt>Notes</dt><dd>%d</dd></div><div><dt>Last update</dt><dd class="date">%s</dd></div></dl>' % (roster_count, total_acts, code_notes, len(data), esc(updated)))
+    out.append('<div class="ctas"><button type="button" class="cta" data-scroll="roster">Browse the roster <span aria-hidden="true">→</span></button>')
+    qi = by_title.get("Quick Install")
+    if qi:
+        out.append('<a class="cta ghost" href="#%s">Quick install</a>' % qi["id"])
+    out.append('</div></div>')
+    if spot:
+        a, n = spot
+        c1, c2 = (a["colors"] + a["colors"])[:2]
+        img = first_image(n["raw"])
+        out.append('<a class="spot" href="#%s" style="--c1:%s;--c2:%s"><span class="spot-tag">Newest · Act %d</span>'
+                   '<span class="spot-frame"><img src="assets/%s" alt=""></span>'
+                   '<span class="spot-body"><b>%s</b><em>%s</em><span class="spot-go">Read the note →</span></span></a>' % (
+                       n["id"], esc(c1), esc(c2), a["act"], esc(img.replace(" ", "%20")), esc(nice_case(a["name"])), esc(a["tagline"] or n["title"])))
+    out.append('</div>')
+    out.append('<div class="hero-foot"><dl class="stats"><div><dt>Characters</dt><dd>%d</dd></div><div><dt>Stands &amp; forms</dt><dd>%d</dd></div><div><dt>Scripts</dt><dd>%d</dd></div><div><dt>Notes</dt><dd>%d</dd></div><div><dt>Last update</dt><dd class="date">%s</dd></div></dl>' % (roster_count, total_acts, code_notes, len(data), esc(updated)))
     quick = [("Quick Install", "One file installs everything"), ("Where To Put Code", "Every script and where it lives"),
              ("Decision Log", "Why things are the way they are"), ("Known Issues", "What's still broken"),
              ("Test Checklist", "What to try in Studio"), ("Roadmap", "What comes next")]
     out.append('<nav class="quick" aria-label="Start here">')
-    for title, sub in quick:
+    for k, (title, sub) in enumerate(quick, 1):
         n = by_title.get(title)
         if n:
-            out.append('<a href="#%s"><b>%s</b><span>%s</span></a>' % (n["id"], esc(title), esc(sub)))
-    out.append('</nav></div></section>')
+            out.append('<a href="#%s"><i>%02d</i><b>%s</b><span>%s</span></a>' % (n["id"], k, esc(title), esc(sub)))
+    out.append('</nav></div>')
+    out.append('<div class="ticker" aria-hidden="true"><div class="ticker-in">%s</div></div>' % ("".join('<span>%s</span>' % esc(x) for x in ticker) * 2))
+    out.append('</section>')
 
     out.append('<div class="dash-body">')
-    out.append('<section class="block"><header class="block-head"><h2>Roster</h2><p>Grouped by Part. The coloured dots are each Stand\'s theme colours in game; arrows lead to the forms it can become.</p></header>')
+    out.append('<section class="block"><header class="block-head" id="roster"><span class="idx">01</span><h2>Roster</h2><p>Grouped by Part. The coloured dots are each Stand\'s theme colours in game; arrows lead to the forms it can become.</p></header>')
     for part in PART_ORDER:
         if part not in groups:
             continue
         num, name = PART_NAMES[part]
         items = sorted(groups[part], key=lambda x: x[0])
-        out.append('<div class="part"><h3><span class="pnum">%s</span>%s<span class="pcount">%d</span></h3><div class="cards">' % (esc(num), esc(name), len(items)))
+        out.append('<div class="part">' + part_banner(part, num, name, len(items)) + '<div class="cards">')
         for base, who, info, note, forms in items:
             img = first_image(note["raw"])
             c1, c2 = (info["colors"] + info["colors"])[:2]
@@ -204,10 +314,10 @@ def build_dashboard(notes, data):
         out.append('</div></div>')
     out.append('</section>')
 
-    def link_list(folder, heading, blurb):
+    def link_list(folder, heading, blurb, idx=""):
         items = [n for n in notes if n["folder"] == folder]
         items.sort(key=lambda n: n["title"].lower())
-        s = ['<section class="block"><header class="block-head"><h2>%s</h2><p>%s</p></header><div class="links">' % (heading, blurb)]
+        s = ['<section class="block"><header class="block-head"><span class="idx">%s</span><h2>%s</h2><p>%s</p></header><div class="links">' % (idx, heading, blurb)]
         for n in items:
             meta, _ = frontmatter(n["raw"])
             s.append('<a href="#%s"><b>%s</b><span>Updated %s</span></a>' % (n["id"], esc(n["title"]), esc(meta.get("updated", "") or "–")))
@@ -218,7 +328,7 @@ def build_dashboard(notes, data):
     log = by_title.get("Decision Log")
     if log:
         entries = re.findall(r"^## (\d{4}-\d\d-\d\d): (.+)\n((?:(?!^## ).*\n?)*)", log["raw"], re.M)
-        out.append('<section class="block"><header class="block-head"><h2>Latest decisions</h2><p>The newest entries from the <a href="#%s">Decision Log</a>.</p></header><ol class="log">' % log["id"])
+        out.append('<section class="block"><header class="block-head"><span class="idx">02</span><h2>Latest decisions</h2><p>The newest entries from the <a href="#%s">Decision Log</a>.</p></header><ol class="log">' % log["id"])
         for date, title, body in reversed(entries[-6:]):
             first = re.search(r"^- (.+)$", body, re.M)
             line = re.sub(r"[*`]", "", first.group(1)) if first else ""
@@ -228,8 +338,8 @@ def build_dashboard(notes, data):
             out.append('<li><time>%s</time><div><b>%s</b><p>%s</p></div></li>' % (esc(date), esc(title), esc(line)))
         out.append('</ol></section>')
     out.append('<div class="two">')
-    out.append(link_list("Systems", "Systems", "How the game works under the fights."))
-    out.append(link_list("World", "World", "The map and what lives on it."))
+    out.append(link_list("Systems", "Systems", "How the game works under the fights.", "03"))
+    out.append(link_list("World", "World", "The map and what lives on it.", "04"))
     out.append('</div>')
     out.append('</div>')
     return "".join(out), note_theme

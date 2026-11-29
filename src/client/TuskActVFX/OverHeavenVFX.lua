@@ -2,8 +2,8 @@
 	TuskActVFX.OverHeavenVFX  (StarterPlayerScripts.SpinClient.TuskActVFX.OverHeavenVFX)
 
 	THE WORLD OVER HEAVEN (DIO, Act 39; server: TuskActs/OverHeaven).
-	  * the Stand: OverHeavenStand (The World in pearl white and gold, a
-	    halo, wings)
+	  * the Stand: OverHeavenStand (lavender, ribbed yellow straps, white
+	    ribcage and mask, a gold hip disc, yellow boots)
 	  * M1 / finisher, and the time stop's dome, grey and "TOKI WA
 	    UGOKIDASU": DIO's own (DioVFX), with holy sparks added
 	  * OVERWRITE PUNCH: afterimages from where he was; reality cracking
@@ -499,7 +499,7 @@ local function ascendCutscene(character, time)
 		end, Time = T[2], FOV = { 42, 34 }, Title = "...HEAVEN", Subtitle = "I HAVE FOUND THE WAY", Color = HOLY },
 		-- 3. The World, turning white.
 		{ From = CFrame.lookAt(standAt + fwd * 6 + right * 2, standAt), To = CFrame.lookAt(standAt + fwd * 4.5 + right * 1, standAt), Time = T[3], FOV = { 48, 40 }, Title = "THE WORLD...", Color = PEARL },
-		-- 4. Wings, halo: a burst of light.
+		-- 4. Its eyes light: a burst of light.
 		{ From = CFrame.lookAt(standAt + fwd * 4.5 - right * 1, standAt + Vector3.new(0, 0.8, 0)), To = CFrame.lookAt(standAt + fwd * 8 - right * 3 + Vector3.new(0, 1, 0), standAt + Vector3.new(0, 1, 0)), Time = T[4], FOV = { 46, 58 }, Title = "OVER HEAVEN", Color = GOLD },
 		-- 5. A crane up the pillar of light into the sky.
 		{ From = CFrame.lookAt(centre + fwd * 16 + right * 8 + Vector3.new(0, 3, 0), centre + Vector3.new(0, 4, 0)), To = CFrame.lookAt(centre + fwd * 26 + right * 12 + Vector3.new(0, 26, 0), centre + Vector3.new(0, 16, 0)), Time = T[5], FOV = { 60, 70 }, Title = "THE WORLD OVER HEAVEN", Subtitle = "REALITY ITSELF IS MINE TO OVERWRITE", Color = WHITE },

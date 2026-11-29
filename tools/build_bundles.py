@@ -148,7 +148,7 @@ PACKS = [
      "Ringo Roadagain: Mandom (six seconds back)."),
     ("Jotaro", {"server": ["Jotaro", "JotaroOutfit"], "client": ["JotaroVFX", "StarPlatinumStand"]},
      "Jotaro Kujo: Star Platinum (and its time stop)."),
-    ("Dio", {"server": ["Dio", "DioOutfit", "OverHeaven"], "client": ["DioVFX", "TheWorldDioStand", "OverHeavenVFX", "OverHeavenStand"]},
+    ("Dio", {"server": ["Dio", "DioOutfit", "OverHeaven", "OverHeavenOutfit"], "client": ["DioVFX", "TheWorldDioStand", "OverHeavenVFX", "OverHeavenStand"]},
      "DIO (Part 3): The World, knives and a road roller; The World Over Heaven from the Saint's Corpse."),
     ("Joseph", {"server": ["Joseph", "JosephOutfit"], "client": ["JosephVFX", "HermitPurpleStand"]},
      "Joseph Joestar (Part 3): Hermit Purple and Hamon."),
@@ -345,7 +345,7 @@ __require("StandAssetLoader").init()
 
 ProjectileService.MaxActivePerPlayer = 20
 TuskService.init()
-for _, outfit in ipairs({ "JohnnyOutfit", "GyroOutfit", "DiegoOutfit", "PorkPieOutfit", "SandmanOutfit", "MountainTimOutfit", "HotPantsOutfit", "BlackmoreOutfit", "AxlOutfit", "ValentineOutfit", "DiegoAUOutfit", "JosukeOutfit", "TooruOutfit", "JodioOutfit", "RingoOutfit", "JotaroOutfit", "DioOutfit", "JosephOutfit", "PolnareffOutfit", "Josuke4Outfit", "KiraOutfit", "OkuyasuOutfit", "RohanOutfit", "GiornoOutfit", "DiavoloOutfit", "JolyneOutfit", "WeatherReportOutfit", "PucciOutfit" }) do
+for _, outfit in ipairs({ "JohnnyOutfit", "GyroOutfit", "DiegoOutfit", "PorkPieOutfit", "SandmanOutfit", "MountainTimOutfit", "HotPantsOutfit", "BlackmoreOutfit", "AxlOutfit", "ValentineOutfit", "DiegoAUOutfit", "JosukeOutfit", "TooruOutfit", "JodioOutfit", "RingoOutfit", "JotaroOutfit", "DioOutfit", "OverHeavenOutfit", "JosephOutfit", "PolnareffOutfit", "Josuke4Outfit", "KiraOutfit", "OkuyasuOutfit", "RohanOutfit", "GiornoOutfit", "DiavoloOutfit", "JolyneOutfit", "WeatherReportOutfit", "PucciOutfit" }) do
 	if __hasModule(outfit) then
 		__require(outfit).init()
 	end

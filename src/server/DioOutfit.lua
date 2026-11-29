@@ -22,7 +22,7 @@ local Players = game:GetService("Players")
 
 local DioOutfit = {}
 DioOutfit.Act = 21
-DioOutfit.Acts = { [21] = true, [39] = true } -- (and as The World Over Heaven)
+DioOutfit.Acts = { [21] = true } -- (The World Over Heaven, Act 39, has its own look: OverHeavenOutfit)
 
 local C = {
 	Hair = Color3.fromRGB(246, 216, 96),

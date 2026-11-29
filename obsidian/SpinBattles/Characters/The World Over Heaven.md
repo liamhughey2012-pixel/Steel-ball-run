@@ -10,14 +10,15 @@ updated: 2026-11-29
 |---|---|
 | Server moves + the way to get it | `TuskActs/OverHeaven` (time stop shared from `TuskActs/Dio`: `Dio.timeStop`) |
 | Visuals | `TuskActVFX/OverHeavenVFX` (reuses DioVFX for M1 and the time-stop dome) |
-| Stand model | `TuskActVFX/OverHeavenStand` (TheWorldDioStand recoloured, plus a halo and wings) |
+| Stand model | `TuskActVFX/OverHeavenStand`: a lavender body, ribbed yellow straps over the shoulders and down the chest, a white ribcage, a tall white mask head, a gold hip disc, and yellow knee boots |
+| DIO's look | `OverHeavenOutfit`: lavender skin, a long blond mane, a gold diadem and cheek mark, a gold broad collar with a "D", white top, sash, trousers and cape, gold bands, anklets and shoes |
 | Script it ships in | `Dio_Server` / `Dio_Client` (in the Dio pack) |
 
 ![[the_world_over_heaven_preview.png]]
 
 ## How to get it
 1. Play **DIO** (Act 21) and pick up parts of the **Saint's Corpse** around the map. Each part shows "SAINT'S CORPSE 1/3 · THE WAY TO HEAVEN" over his head.
-2. With the **3rd part** (`OverHeaven.CorpseParts`) he ascends right away: an **8 s cutscene**, during which he can't be hurt. The parts circle him and rise, a pillar of light comes down, and The World fades into The World Over Heaven beside him. Then wings and a halo burst out, and the camera cranes up the pillar of light. Everyone else sees a pillar of light where he stands.
+2. With the **3rd part** (`OverHeaven.CorpseParts`) he ascends right away: an **8 s cutscene**, during which he can't be hurt. The parts circle him and rise, a pillar of light comes down, and The World fades into The World Over Heaven beside him. Then its eyes light up in a burst of light, and the camera cranes up the pillar of light. Everyone else sees a pillar of light where he stands.
 3. Then he's **The World Over Heaven** until he goes down. When he dies he drops his corpse parts, as usual, so he has to gather three again.
 
 ## Moves

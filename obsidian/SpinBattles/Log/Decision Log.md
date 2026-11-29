@@ -191,3 +191,7 @@ updated: 2026-11-22
 - **Map:** DIO's Mansion, the Colosseum, the Prison and the Launch Site, placed in free patches found by scanning the built map. They are built before the desert detail pass so no clutter lands inside them. The bundle start code adds them to saved maps.
 - **Heaven point:** Pucci's gravity point is now the Launch Site's rocket pad, as in the story's Cape Canaveral (`Heaven.UseLaunchSite`). The random far-out spot is the fallback.
 - **Second Brain page redesign:** a dashboard with the roster by Part, built from TuskActRegistry, the latest decisions and the systems. It also gets a folder sidebar, `/` search, syntax-highlighted code with Copy buttons, an "On this page" outline with backlinks, and a phone drawer.
+
+## 2026-11-29: The World Over Heaven and Heaven DIO restyled from art
+- The Stand was rebuilt from scratch to match the art (it had been a recoloured The World with wings and a halo). It now has a lavender body, ribbed yellow straps, a white ribcage, a white mask head, a gold hip disc and yellow boots.
+- DIO in Act 39 gets his own outfit (`OverHeavenOutfit`) instead of the Part 3 one. `DioOutfit.Acts` is back to `{21}`. It has a lavender skin overlay (it hides the face decal), a blond mane, a diadem, a gold broad collar with a "D", white robes and a cape.
