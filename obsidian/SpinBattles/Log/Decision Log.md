@@ -297,3 +297,9 @@ updated: 2026-11-22
 - **The client break:** Studio stopped in `VFXLib.part` at `p[k] = v`. I couldn't see the error text, so I made `part` defensive:
   - **Bad values:** each property is set inside a `pcall`. A bad value is skipped and reported once in Output with a traceback ("[Spin VFX] skipped a bad effect setting").
   - **Runaway loops:** a guard yields if an effect builds more than 3000 parts in a frame. A runaway loop, such as a trail to someone flung to an infinite position, would otherwise time the script out.
+
+## 2026-11-29: Raid selection and Funny Valentine's raid
+- **The raid list:** raids are now data (`TuskConfig.Raid.List`: boss, place, ally, minion, achievement, reward), the leader picks on the board, and `RaidService` reads the party's pick everywhere.
+- **The train:** `RaidArena.ensure("Train")` builds the President's Train from the user's panels: a sunset railroad, a steam train with the flag on the rear car, mesas and covered wagons.
+- **Valentine's kit:** `RaidBoss.forRaid("Valentine")` gives him Flag Hop, DOJYAAAN~ clones (spawned through `RaidService.spawnClone`) and Love Train (`LoveTrainKeep` 0.2).
+- **The rest:** Gyro is the solo ally, the minions are Parallel Soldiers, and he gets his own death cutscene. The sunset tint is client-side (ColorCorrection + Bloom) and is removed afterwards.

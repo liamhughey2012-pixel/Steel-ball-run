@@ -1250,12 +1250,34 @@ TuskConfig.Raid = {
 	LineupTime = 4, -- the party lineup shot at the start
 	Reward = 400, -- Cash to everyone in the party when DIO falls
 	ArenaOrigin = Vector3.new(-6000, 0, 0), -- the raid's own huge mansion, far off the map
+	TrainOrigin = Vector3.new(-6000, 0, -3000), -- Funny Valentine's sunset railroad, far off the map
+	-- THE RAIDS the leader can pick from on the RAID board (the first is the default).
+	List = {
+		{
+			Id = "Dio", Name = "DIO'S MANSION", Boss = "VAMPIRE DIO", Who = "Dio", Arena = "Mansion",
+			Ally = "Jonathan", AllyName = "JONATHAN JOESTAR", Minion = "Zombie",
+			Tagline = "VAMPIRE DIO AWAITS", Reward = 400, Achievement = "The End?",
+			Color = Color3.fromRGB(176, 30, 40), Accent = Color3.fromRGB(255, 205, 90),
+		},
+		{
+			Id = "Valentine", Name = "THE PRESIDENT'S TRAIN", Boss = "FUNNY VALENTINE", Who = "Valentine", Arena = "Train",
+			Ally = "Gyro", AllyName = "GYRO ZEPPELI", Minion = "Parallel Soldier",
+			Tagline = "DIRTY DEEDS DONE DIRT CHEAP", Reward = 500, Achievement = "Dirty Deeds Done Dirt Cheap",
+			Health = 1100, Color = Color3.fromRGB(40, 70, 150), Accent = Color3.fromRGB(255, 170, 70),
+		},
+	},
 	SoloAlly = true, -- going alone? Jonathan Joestar fights with you
 	AllyHealth = 700,
 	Boss = { -- VAMPIRE DIO's own moves (RaidBoss); each is warned first. Cooldowns x EnragedCooldown in phase 3.
 		EyesRange = 70, EyesEvery = 7, EyesWindup = 0.75, EyesLength = 80, EyesWidth = 3, EyesDamage = 28, -- SPACE RIPPER STINGY EYES
 		FreezeRange = 13, FreezeEvery = 9, FreezeWindup = 0.8, FreezeRadius = 14, FreezeDamage = 20, FreezeStun = 1.8, -- VAPORIZATION FREEZING
 		DrainRange = 26, DrainEvery = 11, DrainDamage = 22, DrainHeal = 50, -- BLOOD DRAIN
+		EnragedCooldown = 0.65,
+	},
+	Valentine = { -- FUNNY VALENTINE's own moves (RaidBoss); each is warned first
+		HopRange = 45, HopEvery = 8, HopWindup = 0.8, HopDamage = 26, -- FLAG HOP: a flag behind you, he steps out of it
+		ClonesEvery = 16, ClonesCount = 2, CloneHealth = 160, -- DOJYAAAN~: parallel-world Valentines
+		LoveTrainEvery = 18, LoveTrainTime = 5, LoveTrainKeep = 0.2, -- LOVE TRAIN (phase 2+): he only takes 20% of damage
 		EnragedCooldown = 0.65,
 	},
 	Ally = { -- Jonathan: Hamon punches, plus SUNLIGHT YELLOW OVERDRIVE every few seconds
@@ -10803,6 +10825,8 @@ __modules["RaidArena"] = function()
 	    staircases up to a balcony with DIO's throne, three chandeliers, a
 	    rose window and tall glowing windows; spired towers 160 high at the
 	    corners and a giant clock
+	RaidArena.ensure("Train") builds Funny Valentine's: the President's
+	train on a sunset railroad (below).
 	RaidArena.ensure() builds it (once) and returns the spots the raid uses:
 	{ Center, Entrance(i, n), Boss, Graveyard, Victory(i, n), Facing }.
 ]]
@@ -11026,7 +11050,278 @@ local function build(origin)
 	return model
 end
 
-function RaidArena.ensure()
+---------------------------------------------------------------------------
+-- FUNNY VALENTINE'S RAID: THE PRESIDENT'S TRAIN. A sunset desert far off
+-- the map (TuskConfig.Raid.TrainOrigin): a long railroad curving away
+-- through the sand, the President's steam train stopped on it (a black
+-- locomotive with a smokestack, its tender, two passenger cars and his
+-- private car with the Stars and Stripes on its rear balcony), red mesas
+-- and buttes, a mountain behind, dead trees, scrub, and two covered
+-- wagons beside the line. Like the manga panels: you ride in down the
+-- tracks towards the train.
+---------------------------------------------------------------------------
+local T = {
+	Sand = Color3.fromRGB(222, 176, 112),
+	SandDark = Color3.fromRGB(196, 150, 92),
+	Ballast = Color3.fromRGB(150, 128, 104),
+	Tie = Color3.fromRGB(96, 66, 42),
+	Rail = Color3.fromRGB(70, 70, 76),
+	Mesa = Color3.fromRGB(190, 96, 58),
+	MesaDark = Color3.fromRGB(150, 70, 44),
+	Mountain = Color3.fromRGB(110, 104, 84),
+	Iron = Color3.fromRGB(30, 30, 34),
+	Wheel = Color3.fromRGB(150, 30, 30),
+	Car = Color3.fromRGB(120, 72, 40),
+	CarDark = Color3.fromRGB(84, 50, 30),
+	Roof = Color3.fromRGB(60, 74, 56),
+	Window = Color3.fromRGB(255, 214, 140),
+	Brass = Color3.fromRGB(214, 170, 70),
+	Canvas = Color3.fromRGB(236, 230, 214),
+	Wood = Color3.fromRGB(110, 78, 50),
+	Tree = Color3.fromRGB(70, 52, 40),
+	Scrub = Color3.fromRGB(120, 130, 70),
+	Red = Color3.fromRGB(190, 30, 40),
+	White = Color3.fromRGB(240, 240, 236),
+	Blue = Color3.fromRGB(30, 50, 120),
+}
+
+-- Where the track runs: a gentle S-curve along z (x offset by z).
+local function trackX(z)
+	return math.sin(z / 260) * 46
+end
+local function trackCF(origin, z, y)
+	local x = trackX(z)
+	local dx = math.cos(z / 260) * 46 / 260 -- (slope of the curve)
+	local here = origin + Vector3.new(x, y, z)
+	return CFrame.lookAt(here, here + Vector3.new(dx, 0, 1))
+end
+RaidArena.trackX = trackX
+
+local function buildTrain(origin)
+	local model = Instance.new("Model")
+	model.Name = "RaidTrain"
+	local function part(name, size, cf, color, material, shape)
+		local p = Instance.new("Part")
+		p.Name = name
+		p.Anchored = true
+		p.Size = size
+		p.CFrame = cf
+		p.Color = color or T.Sand
+		p.Material = material or Enum.Material.SmoothPlastic
+		p.TopSurface = Enum.SurfaceType.Smooth
+		p.BottomSurface = Enum.SurfaceType.Smooth
+		if shape then
+			p.Shape = shape
+		end
+		p.Parent = model
+		return p
+	end
+	local function at(x, y, z)
+		return CFrame.new(origin + Vector3.new(x, y, z))
+	end
+	local cyl = Enum.PartType.Cylinder
+
+	-- The desert floor.
+	part("Desert", Vector3.new(1000, 20, 1000), at(0, -10, 0), T.Sand, Enum.Material.Sand)
+	for k = 0, 11 do
+		local a = k / 12 * math.pi * 2
+		part("Dune", Vector3.new(90, 6, 50), at(math.cos(a) * 300, 1, math.sin(a) * 300) * CFrame.Angles(0, a, 0.04), T.SandDark, Enum.Material.Sand)
+	end
+	-- THE RAILROAD: gravel bed, a tie every 3 studs, two rails, along the curve.
+	for z = -460, 460, 3 do
+		local cf = trackCF(origin, z, 0)
+		part("Ballast", Vector3.new(10, 0.5, 3.1), cf * CFrame.new(0, 0.2, 0), T.Ballast, Enum.Material.Pebble)
+		part("Tie", Vector3.new(8, 0.4, 1.3), cf * CFrame.new(0, 0.62, 0), T.Tie, Enum.Material.Wood)
+		for _, sx in ipairs({ -2.6, 2.6 }) do
+			part("Rail", Vector3.new(0.45, 0.5, 3.05), cf * CFrame.new(sx, 1.05, 0), T.Rail, Enum.Material.Metal)
+		end
+	end
+
+	-- THE PRESIDENT'S TRAIN, stopped on the line (front towards -z).
+	local function onTrack(z, y, x)
+		return trackCF(origin, z, y) * CFrame.new(x or 0, 0, 0)
+	end
+	local function wheels(z0, length)
+		for _, dz in ipairs({ -length / 2 + 2.5, length / 2 - 2.5 }) do
+			for _, sx in ipairs({ -2.6, 2.6 }) do
+				part("Wheel", Vector3.new(0.6, 3, 3), onTrack(z0 + dz, 2.6, sx) * CFrame.Angles(0, 0, 0), T.Wheel, Enum.Material.Metal, cyl)
+			end
+		end
+	end
+	-- The locomotive.
+	local lz = -70
+	part("Boiler", Vector3.new(18, 6.4, 6.4), onTrack(lz - 2, 7.2) * CFrame.Angles(0, math.pi / 2, 0), T.Iron, Enum.Material.Metal, cyl)
+	part("BoilerBand", Vector3.new(0.5, 6.8, 6.8), onTrack(lz - 6, 7.2) * CFrame.Angles(0, math.pi / 2, 0), T.Brass, Enum.Material.Metal, cyl)
+	part("BoilerBand", Vector3.new(0.5, 6.8, 6.8), onTrack(lz + 2, 7.2) * CFrame.Angles(0, math.pi / 2, 0), T.Brass, Enum.Material.Metal, cyl)
+	part("Smokebox", Vector3.new(1.6, 6.8, 6.8), onTrack(lz - 11.2, 7.2) * CFrame.Angles(0, math.pi / 2, 0), Color3.fromRGB(20, 20, 22), Enum.Material.Metal, cyl)
+	local stack = part("Smokestack", Vector3.new(2.4, 7, 2.4), onTrack(lz - 9, 13), T.Iron, Enum.Material.Metal)
+	part("StackTop", Vector3.new(4.2, 1.6, 4.2), onTrack(lz - 9, 17.2), T.Iron, Enum.Material.Metal)
+	part("Dome", Vector3.new(3, 2.4, 3), onTrack(lz - 1, 11.4), T.Brass, Enum.Material.Metal)
+	part("Headlamp", Vector3.new(2, 2, 1.4), onTrack(lz - 12.4, 11.6), T.Window, Enum.Material.Neon)
+	part("Cab", Vector3.new(8, 8, 7), onTrack(lz + 10, 9), T.CarDark, Enum.Material.Wood)
+	part("CabRoof", Vector3.new(9, 0.6, 8.4), onTrack(lz + 10, 13.3), T.Iron, Enum.Material.Metal)
+	part("CabWindow", Vector3.new(8.1, 2.2, 2.4), onTrack(lz + 9, 10.6), T.Window, Enum.Material.Neon)
+	part("Frame", Vector3.new(7, 1.2, 28), onTrack(lz, 3.6), T.Iron, Enum.Material.Metal)
+	local cow = Instance.new("WedgePart")
+	cow.Name = "Cowcatcher"
+	cow.Anchored = true
+	cow.Size = Vector3.new(7, 3, 4)
+	cow.CFrame = onTrack(lz - 15.5, 2.4) * CFrame.Angles(0, math.pi, 0)
+	cow.Color = T.Wheel
+	cow.Material = Enum.Material.Metal
+	cow.Parent = model
+	for k = 0, 2 do
+		for _, sx in ipairs({ -3.4, 3.4 }) do
+			part("DriveWheel", Vector3.new(0.6, 5.2, 5.2), onTrack(lz - 4 + k * 5.4, 3.4, sx), T.Wheel, Enum.Material.Metal, cyl)
+		end
+	end
+	local smoke = Instance.new("ParticleEmitter")
+	smoke.Name = "Smoke"
+	smoke.Color = ColorSequence.new(Color3.fromRGB(230, 226, 220), Color3.fromRGB(150, 146, 140))
+	smoke.Size = NumberSequence.new(2, 9)
+	smoke.Transparency = NumberSequence.new(0.2, 1)
+	smoke.Lifetime = NumberRange.new(3, 5)
+	smoke.Rate = 6
+	smoke.Speed = NumberRange.new(6, 9)
+	smoke.SpreadAngle = Vector2.new(12, 12)
+	smoke.Acceleration = Vector3.new(4, 1, 6)
+	smoke.Parent = stack
+	-- The tender (coal).
+	local tz = lz + 22
+	part("Tender", Vector3.new(7.4, 5, 12), onTrack(tz, 5.6), T.Iron, Enum.Material.Metal)
+	part("Coal", Vector3.new(6.6, 1.4, 10), onTrack(tz, 8.6), Color3.fromRGB(24, 22, 22), Enum.Material.Slate)
+	wheels(tz, 12)
+	-- The passenger cars, and the President's car at the back.
+	local function car(z0, presidential)
+		local len = 30
+		part("CarBody", Vector3.new(8, 7, len), onTrack(z0, 7.5), presidential and T.CarDark or T.Car, Enum.Material.Wood)
+		part("CarTrim", Vector3.new(8.2, 0.5, len + 0.2), onTrack(z0, 4.4), T.Brass, Enum.Material.Metal)
+		part("CarRoof", Vector3.new(9, 1, len + 3), onTrack(z0, 11.5), T.Roof, Enum.Material.Wood)
+		part("Clerestory", Vector3.new(5, 1.2, len), onTrack(z0, 12.6), T.Roof, Enum.Material.Wood)
+		for k = 0, 7 do
+			local wz = z0 - len / 2 + 2.6 + k * 3.55
+			for _, sx in ipairs({ -4.05, 4.05 }) do
+				part("CarWindow", Vector3.new(0.2, 2.6, 2), onTrack(wz, 8.4, sx), T.Window, Enum.Material.Neon)
+			end
+		end
+		part("CarFrame", Vector3.new(7, 1, len), onTrack(z0, 3.4), T.Iron, Enum.Material.Metal)
+		wheels(z0, len)
+		-- End platforms with railings.
+		for _, e in ipairs({ -1, 1 }) do
+			part("Platform", Vector3.new(8, 0.6, 3), onTrack(z0 + e * (len / 2 + 1.5), 4.2), T.Wood, Enum.Material.Wood)
+			part("Railing", Vector3.new(8, 2.6, 0.3), onTrack(z0 + e * (len / 2 + 2.9), 5.8), T.Brass, Enum.Material.Metal)
+		end
+		if presidential then
+			-- The Stars and Stripes over the rear balcony.
+			local fz = z0 + len / 2 + 3
+			part("FlagPole", Vector3.new(0.3, 9, 0.3), onTrack(fz, 9.8, 3.6), T.Brass, Enum.Material.Metal)
+			for k = 0, 6 do
+				part("FlagStripe", Vector3.new(0.12, 0.6, 5), onTrack(fz + 2.6, 13.8 - k * 0.6, 3.6), k % 2 == 0 and T.Red or T.White, Enum.Material.Fabric)
+			end
+			part("FlagCanton", Vector3.new(0.14, 2.4, 2.2), onTrack(fz + 1.3, 13.1, 3.6), T.Blue, Enum.Material.Fabric)
+			part("PresidentialCrest", Vector3.new(0.3, 2.4, 2.4), onTrack(z0, 8.4, 4.2) * CFrame.Angles(0, 0, math.pi / 2), T.Brass, Enum.Material.Metal, cyl)
+		end
+	end
+	car(tz + 23, false)
+	car(tz + 57, false)
+	car(tz + 91, true)
+
+	-- Mesas and buttes all round, a mountain behind the train.
+	local rocks = {
+		{ -220, -260, 70, 46, 60 }, { 160, -300, 90, 64, 40 }, { 280, -120, 40, 70, 46 },
+		{ -300, 40, 60, 38, 60 }, { 260, 160, 50, 52, 40 }, { -180, 260, 70, 30, 50 },
+		{ 120, 330, 40, 80, 40 }, { -60, -380, 120, 34, 50 }, { 360, 300, 36, 44, 36 },
+	}
+	for i, m in ipairs(rocks) do
+		local x, z, w, h, d = m[1], m[2], m[3], m[4], m[5]
+		part("Mesa", Vector3.new(w, h, d), at(x, h / 2, z), T.Mesa, Enum.Material.Sandstone)
+		part("MesaCap", Vector3.new(w + 6, 4, d + 6), at(x, h + 2, z), T.MesaDark, Enum.Material.Sandstone)
+		part("MesaBase", Vector3.new(w + 18, 8, d + 14), at(x, 4, z) * CFrame.Angles(0, i, 0), T.MesaDark, Enum.Material.Sandstone)
+	end
+	for _, s in ipairs({ -1, 1 }) do
+		local w = Instance.new("WedgePart")
+		w.Name = "Mountain"
+		w.Anchored = true
+		w.Size = Vector3.new(420, 120, 110)
+		w.CFrame = CFrame.new(origin + Vector3.new(0, 60, -470 + s * 55)) * CFrame.Angles(0, s == 1 and math.pi or 0, 0)
+		w.Color = T.Mountain
+		w.Material = Enum.Material.Rock
+		w.Parent = model
+	end
+	-- Dead trees and scrub along the line.
+	for k = 0, 15 do
+		local z = -420 + k * 56
+		local side = k % 2 == 0 and 1 or -1
+		local x = trackX(z) + side * (22 + (k % 3) * 9)
+		part("DeadTree", Vector3.new(1.6, 22, 1.6), at(x, 11, z), T.Tree, Enum.Material.Wood)
+		part("Branch", Vector3.new(10, 1, 1), at(x + side * 3, 17, z) * CFrame.Angles(0, 0, side * 0.6), T.Tree, Enum.Material.Wood)
+		part("Branch", Vector3.new(8, 0.8, 0.8), at(x - side * 2, 20, z) * CFrame.Angles(0, 0.8, -side * 0.7), T.Tree, Enum.Material.Wood)
+		part("Scrub", Vector3.new(5, 2.4, 5), at(x - side * 8, 1.2, z + 12), T.Scrub, Enum.Material.Grass)
+	end
+	-- Two covered wagons beside the line (the panel by the train).
+	for i, z in ipairs({ -40, -12 }) do
+		local x = trackX(z) - 26 - i * 3
+		part("WagonBed", Vector3.new(6, 2, 11), at(x, 3, z), T.Wood, Enum.Material.Wood)
+		part("WagonCover", Vector3.new(11, 7.4, 7.4), at(x, 5.8, z) * CFrame.Angles(0, math.pi / 2, 0), T.Canvas, Enum.Material.Fabric, cyl)
+		for _, dz in ipairs({ -4, 4 }) do
+			for _, sx in ipairs({ -3.3, 3.3 }) do
+				part("WagonWheel", Vector3.new(0.5, 4, 4), at(x + sx, 2, z + dz), T.Wood, Enum.Material.Wood, cyl)
+			end
+		end
+		part("Barrel", Vector3.new(2.4, 2, 2), at(x + 6, 1, z + 2), T.Wood, Enum.Material.Wood, cyl)
+	end
+	-- The low sunset sun on the horizon behind the train.
+	local sun = part("SettingSun", Vector3.new(2, 120, 120), at(0, 40, -495) * CFrame.Angles(0, math.pi / 2, 0), Color3.fromRGB(255, 170, 70), Enum.Material.Neon, cyl)
+	sun.CanCollide = false
+	sun.CastShadow = false
+	pcall(function()
+		model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+	end)
+	model.Parent = workspace
+	return model
+end
+
+local builtTrain
+local function trainSpots()
+	local origin = cfg.TrainOrigin or Vector3.new(-6000, 0, -3000)
+	if not builtTrain or not builtTrain.Parent then
+		builtTrain = workspace:FindFirstChild("RaidTrain") or buildTrain(origin)
+	end
+	-- Rows across the track, facing down it towards the train (-z).
+	local function row(i, n, z, facingZ)
+		local back = math.ceil(n / 2)
+		local front = n - back
+		local x0 = trackX(z)
+		if i <= back then
+			return origin + Vector3.new(x0 + (i - (back + 1) / 2) * 6, 4, z), "Back"
+		end
+		local j = i - back
+		return origin + Vector3.new(x0 + (j - (front + 1) / 2) * 6, 4, z + facingZ * 5), "Front"
+	end
+	local bossZ = 135
+	return {
+		Kind = "Train",
+		Center = origin,
+		Facing = Vector3.new(0, 0, -1),
+		Entrance = function(i, n)
+			return row(i, n, 230, -1)
+		end,
+		LineupCenter = origin + Vector3.new(trackX(230), 0, 230),
+		Boss = origin + Vector3.new(trackX(bossZ), 5, bossZ), -- (off the President's rear balcony)
+		AllyStart = origin + Vector3.new(trackX(215) + 8, 4, 215),
+		Graveyard = origin + Vector3.new(trackX(60) + 18, 4, 60), -- (beside the cars)
+		Victory = function(i, n)
+			return row(i, n, 160, 1)
+		end,
+		VictoryCenter = origin + Vector3.new(trackX(160), 0, 160),
+		Model = builtTrain,
+	}
+end
+
+function RaidArena.ensure(kind)
+	if kind == "Train" then
+		return trainSpots()
+	end
 	local origin = cfg.ArenaOrigin or Vector3.new(-6000, 0, 0)
 	if not built or not built.Parent then
 		local old = workspace:FindFirstChild("RaidMansion")
@@ -11042,7 +11337,10 @@ function RaidArena.ensure()
 		return origin + Vector3.new((j - (front + 1) / 2) * 6, 4, z + facingZ * 5), "Front"
 	end
 	return {
+		Kind = "Mansion",
 		Center = origin,
+		LineupCenter = origin + Vector3.new(0, 0, 175),
+		VictoryCenter = origin + Vector3.new(0, 0, -30),
 		Facing = Vector3.new(0, 0, -1), -- (the party faces the mansion)
 		Entrance = function(i, n)
 			return row(i, n, 175, -1)
@@ -11067,7 +11365,9 @@ __modules["RaidBoss"] = function()
 --[[
 	RaidBoss  (ServerScriptService.SpinServer.RaidBoss)
 
-	VAMPIRE DIO, the BOSS RAID's boss (RaidService spawns him).
+	The raid bosses (RaidService spawns them; RaidBoss.forRaid(id) gives a
+	raid's kit). VAMPIRE DIO for DIO'S MANSION, below; FUNNY VALENTINE for
+	THE PRESIDENT'S TRAIN, further down.
 
 	THE LOOK (his own; character outfits skip him): pale skin, glowing red
 	eyes, swept-back golden hair with bangs and spikes, a gold heart
@@ -11414,6 +11714,210 @@ function RaidBoss.attack(targets, hit, lock)
 	end
 end
 
+---------------------------------------------------------------------------
+-- FUNNY VALENTINE (THE PRESIDENT'S TRAIN raid). He wears his own outfit
+-- (ValentineOutfit) and fights with D4C's real moves; on top of those,
+-- each warned first:
+--   * FLAG HOP: a Stars and Stripes flag unfurls right behind someone; a
+--     moment later he steps out of it (between two things, into another
+--     world and back) and strikes them from behind.
+--   * DOJYAAAN~: two flags drop beside him and parallel-world Valentines
+--     step out of them and join the fight.
+--   * LOVE TRAIN (from phase 2): a wall of golden light wraps him for a
+--     few seconds and he takes only a fifth of the damage ("LOVE TRAIN!").
+--   * PHASE 3: every move comes back faster.
+-- A shimmer of other worlds (blue and pink motes) always hangs round him.
+---------------------------------------------------------------------------
+local V = {
+	Red = Color3.fromRGB(196, 32, 44),
+	White = Color3.fromRGB(244, 244, 240),
+	Blue = Color3.fromRGB(34, 56, 132),
+	Pink = Color3.fromRGB(240, 120, 190),
+	Sky = Color3.fromRGB(120, 170, 255),
+	Gold = Color3.fromRGB(255, 214, 110),
+}
+
+local function vcfg()
+	return (TuskConfig.Raid or {}).Valentine or {}
+end
+
+-- A Stars and Stripes flag standing at a spot (for a while).
+local function flagAt(position, facing, life, scale)
+	scale = scale or 1
+	local model = Instance.new("Model")
+	model.Name = "D4CFlag"
+	local base = CFrame.lookAt(position, position + facing)
+	local function p(size, cf, color, material)
+		local part = Instance.new("Part")
+		part.Anchored = true
+		part.CanCollide = false
+		part.CanQuery = false
+		part.CanTouch = false
+		part.Size = size * scale
+		part.CFrame = base * CFrame.new(cf.Position * scale)
+		part.Color = color
+		part.Material = material or Enum.Material.Fabric
+		part.Parent = model
+		return part
+	end
+	p(Vector3.new(0.3, 9, 0.3), CFrame.new(-2.6, 1.5, 0), Color3.fromRGB(214, 170, 70), Enum.Material.Metal)
+	for k = 0, 6 do
+		p(Vector3.new(5, 0.55, 0.12), CFrame.new(0, 5.4 - k * 0.55, 0), k % 2 == 0 and V.Red or V.White)
+	end
+	p(Vector3.new(2.2, 2.2, 0.14), CFrame.new(-1.3, 4.8, 0), V.Blue)
+	model.Parent = workspace
+	task.delay(life or 1.5, function()
+		model:Destroy()
+	end)
+	return model
+end
+
+local function sparkle(model)
+	local root = model and model:FindFirstChild("HumanoidRootPart")
+	if not root then
+		return
+	end
+	local motes = Instance.new("ParticleEmitter")
+	motes.Name = "WorldMotes"
+	motes.Color = ColorSequence.new(V.Sky, V.Pink)
+	motes.LightEmission = 1
+	motes.Size = NumberSequence.new(0.35, 0)
+	motes.Lifetime = NumberRange.new(0.8, 1.4)
+	motes.Rate = 14
+	motes.Speed = NumberRange.new(1, 3)
+	motes.SpreadAngle = Vector2.new(180, 180)
+	motes.Parent = root
+	local light = Instance.new("PointLight")
+	light.Name = "BossGlow"
+	light.Color = V.Sky
+	light.Range = 12
+	light.Brightness = 1
+	light.Parent = root
+end
+
+local Valentine = {}
+Valentine.Look = nil -- (his own ValentineOutfit)
+
+function Valentine.dress(model)
+	sparkle(model)
+	model:SetAttribute("RaidBossLook", "Valentine")
+end
+
+function Valentine.enrage(model)
+	local root = model and model:FindFirstChild("HumanoidRootPart")
+	local motes = root and root:FindFirstChild("WorldMotes")
+	if motes then
+		motes.Rate = 40
+	end
+	model:SetAttribute("Enraged", true)
+end
+
+function Valentine.attack(ctx)
+	return function(targets, hit, lock)
+		local c = vcfg()
+		return function(bot, target, dist, aim)
+			local now = os.clock()
+			local model = bot.Model
+			local root = model and model:FindFirstChild("HumanoidRootPart")
+			local tr = target and target:FindFirstChild("HumanoidRootPart")
+			if not root or not tr then
+				return false
+			end
+			bot.Moves = bot.Moves or { Hop = now + 4, Clones = now + 9, Love = now + 6 }
+			local M = bot.Moves
+			local rate = model:GetAttribute("Enraged") and (c.EnragedCooldown or 0.65) or 1
+			local hum = bot.Humanoid
+			local frac = hum and hum.Health / math.max(1, hum.MaxHealth) or 1
+
+			-- LOVE TRAIN (phase 2 and on): almost nothing gets through.
+			if frac <= 0.66 and now >= M.Love then
+				M.Love = now + (c.LoveTrainEvery or 18) * rate
+				local time = c.LoveTrainTime or 5
+				lock(bot, 0.6)
+				shout(model, "LOVE TRAIN!", V.Gold)
+				model:SetAttribute("LoveTrainKeep", c.LoveTrainKeep or 0.2)
+				local shell = fxPart({ Shape = Enum.PartType.Ball, Size = Vector3.new(4, 4, 4), CFrame = root.CFrame, Color = V.Gold, Transparency = 0.55, Material = Enum.Material.ForceField }, time)
+				grow(shell, 0.4, { Size = Vector3.new(11, 11, 11) })
+				local weld = Instance.new("WeldConstraint")
+				shell.Anchored = false
+				shell.Massless = true
+				weld.Part0 = root
+				weld.Part1 = shell
+				weld.Parent = shell
+				local beam = fxPart({ Size = Vector3.new(2, 200, 2), CFrame = CFrame.new(root.Position + Vector3.new(0, 100, 0)), Color = V.Gold, Transparency = 0.5 }, time)
+				beam.Anchored = false
+				beam.Massless = true
+				local w2 = Instance.new("WeldConstraint")
+				w2.Part0 = root
+				w2.Part1 = beam
+				w2.Parent = beam
+				task.delay(time, function()
+					if model.Parent then
+						model:SetAttribute("LoveTrainKeep", nil)
+					end
+				end)
+				return true
+			end
+
+			-- DOJYAAAN~: parallel-world selves.
+			if now >= M.Clones and ctx and ctx.Spawn then
+				M.Clones = now + (c.ClonesEvery or 16) * rate
+				lock(bot, 1.2)
+				shout(model, "DOJYAAAN~", V.Sky)
+				local count = c.ClonesCount or 2
+				for k = 1, count do
+					local side = (k % 2 == 0) and 1 or -1
+					local spot = root.Position + root.CFrame.RightVector * side * (5 + k) - root.CFrame.LookVector * 2
+					flagAt(spot - Vector3.new(0, 2.5, 0), root.CFrame.LookVector, 1.4, 1.2)
+					task.delay(0.8, function()
+						if model.Parent then
+							ctx.Spawn(spot)
+						end
+					end)
+				end
+				return true
+			end
+
+			-- FLAG HOP: out of a flag right behind them.
+			if dist <= (c.HopRange or 45) and dist > 5 and now >= M.Hop then
+				M.Hop = now + (c.HopEvery or 8) * rate
+				local windup = c.HopWindup or 0.8
+				lock(bot, windup + 0.5)
+				shout(model, "D4C!", V.Pink)
+				local look = tr.CFrame.LookVector
+				local behind = tr.Position - Vector3.new(look.X, 0, look.Z).Unit * 3.5
+				flagAt(behind - Vector3.new(0, 2.5, 0), Vector3.new(look.X, 0, look.Z).Unit, windup + 0.8, 1)
+				flagAt(root.Position - Vector3.new(0, 2.5, 0), root.CFrame.LookVector, windup + 0.2, 1)
+				task.delay(windup, function()
+					if not model.Parent or not target.Parent or not tr.Parent then
+						return
+					end
+					local l2 = tr.CFrame.LookVector
+					local spot = tr.Position - Vector3.new(l2.X, 0, l2.Z).Unit * 3
+					model:PivotTo(CFrame.lookAt(spot, Vector3.new(tr.Position.X, spot.Y, tr.Position.Z)))
+					hit(bot, target, { Damage = c.HopDamage or 26, Stun = 0.8, Knockback = 34, Direction = tr.Position - spot, Position = tr.Position, Source = "D4CFlagHop" })
+					local flash = fxPart({ Shape = Enum.PartType.Ball, Size = Vector3.new(2, 2, 2), CFrame = CFrame.new(tr.Position), Color = V.Pink, Transparency = 0.3 }, 0.5)
+					grow(flash, 0.4, { Size = Vector3.new(10, 10, 10), Transparency = 1 })
+				end)
+				return true
+			end
+			return false
+		end
+	end
+end
+RaidBoss.Valentine = Valentine
+
+-- The boss kit for a raid: { Look, dress(model), attack(targets, hit, lock),
+-- enrage(model) }. ctx.Spawn(position) brings in a minion (Valentine's
+-- clones).
+function RaidBoss.forRaid(id, ctx)
+	if id == "Valentine" then
+		local make = Valentine.attack(ctx)
+		return { Look = Valentine.Look, dress = Valentine.dress, enrage = Valentine.enrage, attack = make }
+	end
+	return { Look = RaidBoss.Look, dress = RaidBoss.dress, enrage = RaidBoss.enrage, attack = RaidBoss.attack }
+end
+
 return RaidBoss
 end
 
@@ -11435,6 +11939,11 @@ __modules["RaidService"] = function()
 	     refuses "Select"/"Character" while the player has RaidLocked).
 	  3. THE LINEUP: the party is brought into the Mansion's court and stood
 	     in two rows (the front row kneeling) for a lineup shot.
+	  0. WHICH RAID: the leader picks on the board (TuskConfig.Raid.List):
+	     DIO'S MANSION (Vampire DIO; solo ally Jonathan) or THE PRESIDENT'S
+	     TRAIN (Funny Valentine and D4C on a sunset railroad; solo ally
+	     Gyro). Everything below is the same for both, with each raid's
+	     own boss, place, minions, ally, cutscene and reward.
 	  4. THE FIGHT: VAMPIRE DIO, a big DIO NPC (StandBots.spawnCustom, using
 	     DIO's real moves plus his vampire moves and look from RaidBoss),
 	     fights only the party. Nobody in the party can hurt a teammate or
@@ -11464,6 +11973,23 @@ local parties = {} -- [leader] = party { Leader, Members = { player... }, Invite
 local partyOf = {} -- [player] = party
 local raid -- the raid under way: { Party, Alive = {[player] = true}, Boss, Minions = {}, Phase, Token, Center }
 local StandBots
+
+-- Which raids there are (TuskConfig.Raid.List), and the one a party picked.
+local DEFAULT_LIST = {
+	{ Id = "Dio", Name = "DIO'S MANSION", Boss = "VAMPIRE DIO", Who = "Dio", Arena = "Mansion", Ally = "Jonathan", AllyName = "JONATHAN JOESTAR", Minion = "Zombie", Tagline = "VAMPIRE DIO AWAITS", Reward = 400, Achievement = "The End?" },
+}
+local function raidList()
+	return cfg.List or DEFAULT_LIST
+end
+local function raidDef(id)
+	for _, d in ipairs(raidList()) do
+		if d.Id == id then
+			return d
+		end
+	end
+	return raidList()[1]
+end
+RaidService.raidDef = raidDef
 
 local function now()
 	return workspace:GetServerTimeNow()
@@ -11509,7 +12035,7 @@ local function sendLobby(party)
 		end
 	end
 	for _, p in ipairs(party.Members) do
-		send(p, "Lobby", { Leader = party.Leader.UserId, Members = listOf(party), Invited = invited, Busy = raid ~= nil and raid.Party ~= party, InRaid = raid ~= nil and raid.Party == party, Phase = party.Phase or "Lobby" })
+		send(p, "Lobby", { Leader = party.Leader.UserId, Members = listOf(party), Invited = invited, Busy = raid ~= nil and raid.Party ~= party, InRaid = raid ~= nil and raid.Party == party, Phase = party.Phase or "Lobby", Raid = raidDef(party.Raid).Id })
 	end
 end
 
@@ -11528,7 +12054,7 @@ local function raidBoss()
 end
 
 local RaidArena
-local function arena()
+local function arena(kind)
 	if RaidArena == nil then
 		local ok, mod = pcall(function()
 			return __require("RaidArena")
@@ -11538,7 +12064,7 @@ local function arena()
 			warn("[RaidService] RaidArena: " .. tostring(mod))
 		end
 	end
-	return RaidArena and RaidArena.ensure() or nil
+	return RaidArena and RaidArena.ensure(kind) or nil
 end
 
 ---------------------------------------------------------------------------
@@ -11579,7 +12105,7 @@ local function create(player)
 		sendLobby(partyOf[player])
 		return partyOf[player]
 	end
-	local party = { Leader = player, Members = { player }, Invited = {}, Phase = "Lobby" }
+	local party = { Leader = player, Members = { player }, Invited = {}, Phase = "Lobby", Raid = raidList()[1].Id }
 	parties[player] = party
 	partyOf[player] = party
 	sendLobby(party)
@@ -11599,7 +12125,7 @@ local function invite(leader, target)
 		return
 	end
 	party.Invited[target] = now() + (cfg.InviteTimeout or 30)
-	send(target, "Invite", { From = leader.UserId, FromName = leader.DisplayName, Count = #party.Members, Timeout = cfg.InviteTimeout or 30 })
+	send(target, "Invite", { From = leader.UserId, FromName = leader.DisplayName, Count = #party.Members, Timeout = cfg.InviteTimeout or 30, Raid = raidDef(party.Raid).Id })
 	sendLobby(party)
 end
 RaidService.invite = invite
@@ -11622,8 +12148,13 @@ RaidService.accept = accept
 ---------------------------------------------------------------------------
 -- The raid
 ---------------------------------------------------------------------------
-local function bossAct()
-	for _, who in ipairs({ "Dio", "Diavolo", "Pucci", "Jotaro", "Kira", "Johnny" }) do
+
+local function bossAct(def)
+	local order = { "Dio", "Diavolo", "Pucci", "Jotaro", "Kira", "Johnny" }
+	if def and def.Who then
+		table.insert(order, 1, def.Who)
+	end
+	for _, who in ipairs(order) do
 		local act = Registry.StartAct[who]
 		if act and S.hasAct and S.hasAct(act) then
 			return act, who
@@ -11632,9 +12163,14 @@ local function bossAct()
 	return 1, "Johnny"
 end
 
--- Jonathan fights with Hamon (Joseph's moves), or whoever else is installed.
-local function allyAct()
-	for _, who in ipairs({ "Joseph", "Jotaro", "Johnny" }) do
+-- Jonathan fights with Hamon (Joseph's moves); Gyro with his own steel
+-- balls; or whoever else is installed.
+local function allyAct(def)
+	local order = { "Joseph", "Jotaro", "Johnny" }
+	if def and def.Ally == "Gyro" then
+		order = { "Gyro", "Johnny", "Jotaro" }
+	end
+	for _, who in ipairs(order) do
 		local act = Registry.StartAct[who]
 		if act and S.hasAct and S.hasAct(act) then
 			return act, who
@@ -11796,7 +12332,7 @@ local function jonathanAttack(r)
 			if raid ~= r or not target.Parent then
 				return
 			end
-			local undead = (r.Boss and target == r.Boss.Model) or target.Name == "Zombie"
+			local undead = (r.Boss and target == r.Boss.Model and r.Def.Id == "Dio") or target.Name == "Zombie"
 			local damage = (c.OverdriveDamage or 30) * (undead and 2 or 1)
 			S.hit(bot.Player, target, { Damage = damage, Stun = 0.8, Knockback = 40, Launch = 8, Direction = aim, Position = tr.Position, Unblockable = true, Source = "JonathanOverdrive" })
 			ripple(tr.Position, 16)
@@ -11900,6 +12436,7 @@ local function endRaid(won)
 	if won then
 		-- The lineup in the hall where DIO fell, and the reward.
 		local spot = r.Arena.Victory
+		local reward = r.Def.Reward or cfg.Reward or 400
 		local order = {}
 		for i, p in ipairs(party.Members) do
 			local c = p.Character
@@ -11912,11 +12449,11 @@ local function endRaid(won)
 			local ls = p:FindFirstChild("leaderstats")
 			local cash = ls and ls:FindFirstChild("Cash")
 			if cash then
-				cash.Value = cash.Value + (cfg.Reward or 400)
+				cash.Value = cash.Value + reward
 			end
 		end
 		for _, p in ipairs(party.Members) do
-			send(p, "Victory", { Members = order, Center = r.Arena.Center + Vector3.new(0, 0, -30), Facing = Vector3.new(0, 0, 1), Reward = cfg.Reward or 400, Names = listOf(party) })
+			send(p, "Victory", { Members = order, Center = r.Arena.VictoryCenter or (r.Arena.Center + Vector3.new(0, 0, -30)), Facing = Vector3.new(0, 0, 1), Reward = reward, Names = listOf(party), Raid = r.Def.Id, RaidName = r.Def.Name, Boss = r.Def.Boss, Achievement = r.Def.Achievement })
 		end
 		homeIn = cfg.VictoryStay or 8
 	else
@@ -11960,13 +12497,17 @@ local function spawnMinions(r, count)
 	if not B then
 		return
 	end
-	local act = bossAct()
+	local act = bossAct(r.Def)
+	local valentine = r.Def.Id == "Valentine"
 	for k = 1, count do
 		local a = k / count * math.pi * 2
 		local bot = B.spawnCustom({
-			Act = act, Name = "Zombie", Position = r.Arena.Graveyard + Vector3.new(math.cos(a) * 8, 0, math.sin(a) * 8),
-			Health = cfg.MinionHealth or 90, WalkSpeed = 13, NoAbilities = true, NoUlt = true,
-			Look = { Skin = Color3.fromRGB(120, 150, 110), Torso = Color3.fromRGB(70, 60, 60), Legs = Color3.fromRGB(50, 46, 44) },
+			Act = act, Name = r.Def.Minion or "Zombie", Position = r.Arena.Graveyard + Vector3.new(math.cos(a) * 8, 0, math.sin(a) * 8),
+			Health = cfg.MinionHealth or 90, WalkSpeed = valentine and 15 or 13, NoAbilities = true, NoUlt = true,
+			-- (Zombies; or, for Valentine, the pale white figures from the parallel world.)
+			Look = valentine and { Skin = Color3.fromRGB(246, 246, 250), Torso = Color3.fromRGB(236, 238, 244), Legs = Color3.fromRGB(226, 228, 236) }
+				or { Skin = Color3.fromRGB(120, 150, 110), Torso = Color3.fromRGB(70, 60, 60), Legs = Color3.fromRGB(50, 46, 44) },
+			SkipOutfits = true, NoStand = valentine or nil,
 			Filter = function(player)
 				return raid == r and r.Alive[player] == true
 			end,
@@ -11979,7 +12520,7 @@ local function spawnMinions(r, count)
 		end
 	end
 	for p in pairs(r.Alive) do
-		send(p, "Minions", { Count = count })
+		send(p, "Minions", { Count = count, Raid = r.Def.Id })
 	end
 end
 
@@ -12005,16 +12546,17 @@ local function watch(r)
 					standBots().chargeUlt(boss)
 					hum.WalkSpeed = (cfg.BossWalkSpeed or 17) * 1.2
 					local RB = raidBoss()
-					if RB then
-						RB.enrage(boss.Model)
+					local BS = RB and RB.forRaid(r.Def.Id)
+					if BS then
+						BS.enrage(boss.Model)
 					end
 					spawnMinions(r, (cfg.Minions or { 2, 4 })[2] + extra)
 				end
 				local ally = r.Ally and r.Ally.Humanoid
 				for p in pairs(r.Alive) do
 					send(p, "Boss", {
-						Health = hum.Health, MaxHealth = hum.MaxHealth, Phase = r.Phase, Name = cfg.BossName or "VAMPIRE DIO",
-						Ally = ally and { Name = "JONATHAN", Health = math.max(0, ally.Health), MaxHealth = ally.MaxHealth } or nil,
+						Health = hum.Health, MaxHealth = hum.MaxHealth, Phase = r.Phase, Name = r.Def.Boss,
+						Ally = ally and { Name = r.Def.AllyName or "JONATHAN", Health = math.max(0, ally.Health), MaxHealth = ally.MaxHealth } or nil,
 					})
 				end
 			end
@@ -12047,6 +12589,32 @@ local function watch(r)
 	end)
 end
 
+-- One of Funny Valentine's parallel-world selves (his DOJYAAAN~ move): a
+-- weaker Valentine that fights for him until it's beaten or he falls.
+function RaidService.spawnClone(r, position)
+	local B = standBots()
+	if not B or raid ~= r or r.Ending then
+		return nil
+	end
+	local vc = cfg.Valentine or {}
+	local act = bossAct(r.Def)
+	local bot = B.spawnCustom({
+		Act = act, Who = r.Def.Who, Name = "Parallel Valentine", Position = position,
+		Health = vc.CloneHealth or 160, WalkSpeed = 16, NoUlt = true, NoStand = true,
+		Filter = function(player)
+			return raid == r and r.Alive[player] == true
+		end,
+		TargetModels = npcTargets(r, false),
+		Aggro = 400, Leash = 600,
+	})
+	if bot then
+		tagTeam(bot.Model, "Boss" .. r.Token)
+		bot.Model:SetAttribute("ParallelClone", true)
+		table.insert(r.Minions, bot)
+	end
+	return bot
+end
+
 -- DIO falls: the zombies crumble, the party can't be hurt, and everyone in
 -- it sees the death cutscene (the sun rises; he turns to dust). Then the
 -- victory lineup.
@@ -12072,7 +12640,7 @@ function RaidService.bossDown(r)
 		if state and S.lock then
 			S.lock(state, time)
 		end
-		send(p, "BossDown", { Boss = model, Position = pos, Time = time, Name = cfg.BossName or "VAMPIRE DIO" })
+		send(p, "BossDown", { Boss = model, Position = pos, Time = time, Name = r.Def.Boss, Raid = r.Def.Id })
 	end
 	task.delay(time, function()
 		for p in pairs(r.Alive) do
@@ -12088,16 +12656,17 @@ function RaidService.bossDown(r)
 end
 
 local function begin(party)
-	local spots = arena()
+	local def = raidDef(party.Raid)
+	local spots = arena(def.Arena)
 	if not spots then
 		party.Phase = "Lobby"
 		tell(party.Leader, "RaidBusy")
 		sendLobby(party)
 		return
 	end
-	local act, who = bossAct()
+	local act, who = bossAct(def)
 	local token = tostring({})
-	local r = { Party = party, Alive = {}, Characters = {}, Return = {}, Minions = {}, Phase = 1, Token = token, Arena = spots, Center = spots.Center, Deadline = now() + (cfg.TimeLimit or 600) }
+	local r = { Def = def, Party = party, Alive = {}, Characters = {}, Return = {}, Minions = {}, Phase = 1, Token = token, Arena = spots, Center = spots.Center, Deadline = now() + (cfg.TimeLimit or 600) }
 	raid = r
 	party.Phase = "Fight"
 	-- Lock characters; take everyone to the raid's own mansion, in two rows
@@ -12136,15 +12705,18 @@ local function begin(party)
 	local lead = next(r.Alive)
 	local B = standBots()
 	if solo and B then
-		local aAct = allyAct()
+		local aAct = allyAct(def)
+		local gyro = def.Ally == "Gyro"
 		-- He starts at the mansion doors and goes straight in after DIO.
 		local pos = spots.AllyStart or (spots.Entrance(1, 1) + Vector3.new(6, 0, 0))
 		local ally = aAct and B.spawnCustom({
-			Act = aAct, Name = "Jonathan Joestar", Position = pos,
-			Health = cfg.AllyHealth or 700, Scale = 1.12, WalkSpeed = (cfg.Ally or {}).WalkSpeed or 19,
-			Look = JONATHAN, SkipOutfits = true, NoStand = true,
-			NoAbilities = true, NoUlt = true, -- (no Hermit Purple: Hamon only)
-			Attack = jonathanAttack(r),
+			Act = aAct, Name = gyro and "Gyro Zeppeli" or "Jonathan Joestar", Position = pos,
+			Health = cfg.AllyHealth or 700, Scale = gyro and 1 or 1.12, WalkSpeed = (cfg.Ally or {}).WalkSpeed or 19,
+			-- Jonathan: his own look, no Stand, Hamon only. Gyro: his own
+			-- outfit and steel balls (no ultimate).
+			Look = (not gyro) and JONATHAN or nil, SkipOutfits = not gyro, NoStand = true,
+			NoAbilities = not gyro, NoUlt = true,
+			Attack = (not gyro) and jonathanAttack(r) or nil,
 			Filter = function()
 				return false -- (he never fights players)
 			end,
@@ -12160,14 +12732,18 @@ local function begin(party)
 		if ally then
 			r.Ally = ally
 			tagTeam(ally.Model, "Party" .. token)
-			dressJonathan(ally.Model)
+			if not gyro then
+				dressJonathan(ally.Model)
+			else
+				ally.Model:SetAttribute("RaidAlly", "Gyro")
+			end
 			ally.Model:PivotTo(CFrame.lookAt(pos, spots.Boss))
 		end
 	end
 	for _, p in ipairs(party.Members) do
 		send(p, "Lineup", {
-			Members = order, Center = spots.Center + Vector3.new(0, 0, 175), Facing = spots.Facing, Time = cfg.LineupTime or 4,
-			Names = listOf(party), Boss = cfg.BossName or "VAMPIRE DIO", Ally = r.Ally and "JONATHAN JOESTAR" or nil,
+			Members = order, Center = spots.LineupCenter or (spots.Center + Vector3.new(0, 0, 175)), Facing = spots.Facing, Time = cfg.LineupTime or 4,
+			Names = listOf(party), Boss = def.Boss, Ally = r.Ally and def.AllyName or nil, Raid = def.Id, RaidName = def.Name, Tagline = def.Tagline,
 		})
 	end
 	sendLobby(party)
@@ -12177,13 +12753,19 @@ local function begin(party)
 			return
 		end
 		local RB = raidBoss()
+		local BS = RB and RB.forRaid(def.Id, {
+			-- (Valentine's clones: more of him from the parallel world.)
+			Spawn = function(position)
+				return RaidService.spawnClone(r, position)
+			end,
+		}) or nil
 		local boss = B and B.spawnCustom({
-			Act = act, Who = who, Name = cfg.BossName or "VAMPIRE DIO",
+			Act = act, Who = who, Name = def.Boss,
 			Position = spots.Boss,
-			Health = (cfg.BossHealth or 900) + (cfg.HealthPerPlayer or 500) * math.max(0, aliveCount(r) - 1),
+			Health = (def.Health or cfg.BossHealth or 900) + (cfg.HealthPerPlayer or 500) * math.max(0, aliveCount(r) - 1),
 			Scale = cfg.BossScale or 1.45, WalkSpeed = cfg.BossWalkSpeed or 17,
-			Look = RB and RB.Look or nil, SkipOutfits = RB ~= nil,
-			Attack = RB and RB.attack(raidTargets(r), function(bot, character, info)
+			Look = BS and BS.Look or nil, SkipOutfits = BS ~= nil and BS.Look ~= nil,
+			Attack = BS and BS.attack(raidTargets(r), function(bot, character, info)
 				return raid == r and S.hit(bot.Player, character, info)
 			end, function(bot, seconds)
 				if bot.State and S.lock then
@@ -12208,11 +12790,11 @@ local function begin(party)
 		end
 		r.Boss = boss
 		tagTeam(boss.Model, "Boss" .. token)
-		if RB then
-			RB.dress(boss.Model)
+		if BS then
+			BS.dress(boss.Model)
 		end
 		for p in pairs(r.Alive) do
-			send(p, "Started", { Boss = cfg.BossName or "VAMPIRE DIO", Health = boss.Humanoid.MaxHealth, TimeLimit = cfg.TimeLimit or 600, Ally = r.Ally and "JONATHAN JOESTAR" or nil })
+			send(p, "Started", { Boss = def.Boss, Health = boss.Humanoid.MaxHealth, TimeLimit = cfg.TimeLimit or 600, Ally = r.Ally and def.AllyName or nil, Raid = def.Id })
 		end
 		watch(r)
 	end)
@@ -12223,7 +12805,8 @@ RaidService.begin = begin
 -- whenever someone in the party changes fighter.
 local function sendPose(party)
 	for _, p in ipairs(party.Members) do
-		send(p, "Pose", { Leader = party.Leader.UserId, Members = listOf(party), Busy = raid ~= nil, Solo = #party.Members == 1 and cfg.SoloAlly ~= false })
+		local def = raidDef(party.Raid)
+		send(p, "Pose", { Leader = party.Leader.UserId, Members = listOf(party), Busy = raid ~= nil, Solo = #party.Members == 1 and cfg.SoloAlly ~= false, Raid = def.Id, RaidName = def.Name, Boss = def.Boss, Ally = def.Ally, AllyName = def.AllyName })
 	end
 end
 RaidService.sendPose = sendPose
@@ -12372,6 +12955,13 @@ function RaidService.init(service)
 			end
 		elseif action == "Start" then
 			start(player)
+		elseif action == "Raid" then
+			-- The leader picks which raid (on the board, before starting).
+			local party = partyOf[player]
+			if party and party.Leader == player and party.Phase == "Lobby" and typeof(a) == "string" and raidDef(a).Id == a then
+				party.Raid = a
+				sendLobby(party)
+			end
 		elseif action == "Launch" then
 			launch(player)
 		elseif action == "Back" then

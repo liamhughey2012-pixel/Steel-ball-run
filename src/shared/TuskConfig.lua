@@ -2577,12 +2577,34 @@ TuskConfig.Raid = {
 	LineupTime = 4, -- the party lineup shot at the start
 	Reward = 400, -- Cash to everyone in the party when DIO falls
 	ArenaOrigin = Vector3.new(-6000, 0, 0), -- the raid's own huge mansion, far off the map
+	TrainOrigin = Vector3.new(-6000, 0, -3000), -- Funny Valentine's sunset railroad, far off the map
+	-- THE RAIDS the leader can pick from on the RAID board (the first is the default).
+	List = {
+		{
+			Id = "Dio", Name = "DIO'S MANSION", Boss = "VAMPIRE DIO", Who = "Dio", Arena = "Mansion",
+			Ally = "Jonathan", AllyName = "JONATHAN JOESTAR", Minion = "Zombie",
+			Tagline = "VAMPIRE DIO AWAITS", Reward = 400, Achievement = "The End?",
+			Color = Color3.fromRGB(176, 30, 40), Accent = Color3.fromRGB(255, 205, 90),
+		},
+		{
+			Id = "Valentine", Name = "THE PRESIDENT'S TRAIN", Boss = "FUNNY VALENTINE", Who = "Valentine", Arena = "Train",
+			Ally = "Gyro", AllyName = "GYRO ZEPPELI", Minion = "Parallel Soldier",
+			Tagline = "DIRTY DEEDS DONE DIRT CHEAP", Reward = 500, Achievement = "Dirty Deeds Done Dirt Cheap",
+			Health = 1100, Color = Color3.fromRGB(40, 70, 150), Accent = Color3.fromRGB(255, 170, 70),
+		},
+	},
 	SoloAlly = true, -- going alone? Jonathan Joestar fights with you
 	AllyHealth = 700,
 	Boss = { -- VAMPIRE DIO's own moves (RaidBoss); each is warned first. Cooldowns x EnragedCooldown in phase 3.
 		EyesRange = 70, EyesEvery = 7, EyesWindup = 0.75, EyesLength = 80, EyesWidth = 3, EyesDamage = 28, -- SPACE RIPPER STINGY EYES
 		FreezeRange = 13, FreezeEvery = 9, FreezeWindup = 0.8, FreezeRadius = 14, FreezeDamage = 20, FreezeStun = 1.8, -- VAPORIZATION FREEZING
 		DrainRange = 26, DrainEvery = 11, DrainDamage = 22, DrainHeal = 50, -- BLOOD DRAIN
+		EnragedCooldown = 0.65,
+	},
+	Valentine = { -- FUNNY VALENTINE's own moves (RaidBoss); each is warned first
+		HopRange = 45, HopEvery = 8, HopWindup = 0.8, HopDamage = 26, -- FLAG HOP: a flag behind you, he steps out of it
+		ClonesEvery = 16, ClonesCount = 2, CloneHealth = 160, -- DOJYAAAN~: parallel-world Valentines
+		LoveTrainEvery = 18, LoveTrainTime = 5, LoveTrainKeep = 0.2, -- LOVE TRAIN (phase 2+): he only takes 20% of damage
 		EnragedCooldown = 0.65,
 	},
 	Ally = { -- Jonathan: Hamon punches, plus SUNLIGHT YELLOW OVERDRIVE every few seconds

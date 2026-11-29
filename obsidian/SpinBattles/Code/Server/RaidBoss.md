@@ -12,7 +12,7 @@ updated: 2026-11-22
 | **Put it in** | `ServerScriptService › SpinServer` |
 | **Exact name** | `RaidBoss` (capitals matter) |
 
-**What it does:** VAMPIRE DIO, the BOSS RAID's boss (RaidService spawns him).
+**What it does:** The raid bosses (RaidService spawns them; RaidBoss.forRaid(id) gives a raid's kit). VAMPIRE DIO for DIO'S MANSION, below; FUNNY VALENTINE for THE PRESIDENT'S TRAIN, further down.
 
 ## How to add it
 1. In Studio's Explorer, find **SpinServer** (ServerScriptService › SpinServer).
@@ -27,7 +27,9 @@ Back to [[Where To Put Code]]
 --[[
 	RaidBoss  (ServerScriptService.SpinServer.RaidBoss)
 
-	VAMPIRE DIO, the BOSS RAID's boss (RaidService spawns him).
+	The raid bosses (RaidService spawns them; RaidBoss.forRaid(id) gives a
+	raid's kit). VAMPIRE DIO for DIO'S MANSION, below; FUNNY VALENTINE for
+	THE PRESIDENT'S TRAIN, further down.
 
 	THE LOOK (his own; character outfits skip him): pale skin, glowing red
 	eyes, swept-back golden hair with bangs and spikes, a gold heart
@@ -372,6 +374,210 @@ function RaidBoss.attack(targets, hit, lock)
 		end
 		return false
 	end
+end
+
+---------------------------------------------------------------------------
+-- FUNNY VALENTINE (THE PRESIDENT'S TRAIN raid). He wears his own outfit
+-- (ValentineOutfit) and fights with D4C's real moves; on top of those,
+-- each warned first:
+--   * FLAG HOP: a Stars and Stripes flag unfurls right behind someone; a
+--     moment later he steps out of it (between two things, into another
+--     world and back) and strikes them from behind.
+--   * DOJYAAAN~: two flags drop beside him and parallel-world Valentines
+--     step out of them and join the fight.
+--   * LOVE TRAIN (from phase 2): a wall of golden light wraps him for a
+--     few seconds and he takes only a fifth of the damage ("LOVE TRAIN!").
+--   * PHASE 3: every move comes back faster.
+-- A shimmer of other worlds (blue and pink motes) always hangs round him.
+---------------------------------------------------------------------------
+local V = {
+	Red = Color3.fromRGB(196, 32, 44),
+	White = Color3.fromRGB(244, 244, 240),
+	Blue = Color3.fromRGB(34, 56, 132),
+	Pink = Color3.fromRGB(240, 120, 190),
+	Sky = Color3.fromRGB(120, 170, 255),
+	Gold = Color3.fromRGB(255, 214, 110),
+}
+
+local function vcfg()
+	return (TuskConfig.Raid or {}).Valentine or {}
+end
+
+-- A Stars and Stripes flag standing at a spot (for a while).
+local function flagAt(position, facing, life, scale)
+	scale = scale or 1
+	local model = Instance.new("Model")
+	model.Name = "D4CFlag"
+	local base = CFrame.lookAt(position, position + facing)
+	local function p(size, cf, color, material)
+		local part = Instance.new("Part")
+		part.Anchored = true
+		part.CanCollide = false
+		part.CanQuery = false
+		part.CanTouch = false
+		part.Size = size * scale
+		part.CFrame = base * CFrame.new(cf.Position * scale)
+		part.Color = color
+		part.Material = material or Enum.Material.Fabric
+		part.Parent = model
+		return part
+	end
+	p(Vector3.new(0.3, 9, 0.3), CFrame.new(-2.6, 1.5, 0), Color3.fromRGB(214, 170, 70), Enum.Material.Metal)
+	for k = 0, 6 do
+		p(Vector3.new(5, 0.55, 0.12), CFrame.new(0, 5.4 - k * 0.55, 0), k % 2 == 0 and V.Red or V.White)
+	end
+	p(Vector3.new(2.2, 2.2, 0.14), CFrame.new(-1.3, 4.8, 0), V.Blue)
+	model.Parent = workspace
+	task.delay(life or 1.5, function()
+		model:Destroy()
+	end)
+	return model
+end
+
+local function sparkle(model)
+	local root = model and model:FindFirstChild("HumanoidRootPart")
+	if not root then
+		return
+	end
+	local motes = Instance.new("ParticleEmitter")
+	motes.Name = "WorldMotes"
+	motes.Color = ColorSequence.new(V.Sky, V.Pink)
+	motes.LightEmission = 1
+	motes.Size = NumberSequence.new(0.35, 0)
+	motes.Lifetime = NumberRange.new(0.8, 1.4)
+	motes.Rate = 14
+	motes.Speed = NumberRange.new(1, 3)
+	motes.SpreadAngle = Vector2.new(180, 180)
+	motes.Parent = root
+	local light = Instance.new("PointLight")
+	light.Name = "BossGlow"
+	light.Color = V.Sky
+	light.Range = 12
+	light.Brightness = 1
+	light.Parent = root
+end
+
+local Valentine = {}
+Valentine.Look = nil -- (his own ValentineOutfit)
+
+function Valentine.dress(model)
+	sparkle(model)
+	model:SetAttribute("RaidBossLook", "Valentine")
+end
+
+function Valentine.enrage(model)
+	local root = model and model:FindFirstChild("HumanoidRootPart")
+	local motes = root and root:FindFirstChild("WorldMotes")
+	if motes then
+		motes.Rate = 40
+	end
+	model:SetAttribute("Enraged", true)
+end
+
+function Valentine.attack(ctx)
+	return function(targets, hit, lock)
+		local c = vcfg()
+		return function(bot, target, dist, aim)
+			local now = os.clock()
+			local model = bot.Model
+			local root = model and model:FindFirstChild("HumanoidRootPart")
+			local tr = target and target:FindFirstChild("HumanoidRootPart")
+			if not root or not tr then
+				return false
+			end
+			bot.Moves = bot.Moves or { Hop = now + 4, Clones = now + 9, Love = now + 6 }
+			local M = bot.Moves
+			local rate = model:GetAttribute("Enraged") and (c.EnragedCooldown or 0.65) or 1
+			local hum = bot.Humanoid
+			local frac = hum and hum.Health / math.max(1, hum.MaxHealth) or 1
+
+			-- LOVE TRAIN (phase 2 and on): almost nothing gets through.
+			if frac <= 0.66 and now >= M.Love then
+				M.Love = now + (c.LoveTrainEvery or 18) * rate
+				local time = c.LoveTrainTime or 5
+				lock(bot, 0.6)
+				shout(model, "LOVE TRAIN!", V.Gold)
+				model:SetAttribute("LoveTrainKeep", c.LoveTrainKeep or 0.2)
+				local shell = fxPart({ Shape = Enum.PartType.Ball, Size = Vector3.new(4, 4, 4), CFrame = root.CFrame, Color = V.Gold, Transparency = 0.55, Material = Enum.Material.ForceField }, time)
+				grow(shell, 0.4, { Size = Vector3.new(11, 11, 11) })
+				local weld = Instance.new("WeldConstraint")
+				shell.Anchored = false
+				shell.Massless = true
+				weld.Part0 = root
+				weld.Part1 = shell
+				weld.Parent = shell
+				local beam = fxPart({ Size = Vector3.new(2, 200, 2), CFrame = CFrame.new(root.Position + Vector3.new(0, 100, 0)), Color = V.Gold, Transparency = 0.5 }, time)
+				beam.Anchored = false
+				beam.Massless = true
+				local w2 = Instance.new("WeldConstraint")
+				w2.Part0 = root
+				w2.Part1 = beam
+				w2.Parent = beam
+				task.delay(time, function()
+					if model.Parent then
+						model:SetAttribute("LoveTrainKeep", nil)
+					end
+				end)
+				return true
+			end
+
+			-- DOJYAAAN~: parallel-world selves.
+			if now >= M.Clones and ctx and ctx.Spawn then
+				M.Clones = now + (c.ClonesEvery or 16) * rate
+				lock(bot, 1.2)
+				shout(model, "DOJYAAAN~", V.Sky)
+				local count = c.ClonesCount or 2
+				for k = 1, count do
+					local side = (k % 2 == 0) and 1 or -1
+					local spot = root.Position + root.CFrame.RightVector * side * (5 + k) - root.CFrame.LookVector * 2
+					flagAt(spot - Vector3.new(0, 2.5, 0), root.CFrame.LookVector, 1.4, 1.2)
+					task.delay(0.8, function()
+						if model.Parent then
+							ctx.Spawn(spot)
+						end
+					end)
+				end
+				return true
+			end
+
+			-- FLAG HOP: out of a flag right behind them.
+			if dist <= (c.HopRange or 45) and dist > 5 and now >= M.Hop then
+				M.Hop = now + (c.HopEvery or 8) * rate
+				local windup = c.HopWindup or 0.8
+				lock(bot, windup + 0.5)
+				shout(model, "D4C!", V.Pink)
+				local look = tr.CFrame.LookVector
+				local behind = tr.Position - Vector3.new(look.X, 0, look.Z).Unit * 3.5
+				flagAt(behind - Vector3.new(0, 2.5, 0), Vector3.new(look.X, 0, look.Z).Unit, windup + 0.8, 1)
+				flagAt(root.Position - Vector3.new(0, 2.5, 0), root.CFrame.LookVector, windup + 0.2, 1)
+				task.delay(windup, function()
+					if not model.Parent or not target.Parent or not tr.Parent then
+						return
+					end
+					local l2 = tr.CFrame.LookVector
+					local spot = tr.Position - Vector3.new(l2.X, 0, l2.Z).Unit * 3
+					model:PivotTo(CFrame.lookAt(spot, Vector3.new(tr.Position.X, spot.Y, tr.Position.Z)))
+					hit(bot, target, { Damage = c.HopDamage or 26, Stun = 0.8, Knockback = 34, Direction = tr.Position - spot, Position = tr.Position, Source = "D4CFlagHop" })
+					local flash = fxPart({ Shape = Enum.PartType.Ball, Size = Vector3.new(2, 2, 2), CFrame = CFrame.new(tr.Position), Color = V.Pink, Transparency = 0.3 }, 0.5)
+					grow(flash, 0.4, { Size = Vector3.new(10, 10, 10), Transparency = 1 })
+				end)
+				return true
+			end
+			return false
+		end
+	end
+end
+RaidBoss.Valentine = Valentine
+
+-- The boss kit for a raid: { Look, dress(model), attack(targets, hit, lock),
+-- enrage(model) }. ctx.Spawn(position) brings in a minion (Valentine's
+-- clones).
+function RaidBoss.forRaid(id, ctx)
+	if id == "Valentine" then
+		local make = Valentine.attack(ctx)
+		return { Look = Valentine.Look, dress = Valentine.dress, enrage = Valentine.enrage, attack = make }
+	end
+	return { Look = RaidBoss.Look, dress = RaidBoss.dress, enrage = RaidBoss.enrage, attack = RaidBoss.attack }
 end
 
 return RaidBoss

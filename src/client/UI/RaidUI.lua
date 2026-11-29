@@ -1,7 +1,10 @@
 --[[
 	RaidUI  (StarterPlayerScripts.SpinClient.UI.RaidUI)
 
-	BOSS RAID: DIO'S MANSION, on screen (server: RaidService, remote "Raid").
+	BOSS RAIDS, on screen (server: RaidService, remote "Raid").
+	  * WHICH RAID: a card per raid at the top of the board (DIO'S MANSION,
+	    THE PRESIDENT'S TRAIN); the leader picks, everyone sees it. The
+	    train raid tints your screen to a sunset while you're in it.
 	  * a RAID button at the top right (under OUTFITS and VFX)
 	  * THE RAID BOARD: YOUR PARTY (everyone in it, the leader crowned, X to
 	    kick for the leader) and IN THE LOBBY (everyone else in the server
@@ -52,6 +55,26 @@ local inviteCard, pickBanner, bossBar, bossFill, bossName, bossPips, partyHud, t
 local poseScreen, poseView, poseWorld, poseCam, poseNames, poseStart, poseWait, poseBack, poseCount, poseTab
 local poseData, poseCountEnds, poseClock
 local lobby -- the last "Lobby" state
+local raidTabs, poseSub
+local currentRaid = "Dio" -- (the raid under way, for titles)
+
+-- The raids (TuskConfig.Raid.List) and one by id.
+local function raidList()
+	local list = (TuskConfig.Raid or {}).List
+	if type(list) ~= "table" or #list == 0 then
+		list = { { Id = "Dio", Name = "DIO'S MANSION", Boss = "VAMPIRE DIO", AllyName = "JONATHAN JOESTAR", Tagline = "VAMPIRE DIO AWAITS", Achievement = "The End?" } }
+	end
+	return list
+end
+local function defOf(id)
+	for _, d in ipairs(raidList()) do
+		if d.Id == id then
+			return d
+		end
+	end
+	return raidList()[1]
+end
+RaidUI.defOf = defOf
 local isOpen = false
 local pickEnds
 local inRaid = false
@@ -133,19 +156,26 @@ local function refresh()
 	end
 	local n = mine and #(mine.Members or {}) or 1
 	title.Text = "YOUR PARTY (" .. n .. ")"
+	local picked = defOf(mine and mine.Raid)
+	for id, tab in pairs(raidTabs or {}) do
+		local on = id == picked.Id
+		tab.Text = (on and "▶ " or "") .. string.upper(defOf(id).Name)
+		tab.BackgroundTransparency = on and 0 or 0.45
+		tab.AutoButtonColor = leader == true
+	end
 	startButton.Visible = leader and mine.Phase == "Lobby" and not mine.Busy
 	startButton.Text = n <= 1 and "GO ALONE" or ("START RAID · " .. n .. " PLAYERS")
 	leaveButton.Visible = mine ~= nil and not mine.InRaid
 	if mine and mine.Busy then
-		status.Text = "SOMEONE IS ALREADY RAIDING THE MANSION · WAIT FOR THEM TO FINISH"
+		status.Text = "ANOTHER PARTY IS IN A RAID · WAIT FOR THEM TO FINISH"
 	elseif mine and (mine.Phase == "Pose" or mine.Phase == "Countdown") then
 		status.Text = "THE TEAM IS POSING · THE RAID IS ABOUT TO BEGIN"
 	elseif mine and mine.InRaid then
 		status.Text = "THE RAID IS UNDER WAY"
 	elseif mine and not leader then
-		status.Text = "WAITING FOR THE LEADER TO START"
+		status.Text = "THE LEADER PICKS THE RAID · " .. string.upper(picked.Name)
 	else
-		status.Text = "INVITE ANYONE FROM THE LOBBY, OR GO ALONE"
+		status.Text = string.upper(picked.Name) .. " · INVITE ANYONE, OR GO ALONE (" .. tostring(picked.AllyName or "AN ALLY") .. " HELPS)"
 	end
 end
 
@@ -160,17 +190,30 @@ local function setOpen(v)
 end
 
 local function buildBoard()
-	board = new("Frame", { Name = "RaidBoard", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(600, 430), Visible = false, ZIndex = 40 }, gui)
+	board = new("Frame", { Name = "RaidBoard", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(600, 500), Visible = false, ZIndex = 40 }, gui)
 	UITheme.wood(board, { Planks = 6, Border = 6, Radius = 10, Nails = true })
-	UITheme.sign(board, "BOSS RAID · DIO'S MANSION", "VAMPIRE DIO AWAITS", { Position = UDim2.new(0.5, 0, 0, -18), Size = UDim2.fromOffset(380, 52), ZIndex = 44 })
+	UITheme.sign(board, "BOSS RAIDS", "PICK A RAID · GATHER A PARTY", { Position = UDim2.new(0.5, 0, 0, -18), Size = UDim2.fromOffset(380, 52), ZIndex = 44 })
+	-- WHICH RAID: one card per raid; the leader picks.
+	raidTabs = {}
+	local list = raidList()
+	for i, d in ipairs(list) do
+		local w = 1 / #list
+		local tab = UITheme.button(board, string.upper(d.Name), d.Color or RED, { Position = UDim2.new(w * (i - 1), i == 1 and 18 or 6, 0, 46), Size = UDim2.new(w, i == 1 and -24 or -24, 0, 56), ZIndex = 42 })
+		tab.Name = "Raid_" .. d.Id
+		UITheme.label(tab, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -2), Size = UDim2.new(1, -10, 0, 16), Text = string.upper(tostring(d.Boss)) .. " · $" .. tostring(d.Reward or 400), Font = F.Body, TextColor3 = d.Accent or GOLDEN, TextScaled = true, ZIndex = 43 })
+		tab.MouseButton1Click:Connect(function()
+			Remote:FireServer("Raid", d.Id)
+		end)
+		raidTabs[d.Id] = tab
+	end
 	local close = UITheme.button(board, "X", RED, { Position = UDim2.new(1, -44, 0, 10), Size = UDim2.fromOffset(32, 32), ZIndex = 44 })
 	close.MouseButton1Click:Connect(function()
 		setOpen(false)
 	end)
-	title = UITheme.label(board, { Position = UDim2.fromOffset(18, 46), Size = UDim2.new(0.5, -26, 0, 26), Text = "YOUR PARTY", Font = F.Title, TextColor3 = GOLDEN, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 42 })
-	UITheme.label(board, { Position = UDim2.new(0.5, 8, 0, 46), Size = UDim2.new(0.5, -26, 0, 26), Text = "IN THE LOBBY", Font = F.Title, TextColor3 = GOLDEN, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 42 })
+	title = UITheme.label(board, { Position = UDim2.fromOffset(18, 112), Size = UDim2.new(0.5, -26, 0, 26), Text = "YOUR PARTY", Font = F.Title, TextColor3 = GOLDEN, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 42 })
+	UITheme.label(board, { Position = UDim2.new(0.5, 8, 0, 112), Size = UDim2.new(0.5, -26, 0, 26), Text = "IN THE LOBBY", Font = F.Title, TextColor3 = GOLDEN, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 42 })
 	local function column(x)
-		local f = new("ScrollingFrame", { BackgroundColor3 = C.WOOD_DARK, BackgroundTransparency = 0.3, Position = UDim2.new(x, x == 0 and 18 or 8, 0, 76), Size = UDim2.new(0.5, -26, 1, -170), CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 4, BorderSizePixel = 0, ZIndex = 41 }, board)
+		local f = new("ScrollingFrame", { BackgroundColor3 = C.WOOD_DARK, BackgroundTransparency = 0.3, Position = UDim2.new(x, x == 0 and 18 or 8, 0, 142), Size = UDim2.new(0.5, -26, 1, -236), CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 4, BorderSizePixel = 0, ZIndex = 41 }, board)
 		UITheme.corner(f, 6)
 		new("UIListLayout", { Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center }, f)
 		new("UIPadding", { PaddingTop = UDim.new(0, 5) }, f)
@@ -201,7 +244,7 @@ local function showInvite(data)
 	inviteCard = new("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -190), Size = UDim2.fromOffset(420, 120), ZIndex = 50 }, gui)
 	UITheme.wood(inviteCard, { Planks = 3, Border = 5 })
 	UITheme.label(inviteCard, { Position = UDim2.fromOffset(14, 10), Size = UDim2.new(1, -28, 0, 30), Text = string.upper(tostring(data.FromName)) .. " INVITED YOU", Font = F.Title, TextColor3 = GOLDEN, ZIndex = 51 })
-	UITheme.label(inviteCard, { Position = UDim2.fromOffset(14, 40), Size = UDim2.new(1, -28, 0, 20), Text = "BOSS RAID · DIO'S MANSION · " .. tostring(data.Count or 1) .. " IN THE PARTY", Font = F.Body, TextColor3 = C.PAPER, ZIndex = 51 })
+	UITheme.label(inviteCard, { Position = UDim2.fromOffset(14, 40), Size = UDim2.new(1, -28, 0, 20), Text = "BOSS RAID · " .. string.upper(defOf(data.Raid).Name) .. " · " .. tostring(data.Count or 1) .. " IN THE PARTY", Font = F.Body, TextColor3 = C.PAPER, ZIndex = 51 })
 	local yes = UITheme.button(inviteCard, "ACCEPT", C.GREEN, { Position = UDim2.new(0, 14, 1, -48), Size = UDim2.new(0.5, -20, 0, 38), ZIndex = 51 })
 	local no = UITheme.button(inviteCard, "DECLINE", RED, { Position = UDim2.new(0.5, 6, 1, -48), Size = UDim2.new(0.5, -20, 0, 38), ZIndex = 51 })
 	local card = inviteCard
@@ -333,10 +376,10 @@ local function lineup(data, victory)
 	Cutscenes.play({
 		-- Low and wide in front of them, pushing in.
 		{ From = CFrame.lookAt(mid + out * 22 + Vector3.new(0, -1.2, 0), mid + Vector3.new(0, 2.2, 0)), To = CFrame.lookAt(mid + out * 15 + Vector3.new(0, -0.8, 0), mid + Vector3.new(0, 2, 0)), Time = time * 0.55, FOV = { 58, 52 },
-			Title = victory and "THE END?" or "DIO'S MANSION", Subtitle = table.concat(names, " · "), Color = victory and Color3.new(1, 1, 1) or GOLDEN },
+			Title = victory and (data.Raid == "Valentine" and "DIRTY DEEDS DONE DIRT CHEAP" or "THE END?") or string.upper(tostring(data.RaidName or defOf(data.Raid).Name)), Subtitle = table.concat(names, " · "), Color = victory and Color3.new(1, 1, 1) or GOLDEN },
 		-- Across their faces.
 		{ From = CFrame.lookAt(mid + out * 9 + side * 7 + Vector3.new(0, 0.6, 0), mid + side * 2 + Vector3.new(0, 1.5, 0)), To = CFrame.lookAt(mid + out * 9 - side * 7 + Vector3.new(0, 0.6, 0), mid - side * 2 + Vector3.new(0, 1.5, 0)), Time = time * 0.45, FOV = { 50, 50 },
-			Title = victory and "VAMPIRE DIO HAS FALLEN" or (string.upper(tostring(data.Boss or "VAMPIRE DIO")) .. " AWAITS"), Color = victory and GOLDEN or RED },
+			Title = victory and (string.upper(tostring(data.Boss or defOf(data.Raid).Boss)) .. " HAS FALLEN") or (string.upper(tostring(data.Boss or "VAMPIRE DIO")) .. " AWAITS"), Color = victory and GOLDEN or RED },
 	}, { Priority = 3, Skippable = true })
 end
 
@@ -392,9 +435,13 @@ local function copyCharacter(character)
 end
 
 -- Jonathan, for a raider going alone (the same look as the server's NPC).
-local function jonathanFigure()
+local function jonathanFigure(gyro)
 	local desc = Instance.new("HumanoidDescription")
 	local skin, top, legs = Color3.fromRGB(234, 196, 160), Color3.fromRGB(30, 38, 70), Color3.fromRGB(34, 32, 44)
+	if gyro then
+		-- (Gyro, for the President's Train: purple top, cowboy hat.)
+		skin, top, legs = Color3.fromRGB(226, 186, 146), Color3.fromRGB(120, 86, 150), Color3.fromRGB(88, 70, 110)
+	end
 	desc.HeadColor, desc.LeftArmColor, desc.RightArmColor = skin, skin, skin
 	desc.TorsoColor, desc.LeftLegColor, desc.RightLegColor = top, legs, legs
 	local ok, model = pcall(function()
@@ -404,7 +451,21 @@ local function jonathanFigure()
 		return nil
 	end
 	local head = model:FindFirstChild("Head")
-	if head then
+	if head and gyro then
+		for _, spec in ipairs({ { Vector3.new(3, 0.2, 3), CFrame.new(0, 0.55, 0) }, { Vector3.new(1.3, 0.8, 1.3), CFrame.new(0, 0.95, 0) } }) do
+			local hat = Instance.new("Part")
+			hat.Size = spec[1]
+			hat.Color = Color3.fromRGB(214, 196, 150)
+			hat.Material = Enum.Material.Fabric
+			hat.CanCollide = false
+			hat.Massless = true
+			hat.CFrame = head.CFrame * spec[2]
+			local w = Instance.new("WeldConstraint")
+			w.Part0, w.Part1 = head, hat
+			w.Parent = hat
+			hat.Parent = model
+		end
+	elseif head then
 		for _, spec in ipairs({ { Vector3.new(1.35, 0.55, 1.3), CFrame.new(0, 0.5, 0.05) }, { Vector3.new(1.3, 1, 0.4), CFrame.new(0, 0.05, 0.55) } }) do
 			local hair = Instance.new("Part")
 			hair.Size = spec[1]
@@ -419,7 +480,7 @@ local function jonathanFigure()
 			hair.Parent = model
 		end
 	end
-	for _, side in ipairs({ "Left", "Right" }) do
+	for _, side in ipairs(gyro and {} or { "Left", "Right" }) do
 		local hand = model:FindFirstChild(side .. "Hand")
 		if hand then
 			hand.Color = Color3.fromRGB(255, 214, 90)
@@ -453,7 +514,8 @@ local function buildPose(data)
 		table.insert(members, m)
 	end
 	if data.Solo then
-		table.insert(members, { Jonathan = true, Name = "Jonathan Joestar", Row = "Back" })
+		local gyro = data.Ally == "Gyro"
+		table.insert(members, { Jonathan = true, Gyro = gyro, Name = gyro and "Gyro Zeppeli" or "Jonathan Joestar", Row = "Back" })
 	end
 	-- Two rows: half standing at the back, the rest on rocks in front.
 	local n = #members
@@ -482,7 +544,7 @@ local function buildPose(data)
 			poseName = BACK_POSES[(b - 1) % #BACK_POSES + 1]
 		end
 		if m.Jonathan then
-			local j = jonathanFigure()
+			local j = jonathanFigure(m.Gyro)
 			if j then
 				placeFigure(j, nil, pos, "RaidArmsCrossed")
 			end
@@ -522,6 +584,27 @@ local function showPose(data)
 	poseScreen.Visible = true
 	poseTab.Visible = false
 	local leader = data.Leader == player.UserId
+	local def = defOf(data.Raid)
+	if poseSub then
+		poseSub.Text = "BOSS RAID · " .. string.upper(def.Name) .. " · " .. string.upper(tostring(def.Tagline or ""))
+	end
+	-- The sky behind the pose: blue for the Mansion, a sunset for the train.
+	local sky = poseScreen:FindFirstChild("Sky")
+	if sky then
+		if data.Raid == "Valentine" then
+			sky.Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(226, 110, 50)),
+				ColorSequenceKeypoint.new(0.55, Color3.fromRGB(246, 160, 70)),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(252, 214, 140)),
+			})
+		else
+			sky.Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(40, 104, 206)),
+				ColorSequenceKeypoint.new(0.55, Color3.fromRGB(118, 178, 236)),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(214, 232, 246)),
+			})
+		end
+	end
 	poseStart.Visible = leader and not poseCountEnds
 	poseBack.Visible = leader and not poseCountEnds
 	poseWait.Visible = not leader and not poseCountEnds
@@ -546,6 +629,7 @@ local function buildPoseScreen()
 	poseScreen = new("Frame", { Name = "TeamPose", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(60, 130, 220), BorderSizePixel = 0, Visible = false, ZIndex = 70 }, gui)
 	-- The blue sky: deep at the top, pale at the horizon.
 	local grad = Instance.new("UIGradient")
+	grad.Name = "Sky"
 	grad.Rotation = 90
 	grad.Color = ColorSequence.new({
 		ColorSequenceKeypoint.new(0, Color3.fromRGB(40, 104, 206)),
@@ -564,7 +648,7 @@ local function buildPoseScreen()
 	poseCam.Parent = poseView
 	poseView.CurrentCamera = poseCam
 	UITheme.label(poseScreen, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 22), Size = UDim2.fromOffset(700, 44), Text = "THE PARTY", Font = F.Title, TextSize = 40, TextColor3 = Color3.new(1, 1, 1), TextStrokeTransparency = 0.2, ZIndex = 73 })
-	UITheme.label(poseScreen, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 66), Size = UDim2.fromOffset(700, 24), Text = "BOSS RAID · DIO'S MANSION · VAMPIRE DIO AWAITS", Font = F.Title, TextColor3 = GOLDEN, TextStrokeTransparency = 0.2, ZIndex = 73 })
+	poseSub = UITheme.label(poseScreen, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 66), Size = UDim2.fromOffset(700, 24), Text = "BOSS RAID · DIO'S MANSION · VAMPIRE DIO AWAITS", Font = F.Title, TextColor3 = GOLDEN, TextStrokeTransparency = 0.2, ZIndex = 73 })
 	poseNames = UITheme.label(poseScreen, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -86), Size = UDim2.new(1, -40, 0, 28), Text = "", Font = F.Title, TextColor3 = Color3.new(1, 1, 1), TextStrokeTransparency = 0.1, ZIndex = 73 })
 	poseStart = UITheme.button(poseScreen, "START", RED, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -24), Size = UDim2.fromOffset(240, 54), ZIndex = 74 })
 	poseStart.MouseButton1Click:Connect(function()
@@ -786,6 +870,106 @@ end
 RaidUI.deathCutscene = deathCutscene
 
 ---------------------------------------------------------------------------
+-- THE PRESIDENT'S TRAIN: a sunset (on this client only, while you're in it)
+---------------------------------------------------------------------------
+local sunsetFX
+local function setSunset(on)
+	local Lighting = game:GetService("Lighting")
+	if on and not sunsetFX then
+		local cc = Instance.new("ColorCorrectionEffect")
+		cc.Name = "RaidSunset"
+		cc.TintColor = Color3.fromRGB(255, 214, 170)
+		cc.Saturation = 0.15
+		cc.Contrast = 0.05
+		cc.Parent = Lighting
+		local bloom = Instance.new("BloomEffect")
+		bloom.Name = "RaidSunsetBloom"
+		bloom.Intensity = 0.5
+		bloom.Size = 30
+		bloom.Threshold = 1.2
+		bloom.Parent = Lighting
+		sunsetFX = { cc, bloom }
+	elseif not on and sunsetFX then
+		for _, fx in ipairs(sunsetFX) do
+			fx:Destroy()
+		end
+		sunsetFX = nil
+	end
+end
+RaidUI.setSunset = setSunset
+
+-- FUNNY VALENTINE's death (before the lineup):
+--   1. close on his face: "MY... LOVE TRAIN..."
+--   2. a huge Stars and Stripes drops over him; when it lifts, he's gone,
+--      pulled into another world: "THE PRESIDENT HAS FALLEN"
+--   3. wide on the train at sunset: "THE CORPSE IS FREE"
+local function valentineDeath(data)
+	local boss = data.Boss
+	local pos = typeof(data.Position) == "Vector3" and data.Position or nil
+	if not pos then
+		return
+	end
+	local total = data.Time or 5
+	local root = typeof(boss) == "Instance" and boss:FindFirstChild("HumanoidRootPart")
+	local head = typeof(boss) == "Instance" and boss:FindFirstChild("Head")
+	local face = head and head.Position or (pos + Vector3.new(0, 1.5, 0))
+	local look = root and root.CFrame.LookVector or Vector3.new(0, 0, 1)
+	look = Vector3.new(look.X, 0, look.Z)
+	look = look.Magnitude > 0.01 and look.Unit or Vector3.new(0, 0, 1)
+	local side = Vector3.new(look.Z, 0, -look.X)
+	local RED_ = Color3.fromRGB(196, 32, 44)
+	local WHITE_ = Color3.fromRGB(244, 244, 240)
+	local BLUE_ = Color3.fromRGB(34, 56, 132)
+	-- 2. The flag falls over him, and he's gone.
+	local t2 = total * 0.3
+	task.delay(t2, function()
+		local stripes = {}
+		local base = CFrame.lookAt(pos + Vector3.new(0, 14, 0), pos + Vector3.new(0, 14, 0) + look)
+		for k = 0, 6 do
+			table.insert(stripes, fxPart({ Size = Vector3.new(9, 1.1, 0.15), CFrame = base * CFrame.new(0, -k * 1.1, 0), Color = k % 2 == 0 and RED_ or WHITE_, Material = Enum.Material.Fabric }, total - t2 + 0.3))
+		end
+		table.insert(stripes, fxPart({ Size = Vector3.new(4, 4.4, 0.2), CFrame = base * CFrame.new(-2.5, -1.6, -0.05), Color = BLUE_, Material = Enum.Material.Fabric }, total - t2 + 0.3))
+		for _, sp in ipairs(stripes) do
+			tween(sp, 0.7, { CFrame = sp.CFrame - Vector3.new(0, 11, 0) }, Enum.EasingStyle.Bounce)
+		end
+		-- Under the flag, he fades out of this world.
+		task.delay(0.8, function()
+			if typeof(boss) == "Instance" then
+				for _, d in ipairs(boss:GetDescendants()) do
+					if d:IsA("BasePart") then
+						d.LocalTransparencyModifier = 1
+					end
+				end
+			end
+			local motes = fxPart({ Shape = Enum.PartType.Ball, Size = Vector3.new(3, 3, 3), CFrame = CFrame.new(pos), Color = Color3.fromRGB(120, 170, 255), Transparency = 0.3 }, 1.2)
+			tween(motes, 1.1, { Size = Vector3.new(14, 14, 14), Transparency = 1 })
+		end)
+		task.delay(1.6, function()
+			for _, sp in ipairs(stripes) do
+				if sp.Parent then
+					tween(sp, 0.8, { CFrame = sp.CFrame + Vector3.new(0, 30, 0), Transparency = 1 })
+				end
+			end
+		end)
+	end)
+	local cc = TuskConfig.Cutscenes or {}
+	if cc.Enabled == false or cc.RaidVictory == false then
+		Cinematic.title("THE PRESIDENT HAS FALLEN", "FUNNY VALENTINE", Color3.fromRGB(255, 170, 70), "THE CORPSE IS FREE", 2.5)
+		return
+	end
+	local trainView = pos + look * 30 + side * 22 + Vector3.new(0, 10, 0)
+	Cutscenes.play({
+		{ From = CFrame.lookAt(face + look * 6 - Vector3.new(0, 1.2, 0), face), To = CFrame.lookAt(face + look * 4 - Vector3.new(0, 0.8, 0), face), Time = total * 0.3, FOV = { 50, 44 },
+			Title = "MY... LOVE TRAIN...", Subtitle = string.upper(tostring(data.Name or "FUNNY VALENTINE")), Color = Color3.fromRGB(255, 214, 110) },
+		{ From = CFrame.lookAt(pos + side * 18 + look * 10 + Vector3.new(0, 6, 0), pos + Vector3.new(0, 3, 0)), To = CFrame.lookAt(pos + side * 14 + look * 12 + Vector3.new(0, 5, 0), pos + Vector3.new(0, 2, 0)), Time = total * 0.45, FOV = { 58, 54 },
+			Title = "THE PRESIDENT HAS FALLEN", Subtitle = "PULLED INTO ANOTHER WORLD", Color = Color3.fromRGB(240, 120, 190) },
+		{ From = CFrame.lookAt(trainView, pos - look * 60), To = CFrame.lookAt(trainView + Vector3.new(0, 4, 0), pos - look * 80), Time = total * 0.25, FOV = { 62, 62 },
+			Title = "THE CORPSE IS FREE", Color = Color3.fromRGB(255, 170, 70) },
+	}, { Priority = 3, Skippable = true })
+end
+RaidUI.valentineDeath = valentineDeath
+
+---------------------------------------------------------------------------
 -- Events
 ---------------------------------------------------------------------------
 local function onEvent(kind, data)
@@ -828,8 +1012,10 @@ local function onEvent(kind, data)
 		if poseData and not poseScreen.Visible and not poseTab.Visible then
 			showPose(poseData)
 		end
-		Cinematic.title("THE RAID IS ABOUT TO BEGIN", "TO DIO'S MANSION", GOLDEN, "CHARACTERS LOCK WHEN THE COUNT ENDS", 1.6)
+		Cinematic.title("THE RAID IS ABOUT TO BEGIN", "TO " .. string.upper(defOf(poseData and poseData.Raid).Name), GOLDEN, "CHARACTERS LOCK WHEN THE COUNT ENDS", 1.6)
 	elseif kind == "Lineup" then
+		currentRaid = data.Raid or "Dio"
+		setSunset(currentRaid == "Valentine")
 		hidePose()
 		pickEnds = nil
 		pickBanner.Visible = false
@@ -848,7 +1034,7 @@ local function onEvent(kind, data)
 		bossBar.Visible = true
 		bossName.Text = tostring(data.Boss or "VAMPIRE DIO")
 		bossFill.Size = UDim2.fromScale(1, 1)
-		Cinematic.title("THE RAID HAS BEGUN", tostring(data.Boss or "VAMPIRE DIO"), RED, data.Ally and "JONATHAN JOESTAR FIGHTS BY YOUR SIDE" or "TAKE HIM DOWN BEFORE TIME RUNS OUT", 2)
+		Cinematic.title("THE RAID HAS BEGUN", tostring(data.Boss or "VAMPIRE DIO"), RED, data.Ally and (tostring(data.Ally) .. " FIGHTS BY YOUR SIDE") or "TAKE HIM DOWN BEFORE TIME RUNS OUT", 2)
 	elseif kind == "Boss" then
 		bossBar.Visible = true
 		bossFill.Size = UDim2.fromScale(math.clamp((data.Health or 0) / math.max(1, data.MaxHealth or 1), 0, 1), 1)
@@ -858,23 +1044,36 @@ local function onEvent(kind, data)
 			allyFill.Size = UDim2.fromScale(math.clamp((data.Ally.Health or 0) / math.max(1, data.Ally.MaxHealth or 1), 0, 1), 1)
 		end
 	elseif kind == "Minions" then
-		Cinematic.title("THE GRAVES OPEN", "ZOMBIES RISE", Color3.fromRGB(140, 200, 120), tostring(data.Count or 0) .. " OF DIO'S ZOMBIES", 1.6)
+		if data.Raid == "Valentine" then
+			Cinematic.title("ANOTHER WORLD OPENS", "PARALLEL SOLDIERS", Color3.fromRGB(150, 190, 255), tostring(data.Count or 0) .. " STEP THROUGH FROM ANOTHER WORLD", 1.6)
+		else
+			Cinematic.title("THE GRAVES OPEN", "ZOMBIES RISE", Color3.fromRGB(140, 200, 120), tostring(data.Count or 0) .. " OF DIO'S ZOMBIES", 1.6)
+		end
 	elseif kind == "Out" then
+		setSunset(false)
 		bossBar.Visible = false
 		partyHud.Visible = false
 		inRaid = false
 		Cinematic.title("YOU'RE DOWN", "OUT OF THE RAID", RED, "YOUR PARTY FIGHTS ON", 2)
 	elseif kind == "BossDown" then
 		bossBar.Visible = false
-		deathCutscene(data)
+		if data.Raid == "Valentine" then
+			valentineDeath(data)
+		else
+			deathCutscene(data)
+		end
 	elseif kind == "Victory" then
 		bossBar.Visible = false
 		partyHud.Visible = false
 		inRaid = false
 		lineup(data, true)
-		achievement("Achievement Made!", "The End?")
+		local def = defOf(data.Raid)
+		achievement("Achievement Made!", tostring(data.Achievement or def.Achievement or "The End?"))
 		task.delay(6.2, function()
-			Cinematic.title("DIO'S MANSION", "RAID CLEARED", GOLDEN, "+$" .. tostring(data.Reward or 0) .. " TO EVERYONE IN THE PARTY", 2.6)
+			Cinematic.title(string.upper(def.Name), "RAID CLEARED", GOLDEN, "+$" .. tostring(data.Reward or 0) .. " TO EVERYONE IN THE PARTY", 2.6)
+		end)
+		task.delay(8, function()
+			setSunset(false)
 		end)
 	elseif kind == "Failed" then
 		hidePose()
@@ -883,7 +1082,10 @@ local function onEvent(kind, data)
 		inRaid = false
 		pickEnds = nil
 		pickBanner.Visible = false
-		Cinematic.title("DIO'S MANSION", "THE RAID FAILED", RED, tostring(data.Reason or ""), 2.6)
+		Cinematic.title(string.upper(defOf(currentRaid).Name), "THE RAID FAILED", RED, tostring(data.Reason or ""), 2.6)
+		task.delay(3, function()
+			setSunset(false)
+		end)
 	end
 end
 

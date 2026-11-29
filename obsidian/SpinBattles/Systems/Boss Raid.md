@@ -79,3 +79,38 @@ When Vampire DIO falls, the zombies crumble at once and the party can't be hurt,
 Then the victory lineup ("THE END?"), the "Achievement Made!" toast and the reward follow as before.
 - **Client-only:** the crumbling DIO is a copy on each client, and the real one is hidden.
 - **Settings:** the length is `TuskConfig.Raid.DeathCutscene`, and `TuskConfig.Cutscenes.RaidVictory = false` turns it off (a title card plays instead).
+
+## Picking a raid: the second raid is Funny Valentine
+The RAID board starts with **one card per raid** (`TuskConfig.Raid.List`).
+- **Picking:** the leader clicks one and everyone in the party sees it (▶). Invites, the team pose, the lineup titles, the boss bar, the achievement and the reward all follow the raid picked.
+- **One at a time:** only one raid runs at once, across both.
+
+| | DIO'S MANSION | THE PRESIDENT'S TRAIN |
+|---|---|---|
+| Boss | Vampire DIO (900 HP) | **Funny Valentine** with D4C (1100 HP), in his own outfit |
+| Place | The huge mansion at (-6000, 0, 0) | A **sunset railroad** at (-6000, 0, -3000) |
+| Minions | Zombies from the graveyard | **Parallel Soldiers** (pale white figures) beside the cars |
+| Solo ally | Jonathan Joestar (Hamon) | **Gyro Zeppeli** (his own outfit and steel balls) |
+| Death cutscene | The sun rises; he turns to dust | A flag drops over him; he's pulled into another world |
+| Achievement | "The End?" | "Dirty Deeds Done Dirt Cheap" |
+| Reward | $400 | $500 |
+
+**The President's Train** (`RaidArena.ensure("Train")`), built from the user's manga panels:
+- **The track:** a sunset desert with a long railroad curving through the sand, with gravel, wooden ties and two rails.
+- **The train:** the President's steam train stopped on the line.
+  - **Locomotive:** a black boiler with brass bands, a smokestack puffing smoke, a headlamp, a cab, a red cowcatcher and red drive wheels, plus its coal tender.
+  - **Cars:** two green-roofed passenger cars with lit windows and railed end platforms, then his private car with a crest and the **Stars and Stripes** on its rear balcony.
+- **The scenery:** red mesas and buttes all round, a mountain and a low setting sun behind, dead trees and scrub along the line, and two covered wagons with barrels beside it.
+- **Arriving:** you ride in down the tracks towards the train, like the panel of Gyro and Johnny.
+- **The sunset:** while you're in it your screen is tinted to a sunset, and the team pose has a sunset sky.
+
+![[raid_train.png]]
+![[raid_train_map.png]]
+
+**Funny Valentine's moves:** these come on top of D4C's own, and each is warned first.
+- **FLAG HOP ("D4C!"):** a flag unfurls right behind someone. After 0.8 s he steps out of it behind them and strikes for 26 damage. Every 8 s.
+- **DOJYAAAN~:** flags drop beside him and **two parallel-world Valentines** step out and fight. Each has 160 HP and is on his team. Every 16 s.
+- **LOVE TRAIN** (from 66% health): a golden shell and a pillar of light wrap him for 5 s, and he takes only **20%** of the damage. Every 18 s.
+- **Phase 3:** every move comes back 35% faster, and the other-world motes round him thicken.
+
+Numbers: `TuskConfig.Raid.Valentine`.
