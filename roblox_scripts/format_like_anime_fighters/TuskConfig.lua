@@ -151,6 +151,7 @@ TuskConfig.Cutscenes = {
 	CorpseComplete = true, -- a golden orbit when you complete the Saint's Corpse
 	LoveTrain = true, -- Funny Valentine completing the Saint's Corpse: the parts fly into him, the wall of light comes down, D4C -LOVE TRAIN-
 	JohnnyArm = true, -- Johnny taking the Saint's Corpse LEFT ARM: Tusk Act 1's first appearance, out of his palm (the anime clip)
+	DevilsPalm = true, -- the Palm's Awakening: a short cinematic for whoever is awakened
 	KarsUlt = true, -- Kars: Shining Blade Storm
 	UltimateLifeform = true, -- the Red Stone of Aja: Kars becomes the Ultimate Lifeform
 	RedStoneBeam = true, -- the Ultimate Lifeform's Red Stone Beam
@@ -2523,6 +2524,30 @@ TuskConfig.Horses = {
 -- saved and come back next time you play. In Studio, turn on Game Settings >
 -- Security > "Enable Studio Access to API Services" (place must be published).
 ---------------------------------------------------------------------------
+---------------------------------------------------------------------------
+-- THE DEVIL'S PALM (DevilsPalmService): a place in the desert that moves.
+-- Every few minutes it opens somewhere new: a sunken basin with giant stone
+-- fingers curling over it. A Saint's Corpse part is drawn into its middle;
+-- rocks fall inside; survive the trial and you're AWAKENED.
+---------------------------------------------------------------------------
+TuskConfig.DevilsPalm = {
+	Enabled = true,
+	Every = 480, -- seconds between Palms (8 minutes)
+	FirstAfter = 120, StudioFirstAfter = 20,
+	Lasts = 240, -- seconds it stays open
+	Radius = 24, -- the basin
+	MinRadius = 150, MaxRadius = 360, -- how far from the map's middle
+	SlowInside = 0.85, -- walk speed inside (deep sand)
+	RockEvery = 1.4, RockWarn = 1.0, RockRadius = 5, RockDamage = 9,
+	TrialTime = 15, -- seconds inside (alive) to be awakened (once per player per Palm)
+	DrawCorpse = true, -- a Saint's Corpse part lying out in the desert is drawn into its middle
+	Awakening = { -- THE PALM'S AWAKENING
+		Time = 120, Damage = 1.15, Resist = 0.9, UltGain = 1.4,
+		UltBonus = 50, -- added to the ultimate meter at once
+		TuskAwaken = true, -- Johnny on Tusk Acts 1-3 awakens one Act higher
+	},
+}
+
 TuskConfig.Save = {
 	Enabled = true,
 	StoreName = "SpinPlayerData_v1", -- change the name to start everyone fresh

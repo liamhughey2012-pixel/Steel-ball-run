@@ -159,6 +159,10 @@ function TuskService.addUlt(player, amount)
 	if character and (character:GetAttribute("ArrowBlessUntil") or 0) > workspace:GetServerTimeNow() then
 		amount = amount * (character:GetAttribute("ArrowUltGain") or 1)
 	end
+	-- The Devil's Palm's awakening.
+	if character and (character:GetAttribute("PalmAwakenUntil") or 0) > workspace:GetServerTimeNow() then
+		amount = amount * (character:GetAttribute("PalmUltGain") or 1)
+	end
 	-- Bounty board shop (Lucky Horseshoe).
 	if character and (character:GetAttribute("ShopUltUntil") or 0) > workspace:GetServerTimeNow() then
 		amount = amount * (character:GetAttribute("ShopUltGain") or 1)

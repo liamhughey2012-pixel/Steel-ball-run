@@ -21,6 +21,7 @@ TuskConfig.Cutscenes = {
 	CorpseComplete = true, -- a golden orbit when you complete the Saint's Corpse
 	LoveTrain = true, -- Funny Valentine completing the Saint's Corpse: the parts fly into him, the wall of light comes down, D4C -LOVE TRAIN-
 	JohnnyArm = true, -- Johnny taking the Saint's Corpse LEFT ARM: Tusk Act 1's first appearance, out of his palm (the anime clip)
+	DevilsPalm = true, -- the Palm's Awakening: a short cinematic for whoever is awakened
 	KarsUlt = true, -- Kars: Shining Blade Storm
 	UltimateLifeform = true, -- the Red Stone of Aja: Kars becomes the Ultimate Lifeform
 	RedStoneBeam = true, -- the Ultimate Lifeform's Red Stone Beam
@@ -124,7 +125,7 @@ local ACT = 41
 local sounds = TuskConfig.Sounds
 local localPlayer = Players.LocalPlayer
 
-local BLADE = Color3.fromRGB(150, 230, 255)
+local BLADE = Color3.fromRGB(170, 150, 255) -- (a violet-blue blade, as in the art)
 local LIGHT = Color3.fromRGB(230, 250, 255)
 local RED = Color3.fromRGB(230, 40, 40)
 local SUN = Color3.fromRGB(255, 220, 140)

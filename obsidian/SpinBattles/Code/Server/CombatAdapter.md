@@ -400,6 +400,13 @@ function Adapter.dealHit(attackerPlayer, targetCharacter, info)
 	if (targetCharacter:GetAttribute("ArrowBlessUntil") or 0) > shopNow then
 		damage = damage * (targetCharacter:GetAttribute("ArrowResist") or 1)
 	end
+	-- The Devil's Palm's awakening.
+	if attackerCharacter and (attackerCharacter:GetAttribute("PalmAwakenUntil") or 0) > shopNow then
+		damage = damage * (attackerCharacter:GetAttribute("PalmDamage") or 1)
+	end
+	if (targetCharacter:GetAttribute("PalmAwakenUntil") or 0) > shopNow then
+		damage = damage * (targetCharacter:GetAttribute("PalmResist") or 1)
+	end
 	-- Gyro's Spin boost (a Steel Ball bought in the shop).
 	if attackerCharacter and (attackerCharacter:GetAttribute("SpinBoostUntil") or 0) > shopNow then
 		damage = damage * (attackerCharacter:GetAttribute("SpinBoostDamage") or 1)

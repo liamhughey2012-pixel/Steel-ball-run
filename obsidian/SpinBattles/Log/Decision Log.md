@@ -222,3 +222,13 @@ updated: 2026-11-22
   - The bundler now gives every script a built-in copy of the TuskConfig sections it reads (plus anything those sections depend on).
   - Every `require(TuskConfig)` goes through `__withTuskDefaults`, which fills in missing sections and warns once in Output: "replace TuskConfig with the newest version".
   - This applies to every script, so an out-of-date TuskConfig can't crash a new character again.
+
+## 2026-11-29: The Devil's Palm; idea list checked against the game
+- **The Devil's Palm** is a world event in its own core service, like the Requiem Arrow. It moves every 8 minutes, as in the story. It only opens on bare terrain (every probe round it must hit Terrain), so it can never land in a built place.
+  - It reuses `CorpseService.summon` to draw a corpse part in.
+  - It reuses the Tusk awakening path (`S.select`) to raise Johnny's Act.
+  - Its buff is a separate set of attributes, so it stacks cleanly with the Arrow's Blessing.
+- **Ideas audit:** each idea was searched for in the code.
+  - "Horses in the Open World" was **already in the game** (M calls your horse; the shop sells coats and blankets), so it was removed.
+  - 15 new ideas were added, none of which exist in the game or the old list: Avdol, Kakyoin, Bucciarati, Mista, Caesar, a Pillar Men world event, crews, leaderboards, achievements/titles, a pose emote wheel, the running train, sandstorms, daily/weekly challenges, Stand Bot survival and a death recap.
+  - The Upcoming Ideas hub is now rebuilt from the idea notes' frontmatter.
