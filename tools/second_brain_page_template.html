@@ -89,6 +89,8 @@ nav#nav{background:var(--panel);border-right:1px solid var(--line);position:stic
 .sub{font:600 10.5px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:10px 10px 3px;opacity:.8}
 nav#nav a.it{display:flex;align-items:center;gap:8px;padding:4px 10px;border-radius:6px;color:var(--ink);text-decoration:none;font-size:14px;line-height:1.35}
 nav#nav a.it i{width:7px;height:7px;border-radius:50%;flex:none;background:var(--line)}
+nav#nav a.it .nemb{width:20px;height:20px;margin:-2px 0 -2px -6px;border-radius:6px;flex:none;display:grid;place-items:center;background:linear-gradient(135deg,var(--c),var(--c2));box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}
+nav#nav a.it .nemb svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
 nav#nav a.it:hover{background:var(--sunk)}
 nav#nav a.it.on{background:var(--link-soft);color:var(--link);font-weight:600}
 nav#nav mark{background:var(--gold-soft);color:inherit;border-radius:3px;padding:0 1px}
@@ -656,6 +658,63 @@ figure.vid figcaption{padding:10px 14px;font:600 11px var(--mono);letter-spacing
 (function(){
   var NAV = __NAV__;
   var THEME = __NOTE_THEME__;
+  // A special emblem for each character in the search results: their colours
+  // as a gradient tile with a glyph for their Stand.
+  var CHAR_ICONS = {
+    "tusk": '<path d="M12 12m-1 0a1 1 0 1 0 2 0a3 3 0 1 0-6 0a5 5 0 1 0 10 0a7 7 0 1 0-14 0"/><path d="M19 4l2-2"/>',
+    "tusk-act-1": '<path d="M12 3c2 0 3 2 3 4l-1 12h-4L9 7c0-2 1-4 3-4z"/><path d="M10 19l2 3 2-3"/>',
+    "tusk-sneak": '<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z"/><path d="M4 20L20 4"/>',
+    "golden-spin": '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16 4 4 0 0 1 0-8 4 4 0 0 0 0-8z" fill="currentColor"/>',
+    "johnny-joestar": '<path d="M12 12m-1 0a1 1 0 1 0 2 0a3 3 0 1 0-6 0a5 5 0 1 0 10 0a7 7 0 1 0-14 0"/>',
+    "tusk-act-2": '<path d="M13 12a1 1 0 1 1-2 0a3 3 0 1 1 6 0a5 5 0 1 1-10 0a7 7 0 1 1 14 0"/><circle cx="12" cy="12" r=".6" fill="currentColor"/>',
+    "tusk-act-3": '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/>',
+    "tusk-act-4": '<path d="M6 4v8a6 6 0 0 0 12 0V4"/><path d="M4 4h4M16 4h4"/><path d="M12 9l1 2h2l-1.6 1.3.6 2.2-2-1.3-2 1.3.6-2.2L9 11h2z" fill="currentColor"/>',
+    "gyro-zeppeli": '<circle cx="12" cy="12" r="8"/><path d="M5 9c4 2 10 2 14 0M5 15c4-2 10-2 14 0M12 4c-2 4-2 12 0 16"/>',
+    "diego-brando": '<path d="M6 5c1 5 1 9-1 14M11 4c1 6 1 11-1 16M16 5c1 5 1 9-1 14"/><path d="M18 9l2 1"/>',
+    "pork-pie-hat-kid": '<path d="M12 3v10a4 4 0 1 1-8 0v-1"/><path d="M4 12l2 2"/><circle cx="12" cy="3" r="1"/>',
+    "sandman-characters": '<path d="M3 12h2l2-6 3 12 3-9 2 6 2-3h4"/>',
+    "mountain-tim": '<ellipse cx="13" cy="9" rx="7" ry="4.5"/><path d="M8 12c-2 3-3 6-5 8"/>',
+    "hot-pants": '<rect x="7" y="8" width="8" height="12" rx="2"/><path d="M9 8V5h4v3M13 5h3M18 4l2-1M18 6h3M18 8l2 1"/>',
+    "blackmore-characters": '<path d="M3 12a9 9 0 0 1 18 0zM12 12v6a2 2 0 0 0 4 0"/><path d="M12 3v0"/>',
+    "axl-ro": '<path d="M12 3v18M7 8h10"/><path d="M8 21h8"/>',
+    "funny-valentine": '<path d="M5 21V4"/><path d="M5 4h14v9H5"/><path d="M5 7h14M5 10h14"/><rect x="5" y="4" width="5" height="4.5" fill="currentColor"/>',
+    "diego-brando-au": '<circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/>',
+    "josuke-higashikata-8": '<circle cx="9" cy="14" r="5"/><circle cx="17" cy="7" r="3"/><circle cx="18" cy="16" r="1.6"/><path d="M7 12a2 2 0 0 1 2-1.5"/>',
+    "tooru-characters": '<path d="M12 3l9 17H3z"/><path d="M12 9v5M12 17v.5"/>',
+    "jodio-joestar": '<path d="M7 4c-2 4-3 5-3 7a3 3 0 0 0 6 0c0-2-1-3-3-7zM17 9c-2 4-3 5-3 7a3 3 0 0 0 6 0c0-2-1-3-3-7z"/>',
+    "john-rod": '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>',
+    "ringo-roadagain": '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="7.5" r="1.6"/><circle cx="12" cy="16.5" r="1.6"/><circle cx="8.1" cy="9.8" r="1.6"/><circle cx="15.9" cy="9.8" r="1.6"/><circle cx="8.1" cy="14.2" r="1.6"/><circle cx="15.9" cy="14.2" r="1.6"/>',
+    "jotaro-kujo": '<path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"/>',
+    "dio-characters": '<path d="M5 19L16 8l3-4-4 3L4 18z"/><path d="M3 21l2-2M8 13l3 3"/>',
+    "the-world-over-heaven": '<ellipse cx="12" cy="5" rx="6" ry="2"/><path d="M12 9l1.6 4.4L18 15l-4.4 1.6L12 21l-1.6-4.4L6 15l4.4-1.6z"/>',
+    "joseph-joestar": '<path d="M3 18c4-1 3-6 7-7s3-6 8-7"/><path d="M6 15l-1-2M9 11l2-1M12 9l-1-2M15 6l2 1M7 16l1 2"/>',
+    "jean-pierre-polnareff": '<path d="M4 20L17 7M17 7l3-4M15 5l4 4"/><path d="M6 15l3 3"/>',
+    "josuke-higashikata-4": '<path d="M12 3l7 7-7 11-7-11z"/><path d="M5 10h14M9 3.5L12 10l3-6.5"/>',
+    "yoshikage-kira": '<circle cx="11" cy="14" r="6.5"/><path d="M15.5 9.5L18 7"/><path d="M18 4v1.5M20.5 6.5H22M19.5 4.5l1-1"/>',
+    "killer-queen-bites-the-dust": '<path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v4h4"/><path d="M12 8v4l2.5 2"/>',
+    "okuyasu-nijimura": '<path d="M7 12V6a1.5 1.5 0 0 1 3 0v5M10 10V4.5a1.5 1.5 0 0 1 3 0V10M13 10V5.5a1.5 1.5 0 0 1 3 0V12M16 9a1.5 1.5 0 0 1 3 0v4a7 7 0 0 1-12 5l-3-4a1.5 1.5 0 0 1 2.4-1.8L7 14"/>',
+    "rohan-kishibe": '<path d="M12 6c-2-1.5-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-13c-3-.5-6 0-8 1.5zM12 6v13"/>',
+    "giorno-giovanna": '<ellipse cx="12" cy="13" rx="7" ry="8"/><path d="M12 5v16M9 3l3 2 3-2"/><circle cx="8.5" cy="11" r="1.2" fill="currentColor"/><circle cx="15.5" cy="11" r="1.2" fill="currentColor"/><circle cx="9" cy="16" r="1.2" fill="currentColor"/><circle cx="15" cy="16" r="1.2" fill="currentColor"/>',
+    "diavolo-characters": '<path d="M3 18L5 7l4.5 5L12 4l2.5 8L19 7l2 11z"/><path d="M3 21h18"/>',
+    "jolyne-cujoh": '<path d="M12 8v11"/><path d="M12 10C9 4 3 4 4 9s5 4 8 3M12 10c3-6 9-6 8-1s-5 4-8 3M12 13c-2 1-6 3-5 6s4 0 5-3M12 13c2 1 6 3 5 6s-4 0-5-3"/>',
+    "weather-report": '<path d="M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9z"/>',
+    "enrico-pucci": '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2"/><path d="M12 5.5a6.5 6.5 0 0 1 6.5 6.5"/>',
+    "c-moon": '<path d="M16 3.5A9 9 0 1 0 20.5 16 7 7 0 0 1 16 3.5z"/>',
+    "made-in-heaven": '<path d="M4 6l6 6-6 6M12 6l6 6-6 6"/><path d="M20 5v14"/>',
+    "kars-characters": '<path d="M5 20C8 13 13 7 20 4c-2 6-6 11-12 14z"/><path d="M5 20l-1 1"/>',
+    "ultimate-lifeform": '<path d="M12 9v12"/><path d="M12 10C9 6 6 5 2 6c2 2 3 4 6 5-2 0-3 1-4 3 3 0 5-1 8-3zM12 10c3-4 6-5 10-4-2 2-3 4-6 5 2 0 3 1 4 3-3 0-5-1-8-3z"/><circle cx="12" cy="6" r="2"/>'
+  };
+  var EXTRA_TH = { "golden-spin": ["#ffd650", "#c88a1e"] };
+  function charTheme(id){ return THEME[id] || (CHAR_ICONS[id] && (EXTRA_TH[id] || ["#5ae6ff", "#2878ff"])) || null; }
+  function charIcon(id, th, cls){
+    var g = CHAR_ICONS[id];
+    var a = th[0], b = th[1] || th[0];
+    var h = String(a).replace("#", ""), lum = 0;
+    if (h.length === 6) lum = (0.299 * parseInt(h.substr(0, 2), 16) + 0.587 * parseInt(h.substr(2, 2), 16) + 0.114 * parseInt(h.substr(4, 2), 16)) / 255;
+    var ink = lum > 0.72 ? "#2a1f3d" : "#fff";
+    var body = g || ('<text x="12" y="16.5" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor" stroke="none">' + esc((byId[id] ? byId[id].title : "?").charAt(0)) + "</text>");
+    return '<span class="' + (cls || "pi emb") + '" style="--c:' + esc(a) + ";--c2:" + esc(b) + ";color:" + ink + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + body + "</svg></span>";
+  }
   var INFO = __NOTE_INFO__;
   var ICONS = {
     Home: '<path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
@@ -705,8 +764,9 @@ figure.vid figcaption{padding:10px 14px;font:600 11px var(--mono);letter-spacing
       var lastSub = "";
       g.items.forEach(function(n){
         if (n.sub && n.sub !== lastSub) { html += '<div class="sub">' + esc(n.sub) + '</div>'; lastSub = n.sub; }
+        var cth = n.folder !== "Code" && CHAR_ICONS[n.id] ? charTheme(n.id) : null;
         var c = THEME[n.id] ? ' style="background:' + esc(THEME[n.id][0]) + '"' : "";
-        html += '<a class="it" href="#' + n.id + '" data-id="' + n.id + '"><i' + c + '></i>' + hl(n.title, term) + '</a>';
+        html += '<a class="it" href="#' + n.id + '" data-id="' + n.id + '">' + (cth ? charIcon(n.id, cth, "nemb") : "<i" + c + "></i>") + hl(n.title, term) + '</a>';
       });
       html += "</div></div></div>";
     });
@@ -1018,62 +1078,6 @@ figure.vid figcaption{padding:10px 14px;font:600 11px var(--mono);letter-spacing
     var a = Math.max(0, i - 48), b = Math.min(text.length, i + term.length + 70);
     return (a ? "…" : "") + esc(text.slice(a, i)) + "<mark>" + esc(text.slice(i, i + term.length)) + "</mark>" + esc(text.slice(i + term.length, b)) + (b < text.length ? "…" : "");
   }
-  // A special emblem for each character in the search results: their colours
-  // as a gradient tile with a glyph for their Stand.
-  var CHAR_ICONS = {
-    "tusk": '<path d="M12 12m-1 0a1 1 0 1 0 2 0a3 3 0 1 0-6 0a5 5 0 1 0 10 0a7 7 0 1 0-14 0"/><path d="M19 4l2-2"/>',
-    "tusk-act-1": '<path d="M12 3c2 0 3 2 3 4l-1 12h-4L9 7c0-2 1-4 3-4z"/><path d="M10 19l2 3 2-3"/>',
-    "tusk-sneak": '<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z"/><path d="M4 20L20 4"/>',
-    "golden-spin": '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16 4 4 0 0 1 0-8 4 4 0 0 0 0-8z" fill="currentColor"/>',
-    "johnny-joestar": '<path d="M12 12m-1 0a1 1 0 1 0 2 0a3 3 0 1 0-6 0a5 5 0 1 0 10 0a7 7 0 1 0-14 0"/>',
-    "tusk-act-2": '<path d="M13 12a1 1 0 1 1-2 0a3 3 0 1 1 6 0a5 5 0 1 1-10 0a7 7 0 1 1 14 0"/><circle cx="12" cy="12" r=".6" fill="currentColor"/>',
-    "tusk-act-3": '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/>',
-    "tusk-act-4": '<path d="M6 4v8a6 6 0 0 0 12 0V4"/><path d="M4 4h4M16 4h4"/><path d="M12 9l1 2h2l-1.6 1.3.6 2.2-2-1.3-2 1.3.6-2.2L9 11h2z" fill="currentColor"/>',
-    "gyro-zeppeli": '<circle cx="12" cy="12" r="8"/><path d="M5 9c4 2 10 2 14 0M5 15c4-2 10-2 14 0M12 4c-2 4-2 12 0 16"/>',
-    "diego-brando": '<path d="M6 5c1 5 1 9-1 14M11 4c1 6 1 11-1 16M16 5c1 5 1 9-1 14"/><path d="M18 9l2 1"/>',
-    "pork-pie-hat-kid": '<path d="M12 3v10a4 4 0 1 1-8 0v-1"/><path d="M4 12l2 2"/><circle cx="12" cy="3" r="1"/>',
-    "sandman-characters": '<path d="M3 12h2l2-6 3 12 3-9 2 6 2-3h4"/>',
-    "mountain-tim": '<ellipse cx="13" cy="9" rx="7" ry="4.5"/><path d="M8 12c-2 3-3 6-5 8"/>',
-    "hot-pants": '<rect x="7" y="8" width="8" height="12" rx="2"/><path d="M9 8V5h4v3M13 5h3M18 4l2-1M18 6h3M18 8l2 1"/>',
-    "blackmore-characters": '<path d="M3 12a9 9 0 0 1 18 0zM12 12v6a2 2 0 0 0 4 0"/><path d="M12 3v0"/>',
-    "axl-ro": '<path d="M12 3v18M7 8h10"/><path d="M8 21h8"/>',
-    "funny-valentine": '<path d="M5 21V4"/><path d="M5 4h14v9H5"/><path d="M5 7h14M5 10h14"/><rect x="5" y="4" width="5" height="4.5" fill="currentColor"/>',
-    "diego-brando-au": '<circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/>',
-    "josuke-higashikata-8": '<circle cx="9" cy="14" r="5"/><circle cx="17" cy="7" r="3"/><circle cx="18" cy="16" r="1.6"/><path d="M7 12a2 2 0 0 1 2-1.5"/>',
-    "tooru-characters": '<path d="M12 3l9 17H3z"/><path d="M12 9v5M12 17v.5"/>',
-    "jodio-joestar": '<path d="M7 4c-2 4-3 5-3 7a3 3 0 0 0 6 0c0-2-1-3-3-7zM17 9c-2 4-3 5-3 7a3 3 0 0 0 6 0c0-2-1-3-3-7z"/>',
-    "john-rod": '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>',
-    "ringo-roadagain": '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="7.5" r="1.6"/><circle cx="12" cy="16.5" r="1.6"/><circle cx="8.1" cy="9.8" r="1.6"/><circle cx="15.9" cy="9.8" r="1.6"/><circle cx="8.1" cy="14.2" r="1.6"/><circle cx="15.9" cy="14.2" r="1.6"/>',
-    "jotaro-kujo": '<path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"/>',
-    "dio-characters": '<path d="M5 19L16 8l3-4-4 3L4 18z"/><path d="M3 21l2-2M8 13l3 3"/>',
-    "the-world-over-heaven": '<ellipse cx="12" cy="5" rx="6" ry="2"/><path d="M12 9l1.6 4.4L18 15l-4.4 1.6L12 21l-1.6-4.4L6 15l4.4-1.6z"/>',
-    "joseph-joestar": '<path d="M3 18c4-1 3-6 7-7s3-6 8-7"/><path d="M6 15l-1-2M9 11l2-1M12 9l-1-2M15 6l2 1M7 16l1 2"/>',
-    "jean-pierre-polnareff": '<path d="M4 20L17 7M17 7l3-4M15 5l4 4"/><path d="M6 15l3 3"/>',
-    "josuke-higashikata-4": '<path d="M12 3l7 7-7 11-7-11z"/><path d="M5 10h14M9 3.5L12 10l3-6.5"/>',
-    "yoshikage-kira": '<circle cx="11" cy="14" r="6.5"/><path d="M15.5 9.5L18 7"/><path d="M18 4v1.5M20.5 6.5H22M19.5 4.5l1-1"/>',
-    "killer-queen-bites-the-dust": '<path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v4h4"/><path d="M12 8v4l2.5 2"/>',
-    "okuyasu-nijimura": '<path d="M7 12V6a1.5 1.5 0 0 1 3 0v5M10 10V4.5a1.5 1.5 0 0 1 3 0V10M13 10V5.5a1.5 1.5 0 0 1 3 0V12M16 9a1.5 1.5 0 0 1 3 0v4a7 7 0 0 1-12 5l-3-4a1.5 1.5 0 0 1 2.4-1.8L7 14"/>',
-    "rohan-kishibe": '<path d="M12 6c-2-1.5-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-13c-3-.5-6 0-8 1.5zM12 6v13"/>',
-    "giorno-giovanna": '<ellipse cx="12" cy="13" rx="7" ry="8"/><path d="M12 5v16M9 3l3 2 3-2"/><circle cx="8.5" cy="11" r="1.2" fill="currentColor"/><circle cx="15.5" cy="11" r="1.2" fill="currentColor"/><circle cx="9" cy="16" r="1.2" fill="currentColor"/><circle cx="15" cy="16" r="1.2" fill="currentColor"/>',
-    "diavolo-characters": '<path d="M3 18L5 7l4.5 5L12 4l2.5 8L19 7l2 11z"/><path d="M3 21h18"/>',
-    "jolyne-cujoh": '<path d="M12 8v11"/><path d="M12 10C9 4 3 4 4 9s5 4 8 3M12 10c3-6 9-6 8-1s-5 4-8 3M12 13c-2 1-6 3-5 6s4 0 5-3M12 13c2 1 6 3 5 6s-4 0-5-3"/>',
-    "weather-report": '<path d="M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9z"/>',
-    "enrico-pucci": '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2"/><path d="M12 5.5a6.5 6.5 0 0 1 6.5 6.5"/>',
-    "c-moon": '<path d="M16 3.5A9 9 0 1 0 20.5 16 7 7 0 0 1 16 3.5z"/>',
-    "made-in-heaven": '<path d="M4 6l6 6-6 6M12 6l6 6-6 6"/><path d="M20 5v14"/>',
-    "kars-characters": '<path d="M5 20C8 13 13 7 20 4c-2 6-6 11-12 14z"/><path d="M5 20l-1 1"/>',
-    "ultimate-lifeform": '<path d="M12 9v12"/><path d="M12 10C9 6 6 5 2 6c2 2 3 4 6 5-2 0-3 1-4 3 3 0 5-1 8-3zM12 10c3-4 6-5 10-4-2 2-3 4-6 5 2 0 3 1 4 3-3 0-5-1-8-3z"/><circle cx="12" cy="6" r="2"/>'
-  };
-  var EXTRA_TH = { "golden-spin": ["#ffd650", "#c88a1e"] };
-  function charIcon(id, th){
-    var g = CHAR_ICONS[id];
-    var a = th[0], b = th[1] || th[0];
-    var h = String(a).replace("#", ""), lum = 0;
-    if (h.length === 6) lum = (0.299 * parseInt(h.substr(0, 2), 16) + 0.587 * parseInt(h.substr(2, 2), 16) + 0.114 * parseInt(h.substr(4, 2), 16)) / 255;
-    var ink = lum > 0.72 ? "#2a1f3d" : "#fff";
-    var body = g || ('<text x="12" y="16.5" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor" stroke="none">' + esc((byId[id] ? byId[id].title : "?").charAt(0)) + "</text>");
-    return '<span class="pi emb" style="--c:' + esc(a) + ";--c2:" + esc(b) + ";color:" + ink + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + body + "</svg></span>";
-  }
   function search(term){
     term = term.trim().toLowerCase();
     var list = [];
@@ -1104,7 +1108,7 @@ figure.vid figcaption{padding:10px 14px;font:600 11px var(--mono);letter-spacing
       html += '<div class="pal-g">' + esc(g) + "</div>";
       groups[g].forEach(function(h){
         var k = hits.length; hits.push(h);
-        var th = THEME[h.n.id] || (CHAR_ICONS[h.n.id] && (EXTRA_TH[h.n.id] || ["#5ae6ff", "#2878ff"]));
+        var th = charTheme(h.n.id);
         var ic = th ? charIcon(h.n.id, th) : '<span class="pi">' + icon(h.n.folder) + "</span>";
         html += '<a href="#' + h.n.id + '" role="option" data-k="' + k + '"' + (k === sel ? ' class="sel" aria-selected="true"' : "") + ">" + ic +
           "<span><b>" + hl(h.n.title, term.toLowerCase()) + "</b>" + (h.snip ? "<small>" + h.snip + "</small>" : "") + "</span><em>" + esc(h.n.sub || h.n.folder) + "</em></a>";

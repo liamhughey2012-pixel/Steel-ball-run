@@ -31,3 +31,18 @@ Client: `UI/EmoteClient`. Server: `EmoteService`. Remote: `Emote`. Poses: `TuskA
 - Each client snaps your character into the pose (with an overshoot) and holds it.
 - **ゴゴゴゴ** letters float and throb round you (after the rise, for Kars), and your line shows over your head.
 - **Ending:** moving, jumping or using any move ends the pose, and your character's own stance comes back.
+
+**The poses, reworked (v2):** every pose now has a real stance, with wide or crossed legs, the hips cocked, and the body twisted three-quarters to the camera.
+- **Jotaro:** points straight ahead with one hand at his cap brim.
+- **Josuke (4):** one hand on the pompadour, the other palm out.
+- **Josuke (8):** a deep crouching twist with an arm over his head.
+- **Joseph:** leans in, points up ("your next line is…") with a hand on his hip.
+- **Giorno:** a hand across his face, the other arm over his head, legs crossed.
+- **DIO:** leans back, one arm flung up and one out wide.
+- **Pucci:** one finger to heaven, a hand at his chest.
+- **Kars:** stands at the end chest out, arms spread and head back.
+
+Every emote now winds up first, with a quick crouch and the arms drawn in, then snaps into the pose with an overshoot. The colours in the renders below are only for reading them: red is the right arm, blue the left.
+
+![[emote_poses_1.png]]
+![[emote_poses_2.png]]

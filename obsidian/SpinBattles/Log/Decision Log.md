@@ -267,3 +267,8 @@ updated: 2026-11-22
   - **New StandBots options:** `TargetModels` (NPC targets), `Follow` (where to idle) and `SkipOutfits`.
   - **Outfits:** all 30 outfit modules skip a model marked `SkipOutfits`, so Jonathan keeps his own look.
   - **Targeting:** DIO and the zombies get `TargetModels = {Jonathan}`, so they fight back.
+
+## 2026-11-29: Character emblems in the Second Brain, better poses
+- **Emblems:** search results and the sidebar list show a unique emblem for each character and Stand form: a gradient tile in their colours with an SVG glyph (DIO's knife, Jotaro's star, Kars's blade and so on). Light colours get a dark glyph so it stays readable.
+- **Poses:** the 7 emote poses and Kars's final pose were rewritten with real stances (weight shift, a three-quarter twist, legs apart or crossed) and checked from the front, three-quarter and side in a forward-kinematics render.
+  - Each emote plays Idle → `EmoteWind` (a crouch) → the pose on a "Back" (overshoot) ease, instead of easing straight from idle.
