@@ -473,9 +473,20 @@ local function rollJobs()
 	progress = setmetatable({}, { __mode = "k" })
 end
 
+local QuestService
 local function jobProgress(player, jobType, amount)
 	if not isRealPlayer(player) or not amount or amount <= 0 then
 		return
+	end
+	-- Speedwagon's quests count the same things (QuestService).
+	if QuestService == nil then
+		local ok, mod = pcall(function()
+			return require(script.Parent.QuestService)
+		end)
+		QuestService = ok and mod or false
+	end
+	if QuestService and QuestService.progress then
+		pcall(QuestService.progress, player, jobType, amount)
 	end
 	local p = progress[player]
 	if not p then

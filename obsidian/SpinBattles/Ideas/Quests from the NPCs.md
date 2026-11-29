@@ -22,4 +22,6 @@ pitch: "Every NPC on the map gets a short quest line (the Butler, the Prison Gua
 |---|---|---|
 | World | Medium | Medium |
 
+**Started** (2026-11-29): Speedwagon gives a chain of 7 quests. See [[Speedwagon's Quests]]. The other NPCs could get theirs next.
+
 Back to [[Upcoming Ideas]].

@@ -367,3 +367,11 @@ The user asked for it to be easier to get.
 - **How it's built:**
   - **The link list:** it's baked into the page at build time (`GRAPH`, from the same backlinks the notes use), so the graph draws without waiting for `notes.json`.
   - **The drawing:** a small force layout in plain JS on a canvas, with no libraries. Pages of a section gather together, and it follows light/dark mode.
+
+## 2026-11-29: Speedwagon, the quest giver
+- `QuestService` spawns **Robert E. O. Speedwagon** by the bounty board, in his own Part 1 look, untouchable and anchored, with a Talk prompt.
+  - **The quests:** he hands out a chain of 7 (`TuskConfig.Quests.Speedwagon.List`).
+  - **Counting:** goals reuse BountyService's job counters (it now calls `QuestService.progress`) plus raid victories.
+  - **Saving:** progress is saved as JSON on the `SpeedwagonQuest` attribute (DataService).
+- `UI/QuestUI` shows his dialogue panel (typed lines; ACCEPT / TURN IN / GOODBYE), a quest tracker on the left, toasts, and a per-player ! or ? marker over his head.
+- **Testing:** the old bounty_server test harness fails the same way without this change, so that's a stale harness, not this feature.

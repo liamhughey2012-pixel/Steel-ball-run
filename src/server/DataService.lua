@@ -84,6 +84,7 @@ local function snapshot(player)
 	local crew = player:GetAttribute("Crew")
 	return {
 		Crew = (typeof(crew) == "string" and #crew < 4000) and crew or nil, -- (CrewService)
+		Quest = typeof(player:GetAttribute("SpeedwagonQuest")) == "string" and player:GetAttribute("SpeedwagonQuest") or nil, -- (QuestService)
 		Outfits = outfits,
 		Version = VERSION,
 		Cash = cash and cash.Value or 0,
@@ -112,6 +113,10 @@ local function apply(player, data)
 				player:SetAttribute(attr, v)
 			end
 		end
+	end
+	-- Where they are in Speedwagon's quests (QuestService).
+	if typeof(data.Quest) == "string" and #data.Quest < 500 then
+		player:SetAttribute("SpeedwagonQuest", data.Quest)
 	end
 	-- Their crew (CrewService brings it back).
 	if typeof(data.Crew) == "string" and #data.Crew < 4000 then
