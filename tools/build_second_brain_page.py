@@ -13,7 +13,7 @@ import markdown
 
 VAULT = "obsidian/SpinBattles"
 OUT = "second_brain_page"
-ORDER = ["Home", "Project", "Install", "Characters", "Systems", "World", "Assets", "Log", "Code"]
+ORDER = ["Home", "Project", "Install", "Characters", "Ideas", "Systems", "World", "Assets", "Log", "Code"]
 
 
 def slug(title):
@@ -338,9 +338,28 @@ def build_dashboard(notes, data):
                 line = line[:219].rsplit(" ", 1)[0] + "…"
             out.append('<li><time>%s</time><div><b>%s</b><p>%s</p></div></li>' % (esc(date), esc(title), esc(line)))
         out.append('</ol></section>')
+    # Upcoming ideas: cards with the pitch, kind, effort and impact.
+    ideas = [n for n in notes if n["folder"] == "Ideas" and n["title"] != "Upcoming Ideas"]
+    if ideas:
+        hub = by_title.get("Upcoming Ideas")
+        rank = {"High": 0, "Medium": 1, "Low": 2}
+        size = {"S": 0, "M": 1, "L": 2}
+        def ikey(n):
+            m, _ = frontmatter(n["raw"])
+            return (rank.get(m.get("impact", ""), 3), size.get(m.get("effort", ""), 3), n["title"].lower())
+        ideas.sort(key=ikey)
+        out.append('<section class="block ideas-block"><header class="block-head"><span class="idx">03</span><h2>Upcoming ideas</h2><p>%d ideas for what comes next, best bets first. %s</p></header><div class="ideas">' % (len(ideas), ('<a href="#%s">See them all &rarr;</a>' % hub["id"]) if hub else ""))
+        for i, n in enumerate(ideas, 1):
+            m, _ = frontmatter(n["raw"])
+            kind = m.get("kind", "idea")
+            effort = {"S": "Small", "M": "Medium", "L": "Large"}.get(m.get("effort", ""), "?")
+            impact = m.get("impact", "?")
+            pitch = m.get("pitch", "").strip('"').replace('\\"', '"')
+            out.append('<a class="idea" data-kind="%s" href="#%s"><span class="idea-n">%02d</span><span class="idea-kind">%s</span><b>%s</b><p>%s</p><span class="idea-meta"><i class="imp imp-%s">%s impact</i><i>%s effort</i></span></a>' % (esc(kind), n["id"], i, esc(kind), esc(n["title"]), esc(pitch), esc(impact.lower()), esc(impact), esc(effort)))
+        out.append('</div></section>')
     out.append('<div class="two">')
-    out.append(link_list("Systems", "Systems", "How the game works under the fights.", "03"))
-    out.append(link_list("World", "World", "The map and what lives on it.", "04"))
+    out.append(link_list("Systems", "Systems", "How the game works under the fights.", "04"))
+    out.append(link_list("World", "World", "The map and what lives on it.", "05"))
     out.append('</div>')
     out.append('</div>')
     return "".join(out), note_theme

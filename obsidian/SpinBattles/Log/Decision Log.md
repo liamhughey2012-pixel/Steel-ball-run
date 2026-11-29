@@ -200,3 +200,6 @@ updated: 2026-11-22
 - The World Over Heaven now comes from **DIO's Diary**, found in DIO's Mansion, instead of 3 corpse parts. Only DIO sees it glow and gets the prompt; the client enables the prompt and the server checks again. There's one copy, which moves to a different hiding spot 4 minutes after it's read. All of this lives in `TuskActs/OverHeaven` (`spawnDiary` / `takeDiary`). `TuskConfig.OverHeaven.CorpseParts` was replaced by `OverHeaven.Diary`.
 - **Mansion version 2:** a full rebuild with a court, fountain and statue, gardens, a marble hall, throne, library and bedchamber wings, and a crypt. `buildExtras` now rebuilds any district whose `Version` attribute is older, so saved maps get the new Mansion.
 - The Second Brain was given a full-site premium pass (see the page).
+
+## 2026-11-29: Upcoming Ideas section
+- New vault folder `Ideas/` with 15 idea notes and an [[Upcoming Ideas]] overview. Each note has `kind`, `effort`, `impact` and `pitch` in its frontmatter. On the Second Brain dashboard they show as section 03, "Upcoming ideas": cards sorted by impact, then effort. Idea notes get a sunset-and-lightbulb header.
