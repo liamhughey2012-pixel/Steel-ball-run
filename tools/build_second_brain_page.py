@@ -449,6 +449,8 @@ def main():
         # Drop a leading "# Title" (the page shows its own).
         body = re.sub(r"\A# .*\n", "", body)
         def convert(body):
+            # Video embeds ![[file.mp4]]: a player with the caption below.
+            body = re.sub(r"!\[\[([^\]|]+?\.(?:mp4|webm|mov))(?:\|([^\]]*))?\]\]", lambda m: '<figure class="vid"><video controls playsinline preload="metadata" src="assets/%s"></video><figcaption>%s</figcaption></figure>' % (m.group(1).replace(" ", "%20"), html.escape(m.group(2) or "Reference clip")), body)
             # Image embeds ![[file.png]].
             body = re.sub(r"!\[\[([^\]|]+?\.(?:png|jpg|jpeg|gif))(?:\|[^\]]*)?\]\]", lambda m: '<img class="shot" alt="%s" src="assets/%s" loading="lazy">' % (html.escape(m.group(1)), m.group(1).replace(" ", "%20")), body)
 
@@ -492,7 +494,7 @@ def main():
         shutil.rmtree(OUT)
     os.makedirs(os.path.join(OUT, "assets"))
     for f in os.listdir(os.path.join(VAULT, "Assets")):
-        if f.lower().endswith((".png", ".jpg", ".jpeg", ".gif")):
+        if f.lower().endswith((".png", ".jpg", ".jpeg", ".gif", ".mp4", ".webm", ".mov")):
             shutil.copy(os.path.join(VAULT, "Assets", f), os.path.join(OUT, "assets", f))
     with open(os.path.join(OUT, "notes.json"), "w", encoding="utf-8") as fh:
         fh.write("[\n" + ",\n".join(json.dumps(d, ensure_ascii=False) for d in data) + "\n]\n")

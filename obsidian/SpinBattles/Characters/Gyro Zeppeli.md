@@ -38,6 +38,10 @@ Gyro's Stand is **Ball Breaker** (character card and dropdown say so; not "Steel
 ## With the Saint's Corpse EYES (Act 29)
 While Gyro holds the corpse's **Eyes**, he puts them to use: the eye is set into his steel ball. His face stays as normal; the eye in his face was removed on 2026-11-28.
 
+**Reference: the anime clip the cutscene is built from** (the user's recording). Every shot length and colour in the cutscene is matched to this:
+
+![[gyro_eyes_reference_clip.mp4|Reference clip · Gyro gets the Saint's Corpse eyes (10.75 s)]]
+
 **The cutscene (2026-11-28; rebuilt frame by frame against the user's anime clip):** when *you* pick up the Eyes as Gyro. It lasts 10.75 s, exactly as long as the clip, and every shot length is measured from it:
 1. **0.00–0.40 s, wide:** from high in front, he kneels in the dunes. The picture fades in from dark into a bright cyan-teal grade, and his long hair and a green cape whip to the side in the wind, with sand and streaks blowing past.
 2. **0.40–1.57 s, his palm:** close on his cupped hand. The Saint's eyes have melted into glowing pale-cyan liquid, with three thin streams running out between his fingers and drops falling. There's no eyeball here, just as in the clip.
