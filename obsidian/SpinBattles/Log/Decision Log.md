@@ -289,3 +289,11 @@ updated: 2026-11-22
 ## 2026-11-29: Vampire DIO's look and moves, no friendly fire in raids
 - **The boss:** `RaidBoss` gives the boss his own Vampire DIO outfit (with `SkipOutfits`) and 3 telegraphed vampire moves through the StandBots `Attack` hook: Stingy Eyes (a line), Vaporization Freezing (a ring) and Blood Drain (a lunge that heals him). Phase 3 enrages him.
 - **The team tag:** CombatAdapter `canBeHit` refuses hits between characters with the same `RaidTeam`: the party plus Jonathan on one side, DIO plus the zombies on the other.
+
+## 2026-11-29: Raid victory cutscene; Spin_Client break in VFXLib.part
+- **The victory cutscene:** DIO's death gets its own cutscene: a scream, then the sunrise turning him to dust, then "IT'S OVER, DIO!". It plays before the lineup.
+  - **On the server:** `RaidService.bossDown` clears the zombies, makes the party invulnerable, and waits `DeathCutscene` seconds before `endRaid(true)`.
+  - **No misfires:** the raid's watch loop no longer fails the raid or changes phase during it.
+- **The client break:** Studio stopped in `VFXLib.part` at `p[k] = v`. I couldn't see the error text, so I made `part` defensive:
+  - **Bad values:** each property is set inside a `pcall`. A bad value is skipped and reported once in Output with a traceback ("[Spin VFX] skipped a bad effect setting").
+  - **Runaway loops:** a guard yields if an effect builds more than 3000 parts in a frame. A runaway loop, such as a trail to someone flung to an infinite position, would otherwise time the script out.

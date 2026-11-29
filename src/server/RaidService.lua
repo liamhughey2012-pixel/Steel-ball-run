@@ -570,7 +570,7 @@ local function watch(r)
 			-- The boss: phases.
 			local boss = r.Boss
 			local hum = boss and boss.Humanoid
-			if hum then
+			if hum and not r.Ending then -- (DIO down: the cutscene, then victory)
 				local frac = hum.Health / math.max(1, hum.MaxHealth)
 				local extra = math.max(0, #r.Party.Members - 1)
 				if r.Phase == 1 and frac <= 0.66 then
@@ -610,16 +610,56 @@ local function watch(r)
 					send(p, "Out", {})
 				end
 			end
-			if aliveCount(r) == 0 then
+			if aliveCount(r) == 0 and not r.Ending then
 				r.FailReason = "THE PARTY FELL"
 				endRaid(false)
 				return
 			end
-			if now() > r.Deadline then
+			if now() > r.Deadline and not r.Ending then
 				r.FailReason = "OUT OF TIME"
 				endRaid(false)
 				return
 			end
+		end
+	end)
+end
+
+-- DIO falls: the zombies crumble, the party can't be hurt, and everyone in
+-- it sees the death cutscene (the sun rises; he turns to dust). Then the
+-- victory lineup.
+function RaidService.bossDown(r)
+	r.Ending = true
+	local B = standBots()
+	for _, m in ipairs(r.Minions) do
+		if B then
+			B.removeCustom(m)
+		end
+	end
+	r.Minions = {}
+	local model = r.Boss and r.Boss.Model
+	local root = model and model:FindFirstChild("HumanoidRootPart")
+	local pos = root and root.Position or r.Arena.Boss
+	local time = cfg.DeathCutscene or 5
+	for p in pairs(r.Alive) do
+		local c = r.Characters[p]
+		if c then
+			c:SetAttribute(S.Adapter and S.Adapter.Settings and S.Adapter.Settings.IFrameAttribute or "IFrames", true)
+		end
+		local state = S.States and S.States[p]
+		if state and S.lock then
+			S.lock(state, time)
+		end
+		send(p, "BossDown", { Boss = model, Position = pos, Time = time, Name = cfg.BossName or "VAMPIRE DIO" })
+	end
+	task.delay(time, function()
+		for p in pairs(r.Alive) do
+			local c = r.Characters[p]
+			if c then
+				c:SetAttribute(S.Adapter and S.Adapter.Settings and S.Adapter.Settings.IFrameAttribute or "IFrames", nil)
+			end
+		end
+		if raid == r then
+			endRaid(true)
 		end
 	end)
 end
@@ -733,8 +773,8 @@ local function begin(party)
 			TargetModels = npcTargets(r, false),
 			Aggro = 400, Leash = 600,
 			OnDied = function()
-				if raid == r then
-					endRaid(true)
+				if raid == r and not r.Ending then
+					RaidService.bossDown(r)
 				end
 			end,
 		})

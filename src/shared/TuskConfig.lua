@@ -151,6 +151,7 @@ TuskConfig.Cutscenes = {
 	LoveTrain = true, -- Funny Valentine completing the Saint's Corpse: the parts fly into him, the wall of light comes down, D4C -LOVE TRAIN-
 	JohnnyArm = true, -- Johnny taking the Saint's Corpse LEFT ARM: Tusk Act 1's first appearance, out of his palm (the anime clip)
 	RaidLineup = true, -- the raid party lineup shots (start and 'The End?')
+	RaidVictory = true, -- DIO's death in the raid: the sun rises and he turns to dust
 	DevilsPalm = true, -- the Palm's Awakening: a short cinematic for whoever is awakened
 	KarsUlt = true, -- Kars: Shining Blade Storm
 	UltimateLifeform = true, -- the Red Stone of Aja: Kars becomes the Ultimate Lifeform
@@ -2587,6 +2588,7 @@ TuskConfig.Raid = {
 	Ally = { -- Jonathan: Hamon punches, plus SUNLIGHT YELLOW OVERDRIVE every few seconds
 		WalkSpeed = 19, OverdriveRange = 9, OverdriveEvery = 4.5, OverdriveDamage = 30, -- (x2 on DIO and his zombies)
 	},
+	DeathCutscene = 5, -- DIO's death cutscene (the sun rises, he turns to dust) before the victory lineup
 	VictoryStay = 8, -- seconds in the hall after DIO falls before everyone goes back
 }
 

@@ -168,7 +168,35 @@ end
 ---------------------------------------------------------------------------
 -- Primitives
 ---------------------------------------------------------------------------
+local warnedProps = {}
+local function badProp(k, v, err)
+	local key = tostring(k) .. ":" .. typeof(v)
+	if warnedProps[key] then
+		return
+	end
+	warnedProps[key] = true
+	warn(string.format("[Spin VFX] skipped a bad effect setting %s = %s (%s)\n%s", tostring(k), tostring(v), tostring(err), debug.traceback("", 3)))
+end
+
+-- Runaway guard: an effect stuck in a loop building parts (e.g. a trail to
+-- someone at a broken, infinite position) would freeze the client until the
+-- script timed out. Past a sane number of parts in one frame it warns once
+-- and yields, so the game keeps running.
+local partsThisFrame, warnedRunaway = 0, false
+local PARTS_PER_FRAME = 3000
+RunService.Heartbeat:Connect(function()
+	partsThisFrame = 0
+end)
+
 function VFXLib.part(props)
+	partsThisFrame = partsThisFrame + 1
+	if partsThisFrame > PARTS_PER_FRAME then
+		if not warnedRunaway then
+			warnedRunaway = true
+			warn("[Spin VFX] an effect made over " .. PARTS_PER_FRAME .. " parts in one frame; slowing it down\n" .. debug.traceback("", 2))
+		end
+		pcall(task.wait)
+	end
 	local p = Instance.new("Part")
 	p.Anchored = true
 	p.CanCollide = false
@@ -179,12 +207,23 @@ function VFXLib.part(props)
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
 	p.Size = Vector3.new(0.2, 0.2, 0.2)
+	-- (Each property is set safely: one bad value from an effect, e.g. a
+	-- missing colour, is skipped and reported once in Output instead of
+	-- stopping the whole client script.)
+	local parent
 	for k, v in pairs(props or {}) do
-		p[k] = v
+		if k == "Parent" then
+			parent = v
+		else
+			local ok, err = pcall(function()
+				p[k] = v
+			end)
+			if not ok then
+				badProp(k, v, err)
+			end
+		end
 	end
-	if not p.Parent then
-		p.Parent = folder
-	end
+	p.Parent = parent or folder
 	return p
 end
 

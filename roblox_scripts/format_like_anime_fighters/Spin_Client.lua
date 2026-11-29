@@ -282,6 +282,7 @@ TuskConfig.Cutscenes = {
 	LoveTrain = true, -- Funny Valentine completing the Saint's Corpse: the parts fly into him, the wall of light comes down, D4C -LOVE TRAIN-
 	JohnnyArm = true, -- Johnny taking the Saint's Corpse LEFT ARM: Tusk Act 1's first appearance, out of his palm (the anime clip)
 	RaidLineup = true, -- the raid party lineup shots (start and 'The End?')
+	RaidVictory = true, -- DIO's death in the raid: the sun rises and he turns to dust
 	DevilsPalm = true, -- the Palm's Awakening: a short cinematic for whoever is awakened
 	KarsUlt = true, -- Kars: Shining Blade Storm
 	UltimateLifeform = true, -- the Red Stone of Aja: Kars becomes the Ultimate Lifeform
@@ -640,6 +641,7 @@ TuskConfig.Raid = {
 	Ally = { -- Jonathan: Hamon punches, plus SUNLIGHT YELLOW OVERDRIVE every few seconds
 		WalkSpeed = 19, OverdriveRange = 9, OverdriveEvery = 4.5, OverdriveDamage = 30, -- (x2 on DIO and his zombies)
 	},
+	DeathCutscene = 5, -- DIO's death cutscene (the sun rises, he turns to dust) before the victory lineup
 	VictoryStay = 8, -- seconds in the hall after DIO falls before everyone goes back
 }
 TuskConfig.RequiemArrow = {
@@ -10770,7 +10772,9 @@ __modules["RaidUI"] = function()
 	    the end of their journey (TuskConfig.Cutscenes.RaidLineup)
 	  * in the raid: VAMPIRE DIO's health bar at the top (phase pips), the
 	    party down the left with their health
-	  * the end: the lineup again on the rubble, an "Achievement Made! /
+	  * DIO's death (the victory cutscene): he screams, the sun breaks
+	    through the hall, and he crumbles into dust ("IT'S OVER, DIO!")
+	  * the end: the lineup again in the hall, an "Achievement Made! /
 	    The End?" toast, and the reward; or "THE RAID FAILED"
 ]]
 
@@ -11361,6 +11365,177 @@ local function stepPose()
 end
 
 ---------------------------------------------------------------------------
+-- DIO's death: the victory cutscene (before the lineup)
+--   1. close and low on his face as he screams, head thrown back, red
+--      light flaring: "WRYYYYYYYY—!"
+--   2. wide: a shaft of golden sunlight breaks through the hall and hits
+--      him; he goes grey and crumbles into ash, piece by piece:
+--      "THE SUN RISES" / "VAMPIRE DIO TURNS TO DUST"
+--   3. the dust settling where he stood: "IT'S OVER, DIO!"
+-- Everything here is on this client only (a copy of DIO; the real one is
+-- hidden), so it's the same for everyone and costs the server nothing.
+---------------------------------------------------------------------------
+local SUN = Color3.fromRGB(255, 226, 140)
+local ASH = Color3.fromRGB(120, 112, 108)
+
+local function tween(obj, time, goal, style)
+	pcall(function()
+		game:GetService("TweenService"):Create(obj, TweenInfo.new(time, style or Enum.EasingStyle.Quad, Enum.EasingDirection.Out), goal):Play()
+	end)
+end
+
+local function fxPart(props, life)
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Material = Enum.Material.Neon
+	for k, v in pairs(props) do
+		p[k] = v
+	end
+	p.Parent = workspace
+	if life then
+		task.delay(life, function()
+			p:Destroy()
+		end)
+	end
+	return p
+end
+
+local function deathCutscene(data)
+	local cc = TuskConfig.Cutscenes or {}
+	local boss = data.Boss
+	local pos = typeof(data.Position) == "Vector3" and data.Position or nil
+	if not pos then
+		return
+	end
+	local total = data.Time or 5
+	-- A copy of DIO to pose and crumble; the real one is hidden here.
+	local copy
+	if typeof(boss) == "Instance" and boss.Parent then
+		local was = boss.Archivable
+		boss.Archivable = true
+		local ok, c = pcall(function()
+			return boss:Clone()
+		end)
+		boss.Archivable = was
+		if ok and c then
+			copy = c
+			for _, d in ipairs(copy:GetDescendants()) do
+				if d:IsA("BasePart") then
+					d.Anchored = true
+					d.CanCollide = false
+				elseif d:IsA("Script") or d:IsA("LocalScript") or d:IsA("BillboardGui") then
+					d:Destroy()
+				end
+			end
+			local hum = copy:FindFirstChildOfClass("Humanoid")
+			if hum then
+				hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+				hum.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+			end
+			copy.Name = "DioDeath"
+			copy.Parent = workspace
+			for _, d in ipairs(boss:GetDescendants()) do
+				if d:IsA("BasePart") then
+					d.LocalTransparencyModifier = 1
+				elseif d:IsA("ParticleEmitter") or d:IsA("PointLight") then
+					pcall(function()
+						d.Enabled = false
+					end)
+				end
+			end
+			-- Head back, arms flung wide: the scream.
+			pcall(TuskAnimation.poseClone, copy, boss, "PoseDio")
+		end
+	end
+	local root = copy and copy:FindFirstChild("HumanoidRootPart")
+	local head = copy and copy:FindFirstChild("Head")
+	local face = head and head.Position or (pos + Vector3.new(0, 4, 0))
+	local look = root and root.CFrame.LookVector or Vector3.new(0, 0, 1)
+	look = Vector3.new(look.X, 0, look.Z)
+	look = look.Magnitude > 0.01 and look.Unit or Vector3.new(0, 0, 1)
+	local side = Vector3.new(look.Z, 0, -look.X)
+
+	-- 1. The scream: red flare round him.
+	local flare = fxPart({ Shape = Enum.PartType.Ball, Size = Vector3.new(4, 4, 4), CFrame = CFrame.new(face), Color = Color3.fromRGB(255, 30, 40), Transparency = 0.4 }, 1.6)
+	tween(flare, 1.5, { Size = Vector3.new(22, 22, 22), Transparency = 1 })
+
+	-- 2. The sun breaks in, and he crumbles.
+	local t2 = total * 0.32
+	task.delay(t2, function()
+		local top = pos + Vector3.new(0, 70, 30)
+		local shaft = fxPart({ Size = Vector3.new(1, 1, 1), CFrame = CFrame.lookAt((top + pos) / 2, pos), Color = SUN, Transparency = 0.2 }, total - t2 + 0.5)
+		shaft.Size = Vector3.new(0.5, 0.5, (top - pos).Magnitude)
+		tween(shaft, 0.5, { Size = Vector3.new(9, 9, (top - pos).Magnitude), Transparency = 0.45 })
+		local glow = Instance.new("PointLight")
+		glow.Color = SUN
+		glow.Range = 40
+		glow.Brightness = 4
+		glow.Parent = shaft
+		local pool = fxPart({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.2, 2, 2), CFrame = CFrame.new(pos - Vector3.new(0, 2.5, 0)) * CFrame.Angles(0, 0, math.pi / 2), Color = SUN, Transparency = 0.3 }, total - t2 + 0.5)
+		tween(pool, 0.6, { Size = Vector3.new(0.2, 16, 16) })
+		if not copy then
+			return
+		end
+		-- He goes grey...
+		local pieces = {}
+		for _, d in ipairs(copy:GetDescendants()) do
+			if d:IsA("BasePart") and d.Name ~= "HumanoidRootPart" then
+				table.insert(pieces, d)
+				tween(d, 0.6, { Color = ASH })
+				pcall(function()
+					d.Material = Enum.Material.Sand
+				end)
+			elseif d:IsA("ParticleEmitter") or d:IsA("Light") then
+				d:Destroy()
+			end
+		end
+		-- ...then crumbles from the top down, piece by piece.
+		table.sort(pieces, function(a, b)
+			return a.Position.Y > b.Position.Y
+		end)
+		for i, piece in ipairs(pieces) do
+			task.delay(0.6 + i / #pieces * 1.4, function()
+				if not piece.Parent then
+					return
+				end
+				local drop = piece.Position - Vector3.new(math.random() - 0.5, 2 + math.random() * 2, math.random() - 0.5)
+				tween(piece, 0.7, { CFrame = CFrame.new(drop) * CFrame.Angles(math.random() * 3, math.random() * 3, math.random() * 3), Size = piece.Size * 0.3, Transparency = 1 })
+				for _ = 1, 2 do
+					local ash = fxPart({ Size = Vector3.new(0.3, 0.3, 0.3), CFrame = CFrame.new(piece.Position), Color = ASH, Material = Enum.Material.Sand }, 1.3)
+					tween(ash, 1.2, { CFrame = CFrame.new(piece.Position + Vector3.new((math.random() - 0.5) * 4, 3 + math.random() * 3, (math.random() - 0.5) * 4)), Transparency = 1 })
+				end
+			end)
+		end
+	end)
+	task.delay(total + 0.5, function()
+		if copy then
+			copy:Destroy()
+		end
+	end)
+
+	if cc.Enabled == false or cc.RaidVictory == false then
+		Cinematic.title("THE SUN RISES", "VAMPIRE DIO TURNS TO DUST", SUN, "IT'S OVER, DIO!", 2.5)
+		return
+	end
+	Cutscenes.play({
+		-- Close and low on his face, pushing in.
+		{ From = CFrame.lookAt(face + look * 7 - Vector3.new(0, 2, 0), face), To = CFrame.lookAt(face + look * 4.5 - Vector3.new(0, 1.4, 0), face), Time = total * 0.32, FOV = { 50, 42 },
+			Title = "WRYYYYYYYY—!", Subtitle = string.upper(tostring(data.Name or "VAMPIRE DIO")), Color = Color3.fromRGB(255, 60, 60) },
+		-- Wide from the side as the sunlight hits him.
+		{ From = CFrame.lookAt(pos + side * 26 + look * 8 + Vector3.new(0, 6, 0), pos + Vector3.new(0, 3, 0)), To = CFrame.lookAt(pos + side * 20 + look * 10 + Vector3.new(0, 4, 0), pos + Vector3.new(0, 2, 0)), Time = total * 0.46, FOV = { 60, 56 },
+			Title = "THE SUN RISES", Subtitle = "VAMPIRE DIO TURNS TO DUST", Color = SUN },
+		-- The dust settling.
+		{ From = CFrame.lookAt(pos + look * 10 + Vector3.new(0, 3, 0), pos - Vector3.new(0, 1, 0)), To = CFrame.lookAt(pos + look * 8 + Vector3.new(0, 2, 0), pos - Vector3.new(0, 1.5, 0)), Time = total * 0.22, FOV = { 55, 55 },
+			Title = "IT'S OVER, DIO!", Color = Color3.new(1, 1, 1) },
+	}, { Priority = 3, Skippable = true })
+end
+RaidUI.deathCutscene = deathCutscene
+
+---------------------------------------------------------------------------
 -- Events
 ---------------------------------------------------------------------------
 local function onEvent(kind, data)
@@ -11439,6 +11614,9 @@ local function onEvent(kind, data)
 		partyHud.Visible = false
 		inRaid = false
 		Cinematic.title("YOU'RE DOWN", "OUT OF THE RAID", RED, "YOUR PARTY FIGHTS ON", 2)
+	elseif kind == "BossDown" then
+		bossBar.Visible = false
+		deathCutscene(data)
 	elseif kind == "Victory" then
 		bossBar.Visible = false
 		partyHud.Visible = false
@@ -20063,7 +20241,35 @@ end
 ---------------------------------------------------------------------------
 -- Primitives
 ---------------------------------------------------------------------------
+local warnedProps = {}
+local function badProp(k, v, err)
+	local key = tostring(k) .. ":" .. typeof(v)
+	if warnedProps[key] then
+		return
+	end
+	warnedProps[key] = true
+	warn(string.format("[Spin VFX] skipped a bad effect setting %s = %s (%s)\n%s", tostring(k), tostring(v), tostring(err), debug.traceback("", 3)))
+end
+
+-- Runaway guard: an effect stuck in a loop building parts (e.g. a trail to
+-- someone at a broken, infinite position) would freeze the client until the
+-- script timed out. Past a sane number of parts in one frame it warns once
+-- and yields, so the game keeps running.
+local partsThisFrame, warnedRunaway = 0, false
+local PARTS_PER_FRAME = 3000
+RunService.Heartbeat:Connect(function()
+	partsThisFrame = 0
+end)
+
 function VFXLib.part(props)
+	partsThisFrame = partsThisFrame + 1
+	if partsThisFrame > PARTS_PER_FRAME then
+		if not warnedRunaway then
+			warnedRunaway = true
+			warn("[Spin VFX] an effect made over " .. PARTS_PER_FRAME .. " parts in one frame; slowing it down\n" .. debug.traceback("", 2))
+		end
+		pcall(task.wait)
+	end
 	local p = Instance.new("Part")
 	p.Anchored = true
 	p.CanCollide = false
@@ -20074,12 +20280,23 @@ function VFXLib.part(props)
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
 	p.Size = Vector3.new(0.2, 0.2, 0.2)
+	-- (Each property is set safely: one bad value from an effect, e.g. a
+	-- missing colour, is skipped and reported once in Output instead of
+	-- stopping the whole client script.)
+	local parent
 	for k, v in pairs(props or {}) do
-		p[k] = v
+		if k == "Parent" then
+			parent = v
+		else
+			local ok, err = pcall(function()
+				p[k] = v
+			end)
+			if not ok then
+				badProp(k, v, err)
+			end
+		end
 	end
-	if not p.Parent then
-		p.Parent = folder
-	end
+	p.Parent = parent or folder
 	return p
 end
 

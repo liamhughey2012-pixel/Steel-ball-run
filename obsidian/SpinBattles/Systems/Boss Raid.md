@@ -69,3 +69,13 @@ Numbers: `TuskConfig.Raid.Boss`.
   - This covers every move, area attacks and ultimates included.
 - **The boss side:** DIO and his zombies share a different tag, so his freeze and beams can't hurt his own zombies.
 - **Removing the tag:** it's removed when you go down or the raid ends. Outside a raid, nothing changes.
+
+## The victory cutscene (DIO's death)
+When Vampire DIO falls, the zombies crumble at once and the party can't be hurt, then everyone in it sees a 5 s cutscene:
+1. **The scream:** close and low on his face, his head thrown back and arms flung wide, with a red flare. "WRYYYYYYYY—!"
+2. **The sun rises:** a shaft of golden sunlight breaks into the hall and pools round him. He goes grey and crumbles into ash, piece by piece from the top down. "THE SUN RISES" / "VAMPIRE DIO TURNS TO DUST".
+3. **It's over:** the dust settling where he stood. "IT'S OVER, DIO!"
+
+Then the victory lineup ("THE END?"), the "Achievement Made!" toast and the reward follow as before.
+- **Client-only:** the crumbling DIO is a copy on each client, and the real one is hidden.
+- **Settings:** the length is `TuskConfig.Raid.DeathCutscene`, and `TuskConfig.Cutscenes.RaidVictory = false` turns it off (a title card plays instead).
