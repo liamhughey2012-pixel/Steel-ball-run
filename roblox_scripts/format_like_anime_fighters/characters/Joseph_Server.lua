@@ -365,6 +365,9 @@ local Players = game:GetService("Players")
 local JosephOutfit = {}
 JosephOutfit.Act = 22
 
+local OutfitVariants = __require("OutfitVariants")
+local WHO = "Joseph" -- (for its alternate looks)
+
 local C = {
 	Hat = Color3.fromRGB(196, 166, 112),
 	HatShade = Color3.fromRGB(160, 130, 84),
@@ -508,7 +511,7 @@ local function body(character, outfit)
 	end
 end
 
-function JosephOutfit.apply(character)
+function JosephOutfit.applyLook(character)
 	if character:FindFirstChild("JosephOutfit") then
 		return
 	end
@@ -533,6 +536,16 @@ function JosephOutfit.apply(character)
 	outfit.Parent = character
 	headPieces(head, outfit)
 	body(character, outfit)
+end
+
+-- Built in the look chosen for this character (OutfitVariants), then the colours go back.
+function JosephOutfit.apply(character)
+	local restore = OutfitVariants.push(C, WHO, character)
+	local ok, err = pcall(JosephOutfit.applyLook, character)
+	restore()
+	if not ok then
+		warn("[JosephOutfit] " .. tostring(err))
+	end
 end
 
 function JosephOutfit.remove(character)
@@ -565,6 +578,11 @@ local function watch(character)
 		end
 	end
 	character:GetAttributeChangedSignal("TuskAct"):Connect(update)
+	-- A different look chosen: rebuild in it.
+	character:GetAttributeChangedSignal("OutfitVariant"):Connect(function()
+		JosephOutfit.remove(character)
+		update()
+	end)
 	update()
 end
 

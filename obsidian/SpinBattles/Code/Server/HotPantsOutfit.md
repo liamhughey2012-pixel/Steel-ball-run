@@ -50,6 +50,9 @@ local Players = game:GetService("Players")
 local HotPantsOutfit = {}
 HotPantsOutfit.Act = 10
 
+local OutfitVariants = require(game:GetService("ReplicatedStorage"):WaitForChild("SpinShared").OutfitVariants)
+local WHO = "HotPants" -- (for its alternate looks)
+
 local C = {
 	Hair = Color3.fromRGB(206, 112, 188),
 	HairDark = Color3.fromRGB(160, 80, 150),
@@ -232,7 +235,7 @@ local function body(character, outfit)
 	end
 end
 
-function HotPantsOutfit.apply(character)
+function HotPantsOutfit.applyLook(character)
 	if character:FindFirstChild("HotPantsOutfit") then
 		return
 	end
@@ -257,6 +260,16 @@ function HotPantsOutfit.apply(character)
 	outfit.Parent = character
 	headPieces(head, outfit)
 	body(character, outfit)
+end
+
+-- Built in the look chosen for this character (OutfitVariants), then the colours go back.
+function HotPantsOutfit.apply(character)
+	local restore = OutfitVariants.push(C, WHO, character)
+	local ok, err = pcall(HotPantsOutfit.applyLook, character)
+	restore()
+	if not ok then
+		warn("[HotPantsOutfit] " .. tostring(err))
+	end
 end
 
 function HotPantsOutfit.remove(character)
@@ -289,6 +302,11 @@ local function watch(character)
 		end
 	end
 	character:GetAttributeChangedSignal("TuskAct"):Connect(update)
+	-- A different look chosen: rebuild in it.
+	character:GetAttributeChangedSignal("OutfitVariant"):Connect(function()
+		HotPantsOutfit.remove(character)
+		update()
+	end)
 	update()
 end
 

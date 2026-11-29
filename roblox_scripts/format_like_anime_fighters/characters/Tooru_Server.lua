@@ -541,6 +541,9 @@ local Players = game:GetService("Players")
 local TooruOutfit = {}
 TooruOutfit.Act = 16
 
+local OutfitVariants = __require("OutfitVariants")
+local WHO = "Tooru" -- (for its alternate looks)
+
 local C = {
 	Hat = Color3.fromRGB(24, 22, 30),
 	HatShade = Color3.fromRGB(40, 38, 52),
@@ -730,7 +733,7 @@ local function body(character, outfit)
 	end
 end
 
-function TooruOutfit.apply(character)
+function TooruOutfit.applyLook(character)
 	if character:FindFirstChild("TooruOutfit") then
 		return
 	end
@@ -755,6 +758,16 @@ function TooruOutfit.apply(character)
 	outfit.Parent = character
 	headPieces(head, outfit)
 	body(character, outfit)
+end
+
+-- Built in the look chosen for this character (OutfitVariants), then the colours go back.
+function TooruOutfit.apply(character)
+	local restore = OutfitVariants.push(C, WHO, character)
+	local ok, err = pcall(TooruOutfit.applyLook, character)
+	restore()
+	if not ok then
+		warn("[TooruOutfit] " .. tostring(err))
+	end
 end
 
 function TooruOutfit.remove(character)
@@ -787,6 +800,11 @@ local function watch(character)
 		end
 	end
 	character:GetAttributeChangedSignal("TuskAct"):Connect(update)
+	-- A different look chosen: rebuild in it.
+	character:GetAttributeChangedSignal("OutfitVariant"):Connect(function()
+		TooruOutfit.remove(character)
+		update()
+	end)
 	update()
 end
 

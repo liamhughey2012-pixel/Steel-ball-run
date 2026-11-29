@@ -12,7 +12,7 @@ updated: 2026-11-22
 | **Put it in** | `ServerScriptService › SpinServer` |
 | **Exact name** | `ArrowService` (capitals matter) |
 
-**What it does:** THE REQUIEM ARROW. Every few minutes (TuskConfig.RequiemArrow.Every) an arrow turns up at a random spot in the desert: on open, low ground, never on the mountains or in water. For its first few seconds (HighlightTime) a purple Highlight shows it through walls, then it fades and it's an ordinary-looking arrow stuck in the sand: no glow, no beam, no light, no map marker. Everyone is told one has appeared (WorldFX "RequiemArrow"), and the bounty board posts a contract for it (BountyService). Hold E next to it to take it: playing POLNAREFF (Silver Chariot): it pierces Silver Chariot and it becomes SILVER CHARIOT REQUIEM (Act 24) until he goes down; Giorno's Gold Experience becomes GOLD EXPERIENCE REQUIEM (Act 31) anyone else: THE ARROW'S BLESSING (hit harder, take less, faster, quicker ultimate) for a while An arrow nobody takes vanishes when the next one turns up somewhere else. Hooks: ArrowService.OnTaken = { function(player) ... }, ArrowService.OnSpawned / OnVanished = { function() ... }.
+**What it does:** THE REQUIEM ARROW. Every few minutes (TuskConfig.RequiemArrow.Every) an arrow turns up at a random spot in the desert: on open, low ground, never on the mountains or in water. For its first few seconds (HighlightTime) a purple Highlight shows it through walls, then it fades and it's an ordinary-looking arrow stuck in the sand: no glow, no beam, no light, no map marker. Everyone is told one has appeared (WorldFX "RequiemArrow"), and the bounty board posts a contract for it (BountyService). Hold E next to it to take it: playing POLNAREFF (Silver Chariot): it pierces Silver Chariot and it becomes SILVER CHARIOT REQUIEM (Act 24) until he goes down; Giorno's Gold Experience becomes GOLD EXPERIENCE REQUIEM (Act 31); Kira's Killer Queen becomes KILLER QUEEN: BITES THE DUST (Act 40) anyone else: THE ARROW'S BLESSING (hit harder, take less, faster, quicker ultimate) for a while An arrow nobody takes vanishes when the next one turns up somewhere else. Hooks: ArrowService.OnTaken = { function(player) ... }, ArrowService.OnSpawned / OnVanished = { function() ... }.
 
 ## How to add it
 1. In Studio's Explorer, find **SpinServer** (ServerScriptService › SpinServer).
@@ -37,7 +37,8 @@ Back to [[Where To Put Code]]
 	Hold E next to it to take it:
 	  * playing POLNAREFF (Silver Chariot): it pierces Silver Chariot and it
 	    becomes SILVER CHARIOT REQUIEM (Act 24) until he goes down; Giorno's
-	    Gold Experience becomes GOLD EXPERIENCE REQUIEM (Act 31)
+	    Gold Experience becomes GOLD EXPERIENCE REQUIEM (Act 31); Kira's
+	    Killer Queen becomes KILLER QUEEN: BITES THE DUST (Act 40)
 	  * anyone else: THE ARROW'S BLESSING (hit harder, take less, faster,
 	    quicker ultimate) for a while
 	An arrow nobody takes vanishes when the next one turns up somewhere else.
@@ -279,6 +280,8 @@ local REQUIEM_OF = {
 	-- cutscene, 3.8 s in; he's protected while the whole 11.4 s cutscene plays.)
 	Polnareff = { Act = 24, Stand = "SILVER CHARIOT", Becomes = "SILVER CHARIOT REQUIEM", Delay = 3.8, Protect = 11.4 },
 	Giorno = { Act = 31, Stand = "GOLD EXPERIENCE", Becomes = "GOLD EXPERIENCE REQUIEM", Delay = 1.2 },
+	-- (Kira: the 7 s Bites the Dust cutscene; he becomes it at the end.)
+	Kira = { Act = 40, Stand = "KILLER QUEEN", Becomes = "KILLER QUEEN: BITES THE DUST", Delay = 6.8, Protect = 7 },
 }
 
 local function take(player)

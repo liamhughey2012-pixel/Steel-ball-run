@@ -57,9 +57,9 @@ REGISTRY = "src/shared/TuskActRegistry.lua"
 PART_NAMES = {
     7: ("Part 7", "Steel Ball Run"), 8: ("Part 8", "JoJolion"), 9: ("Part 9", "The JOJOLands"),
     3: ("Part 3", "Stardust Crusaders"), 4: ("Part 4", "Diamond is Unbreakable"),
-    5: ("Part 5", "Golden Wind"), 6: ("Part 6", "Stone Ocean"),
+    5: ("Part 5", "Golden Wind"), 6: ("Part 6", "Stone Ocean"), 2: ("Part 2", "Battle Tendency"),
 }
-PART_ORDER = [7, 8, 9, 3, 4, 5, 6]
+PART_ORDER = [7, 8, 9, 2, 3, 4, 5, 6]
 # Which vault note is each playable character (registry Character -> note title).
 CHAR_NOTE = {
     "Johnny": "Johnny Joestar", "Gyro": "Gyro Zeppeli", "Diego": "Diego Brando", "PorkPie": "Pork Pie Hat Kid",
@@ -69,9 +69,14 @@ CHAR_NOTE = {
     "Jotaro": "Jotaro Kujo", "Dio": "DIO", "Joseph": "Joseph Joestar", "Polnareff": "Jean Pierre Polnareff",
     "Josuke4": "Josuke Higashikata (4)", "Kira": "Yoshikage Kira", "Okuyasu": "Okuyasu Nijimura",
     "Rohan": "Rohan Kishibe", "Giorno": "Giorno Giovanna", "Diavolo": "Diavolo", "Jolyne": "Jolyne Cujoh",
-    "WeatherReport": "Weather Report", "Pucci": "Enrico Pucci",
+    "WeatherReport": "Weather Report", "Pucci": "Enrico Pucci", "Kars": "Kars",
 }
 PART_OVERRIDE = {"JohnRod": 9}
+
+
+def norm_title(s):
+    """Note titles and act names compared without case or punctuation ("Killer Queen: Bites the Dust" = "Killer Queen Bites the Dust")."""
+    return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9 ]", " ", str(s).lower())).strip()
 
 
 def esc(s):
@@ -190,7 +195,18 @@ PART_ART = {
         '<path d="M0 0C-8 18-34 30-40 16-44 4-20 0 0 0z" fill="#3fd39a"/><path d="M0 0C8 18 34 30 40 16 44 4 20 0 0 0z" fill="#3fd39a"/>'
         '<path d="M0-14V22" stroke="#0b3b33" stroke-width="4" stroke-linecap="round"/><path d="M0-14-8-28M0-14 8-28" stroke="#0b3b33" stroke-width="2"/></g>'),
 }
+PART_ART[2] = (
+    '<path d="M260 170 330 92 380 120 440 60 500 104 560 70 640 120V170z" fill="#e8eef6" opacity=".35"/>'
+    '<path d="M300 170 360 112 410 136 470 90 530 126 600 100 660 140V170z" fill="#cfd8e6" opacity=".45"/>'
+    '<g fill="#efe6d2" opacity=".92"><rect x="360" y="58" width="250" height="12"/><path d="M350 58h270l-135-30z"/>'
+    + "".join('<rect x="%d" y="70" width="18" height="86" rx="2"/>' % x for x in range(372, 612, 44))
+    + '<rect x="350" y="154" width="270" height="10"/></g>'
+    '<g fill="#bfae8e" opacity=".55">' + "".join('<rect x="%d" y="70" width="3" height="86"/>' % (x + 7) for x in range(372, 612, 44)) + '</g>'
+    '<g transform="translate(485 112)"><path d="M0-22 14-6 8 18H-8L-14-6z" fill="#d61f2c"/><path d="M0-22 14-6 0 0z" fill="#ff6b6b" opacity=".8"/>'
+    '<circle r="34" fill="#ff3b3b" opacity=".18"/></g>'
+    '<g stroke="#fff3c2" stroke-width="2" opacity=".55">' + "".join('<line x1="485" y1="112" x2="%d" y2="%d"/>' % (485 + int(70 * __import__("math").cos(a)), 112 + int(70 * __import__("math").sin(a))) for a in [3.6, 4.1, 4.7, 5.3, 5.8]) + '</g>')
 PART_LINE = {
+    2: "The Pillar Men awaken · Rome to the Swiss Alps, 1938",
     7: "San Diego to New York · 6,000 km on horseback",
     8: "Morioh · the wall eyes and the Rokakaka",
     9: "Hawaii · a crew, a mountain, a fortune",
@@ -213,7 +229,7 @@ def build_dashboard(notes, data):
     # (code notes share titles with characters: prefer the non-code note)
     ranked = sorted(notes, key=lambda n: n["folder"] != "Code", reverse=False)
     by_title = {n["title"]: n for n in ranked}
-    by_title_l = {n["title"].lower(): n for n in ranked}
+    by_title_l = {norm_title(n["title"]): n for n in ranked}
     note_theme = {}
     groups = {}
     roster_count = 0
@@ -227,14 +243,14 @@ def build_dashboard(notes, data):
         forms = [a for a in sorted(acts.values(), key=lambda a: a["act"]) if a["character"] == who and a["act"] != base and a["implemented"]]
         note_theme[note["id"]] = info["colors"]
         for f in forms:
-            fn = by_title_l.get(f["name"].lower())
+            fn = by_title_l.get(norm_title(f["name"]))
             if fn:
                 note_theme.setdefault(fn["id"], f["colors"])
         groups.setdefault(part, []).append((base, who, info, note, forms))
         roster_count += 1
 
     def form_chip(f):
-        fn = by_title_l.get(f["name"].lower())
+        fn = by_title_l.get(norm_title(f["name"]))
         dot = '<i style="background:%s"></i>' % esc(f["colors"][0])
         label = esc(nice_case(f["name"]))
         if fn:
@@ -248,7 +264,7 @@ def build_dashboard(notes, data):
     # Spotlight: the newest implemented form/character with a note.
     spot = None
     for a in sorted(acts.values(), key=lambda a: -a["act"]):
-        n = by_title_l.get(a["name"].lower()) or by_title.get(CHAR_NOTE.get(a["character"], ""))
+        n = by_title_l.get(norm_title(a["name"])) or by_title.get(CHAR_NOTE.get(a["character"], ""))
         if a["implemented"] and n and first_image(n["raw"]):
             spot = (a, n)
             break
@@ -346,7 +362,7 @@ def build_dashboard(notes, data):
         size = {"S": 0, "M": 1, "L": 2}
         def ikey(n):
             m, _ = frontmatter(n["raw"])
-            return (rank.get(m.get("impact", ""), 3), size.get(m.get("effort", ""), 3), n["title"].lower())
+            return (m.get("status", "") == "built", rank.get(m.get("impact", ""), 3), size.get(m.get("effort", ""), 3), n["title"].lower())
         ideas.sort(key=ikey)
         out.append('<section class="block ideas-block"><header class="block-head"><span class="idx">03</span><h2>Upcoming ideas</h2><p>%d ideas for what comes next, best bets first. %s</p></header><div class="ideas">' % (len(ideas), ('<a href="#%s">See them all &rarr;</a>' % hub["id"]) if hub else ""))
         for i, n in enumerate(ideas, 1):
@@ -355,7 +371,8 @@ def build_dashboard(notes, data):
             effort = {"S": "Small", "M": "Medium", "L": "Large"}.get(m.get("effort", ""), "?")
             impact = m.get("impact", "?")
             pitch = m.get("pitch", "").strip('"').replace('\\"', '"')
-            out.append('<a class="idea" data-kind="%s" href="#%s"><span class="idea-n">%02d</span><span class="idea-kind">%s</span><b>%s</b><p>%s</p><span class="idea-meta"><i class="imp imp-%s">%s impact</i><i>%s effort</i></span></a>' % (esc(kind), n["id"], i, esc(kind), esc(n["title"]), esc(pitch), esc(impact.lower()), esc(impact), esc(effort)))
+            built = m.get("status", "") == "built"
+            out.append('<a class="idea%s" data-kind="%s" href="#%s"><span class="idea-n">%02d</span><span class="idea-kind">%s</span><b>%s</b><p>%s</p><span class="idea-meta">%s<i class="imp imp-%s">%s impact</i><i>%s effort</i></span></a>' % (" is-built" if built else "", esc(kind), n["id"], i, esc(kind), esc(n["title"]), esc(pitch), '<i class="imp built">&#10003; Built</i>' if built else "", esc(impact.lower()), esc(impact), esc(effort)))
         out.append('</div></section>')
     out.append('<div class="two">')
     out.append(link_list("Systems", "Systems", "How the game works under the fights.", "04"))
@@ -391,7 +408,7 @@ def build_info(notes, note_theme):
     packs = read_packs()
     ranked = sorted(notes, key=lambda n: n["folder"] != "Code")
     by_title = {n["title"]: n for n in ranked}
-    by_title_l = {n["title"].lower(): n for n in ranked}
+    by_title_l = {norm_title(n["title"]): n for n in ranked}
     info = {}
 
     def ships(a):
@@ -408,14 +425,14 @@ def build_info(notes, note_theme):
         forms = [a for a in sorted(acts.values(), key=lambda a: a["act"]) if a["character"] == who and a["act"] != base and a["implemented"]]
 
         def chip(a):
-            fn = by_title_l.get(a["name"].lower())
+            fn = by_title_l.get(norm_title(a["name"]))
             return [nice_case(a["name"]), fn["id"] if fn else "", a["act"], a["colors"][0]]
 
         info[note["id"]] = {"kind": "char", "act": base, "stand": nice_case(b["name"]), "tagline": b["tagline"], "c": (b["colors"] + b["colors"])[:2],
                             "forms": [chip(a) for a in forms], "part": "%s · %s" % PART_NAMES.get(part, ("Part ?", "")), "ships": ships(b),
                             "img": first_image(note["raw"])}
         for a in forms:
-            fn = by_title_l.get(a["name"].lower())
+            fn = by_title_l.get(norm_title(a["name"]))
             if fn and fn["id"] not in info:
                 info[fn["id"]] = {"kind": "form", "act": a["act"], "stand": nice_case(a["name"]), "tagline": a["tagline"], "c": (a["colors"] + a["colors"])[:2],
                                   "forms": [chip(x) for x in forms if x is not a] + [[note["title"], note["id"], base, b["colors"][0]]],

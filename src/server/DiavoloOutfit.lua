@@ -22,6 +22,9 @@ local Players = game:GetService("Players")
 local DiavoloOutfit = {}
 DiavoloOutfit.Act = 32
 
+local OutfitVariants = require(game:GetService("ReplicatedStorage"):WaitForChild("SpinShared").OutfitVariants)
+local WHO = "Diavolo" -- (for its alternate looks)
+
 local C = {
 	Hair = Color3.fromRGB(240, 132, 172),
 	HairShade = Color3.fromRGB(206, 100, 146),
@@ -199,7 +202,7 @@ local function body(character, outfit)
 	end
 end
 
-function DiavoloOutfit.apply(character)
+function DiavoloOutfit.applyLook(character)
 	if character:FindFirstChild("DiavoloOutfit") then
 		return
 	end
@@ -224,6 +227,16 @@ function DiavoloOutfit.apply(character)
 	outfit.Parent = character
 	headPieces(head, outfit)
 	body(character, outfit)
+end
+
+-- Built in the look chosen for this character (OutfitVariants), then the colours go back.
+function DiavoloOutfit.apply(character)
+	local restore = OutfitVariants.push(C, WHO, character)
+	local ok, err = pcall(DiavoloOutfit.applyLook, character)
+	restore()
+	if not ok then
+		warn("[DiavoloOutfit] " .. tostring(err))
+	end
 end
 
 function DiavoloOutfit.remove(character)
@@ -256,6 +269,11 @@ local function watch(character)
 		end
 	end
 	character:GetAttributeChangedSignal("TuskAct"):Connect(update)
+	-- A different look chosen: rebuild in it.
+	character:GetAttributeChangedSignal("OutfitVariant"):Connect(function()
+		DiavoloOutfit.remove(character)
+		update()
+	end)
 	update()
 end
 

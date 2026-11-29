@@ -46,6 +46,10 @@ local Players = game:GetService("Players")
 
 local KiraOutfit = {}
 KiraOutfit.Act = 26
+KiraOutfit.Acts = { [26] = true, [40] = true } -- (and as Bites the Dust)
+
+local OutfitVariants = require(game:GetService("ReplicatedStorage"):WaitForChild("SpinShared").OutfitVariants)
+local WHO = "Kira" -- (for its alternate looks)
 
 local C = {
 	Suit = Color3.fromRGB(176, 162, 226),
@@ -193,7 +197,7 @@ local function body(character, outfit)
 	end
 end
 
-function KiraOutfit.apply(character)
+function KiraOutfit.applyLook(character)
 	if character:FindFirstChild("KiraOutfit") then
 		return
 	end
@@ -220,6 +224,16 @@ function KiraOutfit.apply(character)
 	body(character, outfit)
 end
 
+-- Built in the look chosen for this character (OutfitVariants), then the colours go back.
+function KiraOutfit.apply(character)
+	local restore = OutfitVariants.push(C, WHO, character)
+	local ok, err = pcall(KiraOutfit.applyLook, character)
+	restore()
+	if not ok then
+		warn("[KiraOutfit] " .. tostring(err))
+	end
+end
+
 function KiraOutfit.remove(character)
 	local outfit = character:FindFirstChild("KiraOutfit")
 	if outfit then
@@ -239,9 +253,9 @@ end
 
 local function watch(character)
 	local function update()
-		if character:GetAttribute("TuskAct") == KiraOutfit.Act then
+		if KiraOutfit.Acts[character:GetAttribute("TuskAct") or 0] then
 			task.delay(0.3, function()
-				if character.Parent and character:GetAttribute("TuskAct") == KiraOutfit.Act then
+				if character.Parent and KiraOutfit.Acts[character:GetAttribute("TuskAct") or 0] then
 					KiraOutfit.apply(character)
 				end
 			end)
@@ -250,6 +264,11 @@ local function watch(character)
 		end
 	end
 	character:GetAttributeChangedSignal("TuskAct"):Connect(update)
+	-- A different look chosen: rebuild in it.
+	character:GetAttributeChangedSignal("OutfitVariant"):Connect(function()
+		KiraOutfit.remove(character)
+		update()
+	end)
 	update()
 end
 

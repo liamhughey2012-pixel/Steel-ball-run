@@ -511,6 +511,9 @@ local DioOutfit = {}
 DioOutfit.Act = 21
 DioOutfit.Acts = { [21] = true } -- (The World Over Heaven, Act 39, has its own look: OverHeavenOutfit)
 
+local OutfitVariants = __require("OutfitVariants")
+local WHO = "Dio" -- (for its alternate looks)
+
 local C = {
 	Hair = Color3.fromRGB(246, 216, 96),
 	HairShade = Color3.fromRGB(206, 166, 50),
@@ -715,7 +718,7 @@ local function body(character, outfit)
 	end
 end
 
-function DioOutfit.apply(character)
+function DioOutfit.applyLook(character)
 	if character:FindFirstChild("DioOutfit") then
 		return
 	end
@@ -740,6 +743,16 @@ function DioOutfit.apply(character)
 	outfit.Parent = character
 	headPieces(head, outfit)
 	body(character, outfit)
+end
+
+-- Built in the look chosen for this character (OutfitVariants), then the colours go back.
+function DioOutfit.apply(character)
+	local restore = OutfitVariants.push(C, WHO, character)
+	local ok, err = pcall(DioOutfit.applyLook, character)
+	restore()
+	if not ok then
+		warn("[DioOutfit] " .. tostring(err))
+	end
 end
 
 function DioOutfit.remove(character)
@@ -772,6 +785,11 @@ local function watch(character)
 		end
 	end
 	character:GetAttributeChangedSignal("TuskAct"):Connect(update)
+	-- A different look chosen: rebuild in it.
+	character:GetAttributeChangedSignal("OutfitVariant"):Connect(function()
+		DioOutfit.remove(character)
+		update()
+	end)
 	update()
 end
 
@@ -1263,6 +1281,9 @@ local Players = game:GetService("Players")
 local OverHeavenOutfit = {}
 OverHeavenOutfit.Act = 39
 
+local OutfitVariants = __require("OutfitVariants")
+local WHO = "Dio" -- (for its alternate looks)
+
 local C = {
 	Skin = Color3.fromRGB(196, 186, 230),
 	SkinShade = Color3.fromRGB(160, 148, 206),
@@ -1471,7 +1492,7 @@ local function body(character, outfit)
 	end
 end
 
-function OverHeavenOutfit.apply(character)
+function OverHeavenOutfit.applyLook(character)
 	if character:FindFirstChild("OverHeavenOutfit") then
 		return
 	end
@@ -1504,6 +1525,16 @@ function OverHeavenOutfit.apply(character)
 	body(character, outfit)
 end
 
+-- Built in the look chosen for this character (OutfitVariants), then the colours go back.
+function OverHeavenOutfit.apply(character)
+	local restore = OutfitVariants.push(C, WHO, character)
+	local ok, err = pcall(OverHeavenOutfit.applyLook, character)
+	restore()
+	if not ok then
+		warn("[OverHeavenOutfit] " .. tostring(err))
+	end
+end
+
 function OverHeavenOutfit.remove(character)
 	local outfit = character:FindFirstChild("OverHeavenOutfit")
 	if outfit then
@@ -1534,6 +1565,11 @@ local function watch(character)
 		end
 	end
 	character:GetAttributeChangedSignal("TuskAct"):Connect(update)
+	-- A different look chosen: rebuild in it.
+	character:GetAttributeChangedSignal("OutfitVariant"):Connect(function()
+		OverHeavenOutfit.remove(character)
+		update()
+	end)
 	update()
 end
 

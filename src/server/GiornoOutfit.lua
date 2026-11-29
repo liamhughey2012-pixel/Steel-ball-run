@@ -21,6 +21,9 @@ local GiornoOutfit = {}
 GiornoOutfit.Act = 30
 GiornoOutfit.Acts = { [30] = true, [31] = true }
 
+local OutfitVariants = require(game:GetService("ReplicatedStorage"):WaitForChild("SpinShared").OutfitVariants)
+local WHO = "Giorno" -- (for its alternate looks)
+
 local C = {
 	Hair = Color3.fromRGB(246, 212, 92),
 	HairShade = Color3.fromRGB(214, 170, 60),
@@ -197,7 +200,7 @@ local function body(character, outfit)
 	end
 end
 
-function GiornoOutfit.apply(character)
+function GiornoOutfit.applyLook(character)
 	if character:FindFirstChild("GiornoOutfit") then
 		return
 	end
@@ -222,6 +225,16 @@ function GiornoOutfit.apply(character)
 	outfit.Parent = character
 	headPieces(head, outfit)
 	body(character, outfit)
+end
+
+-- Built in the look chosen for this character (OutfitVariants), then the colours go back.
+function GiornoOutfit.apply(character)
+	local restore = OutfitVariants.push(C, WHO, character)
+	local ok, err = pcall(GiornoOutfit.applyLook, character)
+	restore()
+	if not ok then
+		warn("[GiornoOutfit] " .. tostring(err))
+	end
 end
 
 function GiornoOutfit.remove(character)
@@ -254,6 +267,11 @@ local function watch(character)
 		end
 	end
 	character:GetAttributeChangedSignal("TuskAct"):Connect(update)
+	-- A different look chosen: rebuild in it.
+	character:GetAttributeChangedSignal("OutfitVariant"):Connect(function()
+		GiornoOutfit.remove(character)
+		update()
+	end)
 	update()
 end
 

@@ -11,7 +11,8 @@
 	Hold E next to it to take it:
 	  * playing POLNAREFF (Silver Chariot): it pierces Silver Chariot and it
 	    becomes SILVER CHARIOT REQUIEM (Act 24) until he goes down; Giorno's
-	    Gold Experience becomes GOLD EXPERIENCE REQUIEM (Act 31)
+	    Gold Experience becomes GOLD EXPERIENCE REQUIEM (Act 31); Kira's
+	    Killer Queen becomes KILLER QUEEN: BITES THE DUST (Act 40)
 	  * anyone else: THE ARROW'S BLESSING (hit harder, take less, faster,
 	    quicker ultimate) for a while
 	An arrow nobody takes vanishes when the next one turns up somewhere else.
@@ -253,6 +254,8 @@ local REQUIEM_OF = {
 	-- cutscene, 3.8 s in; he's protected while the whole 11.4 s cutscene plays.)
 	Polnareff = { Act = 24, Stand = "SILVER CHARIOT", Becomes = "SILVER CHARIOT REQUIEM", Delay = 3.8, Protect = 11.4 },
 	Giorno = { Act = 31, Stand = "GOLD EXPERIENCE", Becomes = "GOLD EXPERIENCE REQUIEM", Delay = 1.2 },
+	-- (Kira: the 7 s Bites the Dust cutscene; he becomes it at the end.)
+	Kira = { Act = 40, Stand = "KILLER QUEEN", Becomes = "KILLER QUEEN: BITES THE DUST", Delay = 6.8, Protect = 7 },
 }
 
 local function take(player)

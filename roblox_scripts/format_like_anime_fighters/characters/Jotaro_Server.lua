@@ -432,6 +432,9 @@ local Players = game:GetService("Players")
 local JotaroOutfit = {}
 JotaroOutfit.Act = 20
 
+local OutfitVariants = __require("OutfitVariants")
+local WHO = "Jotaro" -- (for its alternate looks)
+
 local C = {
 	Coat = Color3.fromRGB(36, 36, 42),
 	CoatShade = Color3.fromRGB(22, 22, 26),
@@ -617,7 +620,7 @@ local function body(character, outfit)
 	end
 end
 
-function JotaroOutfit.apply(character)
+function JotaroOutfit.applyLook(character)
 	if character:FindFirstChild("JotaroOutfit") then
 		return
 	end
@@ -642,6 +645,16 @@ function JotaroOutfit.apply(character)
 	outfit.Parent = character
 	headPieces(head, outfit)
 	body(character, outfit)
+end
+
+-- Built in the look chosen for this character (OutfitVariants), then the colours go back.
+function JotaroOutfit.apply(character)
+	local restore = OutfitVariants.push(C, WHO, character)
+	local ok, err = pcall(JotaroOutfit.applyLook, character)
+	restore()
+	if not ok then
+		warn("[JotaroOutfit] " .. tostring(err))
+	end
 end
 
 function JotaroOutfit.remove(character)
@@ -674,6 +687,11 @@ local function watch(character)
 		end
 	end
 	character:GetAttributeChangedSignal("TuskAct"):Connect(update)
+	-- A different look chosen: rebuild in it.
+	character:GetAttributeChangedSignal("OutfitVariant"):Connect(function()
+		JotaroOutfit.remove(character)
+		update()
+	end)
 	update()
 end
 

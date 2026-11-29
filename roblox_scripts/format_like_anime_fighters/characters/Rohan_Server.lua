@@ -316,6 +316,9 @@ local Players = game:GetService("Players")
 local RohanOutfit = {}
 RohanOutfit.Act = 28
 
+local OutfitVariants = __require("OutfitVariants")
+local WHO = "Rohan" -- (for its alternate looks)
+
 local C = {
 	Hair = Color3.fromRGB(34, 56, 46),
 	HairShade = Color3.fromRGB(22, 38, 32),
@@ -454,7 +457,7 @@ local function body(character, outfit)
 	end
 end
 
-function RohanOutfit.apply(character)
+function RohanOutfit.applyLook(character)
 	if character:FindFirstChild("RohanOutfit") then
 		return
 	end
@@ -479,6 +482,16 @@ function RohanOutfit.apply(character)
 	outfit.Parent = character
 	headPieces(head, outfit)
 	body(character, outfit)
+end
+
+-- Built in the look chosen for this character (OutfitVariants), then the colours go back.
+function RohanOutfit.apply(character)
+	local restore = OutfitVariants.push(C, WHO, character)
+	local ok, err = pcall(RohanOutfit.applyLook, character)
+	restore()
+	if not ok then
+		warn("[RohanOutfit] " .. tostring(err))
+	end
 end
 
 function RohanOutfit.remove(character)
@@ -511,6 +524,11 @@ local function watch(character)
 		end
 	end
 	character:GetAttributeChangedSignal("TuskAct"):Connect(update)
+	-- A different look chosen: rebuild in it.
+	character:GetAttributeChangedSignal("OutfitVariant"):Connect(function()
+		RohanOutfit.remove(character)
+		update()
+	end)
 	update()
 end
 

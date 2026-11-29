@@ -1063,6 +1063,9 @@ local Players = game:GetService("Players")
 local ValentineOutfit = {}
 ValentineOutfit.Act = 13
 
+local OutfitVariants = __require("OutfitVariants")
+local WHO = "Valentine" -- (for its alternate looks)
+
 local C = {
 	Hair = Color3.fromRGB(238, 218, 130),
 	HairDark = Color3.fromRGB(204, 180, 96),
@@ -1211,7 +1214,7 @@ local function body(character, outfit)
 	end
 end
 
-function ValentineOutfit.apply(character)
+function ValentineOutfit.applyLook(character)
 	if character:FindFirstChild("ValentineOutfit") then
 		return
 	end
@@ -1236,6 +1239,16 @@ function ValentineOutfit.apply(character)
 	outfit.Parent = character
 	headPieces(head, outfit)
 	body(character, outfit)
+end
+
+-- Built in the look chosen for this character (OutfitVariants), then the colours go back.
+function ValentineOutfit.apply(character)
+	local restore = OutfitVariants.push(C, WHO, character)
+	local ok, err = pcall(ValentineOutfit.applyLook, character)
+	restore()
+	if not ok then
+		warn("[ValentineOutfit] " .. tostring(err))
+	end
 end
 
 function ValentineOutfit.remove(character)
@@ -1270,6 +1283,11 @@ local function watch(character)
 		end
 	end
 	character:GetAttributeChangedSignal("TuskAct"):Connect(update)
+	-- A different look chosen: rebuild in it.
+	character:GetAttributeChangedSignal("OutfitVariant"):Connect(function()
+		ValentineOutfit.remove(character)
+		update()
+	end)
 	update()
 end
 

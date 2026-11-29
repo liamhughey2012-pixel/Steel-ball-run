@@ -109,6 +109,11 @@ local function buildUI()
 	subText = UITheme.label(titleSign, { Position = UDim2.fromOffset(14, 48), Size = UDim2.new(1, -28, 0, 18), Text = "", Font = UITheme.Font.Body, TextColor3 = C.PAPER, ZIndex = 4 })
 	UITheme.new("UIScale", { Scale = 1 }, titleSign)
 	skipButton = UITheme.button(gui, "SKIP  ▶", C.WOOD_LIGHT, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -18, 1, -16), Size = UDim2.fromOffset(110, 38), ZIndex = 5 })
+	-- Bigger for a thumb on phones and tablets.
+	if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then
+		skipButton.Size = UDim2.fromOffset(150, 56)
+		skipButton.Position = UDim2.new(1, -24, 1, -24)
+	end
 	skipButton.Activated:Connect(function()
 		Cutscenes.stop()
 	end)

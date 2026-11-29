@@ -21,6 +21,9 @@ local Players = game:GetService("Players")
 local BlackmoreOutfit = {}
 BlackmoreOutfit.Act = 11
 
+local OutfitVariants = require(game:GetService("ReplicatedStorage"):WaitForChild("SpinShared").OutfitVariants)
+local WHO = "Blackmore" -- (for its alternate looks)
+
 local C = {
 	Hood = Color3.fromRGB(40, 40, 72),
 	HoodDark = Color3.fromRGB(28, 28, 52),
@@ -201,7 +204,7 @@ local function body(character, outfit)
 	end
 end
 
-function BlackmoreOutfit.apply(character)
+function BlackmoreOutfit.applyLook(character)
 	if character:FindFirstChild("BlackmoreOutfit") then
 		return
 	end
@@ -226,6 +229,16 @@ function BlackmoreOutfit.apply(character)
 	outfit.Parent = character
 	headPieces(head, outfit)
 	body(character, outfit)
+end
+
+-- Built in the look chosen for this character (OutfitVariants), then the colours go back.
+function BlackmoreOutfit.apply(character)
+	local restore = OutfitVariants.push(C, WHO, character)
+	local ok, err = pcall(BlackmoreOutfit.applyLook, character)
+	restore()
+	if not ok then
+		warn("[BlackmoreOutfit] " .. tostring(err))
+	end
 end
 
 function BlackmoreOutfit.remove(character)
@@ -258,6 +271,11 @@ local function watch(character)
 		end
 	end
 	character:GetAttributeChangedSignal("TuskAct"):Connect(update)
+	-- A different look chosen: rebuild in it.
+	character:GetAttributeChangedSignal("OutfitVariant"):Connect(function()
+		BlackmoreOutfit.remove(character)
+		update()
+	end)
 	update()
 end
 

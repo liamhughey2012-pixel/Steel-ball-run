@@ -56,7 +56,8 @@ __modules["ArrowService"] = function()
 	Hold E next to it to take it:
 	  * playing POLNAREFF (Silver Chariot): it pierces Silver Chariot and it
 	    becomes SILVER CHARIOT REQUIEM (Act 24) until he goes down; Giorno's
-	    Gold Experience becomes GOLD EXPERIENCE REQUIEM (Act 31)
+	    Gold Experience becomes GOLD EXPERIENCE REQUIEM (Act 31); Kira's
+	    Killer Queen becomes KILLER QUEEN: BITES THE DUST (Act 40)
 	  * anyone else: THE ARROW'S BLESSING (hit harder, take less, faster,
 	    quicker ultimate) for a while
 	An arrow nobody takes vanishes when the next one turns up somewhere else.
@@ -298,6 +299,8 @@ local REQUIEM_OF = {
 	-- cutscene, 3.8 s in; he's protected while the whole 11.4 s cutscene plays.)
 	Polnareff = { Act = 24, Stand = "SILVER CHARIOT", Becomes = "SILVER CHARIOT REQUIEM", Delay = 3.8, Protect = 11.4 },
 	Giorno = { Act = 31, Stand = "GOLD EXPERIENCE", Becomes = "GOLD EXPERIENCE REQUIEM", Delay = 1.2 },
+	-- (Kira: the 7 s Bites the Dust cutscene; he becomes it at the end.)
+	Kira = { Act = 40, Stand = "KILLER QUEEN", Becomes = "KILLER QUEEN: BITES THE DUST", Delay = 6.8, Protect = 7 },
 }
 
 local function take(player)
@@ -3668,6 +3671,7 @@ __modules["DataService"] = function()
 	    they have on (coat, mane, blanket, saddle, marking, socks)
 	    and their horse's name
 	  * Steel Ball Run records: best time (RaceBest) and wins (RaceWins)
+	  * alternate outfits: KOs per character and the look chosen (OutfitKOs / OutfitChoice)
 	When: it loads when they join; it saves every AutosaveEvery seconds,
 	when they leave, and when the server shuts down (BindToClose).
 	Safety: if their data can't be loaded (DataStore down, or Studio without
@@ -3732,7 +3736,15 @@ local function snapshot(player)
 			race[attr] = v
 		end
 	end
+	local outfits = {}
+	for _, attr in ipairs({ "OutfitKOs", "OutfitChoice" }) do
+		local v = player:GetAttribute(attr)
+		if typeof(v) == "string" and v ~= "" then
+			outfits[attr] = v
+		end
+	end
 	return {
+		Outfits = outfits,
 		Version = VERSION,
 		Cash = cash and cash.Value or 0,
 		Bounties = bounties and bounties.Value or 0,
@@ -3757,6 +3769,15 @@ local function apply(player, data)
 		for _, attr in ipairs({ "RaceBest", "RaceWins" }) do
 			local v = data.Race[attr]
 			if typeof(v) == "number" and v == v and v >= 0 then
+				player:SetAttribute(attr, v)
+			end
+		end
+	end
+	-- Alternate outfits: KOs per character and the look chosen (OutfitService).
+	if typeof(data.Outfits) == "table" then
+		for _, attr in ipairs({ "OutfitKOs", "OutfitChoice" }) do
+			local v = data.Outfits[attr]
+			if typeof(v) == "string" and #v < 4000 then
 				player:SetAttribute(attr, v)
 			end
 		end
@@ -4384,6 +4405,9 @@ local Players = game:GetService("Players")
 local JohnnyOutfit = {}
 JohnnyOutfit.Act = 1 -- (any Tusk Act: 1-4)
 
+local OutfitVariants = __require("OutfitVariants")
+local WHO = "Johnny" -- (for its alternate looks)
+
 local C = {
 	Cap = Color3.fromRGB(176, 214, 236),
 	CapShade = Color3.fromRGB(140, 182, 210),
@@ -4542,7 +4566,7 @@ local function body(character, outfit)
 	end
 end
 
-function JohnnyOutfit.apply(character)
+function JohnnyOutfit.applyLook(character)
 	if character:FindFirstChild("JohnnyOutfit") then
 		return
 	end
@@ -4567,6 +4591,16 @@ function JohnnyOutfit.apply(character)
 	outfit.Parent = character
 	headPieces(head, outfit)
 	body(character, outfit)
+end
+
+-- Built in the look chosen for this character (OutfitVariants), then the colours go back.
+function JohnnyOutfit.apply(character)
+	local restore = OutfitVariants.push(C, WHO, character)
+	local ok, err = pcall(JohnnyOutfit.applyLook, character)
+	restore()
+	if not ok then
+		warn("[JohnnyOutfit] " .. tostring(err))
+	end
 end
 
 function JohnnyOutfit.remove(character)
@@ -4603,6 +4637,11 @@ local function watch(character)
 		end
 	end
 	character:GetAttributeChangedSignal("TuskAct"):Connect(update)
+	-- A different look chosen: rebuild in it.
+	character:GetAttributeChangedSignal("OutfitVariant"):Connect(function()
+		JohnnyOutfit.remove(character)
+		update()
+	end)
 	update()
 end
 
@@ -4871,7 +4910,7 @@ __modules["Net"] = function()
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
-local REMOTES = { "SpinRequest", "SpinFX", "TuskRequest", "TuskFX", "WorldFX", "Bounty", "Race" }
+local REMOTES = { "SpinRequest", "SpinFX", "TuskRequest", "TuskFX", "WorldFX", "Bounty", "Race", "Outfit" }
 
 local Net = {}
 local folder
@@ -4905,6 +4944,287 @@ function Net.get(name)
 end
 
 return Net
+end
+
+-- ======================================================================
+-- MODULE: OutfitService
+-- ======================================================================
+__modules["OutfitService"] = function()
+--[[
+	OutfitService  (ServerScriptService.SpinServer.OutfitService)
+
+	ALTERNATE OUTFITS (the looks are in SpinShared.OutfitVariants).
+	  * counts KOs per character: whoever lands the hit that drops someone
+	    gets a KO for the character they're playing
+	  * the counts and the look chosen for each character are player
+	    attributes "OutfitKOs" / "OutfitChoice" (JSON), saved by DataService
+	  * the client asks for a look over the "Outfit" remote; if it's
+	    unlocked, the character gets the attribute "OutfitVariant", and every
+	    outfit module rebuilds itself in that look
+]]
+
+local Players = game:GetService("Players")
+local HttpService = game:GetService("HttpService")
+
+local Shared = nil -- (bundled: modules are inlined)
+local Registry = __require("TuskActRegistry")
+local Variants = __require("OutfitVariants")
+local Net = __require("Net")
+
+local OutfitService = {}
+local S
+
+local function decode(player, attr)
+	local raw = player:GetAttribute(attr)
+	if typeof(raw) ~= "string" or raw == "" then
+		return {}
+	end
+	local ok, t = pcall(HttpService.JSONDecode, HttpService, raw)
+	return ok and typeof(t) == "table" and t or {}
+end
+
+local function encode(player, attr, t)
+	local ok, raw = pcall(HttpService.JSONEncode, HttpService, t)
+	if ok then
+		player:SetAttribute(attr, raw)
+	end
+end
+
+local function whoOf(player)
+	local state = S and S.States and S.States[player]
+	return state and state.Act and Registry.characterOf(state.Act) or nil
+end
+OutfitService.whoOf = whoOf
+
+function OutfitService.kos(player, who)
+	return tonumber(decode(player, "OutfitKOs")[who]) or 0
+end
+
+function OutfitService.unlocked(player, who, id)
+	local v = Variants.find(who, id)
+	return v ~= nil and OutfitService.kos(player, who) >= (v.Need or 0)
+end
+
+-- Put the chosen look for whoever they're playing on their character.
+local function wear(player)
+	local character = player.Character
+	local who = whoOf(player)
+	if not character or not who then
+		return
+	end
+	local id = decode(player, "OutfitChoice")[who]
+	if id and not OutfitService.unlocked(player, who, id) then
+		id = nil
+	end
+	if character:GetAttribute("OutfitVariant") ~= id then
+		character:SetAttribute("OutfitVariant", id)
+	end
+end
+OutfitService.wear = wear
+
+function OutfitService.choose(player, id)
+	local who = whoOf(player)
+	if not who or typeof(id) ~= "string" or not OutfitService.unlocked(player, who, id) then
+		return false
+	end
+	local choice = decode(player, "OutfitChoice")
+	choice[who] = id ~= "Classic" and id or nil
+	encode(player, "OutfitChoice", choice)
+	wear(player)
+	return true
+end
+
+function OutfitService.addKO(player, who)
+	local kos = decode(player, "OutfitKOs")
+	local before = tonumber(kos[who]) or 0
+	kos[who] = before + 1
+	encode(player, "OutfitKOs", kos)
+	-- A new look unlocked?
+	for _, v in ipairs(Variants.list(who)) do
+		if (v.Need or 0) > before and (v.Need or 0) <= before + 1 then
+			Net.get("WorldFX"):FireClient(player, "OutfitUnlocked", { Who = who, Id = v.Id, Name = v.Name })
+		end
+	end
+end
+
+local started = false
+function OutfitService.init(service)
+	if started then
+		return
+	end
+	started = true
+	S = service
+	-- KOs: the hit that drops them.
+	if S.Adapter and S.Adapter.on then
+		S.Adapter.on("Hit", function(attacker, target)
+			if typeof(attacker) ~= "Instance" or not attacker:IsA("Player") or typeof(target) ~= "Instance" then
+				return
+			end
+			local hum = target:FindFirstChildOfClass("Humanoid")
+			if hum and hum.Health <= 0 and not target:GetAttribute("OutfitKOCounted") then
+				target:SetAttribute("OutfitKOCounted", true)
+				local who = whoOf(attacker)
+				if who then
+					OutfitService.addKO(attacker, who)
+				end
+			end
+		end)
+	end
+	Net.get("Outfit").OnServerEvent:Connect(function(player, action, id)
+		if action == "Choose" then
+			OutfitService.choose(player, id)
+		end
+	end)
+	-- Keep the look in step with whoever they play.
+	task.spawn(function()
+		while true do
+			for _, player in ipairs(Players:GetPlayers()) do
+				pcall(wear, player)
+			end
+			task.wait(1)
+		end
+	end)
+end
+
+return OutfitService
+end
+
+-- ======================================================================
+-- MODULE: OutfitVariants
+-- ======================================================================
+__modules["OutfitVariants"] = function()
+--[[
+	OutfitVariants  (ReplicatedStorage.SpinShared.OutfitVariants)
+
+	ALTERNATE OUTFITS. Every character's outfit can be worn in other looks,
+	unlocked by knockouts with that character (OutfitService counts them
+	and saves them):
+	  CLASSIC   the normal look (always)
+	  MIDNIGHT  dark navy and steel               5 KOs
+	  (a hand-made look for some characters)     10 KOs
+	  GILDED    gold and ivory                    15 KOs
+	  REQUIEM   violet and silver                 30 KOs
+	How it works: an outfit module builds from its colour table C; while it
+	builds, OutfitVariants.push(C, who, character) swaps C's colours for the
+	chosen look (skin, eyes and lips stay) and the returned function puts
+	them back. The look chosen is the character attribute "OutfitVariant".
+]]
+
+local OutfitVariants = {}
+
+OutfitVariants.Generic = {
+	{ Id = "Classic", Name = "CLASSIC", Need = 0, Swatch = Color3.fromRGB(200, 190, 170) },
+	{ Id = "Midnight", Name = "MIDNIGHT", Need = 5, Transform = "midnight", Swatch = Color3.fromRGB(40, 50, 90) },
+	{ Id = "Gilded", Name = "GILDED", Need = 15, Transform = "gilded", Swatch = Color3.fromRGB(230, 190, 80) },
+	{ Id = "Requiem", Name = "REQUIEM", Need = 30, Transform = "requiem", Swatch = Color3.fromRGB(150, 90, 210) },
+}
+
+local rgb = Color3.fromRGB
+-- Hand-made looks: only the listed colours change.
+OutfitVariants.Special = {
+	Johnny = { Id = "Jockey", Name = "JOCKEY SILKS", Need = 10, Swatch = rgb(220, 40, 50), Colors = {
+		Suit = rgb(222, 44, 56), SuitShade = rgb(170, 28, 40), Cap = rgb(246, 246, 246), CapShade = rgb(210, 210, 214), Scarf = rgb(30, 60, 150), Star = rgb(250, 210, 60) } },
+	Gyro = { Id = "Racing", Name = "RACING COLOURS", Need = 10, Swatch = rgb(40, 140, 80), Colors = {
+		Hat = rgb(40, 130, 76), HatShade = rgb(26, 96, 54), Shirt = rgb(240, 236, 220), Pants = rgb(40, 50, 70), HatBand = rgb(230, 190, 70) } },
+	Dio = { Id = "Part1", Name = "PHANTOM BLOOD", Need = 10, Swatch = rgb(40, 80, 130), Colors = {
+		Jacket = rgb(40, 70, 120), JacketShade = rgb(26, 48, 90), JacketLight = rgb(70, 104, 160), Pants = rgb(230, 226, 214), Boot = rgb(40, 34, 30), BootDark = rgb(26, 22, 20), Belt = rgb(160, 30, 40), BeltDark = rgb(110, 20, 28) } },
+	Jotaro = { Id = "Part4", Name = "WHITE COAT (PART 4)", Need = 10, Swatch = rgb(240, 240, 236), Colors = {
+		Coat = rgb(240, 240, 236), CoatShade = rgb(206, 206, 204), CoatLight = rgb(252, 252, 250), Lining = rgb(60, 70, 120), Shirt = rgb(40, 40, 46) } },
+	Giorno = { Id = "Pink", Name = "PINK SUIT", Need = 10, Swatch = rgb(230, 130, 170), Colors = {
+		Suit = rgb(232, 140, 180), SuitShade = rgb(196, 104, 146), SuitDeep = rgb(160, 70, 116) } },
+	Kira = { Id = "Kosaku", Name = "KOSAKU'S SUIT", Need = 10, Swatch = rgb(90, 90, 100), Colors = {
+		Suit = rgb(86, 86, 96), SuitShade = rgb(64, 64, 74), SuitLight = rgb(116, 116, 128), Tie = rgb(40, 90, 150) } },
+	Jolyne = { Id = "Prison", Name = "PRISON UNIFORM", Need = 10, Swatch = rgb(230, 150, 60), Colors = {
+		Top = rgb(232, 146, 52), Pants = rgb(232, 146, 52), Grid = rgb(200, 116, 30) } },
+	Diavolo = { Id = "Boss", Name = "THE BOSS", Need = 10, Swatch = rgb(30, 30, 36), Colors = {
+		Mesh = rgb(30, 30, 36), Pants = rgb(46, 40, 50), PantsShade = rgb(32, 28, 36), Spot = rgb(200, 30, 40) } },
+}
+
+local SKIP = { "Skin", "Eye", "Lip", "Teeth", "Brow", "Mouth", "Scar", "Nose", "Lash", "Pupil", "Iris", "Face", "Blush", "Cheek", "Tattoo" }
+
+local function skipped(key)
+	for _, s in ipairs(SKIP) do
+		if string.find(key, s, 1, true) then
+			return true
+		end
+	end
+	return false
+end
+
+-- Every look for a character, in unlock order.
+function OutfitVariants.list(who)
+	local out = {}
+	for _, v in ipairs(OutfitVariants.Generic) do
+		table.insert(out, v)
+	end
+	local special = OutfitVariants.Special[who]
+	if special then
+		table.insert(out, 3, special)
+	end
+	return out
+end
+
+function OutfitVariants.find(who, id)
+	for _, v in ipairs(OutfitVariants.list(who)) do
+		if v.Id == id then
+			return v
+		end
+	end
+	return nil
+end
+
+-- A hue near `target`, keeping a little of the original's variety.
+local function aroundHue(h, target)
+	return (target + ((h * 7) % 1 - 0.5) * 0.05) % 1
+end
+
+function OutfitVariants.transform(kind, c)
+	local h, s, v = c:ToHSV()
+	local white = v > 0.78 and s < 0.25
+	if kind == "midnight" then
+		if white then
+			return Color3.fromHSV(0.6, 0.12, 0.72) -- whites become steel
+		end
+		return Color3.fromHSV(aroundHue(h, 0.62), math.clamp(s * 0.5 + 0.35, 0, 1), math.clamp(v * 0.45 + 0.08, 0, 1))
+	elseif kind == "gilded" then
+		if white then
+			return Color3.fromHSV(0.12, 0.12, 0.97) -- whites become ivory
+		end
+		return Color3.fromHSV(aroundHue(h, 0.12), math.clamp(s * 0.5 + 0.4, 0, 1), math.clamp(v * 0.7 + 0.28, 0, 1))
+	elseif kind == "requiem" then
+		if white then
+			return Color3.fromHSV(0.7, 0.05, 0.86) -- whites become silver
+		end
+		return Color3.fromHSV(aroundHue(h, 0.76), math.clamp(s * 0.6 + 0.3, 0, 1), math.clamp(v * 0.8 + 0.05, 0, 1))
+	end
+	return c
+end
+
+-- Swap C's colours for the chosen look; returns the function that puts them back.
+function OutfitVariants.push(C, who, character)
+	local id = character and character:GetAttribute("OutfitVariant")
+	local variant = id and OutfitVariants.find(who, id)
+	if not variant or (not variant.Colors and not variant.Transform) then
+		return function() end
+	end
+	local saved = {}
+	for k, v in pairs(C) do
+		if typeof(v) == "Color3" and not skipped(k) then
+			local to = variant.Colors and variant.Colors[k] or (variant.Transform and OutfitVariants.transform(variant.Transform, v))
+			if to then
+				saved[k] = v
+				C[k] = to
+			end
+		end
+	end
+	return function()
+		for k, v in pairs(saved) do
+			C[k] = v
+		end
+	end
+end
+
+return OutfitVariants
 end
 
 -- ======================================================================
@@ -13572,7 +13892,7 @@ TuskActRegistry.Acts = {
 		M1 = "KILLER QUEEN COMBO",
 		Abilities = { "FIRST BOMB", "SHEER HEART ATTACK", "STRAY CAT AIR BOMBS" },
 		AbilityKinds = { "Press", "Press", "Press" },
-		Ultimate = "BITES THE DUST",
+		Ultimate = "TOTAL DETONATION",
 		Next = nil,
 		Module = "Kira", -- server moves
 		ClientModule = "KiraVFX", -- client visuals (TuskActVFX.KiraVFX)
@@ -13793,6 +14113,56 @@ TuskActRegistry.Acts = {
 		ClientModule = "OverHeavenVFX", -- client visuals (TuskActVFX.OverHeavenVFX)
 		CardTitle = "STAND  ·  THE WORLD OVER HEAVEN",
 	},
+	-- KILLER QUEEN: BITES THE DUST: the Requiem Arrow pierces Kira's Killer
+	-- Queen (back to Act 26 when he goes down).
+	[40] = {
+		Name = "KILLER QUEEN: BITES THE DUST",
+		Character = "Kira",
+		Tagline = "Another one bites the dust",
+		Implemented = true,
+		Theme = { Primary = Color3.fromRGB(224, 120, 200), Secondary = Color3.fromRGB(120, 60, 170) },
+		M1 = "KILLER QUEEN COMBO",
+		Abilities = { "FIRST BOMB", "BITES THE DUST", "STRAY CAT AIR BOMBS" },
+		AbilityKinds = { "Press", "Press", "Press" },
+		Ultimate = "ANOTHER ONE BITES THE DUST",
+		Next = nil,
+		Module = "BitesTheDust", -- server moves
+		ClientModule = "BitesTheDustVFX", -- client visuals (TuskActVFX.BitesTheDustVFX)
+		CardTitle = "STAND  ·  BITES THE DUST",
+	},
+	-- KARS (Part 2): the Pillar Man. No Stand: blades of light.
+	[41] = {
+		Name = "LIGHT MODE",
+		Character = "Kars",
+		Tagline = "The one who stands at the top",
+		Implemented = true,
+		Theme = { Primary = Color3.fromRGB(120, 200, 230), Secondary = Color3.fromRGB(230, 220, 190) },
+		M1 = "LIGHT MODE COMBO",
+		Abilities = { "BRILLIANT BLADE", "FLESH ABSORPTION", "PILLAR MAN'S AMBUSH" },
+		AbilityKinds = { "Press", "Press", "Press" },
+		Ultimate = "SHINING BLADE STORM",
+		Next = nil,
+		Module = "Kars", -- server moves (and the Red Stone of Aja)
+		ClientModule = "KarsVFX", -- client visuals (TuskActVFX.KarsVFX)
+		CardTitle = "PILLAR MAN  ·  KARS",
+	},
+	-- THE ULTIMATE LIFEFORM: Kars with the Red Stone of Aja (back to Act 41
+	-- when he goes down).
+	[42] = {
+		Name = "ULTIMATE LIFEFORM",
+		Character = "Kars",
+		Tagline = "I have become the ultimate being",
+		Implemented = true,
+		Theme = { Primary = Color3.fromRGB(240, 70, 70), Secondary = Color3.fromRGB(250, 210, 90) },
+		M1 = "ULTIMATE COMBO",
+		Abilities = { "HAMON OF THE ULTIMATE", "FEATHER BLADES", "FLESH SPIKES" },
+		AbilityKinds = { "Press", "Press", "Press" },
+		Ultimate = "RED STONE BEAM",
+		Next = nil,
+		Module = "UltimateKars", -- server moves
+		ClientModule = "UltimateKarsVFX", -- client visuals (TuskActVFX.UltimateKarsVFX)
+		CardTitle = "ULTIMATE LIFEFORM  ·  KARS",
+	},
 }
 
 -- Which character an Act belongs to ("Johnny" for Tusk Acts 1-4).
@@ -13802,7 +14172,7 @@ function TuskActRegistry.characterOf(act)
 end
 
 -- The Act a character starts on.
-TuskActRegistry.StartAct = { Johnny = 1, Gyro = 5, Diego = 6, PorkPie = 7, Sandman = 8, MountainTim = 9, HotPants = 10, Blackmore = 11, Axl = 12, Valentine = 13, DiegoAU = 14, Josuke = 15, Tooru = 16, Jodio = 17, JohnRod = 18, Ringo = 19, Jotaro = 20, Dio = 21, Joseph = 22, Polnareff = 23, Josuke4 = 25, Kira = 26, Okuyasu = 27, Rohan = 28, Giorno = 30, Diavolo = 32, Jolyne = 34, WeatherReport = 35, Pucci = 36 }
+TuskActRegistry.StartAct = { Johnny = 1, Gyro = 5, Diego = 6, PorkPie = 7, Sandman = 8, MountainTim = 9, HotPants = 10, Blackmore = 11, Axl = 12, Valentine = 13, DiegoAU = 14, Josuke = 15, Tooru = 16, Jodio = 17, JohnRod = 18, Ringo = 19, Jotaro = 20, Dio = 21, Joseph = 22, Polnareff = 23, Josuke4 = 25, Kira = 26, Okuyasu = 27, Rohan = 28, Giorno = 30, Diavolo = 32, Jolyne = 34, WeatherReport = 35, Pucci = 36, Kars = 41 }
 
 function TuskActRegistry.get(act)
 	return TuskActRegistry.Acts[act]
@@ -15577,7 +15947,7 @@ __require("StandAssetLoader").init()
 
 ProjectileService.MaxActivePerPlayer = 20
 TuskService.init()
-for _, outfit in ipairs({ "JohnnyOutfit", "GyroOutfit", "DiegoOutfit", "PorkPieOutfit", "SandmanOutfit", "MountainTimOutfit", "HotPantsOutfit", "BlackmoreOutfit", "AxlOutfit", "ValentineOutfit", "DiegoAUOutfit", "JosukeOutfit", "TooruOutfit", "JodioOutfit", "RingoOutfit", "JotaroOutfit", "DioOutfit", "OverHeavenOutfit", "JosephOutfit", "PolnareffOutfit", "Josuke4Outfit", "KiraOutfit", "OkuyasuOutfit", "RohanOutfit", "GiornoOutfit", "DiavoloOutfit", "JolyneOutfit", "WeatherReportOutfit", "PucciOutfit" }) do
+for _, outfit in ipairs({ "JohnnyOutfit", "GyroOutfit", "DiegoOutfit", "PorkPieOutfit", "SandmanOutfit", "MountainTimOutfit", "HotPantsOutfit", "BlackmoreOutfit", "AxlOutfit", "ValentineOutfit", "DiegoAUOutfit", "JosukeOutfit", "TooruOutfit", "JodioOutfit", "RingoOutfit", "JotaroOutfit", "DioOutfit", "OverHeavenOutfit", "JosephOutfit", "PolnareffOutfit", "Josuke4Outfit", "KiraOutfit", "OkuyasuOutfit", "RohanOutfit", "GiornoOutfit", "DiavoloOutfit", "JolyneOutfit", "WeatherReportOutfit", "PucciOutfit", "KarsOutfit" }) do
 	if __hasModule(outfit) then
 		__require(outfit).init()
 	end
@@ -15620,6 +15990,7 @@ __start("DataService")
 __start("WeatherService")
 __start("CorpseService", TuskService)
 __start("ArrowService", TuskService)
+__start("OutfitService", TuskService)
 __start("ShopBalls", TuskService)
 __start("RaceService")
 __start("NPCService")

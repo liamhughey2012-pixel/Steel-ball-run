@@ -46,6 +46,9 @@ local Players = game:GetService("Players")
 local AxlOutfit = {}
 AxlOutfit.Act = 12
 
+local OutfitVariants = require(game:GetService("ReplicatedStorage"):WaitForChild("SpinShared").OutfitVariants)
+local WHO = "Axl" -- (for its alternate looks)
+
 local C = {
 	Helmet = Color3.fromRGB(120, 132, 108),
 	Net = Color3.fromRGB(96, 52, 40),
@@ -214,7 +217,7 @@ local function body(character, outfit)
 	end
 end
 
-function AxlOutfit.apply(character)
+function AxlOutfit.applyLook(character)
 	if character:FindFirstChild("AxlOutfit") then
 		return
 	end
@@ -239,6 +242,16 @@ function AxlOutfit.apply(character)
 	outfit.Parent = character
 	headPieces(head, outfit)
 	body(character, outfit)
+end
+
+-- Built in the look chosen for this character (OutfitVariants), then the colours go back.
+function AxlOutfit.apply(character)
+	local restore = OutfitVariants.push(C, WHO, character)
+	local ok, err = pcall(AxlOutfit.applyLook, character)
+	restore()
+	if not ok then
+		warn("[AxlOutfit] " .. tostring(err))
+	end
 end
 
 function AxlOutfit.remove(character)
@@ -271,6 +284,11 @@ local function watch(character)
 		end
 	end
 	character:GetAttributeChangedSignal("TuskAct"):Connect(update)
+	-- A different look chosen: rebuild in it.
+	character:GetAttributeChangedSignal("OutfitVariant"):Connect(function()
+		AxlOutfit.remove(character)
+		update()
+	end)
 	update()
 end
 

@@ -20,6 +20,9 @@ local Players = game:GetService("Players")
 local MountainTimOutfit = {}
 MountainTimOutfit.Act = 9
 
+local OutfitVariants = require(game:GetService("ReplicatedStorage"):WaitForChild("SpinShared").OutfitVariants)
+local WHO = "MountainTim" -- (for its alternate looks)
+
 local C = {
 	Hat = Color3.fromRGB(228, 226, 218),
 	Stripe = Color3.fromRGB(40, 38, 40),
@@ -220,7 +223,7 @@ local function body(character, outfit)
 	end
 end
 
-function MountainTimOutfit.apply(character)
+function MountainTimOutfit.applyLook(character)
 	if character:FindFirstChild("MountainTimOutfit") then
 		return
 	end
@@ -245,6 +248,16 @@ function MountainTimOutfit.apply(character)
 	outfit.Parent = character
 	headPieces(head, outfit)
 	body(character, outfit)
+end
+
+-- Built in the look chosen for this character (OutfitVariants), then the colours go back.
+function MountainTimOutfit.apply(character)
+	local restore = OutfitVariants.push(C, WHO, character)
+	local ok, err = pcall(MountainTimOutfit.applyLook, character)
+	restore()
+	if not ok then
+		warn("[MountainTimOutfit] " .. tostring(err))
+	end
 end
 
 function MountainTimOutfit.remove(character)
@@ -277,6 +290,11 @@ local function watch(character)
 		end
 	end
 	character:GetAttributeChangedSignal("TuskAct"):Connect(update)
+	-- A different look chosen: rebuild in it.
+	character:GetAttributeChangedSignal("OutfitVariant"):Connect(function()
+		MountainTimOutfit.remove(character)
+		update()
+	end)
 	update()
 end
 

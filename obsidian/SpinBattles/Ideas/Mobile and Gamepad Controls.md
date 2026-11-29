@@ -1,6 +1,6 @@
 ---
 tags: [idea, polish]
-status: idea
+status: built
 updated: 2026-11-29
 kind: polish
 effort: M
@@ -8,6 +8,8 @@ impact: High
 pitch: "Proper touch buttons for M1, 1-3, G, R, Block and Dash, and full gamepad support, so phone players can actually fight."
 ---
 # Mobile and Gamepad Controls
+> **BUILT 2026-11-29**: see [[Mobile and Gamepad Controls]] (Systems).
+>
 > Proper touch buttons for M1, 1-3, G, R, Block and Dash, and full gamepad support, so phone players can actually fight.
 
 ## How it would work

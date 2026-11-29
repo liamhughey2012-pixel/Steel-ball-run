@@ -156,7 +156,7 @@ PACKS = [
      "Jean Pierre Polnareff (Part 3): Silver Chariot."),
     ("Josuke4", {"server": ["Josuke4", "Josuke4Outfit"], "client": ["Josuke4VFX", "CrazyDiamondStand"]},
      "Josuke Higashikata (Part 4): Crazy Diamond."),
-    ("Kira", {"server": ["Kira", "KiraOutfit"], "client": ["KiraVFX", "KillerQueenStand"]},
+    ("Kira", {"server": ["Kira", "KiraOutfit", "BitesTheDust"], "client": ["KiraVFX", "KillerQueenStand", "BitesTheDustVFX"]},
      "Yoshikage Kira (Part 4): Killer Queen."),
     ("Okuyasu", {"server": ["Okuyasu", "OkuyasuOutfit"], "client": ["OkuyasuVFX", "TheHandStand"]},
      "Okuyasu Nijimura (Part 4): The Hand."),
@@ -172,6 +172,8 @@ PACKS = [
      "Weather Report (Part 6): Weather Report."),
     ("Pucci", {"server": ["Pucci", "PucciOutfit", "CMoon", "GreenBabyService", "MadeInHeaven", "HeavenService"], "client": ["PucciVFX", "WhitesnakeStand", "CMoonVFX", "CMoonStand", "MadeInHeavenVFX", "MadeInHeavenStand"]},
      "Enrico Pucci (Part 6): Whitesnake; C-Moon from the Green Baby; Made in Heaven from the fourteen words."),
+    ("Kars", {"server": ["Kars", "KarsOutfit", "UltimateKars"], "client": ["KarsVFX", "UltimateKarsVFX"]},
+     "Kars (Part 2): the Pillar Man's blades of light; the Ultimate Lifeform from the Red Stone of Aja."),
 ]
 
 def deps(code):
@@ -345,7 +347,7 @@ __require("StandAssetLoader").init()
 
 ProjectileService.MaxActivePerPlayer = 20
 TuskService.init()
-for _, outfit in ipairs({ "JohnnyOutfit", "GyroOutfit", "DiegoOutfit", "PorkPieOutfit", "SandmanOutfit", "MountainTimOutfit", "HotPantsOutfit", "BlackmoreOutfit", "AxlOutfit", "ValentineOutfit", "DiegoAUOutfit", "JosukeOutfit", "TooruOutfit", "JodioOutfit", "RingoOutfit", "JotaroOutfit", "DioOutfit", "OverHeavenOutfit", "JosephOutfit", "PolnareffOutfit", "Josuke4Outfit", "KiraOutfit", "OkuyasuOutfit", "RohanOutfit", "GiornoOutfit", "DiavoloOutfit", "JolyneOutfit", "WeatherReportOutfit", "PucciOutfit" }) do
+for _, outfit in ipairs({ "JohnnyOutfit", "GyroOutfit", "DiegoOutfit", "PorkPieOutfit", "SandmanOutfit", "MountainTimOutfit", "HotPantsOutfit", "BlackmoreOutfit", "AxlOutfit", "ValentineOutfit", "DiegoAUOutfit", "JosukeOutfit", "TooruOutfit", "JodioOutfit", "RingoOutfit", "JotaroOutfit", "DioOutfit", "OverHeavenOutfit", "JosephOutfit", "PolnareffOutfit", "Josuke4Outfit", "KiraOutfit", "OkuyasuOutfit", "RohanOutfit", "GiornoOutfit", "DiavoloOutfit", "JolyneOutfit", "WeatherReportOutfit", "PucciOutfit", "KarsOutfit" }) do
 	if __hasModule(outfit) then
 		__require(outfit).init()
 	end
@@ -388,6 +390,7 @@ __start("DataService")
 __start("WeatherService")
 __start("CorpseService", TuskService)
 __start("ArrowService", TuskService)
+__start("OutfitService", TuskService)
 __start("ShopBalls", TuskService)
 __start("RaceService")
 __start("NPCService")
@@ -532,7 +535,7 @@ local function __start(name)
 		warn("[Spin] " .. name .. " failed to start: " .. tostring(err))
 	end
 end
-for _, name in ipairs({ "SettingsUI", "HitFX", "TuskStand", "TuskProjectiles", "TuskSneakController", "TuskController", "WorldClient", "CharacterCard", "CombatUI", "DefenseClient", "BountyUI", "WeatherClient", "CorpseClient", "RaceClient", "Cutscenes", "Cinematic", "RequiemClient", "ShopBallClient", "JohnnyArmCutscene" }) do
+for _, name in ipairs({ "SettingsUI", "HitFX", "TuskStand", "TuskProjectiles", "TuskSneakController", "TuskController", "WorldClient", "CharacterCard", "CombatUI", "DefenseClient", "BountyUI", "WeatherClient", "CorpseClient", "RaceClient", "Cutscenes", "Cinematic", "RequiemClient", "ShopBallClient", "JohnnyArmCutscene", "OutfitClient" }) do
 	__start(name)
 end
 print("[Spin] Client ready")

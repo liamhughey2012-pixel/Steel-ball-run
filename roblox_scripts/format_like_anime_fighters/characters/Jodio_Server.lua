@@ -342,6 +342,9 @@ local Players = game:GetService("Players")
 local JodioOutfit = {}
 JodioOutfit.Act = 17
 
+local OutfitVariants = __require("OutfitVariants")
+local WHO = "Jodio" -- (for its alternate looks)
+
 local C = {
 	Hood = Color3.fromRGB(36, 52, 150),
 	HoodRim = Color3.fromRGB(60, 90, 190),
@@ -505,7 +508,7 @@ local function body(character, outfit)
 	end
 end
 
-function JodioOutfit.apply(character)
+function JodioOutfit.applyLook(character)
 	if character:FindFirstChild("JodioOutfit") then
 		return
 	end
@@ -530,6 +533,16 @@ function JodioOutfit.apply(character)
 	outfit.Parent = character
 	headPieces(head, outfit)
 	body(character, outfit)
+end
+
+-- Built in the look chosen for this character (OutfitVariants), then the colours go back.
+function JodioOutfit.apply(character)
+	local restore = OutfitVariants.push(C, WHO, character)
+	local ok, err = pcall(JodioOutfit.applyLook, character)
+	restore()
+	if not ok then
+		warn("[JodioOutfit] " .. tostring(err))
+	end
 end
 
 function JodioOutfit.remove(character)
@@ -562,6 +575,11 @@ local function watch(character)
 		end
 	end
 	character:GetAttributeChangedSignal("TuskAct"):Connect(update)
+	-- A different look chosen: rebuild in it.
+	character:GetAttributeChangedSignal("OutfitVariant"):Connect(function()
+		JodioOutfit.remove(character)
+		update()
+	end)
 	update()
 end
 

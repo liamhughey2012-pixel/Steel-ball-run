@@ -12,7 +12,7 @@ updated: 2026-11-22
 | **Put it in** | `ServerScriptService › SpinServer` |
 | **Exact name** | `DataService` (capitals matter) |
 
-**What it does:** Saves each player's progress with DataStoreService, so it's still there next time they play: Cash and Bounties (leaderstats) the STABLE: every horse item they've bought (HorseOwned) and what they have on (coat, mane, blanket, saddle, marking, socks) and their horse's name Steel Ball Run records: best time (RaceBest) and wins (RaceWins) When: it loads when they join; it saves every AutosaveEvery seconds, when they leave, and when the server shuts down (BindToClose). Safety: if their data can't be loaded (DataStore down, or Studio without API access), nothing is saved for them that session, so a failed load can never wipe what they had. Saves use UpdateAsync, retried a few times. Studio: turn on Game Settings > Security > "Enable Studio Access to API Services" (the place must be published) to test saving in Studio. Settings: TuskConfig.Save.
+**What it does:** Saves each player's progress with DataStoreService, so it's still there next time they play: Cash and Bounties (leaderstats) the STABLE: every horse item they've bought (HorseOwned) and what they have on (coat, mane, blanket, saddle, marking, socks) and their horse's name Steel Ball Run records: best time (RaceBest) and wins (RaceWins) alternate outfits: KOs per character and the look chosen (OutfitKOs / OutfitChoice) When: it loads when they join; it saves every AutosaveEvery seconds, when they leave, and when the server shuts down (BindToClose). Safety: if their data can't be loaded (DataStore down, or Studio without API access), nothing is saved for them that session, so a failed load can never wipe what they had. Saves use UpdateAsync, retried a few times. Studio: turn on Game Settings > Security > "Enable Studio Access to API Services" (the place must be published) to test saving in Studio. Settings: TuskConfig.Save.
 
 ## How to add it
 1. In Studio's Explorer, find **SpinServer** (ServerScriptService › SpinServer).
@@ -34,6 +34,7 @@ Back to [[Where To Put Code]]
 	    they have on (coat, mane, blanket, saddle, marking, socks)
 	    and their horse's name
 	  * Steel Ball Run records: best time (RaceBest) and wins (RaceWins)
+	  * alternate outfits: KOs per character and the look chosen (OutfitKOs / OutfitChoice)
 	When: it loads when they join; it saves every AutosaveEvery seconds,
 	when they leave, and when the server shuts down (BindToClose).
 	Safety: if their data can't be loaded (DataStore down, or Studio without
@@ -98,7 +99,15 @@ local function snapshot(player)
 			race[attr] = v
 		end
 	end
+	local outfits = {}
+	for _, attr in ipairs({ "OutfitKOs", "OutfitChoice" }) do
+		local v = player:GetAttribute(attr)
+		if typeof(v) == "string" and v ~= "" then
+			outfits[attr] = v
+		end
+	end
 	return {
+		Outfits = outfits,
 		Version = VERSION,
 		Cash = cash and cash.Value or 0,
 		Bounties = bounties and bounties.Value or 0,
@@ -123,6 +132,15 @@ local function apply(player, data)
 		for _, attr in ipairs({ "RaceBest", "RaceWins" }) do
 			local v = data.Race[attr]
 			if typeof(v) == "number" and v == v and v >= 0 then
+				player:SetAttribute(attr, v)
+			end
+		end
+	end
+	-- Alternate outfits: KOs per character and the look chosen (OutfitService).
+	if typeof(data.Outfits) == "table" then
+		for _, attr in ipairs({ "OutfitKOs", "OutfitChoice" }) do
+			local v = data.Outfits[attr]
+			if typeof(v) == "string" and #v < 4000 then
 				player:SetAttribute(attr, v)
 			end
 		end

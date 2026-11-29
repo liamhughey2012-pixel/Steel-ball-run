@@ -203,3 +203,14 @@ updated: 2026-11-22
 
 ## 2026-11-29: Upcoming Ideas section
 - New vault folder `Ideas/` with 15 idea notes and an [[Upcoming Ideas]] overview. Each note has `kind`, `effort`, `impact` and `pitch` in its frontmatter. On the Second Brain dashboard they show as section 03, "Upcoming ideas": cards sorted by impact, then effort. Idea notes get a sunset-and-lightbulb header.
+
+## 2026-11-29: Four ideas built: Bites the Dust, Kars, alternate outfits, mobile/gamepad
+- **Killer Queen: Bites the Dust (Act 40)** comes from the Requiem Arrow on Kira. To avoid two moves with one name, Kira's base ultimate was renamed **TOTAL DETONATION** (its mechanics are unchanged).
+  - BTD reuses Kira's First Bomb and Stray Cat by calling `Kira.Ability`. Their events still carry Act 26, so KiraVFX draws them.
+  - New moves: the eye bomb, which triggers when the marked enemy hits Kira and undoes the damage, and the loop ultimate, where hits are recorded per target through `Adapter.on("Hit")` and repeated at the rewind.
+- **Kars (Act 41)** is the first Part 2 character, with no Stand. The **Red Stone of Aja** in Fort Dust uses the same pattern as DIO's Diary (one copy, only he can see and take it, moves after a respawn). It turns him into the **Ultimate Lifeform (Act 42)**.
+  - The passive (regen and speed) is a half-second loop in `UltimateKars.Init`.
+  - The Second Brain roster gets a Part 2 banner (a Pillar Men temple and the Red Stone). Form chips now match notes without punctuation (`norm_title`).
+- **Alternate outfits:** one shared hook (`OutfitVariants.push`) gives all 30 outfits five looks, unlocked by KOs and saved. Choosing a look rebuilds the outfit through the `OutfitVariant` attribute.
+- **Mobile and gamepad:** a touch layout, touch aim assist and gamepad hints (built by a parallel agent, client only). The existing `TuskConfig.Keys` gamepad mapping was kept rather than changed.
+- A test caught a leak in the Ultimate Lifeform cutscene: skipping it before 3.2 s left the sunbeam in the sky. The beam now removes itself.

@@ -4,7 +4,7 @@ status: living
 updated: 2026-11-29
 ---
 # Upcoming Ideas
-Fifteen ideas for what SPIN BATTLEGROUNDS could get next, each built on systems the game already has. Effort is a rough size (Small = a session, Large = several). Impact is how much it would change the game. Pick one and say the word.
+Fifteen ideas for what SPIN BATTLEGROUNDS could get next, each built on systems the game already has. Effort is a rough size (Small = a session, Large = several). Impact is how much it would change the game. Pick one and say the word. **Built so far:** [[Killer Queen Bites the Dust]], [[Mobile and Gamepad Controls]], [[Alternate Outfits]], [[Kars]] and the [[Ultimate Lifeform]].
 
 | # | Idea | Kind | Effort | Impact | Pitch |
 |---|---|---|---|---|---|

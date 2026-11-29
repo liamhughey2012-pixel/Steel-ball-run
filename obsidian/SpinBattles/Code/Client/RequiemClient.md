@@ -153,7 +153,7 @@ local function onEvent(data)
 		-- (Giorno's and Polnareff's own transformations are full cutscenes, in
 		-- GERVFX / ChariotRequiemVFX; the title only shows if theirs is off.)
 		local cuts = TuskConfig.Cutscenes or {}
-		local cutKey = data.Who == "Giorno" and "GER" or (data.Who == "Polnareff" and "ChariotRequiem" or nil)
+		local cutKey = data.Who == "Giorno" and "GER" or (data.Who == "Polnareff" and "ChariotRequiem" or (data.Who == "Kira" and "BitesTheDustArrow" or nil))
 		local hasCutscene = cutKey ~= nil and cuts.Enabled ~= false and cuts[cutKey] ~= false
 		if mine and not hasCutscene then
 			task.delay(0.8, function()

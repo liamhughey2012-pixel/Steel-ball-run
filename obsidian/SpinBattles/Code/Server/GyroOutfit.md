@@ -49,6 +49,9 @@ local function isGyro(act)
 	return act == GyroOutfit.GyroAct or act == GyroOutfit.EyesAct
 end
 
+local OutfitVariants = require(game:GetService("ReplicatedStorage"):WaitForChild("SpinShared").OutfitVariants)
+local WHO = "Gyro" -- (for its alternate looks)
+
 local C = {
 	Hat = Color3.fromRGB(206, 168, 128),
 	HatShade = Color3.fromRGB(150, 105, 70),
@@ -145,7 +148,7 @@ local function hair(head, outfit)
 	piece(head, outfit, { Name = "Fringe", Size = Vector3.new(1.1, 0.25, 0.3) * s, Color = C.Hair }, CFrame.new(0, 0.42 * s, -0.5 * s), true)
 end
 
-function GyroOutfit.apply(character)
+function GyroOutfit.applyLook(character)
 	if character:FindFirstChild("GyroOutfit") then
 		return
 	end
@@ -171,6 +174,16 @@ function GyroOutfit.apply(character)
 	outfit.Parent = character
 	hat(head, outfit)
 	hair(head, outfit)
+end
+
+-- Built in the look chosen for this character (OutfitVariants), then the colours go back.
+function GyroOutfit.apply(character)
+	local restore = OutfitVariants.push(C, WHO, character)
+	local ok, err = pcall(GyroOutfit.applyLook, character)
+	restore()
+	if not ok then
+		warn("[GyroOutfit] " .. tostring(err))
+	end
 end
 
 function GyroOutfit.remove(character)
@@ -204,6 +217,11 @@ local function watch(character)
 		end
 	end
 	character:GetAttributeChangedSignal("TuskAct"):Connect(update)
+	-- A different look chosen: rebuild in it.
+	character:GetAttributeChangedSignal("OutfitVariant"):Connect(function()
+		GyroOutfit.remove(character)
+		update()
+	end)
 	update()
 end
 

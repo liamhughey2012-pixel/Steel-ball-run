@@ -43,6 +43,9 @@ local Players = game:GetService("Players")
 local PolnareffOutfit = {}
 PolnareffOutfit.Act = 23
 
+local OutfitVariants = require(game:GetService("ReplicatedStorage"):WaitForChild("SpinShared").OutfitVariants)
+local WHO = "Polnareff" -- (for its alternate looks)
+
 local C = {
 	Hair = Color3.fromRGB(232, 234, 240),
 	HairShade = Color3.fromRGB(196, 200, 212),
@@ -171,7 +174,7 @@ local function body(character, outfit)
 	end
 end
 
-function PolnareffOutfit.apply(character)
+function PolnareffOutfit.applyLook(character)
 	if character:FindFirstChild("PolnareffOutfit") then
 		return
 	end
@@ -196,6 +199,16 @@ function PolnareffOutfit.apply(character)
 	outfit.Parent = character
 	headPieces(head, outfit)
 	body(character, outfit)
+end
+
+-- Built in the look chosen for this character (OutfitVariants), then the colours go back.
+function PolnareffOutfit.apply(character)
+	local restore = OutfitVariants.push(C, WHO, character)
+	local ok, err = pcall(PolnareffOutfit.applyLook, character)
+	restore()
+	if not ok then
+		warn("[PolnareffOutfit] " .. tostring(err))
+	end
 end
 
 function PolnareffOutfit.remove(character)
@@ -228,6 +241,11 @@ local function watch(character)
 		end
 	end
 	character:GetAttributeChangedSignal("TuskAct"):Connect(update)
+	-- A different look chosen: rebuild in it.
+	character:GetAttributeChangedSignal("OutfitVariant"):Connect(function()
+		PolnareffOutfit.remove(character)
+		update()
+	end)
 	update()
 end
 

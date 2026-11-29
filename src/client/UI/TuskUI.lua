@@ -127,7 +127,10 @@ local function keyName(slotKey)
 		return ""
 	end
 	if string.find(last.Name, "Gamepad") then
-		return keys.Gamepad.Name:gsub("Button", "")
+		-- Short glyph-style names: RB, LT, D↑ ...
+		local pad = { ButtonR1 = "RB", ButtonL1 = "LB", ButtonR2 = "RT", ButtonL2 = "LT", ButtonR3 = "RS", ButtonL3 = "LS", DPadUp = "D↑", DPadDown = "D↓", DPadLeft = "D←", DPadRight = "D→" }
+		local n = keys.Gamepad.Name
+		return pad[n] or (n:gsub("Button", ""))
 	end
 	local k = keys.Keyboard
 	local names = { One = "1", Two = "2", Three = "3", MouseButton1 = "LMB" }
@@ -1299,6 +1302,16 @@ function TuskUI.step(act)
 	sneakHint.Text = Registry.characterOf(act) == "Johnny" and "M1 / TAP: SNEAK ATTACK" or "ATTACK: AMBUSH (+50% FIRST HIT)"
 end
 
+-- When an ability slot's cooldown ends (os.clock) and how long it was,
+-- for MobileControls' cooldown shade.
+function TuskUI.cooldownInfo(slot)
+	local card = slots[slot]
+	if not card then
+		return 0, 0
+	end
+	return card.CooldownEnd or 0, card.CooldownDur or 0
+end
+
 local function cooldown(slot, duration)
 	local card = slots[slot]
 	if not card then
@@ -1329,6 +1342,7 @@ local DENY_TEXT = {
 	AlreadyCMoon = "YOU'RE ALREADY C-MOON",
 	HeavenRetry = "THE WORDS WERE BROKEN: WAIT A MOMENT",
 	DiaryNotDio = "ONLY DIO CAN READ THIS DIARY",
+	StoneNotKars = "ONLY KARS CAN TAKE THE RED STONE OF AJA",
 }
 
 -- Wobble a card (denied input).

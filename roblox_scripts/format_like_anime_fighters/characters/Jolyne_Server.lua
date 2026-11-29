@@ -435,6 +435,9 @@ local Players = game:GetService("Players")
 local JolyneOutfit = {}
 JolyneOutfit.Act = 34
 
+local OutfitVariants = __require("OutfitVariants")
+local WHO = "Jolyne" -- (for its alternate looks)
+
 local C = {
 	Hair = Color3.fromRGB(236, 214, 92),
 	HairShade = Color3.fromRGB(204, 178, 60),
@@ -646,7 +649,7 @@ local function body(character, outfit)
 	end
 end
 
-function JolyneOutfit.apply(character)
+function JolyneOutfit.applyLook(character)
 	if character:FindFirstChild("JolyneOutfit") then
 		return
 	end
@@ -671,6 +674,16 @@ function JolyneOutfit.apply(character)
 	outfit.Parent = character
 	headPieces(head, outfit)
 	body(character, outfit)
+end
+
+-- Built in the look chosen for this character (OutfitVariants), then the colours go back.
+function JolyneOutfit.apply(character)
+	local restore = OutfitVariants.push(C, WHO, character)
+	local ok, err = pcall(JolyneOutfit.applyLook, character)
+	restore()
+	if not ok then
+		warn("[JolyneOutfit] " .. tostring(err))
+	end
 end
 
 function JolyneOutfit.remove(character)
@@ -703,6 +716,11 @@ local function watch(character)
 		end
 	end
 	character:GetAttributeChangedSignal("TuskAct"):Connect(update)
+	-- A different look chosen: rebuild in it.
+	character:GetAttributeChangedSignal("OutfitVariant"):Connect(function()
+		JolyneOutfit.remove(character)
+		update()
+	end)
 	update()
 end
 

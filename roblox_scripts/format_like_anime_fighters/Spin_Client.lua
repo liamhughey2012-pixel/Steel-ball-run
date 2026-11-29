@@ -5296,6 +5296,11 @@ local function buildUI()
 	subText = UITheme.label(titleSign, { Position = UDim2.fromOffset(14, 48), Size = UDim2.new(1, -28, 0, 18), Text = "", Font = UITheme.Font.Body, TextColor3 = C.PAPER, ZIndex = 4 })
 	UITheme.new("UIScale", { Scale = 1 }, titleSign)
 	skipButton = UITheme.button(gui, "SKIP  ▶", C.WOOD_LIGHT, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -18, 1, -16), Size = UDim2.fromOffset(110, 38), ZIndex = 5 })
+	-- Bigger for a thumb on phones and tablets.
+	if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then
+		skipButton.Size = UDim2.fromOffset(150, 56)
+		skipButton.Position = UDim2.new(1, -24, 1, -24)
+	end
 	skipButton.Activated:Connect(function()
 		Cutscenes.stop()
 	end)
@@ -7383,6 +7388,565 @@ return JointCache
 end
 
 -- ======================================================================
+-- MODULE: MobileControls
+-- ======================================================================
+__modules["MobileControls"] = function()
+--[[
+	MobileControls  (StarterPlayerScripts.SpinClient.UI.MobileControls)
+
+	Touch controls for phones and tablets, plus aim assist for touch.
+	Started by TuskController (MobileControls.init(callbacks)), stepped every
+	frame by it (MobileControls.step(dt, act)).
+
+	THE LAYOUT (around the right thumb, clear of Roblox's jump button):
+	  * a big M1 button (hold to keep attacking)
+	  * 1 / 2 / 3 in an arc round it, with the move names from
+	    TuskActRegistry and a cooldown shade + countdown (from TuskUI)
+	  * G: the ultimate, its meter filling up from the bottom, glowing when
+	    it's ready
+	  * R: the Special, only for an act that has one (C-Moon's remote)
+	  * BLOCK (hold) and DASH
+	  * V: the corpse move, only while you carry a Saint's Corpse part
+	  * T: the character menu (when the game allows it)
+	Buttons call the SAME functions the keyboard keys do (TuskController's
+	ability / ultimate / M1, and the same server requests DefenseClient,
+	CorpseClient and CMoonVFX send), so "Hold" abilities get Press on touch
+	and Release on lift, exactly like a held key. Roblox's own auto-made touch
+	buttons for those actions are hidden while this layout is up.
+
+	AIM ASSIST (touch only): skillshots aim at the nearest enemy within
+	CONFIG.AssistRange in a cone in front of the camera (with line of sight);
+	otherwise straight where the camera looks.
+
+	All tunables are in CONFIG below.
+]]
+
+local ContextActionService = game:GetService("ContextActionService")
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local CollectionService = game:GetService("CollectionService")
+
+local Shared = nil -- (bundled: modules are inlined)
+local TuskConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))
+local Registry = __require("TuskActRegistry")
+
+local MobileControls = {}
+
+local CONFIG = {
+	Enabled = true,
+	ForceTouch = false, -- show the layout even with a keyboard (testing in Studio)
+	-- Size: everything scales with the short side of the screen.
+	BaseShortSide = 400, MinScale = 0.82, MaxScale = 1.5,
+	-- Button centres, as offsets from the bottom-right corner at scale 1,
+	-- and their diameters. Roblox's jump button lives in the far corner
+	-- (x -95..-25, y -90..-20 on phones; x -170..-50, y -210..-90 on
+	-- tablets), so nothing goes there.
+	Layout = {
+		M1 = { -175, -78, 90 },
+		Ability1 = { -272, -62, 62 },
+		Ability2 = { -258, -152, 62 },
+		Ability3 = { -178, -186, 62 },
+		Ultimate = { -76, -192, 68 },
+		Special = { -96, -270, 52 },
+		Corpse = { -176, -266, 52 },
+		Block = { -350, -52, 54 },
+		Dash = { -352, -128, 54 },
+	},
+	Menu = { -14, 64, 44 }, -- the T button: from the TOP-right corner
+	-- Aim assist (touch only).
+	AssistTouch = true,
+	AssistGamepad = false,
+	AssistRange = 60, -- studs
+	AssistCone = 35, -- degrees either side of the camera's look
+	-- Look.
+	Colors = {
+		Plate = Color3.fromRGB(34, 26, 22),
+		Ring = Color3.fromRGB(240, 210, 150),
+		Text = Color3.fromRGB(255, 244, 222),
+		Shade = Color3.fromRGB(10, 8, 8),
+		Ready = Color3.fromRGB(255, 214, 90),
+		Block = Color3.fromRGB(110, 170, 230),
+		Dash = Color3.fromRGB(150, 230, 170),
+		Corpse = Color3.fromRGB(255, 214, 110),
+		Menu = Color3.fromRGB(196, 150, 96),
+	},
+	PlateTransparency = 0.28,
+	-- Roblox's auto-made touch buttons this layout replaces.
+	HideActions = { "TuskM1", "SpinBlock", "SpinDash", "CMoonSpecial" },
+}
+MobileControls.CONFIG = CONFIG
+
+local player = Players.LocalPlayer
+local cb -- callbacks from TuskController
+local gui, cluster, menuButton
+local buttons = {} -- [key] = { Button, Name, Label, Shade, Timer, Fill, Stroke, Size }
+local shownAct
+local scale = 1
+local hideTimer = 0
+local pulse = 0
+
+---------------------------------------------------------------------------
+-- When to show it
+---------------------------------------------------------------------------
+function MobileControls.isTouchMode()
+	if not CONFIG.Enabled then
+		return false
+	end
+	if CONFIG.ForceTouch then
+		return true
+	end
+	return UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+end
+
+---------------------------------------------------------------------------
+-- Aim assist
+---------------------------------------------------------------------------
+local function enemyRoots(myCharacter)
+	local out = {}
+	local seen = {}
+	local function add(model)
+		if model and model ~= myCharacter and not seen[model] then
+			seen[model] = true
+			local hum = model:FindFirstChildOfClass("Humanoid")
+			local root = model:FindFirstChild("HumanoidRootPart")
+			if hum and root and hum.Health > 0 then
+				table.insert(out, root)
+			end
+		end
+	end
+	for _, p in ipairs(Players:GetPlayers()) do
+		if p ~= player then
+			add(p.Character)
+		end
+	end
+	for _, model in ipairs(CollectionService:GetTagged("SpinFighter")) do
+		add(model)
+	end
+	return out
+end
+
+-- The aim direction for a touch (or, if allowed, gamepad) skillshot, or nil.
+function MobileControls.assistAim(origin)
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local camera = workspace.CurrentCamera
+	if not root or not camera then
+		return nil
+	end
+	origin = origin or root.Position
+	local look = camera.CFrame.LookVector
+	local cosLimit = math.cos(math.rad(CONFIG.AssistCone))
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	local best, bestScore
+	for _, target in ipairs(enemyRoots(character)) do
+		local offset = target.Position - origin
+		local dist = offset.Magnitude
+		if dist > 0.5 and dist <= CONFIG.AssistRange then
+			local dir = offset / dist
+			local dot = dir:Dot(look)
+			if dot >= cosLimit then
+				params.FilterDescendantsInstances = { character, target.Parent }
+				local wall = workspace:Raycast(origin, offset, params)
+				if not wall then
+					-- Prefer close and centred.
+					local score = (1 - dot) * 2 + dist / CONFIG.AssistRange
+					if not bestScore or score < bestScore then
+						best, bestScore = dir, score
+					end
+				end
+			end
+		end
+	end
+	return best
+end
+
+-- Should this input type use aim assist?
+function MobileControls.wantsAssist(lastInputType)
+	if lastInputType == Enum.UserInputType.Touch then
+		return CONFIG.AssistTouch
+	end
+	if lastInputType and string.find(lastInputType.Name, "Gamepad") then
+		return CONFIG.AssistGamepad
+	end
+	return false
+end
+
+---------------------------------------------------------------------------
+-- Building the buttons
+---------------------------------------------------------------------------
+local function corner(parent, r)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = r or UDim.new(1, 0)
+	c.Parent = parent
+	return c
+end
+
+local function label(parent, props)
+	local t = Instance.new("TextLabel")
+	t.BackgroundTransparency = 1
+	t.Font = Enum.Font.GothamBlack
+	t.TextScaled = true
+	t.TextColor3 = CONFIG.Colors.Text
+	t.TextStrokeTransparency = 0.4
+	t.Size = UDim2.fromScale(1, 1)
+	t.ZIndex = 4
+	for k, v in pairs(props) do
+		t[k] = v
+	end
+	t.Parent = parent
+	return t
+end
+
+-- Calls down(input) when a finger (or click) goes down on the button and
+-- up() when THAT input ends, wherever the finger is by then.
+local function track(button, down, up)
+	button.InputBegan:Connect(function(input)
+		local t = input.UserInputType
+		if t ~= Enum.UserInputType.Touch and t ~= Enum.UserInputType.MouseButton1 then
+			return
+		end
+		down()
+		local done = false
+		local conn
+		conn = input.Changed:Connect(function()
+			if not done and (input.UserInputState == Enum.UserInputState.End or input.UserInputState == Enum.UserInputState.Cancel) then
+				done = true
+				conn:Disconnect()
+				up()
+			end
+		end)
+		button:SetAttribute("Held", true)
+		-- (some inputs end without a Changed event on the object: InputEnded backs it up)
+		local endConn
+		endConn = button.InputEnded:Connect(function(ended)
+			if ended == input and not done then
+				done = true
+				conn:Disconnect()
+				up()
+			end
+			if done then
+				endConn:Disconnect()
+				button:SetAttribute("Held", false)
+			end
+		end)
+	end)
+end
+MobileControls._track = track
+
+local function makeButton(key, text, color, onDown, onUp)
+	local spec = CONFIG.Layout[key]
+	local b = Instance.new("ImageButton")
+	b.Name = "Mobile" .. key
+	b.AutoButtonColor = false
+	b.BackgroundColor3 = CONFIG.Colors.Plate
+	b.BackgroundTransparency = CONFIG.PlateTransparency
+	b.Image = ""
+	b.AnchorPoint = Vector2.new(0.5, 0.5)
+	b.ZIndex = 2
+	corner(b)
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = color or CONFIG.Colors.Ring
+	stroke.Thickness = 2.5
+	stroke.Transparency = 0.1
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	stroke.Parent = b
+	local entry = { Button = b, Stroke = stroke, Spec = spec, Color = color or CONFIG.Colors.Ring }
+	-- Ultimate meter: rises from the bottom.
+	if key == "Ultimate" then
+		local fill = Instance.new("Frame")
+		fill.Name = "Fill"
+		fill.AnchorPoint = Vector2.new(0, 1)
+		fill.Position = UDim2.fromScale(0, 1)
+		fill.Size = UDim2.fromScale(1, 0)
+		fill.BackgroundColor3 = CONFIG.Colors.Ready
+		fill.BackgroundTransparency = 0.45
+		fill.BorderSizePixel = 0
+		fill.ZIndex = 2
+		corner(fill)
+		fill.Parent = b
+		entry.Fill = fill
+	end
+	-- Cooldown shade (drains from the top) and countdown.
+	local shade = Instance.new("Frame")
+	shade.Name = "Shade"
+	shade.BackgroundColor3 = CONFIG.Colors.Shade
+	shade.BackgroundTransparency = 0.35
+	shade.BorderSizePixel = 0
+	shade.Size = UDim2.fromScale(1, 0)
+	shade.ZIndex = 3
+	shade.Visible = false
+	corner(shade)
+	shade.Parent = b
+	entry.Shade = shade
+	entry.Label = label(b, { Name = "Key", Size = UDim2.fromScale(0.62, 0.42), Position = UDim2.fromScale(0.19, key == "M1" and 0.29 or 0.16), Text = text })
+	entry.Name = label(b, { Name = "MoveName", Font = Enum.Font.GothamBold, Size = UDim2.fromScale(0.8, 0.2), Position = UDim2.fromScale(0.1, 0.6), Text = "", TextStrokeTransparency = 0.2 })
+	entry.Timer = label(b, { Name = "Timer", Size = UDim2.fromScale(0.6, 0.4), Position = UDim2.fromScale(0.2, 0.3), Text = "", ZIndex = 5, Visible = false })
+	track(b, function()
+		entry.Down = true
+		onDown()
+	end, function()
+		entry.Down = false
+		if onUp then
+			onUp()
+		end
+	end)
+	b.Parent = cluster
+	buttons[key] = entry
+	return entry
+end
+
+local function place()
+	for _, entry in pairs(buttons) do
+		local s = entry.Spec
+		if s then
+			entry.Button.Position = UDim2.new(1, s[1] * scale, 1, s[2] * scale)
+			entry.Button.Size = UDim2.fromOffset(s[3] * scale, s[3] * scale)
+		end
+	end
+	if menuButton then
+		local m = CONFIG.Menu
+		menuButton.Position = UDim2.new(1, m[1] * scale, 0, m[2] * scale)
+		menuButton.Size = UDim2.fromOffset(m[3] * scale * 1.6, m[3] * scale * 0.7)
+	end
+end
+
+local function rescale()
+	local camera = workspace.CurrentCamera
+	local size = camera and camera.ViewportSize or Vector2.new(844, 390)
+	local short = math.min(size.X, size.Y)
+	scale = math.clamp(short / CONFIG.BaseShortSide, CONFIG.MinScale, CONFIG.MaxScale)
+	MobileControls.Scale = scale
+	place()
+end
+
+local function request(...)
+	if cb and cb.Request then
+		cb.Request(...)
+	end
+end
+
+local function moveDirection()
+	local character = player.Character
+	local hum = character and character:FindFirstChildOfClass("Humanoid")
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if hum and hum.MoveDirection.Magnitude > 0.1 then
+		return hum.MoveDirection
+	end
+	return root and root.CFrame.LookVector or Vector3.new(0, 0, -1)
+end
+
+local blockHeld = false
+
+function MobileControls.build()
+	if gui then
+		return gui
+	end
+	gui = Instance.new("ScreenGui")
+	gui.Name = "SpinMobileControls"
+	gui.ResetOnSpawn = false
+	gui.IgnoreGuiInset = false -- (stays below the top bar)
+	gui.DisplayOrder = 5
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	pcall(function()
+		gui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets -- clear of notches
+	end)
+	gui.Enabled = false
+	cluster = Instance.new("Frame")
+	cluster.Name = "Cluster"
+	cluster.BackgroundTransparency = 1
+	cluster.Size = UDim2.fromScale(1, 1)
+	cluster.Parent = gui
+
+	makeButton("M1", "M1", CONFIG.Colors.Ring, function()
+		cb.M1(true)
+	end, function()
+		cb.M1(false)
+	end)
+	for i = 1, 3 do
+		makeButton("Ability" .. i, tostring(i), CONFIG.Colors.Ring, function()
+			cb.Ability(i, true)
+		end, function()
+			cb.Ability(i, false)
+		end)
+	end
+	makeButton("Ultimate", "G", CONFIG.Colors.Ready, function()
+		cb.Ultimate()
+	end)
+	makeButton("Special", "R", CONFIG.Colors.Ring, function()
+		request("Special")
+	end)
+	makeButton("Corpse", "V", CONFIG.Colors.Corpse, function()
+		request("CorpseMove", cb.Aim and cb.Aim() or nil)
+	end)
+	makeButton("Block", "BLOCK", CONFIG.Colors.Block, function()
+		blockHeld = true
+		request("Block", true)
+	end, function()
+		if blockHeld then
+			blockHeld = false
+			request("Block", false)
+		end
+	end)
+	makeButton("Dash", "DASH", CONFIG.Colors.Dash, function()
+		request("Dash", moveDirection())
+	end)
+	buttons.Block.Label.Size = UDim2.fromScale(0.74, 0.34)
+	buttons.Block.Label.Position = UDim2.fromScale(0.13, 0.33)
+	buttons.Dash.Label.Size = UDim2.fromScale(0.74, 0.34)
+	buttons.Dash.Label.Position = UDim2.fromScale(0.13, 0.33)
+
+	-- T: the character menu, a small pill at the top right.
+	menuButton = Instance.new("TextButton")
+	menuButton.Name = "MobileMenu"
+	menuButton.AnchorPoint = Vector2.new(1, 0)
+	menuButton.AutoButtonColor = true
+	menuButton.BackgroundColor3 = CONFIG.Colors.Menu
+	menuButton.BackgroundTransparency = 0.1
+	menuButton.Font = Enum.Font.GothamBlack
+	menuButton.TextScaled = true
+	menuButton.TextColor3 = CONFIG.Colors.Text
+	menuButton.Text = "T · MENU"
+	menuButton.ZIndex = 2
+	corner(menuButton, UDim.new(0, 10))
+	menuButton.Parent = gui
+	menuButton.Activated:Connect(function()
+		if cb.Menu then
+			cb.Menu()
+		end
+	end)
+
+	rescale()
+	local camera = workspace.CurrentCamera
+	if camera then
+		camera:GetPropertyChangedSignal("ViewportSize"):Connect(rescale)
+	end
+	gui.Parent = player:WaitForChild("PlayerGui")
+	return gui
+end
+
+---------------------------------------------------------------------------
+-- Every frame
+---------------------------------------------------------------------------
+local function setAct(act)
+	shownAct = act
+	local info = act and Registry.get(act)
+	for i = 1, 3 do
+		local e = buttons["Ability" .. i]
+		e.Name.Text = info and info.Abilities and info.Abilities[i] or ""
+		e.Button.Visible = info ~= nil and info.Abilities ~= nil and info.Abilities[i] ~= nil
+	end
+	buttons.Ultimate.Name.Text = info and info.Ultimate or ""
+	buttons.M1.Name.Text = ""
+	local special = info and info.Special
+	buttons.Special.Button.Visible = special ~= nil
+	buttons.Special.Name.Text = special and (special:gsub("%s*%(R%)", "")) or ""
+	local theme = info and info.Theme
+	if theme then
+		buttons.M1.Stroke.Color = theme.Primary
+		for i = 1, 3 do
+			buttons["Ability" .. i].Stroke.Color = theme.Primary
+		end
+	end
+end
+
+local function stepCooldown(entry, slot, now)
+	local left, dur = 0, 0
+	if cb.Cooldown then
+		local finish, duration = cb.Cooldown(slot)
+		left = (finish or 0) - now
+		dur = duration or 0
+	end
+	if left > 0 and dur > 0 then
+		entry.Shade.Visible = true
+		entry.Shade.Size = UDim2.fromScale(1, math.clamp(left / dur, 0, 1))
+		entry.Timer.Visible = true
+		entry.Timer.Text = left >= 10 and tostring(math.ceil(left)) or string.format("%.1f", left)
+		entry.Label.Visible = false
+	else
+		entry.Shade.Visible = false
+		entry.Timer.Visible = false
+		entry.Label.Visible = true
+	end
+end
+
+-- Hide Roblox's auto-made touch buttons for the actions this layout covers.
+local function hideAutoButtons()
+	for _, name in ipairs(CONFIG.HideActions) do
+		local ok, b = pcall(function()
+			return ContextActionService:GetButton(name)
+		end)
+		if ok and b then
+			b.Visible = false
+		end
+	end
+end
+MobileControls.hideAutoButtons = hideAutoButtons
+
+function MobileControls.step(dt, act)
+	if not gui then
+		return
+	end
+	local touch = MobileControls.isTouchMode()
+	local character = player.Character
+	local alive = character and character:FindFirstChildOfClass("Humanoid")
+	alive = alive and alive.Health > 0
+	gui.Enabled = touch
+	cluster.Visible = touch and act ~= nil and alive == true
+	menuButton.Visible = touch and TuskConfig.Progression.ShowSelectionMenu == true
+	if not touch then
+		return
+	end
+	hideTimer = hideTimer - (dt or 0)
+	if hideTimer <= 0 then
+		hideTimer = 0.5
+		hideAutoButtons()
+	end
+	if not cluster.Visible then
+		return
+	end
+	if act ~= shownAct then
+		setAct(act)
+	end
+	local now = os.clock()
+	for i = 1, 3 do
+		stepCooldown(buttons["Ability" .. i], i, now)
+	end
+	-- Ultimate meter and ready glow.
+	local max = TuskConfig.Ultimate.MaxMeter
+	local meter = player:GetAttribute("TuskUlt") or 0
+	local ult = buttons.Ultimate
+	ult.Fill.Size = UDim2.fromScale(1, math.clamp(meter / max, 0, 1))
+	pulse = pulse + (dt or 0)
+	if meter >= max then
+		ult.Stroke.Thickness = 3 + math.sin(pulse * 6) * 1.5
+		ult.Stroke.Color = CONFIG.Colors.Ready
+		ult.Stroke.Transparency = 0
+	else
+		ult.Stroke.Thickness = 2
+		ult.Stroke.Transparency = 0.45
+	end
+	-- V only while carrying a corpse part.
+	buttons.Corpse.Button.Visible = character ~= nil and character:GetAttribute("CorpseParts") ~= nil
+	-- Pressed look.
+	for _, entry in pairs(buttons) do
+		entry.Button.BackgroundTransparency = entry.Down and 0.05 or CONFIG.PlateTransparency
+	end
+end
+
+function MobileControls.init(callbacks)
+	cb = callbacks or {}
+	if not CONFIG.Enabled then
+		return
+	end
+	MobileControls.build()
+end
+
+MobileControls._buttons = buttons
+return MobileControls
+end
+
+-- ======================================================================
 -- MODULE: NailModel
 -- ======================================================================
 __modules["NailModel"] = function()
@@ -7510,7 +8074,7 @@ __modules["Net"] = function()
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
-local REMOTES = { "SpinRequest", "SpinFX", "TuskRequest", "TuskFX", "WorldFX", "Bounty", "Race" }
+local REMOTES = { "SpinRequest", "SpinFX", "TuskRequest", "TuskFX", "WorldFX", "Bounty", "Race", "Outfit" }
 
 local Net = {}
 local folder
@@ -7544,6 +8108,292 @@ function Net.get(name)
 end
 
 return Net
+end
+
+-- ======================================================================
+-- MODULE: OutfitClient
+-- ======================================================================
+__modules["OutfitClient"] = function()
+--[[
+	OutfitClient  (StarterPlayerScripts.SpinClient.UI.OutfitClient)
+
+	THE WARDROBE: a small "OUTFITS" button at the left of the screen opens a
+	board with every look for the character you're playing (SpinShared.
+	OutfitVariants): a swatch, its name, and either WEAR / WEARING or how
+	many KOs it still needs ("12 / 15 KOs"). Wearing one asks the server
+	(remote "Outfit"); OutfitService checks it's unlocked. When a KO
+	unlocks a new look you get a banner.
+]]
+
+local Players = game:GetService("Players")
+local HttpService = game:GetService("HttpService")
+
+local Shared = nil -- (bundled: modules are inlined)
+local Net = __require("Net")
+local Registry = __require("TuskActRegistry")
+local Variants = __require("OutfitVariants")
+local UITheme = __require("UITheme")
+local Cinematic = __require("Cinematic")
+
+local OutfitClient = {}
+local C = UITheme.C
+local player = Players.LocalPlayer
+local gui, openButton, board, list
+local isOpen = false
+
+local function decode(attr)
+	local raw = player:GetAttribute(attr)
+	if typeof(raw) ~= "string" or raw == "" then
+		return {}
+	end
+	local ok, t = pcall(HttpService.JSONDecode, HttpService, raw)
+	return ok and typeof(t) == "table" and t or {}
+end
+
+local function currentWho()
+	local character = player.Character
+	local act = character and character:GetAttribute("TuskAct")
+	return act and Registry.characterOf(act) or nil
+end
+
+local function refresh()
+	if not list then
+		return
+	end
+	for _, child in ipairs(list:GetChildren()) do
+		if child:IsA("Frame") then
+			child:Destroy()
+		end
+	end
+	local who = currentWho()
+	if not who then
+		return
+	end
+	local kos = tonumber(decode("OutfitKOs")[who]) or 0
+	local wearing = (player.Character and player.Character:GetAttribute("OutfitVariant")) or "Classic"
+	for i, v in ipairs(Variants.list(who)) do
+		local unlocked = kos >= (v.Need or 0)
+		local row = UITheme.new("Frame", { Name = v.Id, LayoutOrder = i, BackgroundColor3 = C.PAPER, Size = UDim2.new(1, 0, 0, 46), ZIndex = 32 }, list)
+		UITheme.corner(row, 6)
+		UITheme.stroke(row, C.PAPER_DARK, 2)
+		local sw = UITheme.new("Frame", { BackgroundColor3 = v.Swatch or C.GOLD, Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(30, 30), ZIndex = 33 }, row)
+		UITheme.corner(sw, 15)
+		UITheme.stroke(sw, C.INK, 2)
+		UITheme.label(row, { Position = UDim2.fromOffset(46, 4), Size = UDim2.new(1, -150, 0, 22), Text = v.Name, Font = UITheme.Font.Title, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 33 })
+		UITheme.label(row, { Position = UDim2.fromOffset(46, 25), Size = UDim2.new(1, -150, 0, 15), Text = unlocked and (v.Need > 0 and ("UNLOCKED · " .. v.Need .. " KOs") or "ALWAYS") or string.format("%d / %d KOs", math.min(kos, v.Need), v.Need), Font = UITheme.Font.Body, TextColor3 = unlocked and C.GREEN or C.BURNT, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 33 })
+		if unlocked then
+			local on = wearing == v.Id
+			local b = UITheme.button(row, on and "WEARING" or "WEAR", on and C.GREEN or C.RED, { Position = UDim2.new(1, -96, 0, 8), Size = UDim2.fromOffset(88, 30), ZIndex = 33 })
+			b.MouseButton1Click:Connect(function()
+				if not on then
+					Net.get("Outfit"):FireServer("Choose", v.Id)
+					task.delay(0.4, refresh)
+				end
+			end)
+		else
+			UITheme.label(row, { Position = UDim2.new(1, -96, 0, 10), Size = UDim2.fromOffset(88, 26), Text = "LOCKED", Font = UITheme.Font.Title, TextColor3 = C.STEEL, ZIndex = 33 })
+		end
+	end
+	if board then
+		board.Title.Text = "OUTFITS · " .. string.upper(who) .. " · " .. kos .. " KOs"
+	end
+end
+
+local function setOpen(v)
+	isOpen = v
+	if board then
+		board.Visible = v
+		if v then
+			refresh()
+			UITheme.pop(board)
+		end
+	end
+end
+
+function OutfitClient.init()
+	gui = UITheme.new("ScreenGui", { Name = "SpinOutfits", ResetOnSpawn = false, DisplayOrder = 8 }, player:WaitForChild("PlayerGui"))
+	openButton = UITheme.button(gui, "OUTFITS", C.BURNT, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 10, 0.5, 60), Size = UDim2.fromOffset(96, 30), ZIndex = 30 })
+	openButton.MouseButton1Click:Connect(function()
+		setOpen(not isOpen)
+	end)
+	board = UITheme.new("Frame", { Name = "Wardrobe", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 112, 0.5, 60), Size = UDim2.fromOffset(320, 300), Visible = false, ZIndex = 30 }, gui)
+	UITheme.wood(board)
+	UITheme.label(board, { Name = "Title", Position = UDim2.fromOffset(12, 10), Size = UDim2.new(1, -54, 0, 26), Text = "OUTFITS", Font = UITheme.Font.Title, TextColor3 = C.GOLD, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 32 })
+	local close = UITheme.button(board, "X", C.RED, { Position = UDim2.new(1, -40, 0, 8), Size = UDim2.fromOffset(30, 30), ZIndex = 32 })
+	close.MouseButton1Click:Connect(function()
+		setOpen(false)
+	end)
+	list = UITheme.new("ScrollingFrame", { Name = "List", BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 44), Size = UDim2.new(1, -24, 1, -56), CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 4, BorderSizePixel = 0, ZIndex = 31 }, board)
+	UITheme.new("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, list)
+	-- Keep it current.
+	player:GetAttributeChangedSignal("OutfitKOs"):Connect(function()
+		if isOpen then
+			refresh()
+		end
+	end)
+	local function watchCharacter(character)
+		character:GetAttributeChangedSignal("TuskAct"):Connect(function()
+			if isOpen then
+				refresh()
+			end
+		end)
+		character:GetAttributeChangedSignal("OutfitVariant"):Connect(function()
+			if isOpen then
+				refresh()
+			end
+		end)
+	end
+	if player.Character then
+		watchCharacter(player.Character)
+	end
+	player.CharacterAdded:Connect(watchCharacter)
+	-- A new look unlocked.
+	Net.get("WorldFX").OnClientEvent:Connect(function(name, data)
+		if name == "OutfitUnlocked" and typeof(data) == "table" then
+			Cinematic.title("NEW OUTFIT UNLOCKED", tostring(data.Name or "?"), C.GOLD, string.upper(tostring(data.Who or "")) .. " · OPEN OUTFITS TO WEAR IT", 2.6)
+		end
+	end)
+end
+
+return OutfitClient
+end
+
+-- ======================================================================
+-- MODULE: OutfitVariants
+-- ======================================================================
+__modules["OutfitVariants"] = function()
+--[[
+	OutfitVariants  (ReplicatedStorage.SpinShared.OutfitVariants)
+
+	ALTERNATE OUTFITS. Every character's outfit can be worn in other looks,
+	unlocked by knockouts with that character (OutfitService counts them
+	and saves them):
+	  CLASSIC   the normal look (always)
+	  MIDNIGHT  dark navy and steel               5 KOs
+	  (a hand-made look for some characters)     10 KOs
+	  GILDED    gold and ivory                    15 KOs
+	  REQUIEM   violet and silver                 30 KOs
+	How it works: an outfit module builds from its colour table C; while it
+	builds, OutfitVariants.push(C, who, character) swaps C's colours for the
+	chosen look (skin, eyes and lips stay) and the returned function puts
+	them back. The look chosen is the character attribute "OutfitVariant".
+]]
+
+local OutfitVariants = {}
+
+OutfitVariants.Generic = {
+	{ Id = "Classic", Name = "CLASSIC", Need = 0, Swatch = Color3.fromRGB(200, 190, 170) },
+	{ Id = "Midnight", Name = "MIDNIGHT", Need = 5, Transform = "midnight", Swatch = Color3.fromRGB(40, 50, 90) },
+	{ Id = "Gilded", Name = "GILDED", Need = 15, Transform = "gilded", Swatch = Color3.fromRGB(230, 190, 80) },
+	{ Id = "Requiem", Name = "REQUIEM", Need = 30, Transform = "requiem", Swatch = Color3.fromRGB(150, 90, 210) },
+}
+
+local rgb = Color3.fromRGB
+-- Hand-made looks: only the listed colours change.
+OutfitVariants.Special = {
+	Johnny = { Id = "Jockey", Name = "JOCKEY SILKS", Need = 10, Swatch = rgb(220, 40, 50), Colors = {
+		Suit = rgb(222, 44, 56), SuitShade = rgb(170, 28, 40), Cap = rgb(246, 246, 246), CapShade = rgb(210, 210, 214), Scarf = rgb(30, 60, 150), Star = rgb(250, 210, 60) } },
+	Gyro = { Id = "Racing", Name = "RACING COLOURS", Need = 10, Swatch = rgb(40, 140, 80), Colors = {
+		Hat = rgb(40, 130, 76), HatShade = rgb(26, 96, 54), Shirt = rgb(240, 236, 220), Pants = rgb(40, 50, 70), HatBand = rgb(230, 190, 70) } },
+	Dio = { Id = "Part1", Name = "PHANTOM BLOOD", Need = 10, Swatch = rgb(40, 80, 130), Colors = {
+		Jacket = rgb(40, 70, 120), JacketShade = rgb(26, 48, 90), JacketLight = rgb(70, 104, 160), Pants = rgb(230, 226, 214), Boot = rgb(40, 34, 30), BootDark = rgb(26, 22, 20), Belt = rgb(160, 30, 40), BeltDark = rgb(110, 20, 28) } },
+	Jotaro = { Id = "Part4", Name = "WHITE COAT (PART 4)", Need = 10, Swatch = rgb(240, 240, 236), Colors = {
+		Coat = rgb(240, 240, 236), CoatShade = rgb(206, 206, 204), CoatLight = rgb(252, 252, 250), Lining = rgb(60, 70, 120), Shirt = rgb(40, 40, 46) } },
+	Giorno = { Id = "Pink", Name = "PINK SUIT", Need = 10, Swatch = rgb(230, 130, 170), Colors = {
+		Suit = rgb(232, 140, 180), SuitShade = rgb(196, 104, 146), SuitDeep = rgb(160, 70, 116) } },
+	Kira = { Id = "Kosaku", Name = "KOSAKU'S SUIT", Need = 10, Swatch = rgb(90, 90, 100), Colors = {
+		Suit = rgb(86, 86, 96), SuitShade = rgb(64, 64, 74), SuitLight = rgb(116, 116, 128), Tie = rgb(40, 90, 150) } },
+	Jolyne = { Id = "Prison", Name = "PRISON UNIFORM", Need = 10, Swatch = rgb(230, 150, 60), Colors = {
+		Top = rgb(232, 146, 52), Pants = rgb(232, 146, 52), Grid = rgb(200, 116, 30) } },
+	Diavolo = { Id = "Boss", Name = "THE BOSS", Need = 10, Swatch = rgb(30, 30, 36), Colors = {
+		Mesh = rgb(30, 30, 36), Pants = rgb(46, 40, 50), PantsShade = rgb(32, 28, 36), Spot = rgb(200, 30, 40) } },
+}
+
+local SKIP = { "Skin", "Eye", "Lip", "Teeth", "Brow", "Mouth", "Scar", "Nose", "Lash", "Pupil", "Iris", "Face", "Blush", "Cheek", "Tattoo" }
+
+local function skipped(key)
+	for _, s in ipairs(SKIP) do
+		if string.find(key, s, 1, true) then
+			return true
+		end
+	end
+	return false
+end
+
+-- Every look for a character, in unlock order.
+function OutfitVariants.list(who)
+	local out = {}
+	for _, v in ipairs(OutfitVariants.Generic) do
+		table.insert(out, v)
+	end
+	local special = OutfitVariants.Special[who]
+	if special then
+		table.insert(out, 3, special)
+	end
+	return out
+end
+
+function OutfitVariants.find(who, id)
+	for _, v in ipairs(OutfitVariants.list(who)) do
+		if v.Id == id then
+			return v
+		end
+	end
+	return nil
+end
+
+-- A hue near `target`, keeping a little of the original's variety.
+local function aroundHue(h, target)
+	return (target + ((h * 7) % 1 - 0.5) * 0.05) % 1
+end
+
+function OutfitVariants.transform(kind, c)
+	local h, s, v = c:ToHSV()
+	local white = v > 0.78 and s < 0.25
+	if kind == "midnight" then
+		if white then
+			return Color3.fromHSV(0.6, 0.12, 0.72) -- whites become steel
+		end
+		return Color3.fromHSV(aroundHue(h, 0.62), math.clamp(s * 0.5 + 0.35, 0, 1), math.clamp(v * 0.45 + 0.08, 0, 1))
+	elseif kind == "gilded" then
+		if white then
+			return Color3.fromHSV(0.12, 0.12, 0.97) -- whites become ivory
+		end
+		return Color3.fromHSV(aroundHue(h, 0.12), math.clamp(s * 0.5 + 0.4, 0, 1), math.clamp(v * 0.7 + 0.28, 0, 1))
+	elseif kind == "requiem" then
+		if white then
+			return Color3.fromHSV(0.7, 0.05, 0.86) -- whites become silver
+		end
+		return Color3.fromHSV(aroundHue(h, 0.76), math.clamp(s * 0.6 + 0.3, 0, 1), math.clamp(v * 0.8 + 0.05, 0, 1))
+	end
+	return c
+end
+
+-- Swap C's colours for the chosen look; returns the function that puts them back.
+function OutfitVariants.push(C, who, character)
+	local id = character and character:GetAttribute("OutfitVariant")
+	local variant = id and OutfitVariants.find(who, id)
+	if not variant or (not variant.Colors and not variant.Transform) then
+		return function() end
+	end
+	local saved = {}
+	for k, v in pairs(C) do
+		if typeof(v) == "Color3" and not skipped(k) then
+			local to = variant.Colors and variant.Colors[k] or (variant.Transform and OutfitVariants.transform(variant.Transform, v))
+			if to then
+				saved[k] = v
+				C[k] = to
+			end
+		end
+	end
+	return function()
+		for k, v in pairs(saved) do
+			C[k] = v
+		end
+	end
+end
+
+return OutfitVariants
 end
 
 -- ======================================================================
@@ -8695,7 +9545,7 @@ local function onEvent(data)
 		-- (Giorno's and Polnareff's own transformations are full cutscenes, in
 		-- GERVFX / ChariotRequiemVFX; the title only shows if theirs is off.)
 		local cuts = TuskConfig.Cutscenes or {}
-		local cutKey = data.Who == "Giorno" and "GER" or (data.Who == "Polnareff" and "ChariotRequiem" or nil)
+		local cutKey = data.Who == "Giorno" and "GER" or (data.Who == "Polnareff" and "ChariotRequiem" or (data.Who == "Kira" and "BitesTheDustArrow" or nil))
 		local hasCutscene = cutKey ~= nil and cuts.Enabled ~= false and cuts[cutKey] ~= false
 		if mine and not hasCutscene then
 			task.delay(0.8, function()
@@ -9959,7 +10809,7 @@ TuskActRegistry.Acts = {
 		M1 = "KILLER QUEEN COMBO",
 		Abilities = { "FIRST BOMB", "SHEER HEART ATTACK", "STRAY CAT AIR BOMBS" },
 		AbilityKinds = { "Press", "Press", "Press" },
-		Ultimate = "BITES THE DUST",
+		Ultimate = "TOTAL DETONATION",
 		Next = nil,
 		Module = "Kira", -- server moves
 		ClientModule = "KiraVFX", -- client visuals (TuskActVFX.KiraVFX)
@@ -10180,6 +11030,56 @@ TuskActRegistry.Acts = {
 		ClientModule = "OverHeavenVFX", -- client visuals (TuskActVFX.OverHeavenVFX)
 		CardTitle = "STAND  ·  THE WORLD OVER HEAVEN",
 	},
+	-- KILLER QUEEN: BITES THE DUST: the Requiem Arrow pierces Kira's Killer
+	-- Queen (back to Act 26 when he goes down).
+	[40] = {
+		Name = "KILLER QUEEN: BITES THE DUST",
+		Character = "Kira",
+		Tagline = "Another one bites the dust",
+		Implemented = true,
+		Theme = { Primary = Color3.fromRGB(224, 120, 200), Secondary = Color3.fromRGB(120, 60, 170) },
+		M1 = "KILLER QUEEN COMBO",
+		Abilities = { "FIRST BOMB", "BITES THE DUST", "STRAY CAT AIR BOMBS" },
+		AbilityKinds = { "Press", "Press", "Press" },
+		Ultimate = "ANOTHER ONE BITES THE DUST",
+		Next = nil,
+		Module = "BitesTheDust", -- server moves
+		ClientModule = "BitesTheDustVFX", -- client visuals (TuskActVFX.BitesTheDustVFX)
+		CardTitle = "STAND  ·  BITES THE DUST",
+	},
+	-- KARS (Part 2): the Pillar Man. No Stand: blades of light.
+	[41] = {
+		Name = "LIGHT MODE",
+		Character = "Kars",
+		Tagline = "The one who stands at the top",
+		Implemented = true,
+		Theme = { Primary = Color3.fromRGB(120, 200, 230), Secondary = Color3.fromRGB(230, 220, 190) },
+		M1 = "LIGHT MODE COMBO",
+		Abilities = { "BRILLIANT BLADE", "FLESH ABSORPTION", "PILLAR MAN'S AMBUSH" },
+		AbilityKinds = { "Press", "Press", "Press" },
+		Ultimate = "SHINING BLADE STORM",
+		Next = nil,
+		Module = "Kars", -- server moves (and the Red Stone of Aja)
+		ClientModule = "KarsVFX", -- client visuals (TuskActVFX.KarsVFX)
+		CardTitle = "PILLAR MAN  ·  KARS",
+	},
+	-- THE ULTIMATE LIFEFORM: Kars with the Red Stone of Aja (back to Act 41
+	-- when he goes down).
+	[42] = {
+		Name = "ULTIMATE LIFEFORM",
+		Character = "Kars",
+		Tagline = "I have become the ultimate being",
+		Implemented = true,
+		Theme = { Primary = Color3.fromRGB(240, 70, 70), Secondary = Color3.fromRGB(250, 210, 90) },
+		M1 = "ULTIMATE COMBO",
+		Abilities = { "HAMON OF THE ULTIMATE", "FEATHER BLADES", "FLESH SPIKES" },
+		AbilityKinds = { "Press", "Press", "Press" },
+		Ultimate = "RED STONE BEAM",
+		Next = nil,
+		Module = "UltimateKars", -- server moves
+		ClientModule = "UltimateKarsVFX", -- client visuals (TuskActVFX.UltimateKarsVFX)
+		CardTitle = "ULTIMATE LIFEFORM  ·  KARS",
+	},
 }
 
 -- Which character an Act belongs to ("Johnny" for Tusk Acts 1-4).
@@ -10189,7 +11089,7 @@ function TuskActRegistry.characterOf(act)
 end
 
 -- The Act a character starts on.
-TuskActRegistry.StartAct = { Johnny = 1, Gyro = 5, Diego = 6, PorkPie = 7, Sandman = 8, MountainTim = 9, HotPants = 10, Blackmore = 11, Axl = 12, Valentine = 13, DiegoAU = 14, Josuke = 15, Tooru = 16, Jodio = 17, JohnRod = 18, Ringo = 19, Jotaro = 20, Dio = 21, Joseph = 22, Polnareff = 23, Josuke4 = 25, Kira = 26, Okuyasu = 27, Rohan = 28, Giorno = 30, Diavolo = 32, Jolyne = 34, WeatherReport = 35, Pucci = 36 }
+TuskActRegistry.StartAct = { Johnny = 1, Gyro = 5, Diego = 6, PorkPie = 7, Sandman = 8, MountainTim = 9, HotPants = 10, Blackmore = 11, Axl = 12, Valentine = 13, DiegoAU = 14, Josuke = 15, Tooru = 16, Jodio = 17, JohnRod = 18, Ringo = 19, Jotaro = 20, Dio = 21, Joseph = 22, Polnareff = 23, Josuke4 = 25, Kira = 26, Okuyasu = 27, Rohan = 28, Giorno = 30, Diavolo = 32, Jolyne = 34, WeatherReport = 35, Pucci = 36, Kars = 41 }
 
 function TuskActRegistry.get(act)
 	return TuskActRegistry.Acts[act]
@@ -11431,7 +12331,9 @@ __modules["TuskController"] = function()
 	  PC:         M1 = left click (hold to keep attacking), 1 / 2 / 3 = abilities,
 	              G = ultimate, C = sneak, T = Act menu
 	  Controller: RB, X / Y / B, D-pad up, LB, D-pad down
-	  Mobile:     HUD buttons (slots, ultimate bar, sneak chip) + on-screen M1
+	  Mobile:     MobileControls (UI/MobileControls): M1, 1/2/3, G, R, Block,
+	              Dash, V and T round the right thumb, with aim assist; the
+	              HUD cards and sneak chip can be tapped too
 
 	Sends only intents + aim direction. The server validates everything.
 	Inputs are bound only while the local character has Tusk equipped, so
@@ -11452,6 +12354,7 @@ local TuskAnimation = __require("TuskAnimation")
 local TuskSneakController = __require("TuskSneakController")
 local TuskActCommon = __require("TuskActCommon")
 local TuskUI = __require("TuskUI")
+local MobileControls = __require("MobileControls")
 
 local TuskController = {}
 
@@ -11471,6 +12374,14 @@ local function aim()
 	end
 	local last = UserInputService:GetLastInputType()
 	if last == Enum.UserInputType.Touch or string.find(last.Name, "Gamepad") then
+		-- Touch: aim assist onto the nearest enemy in front (MobileControls).
+		if MobileControls.wantsAssist(last) then
+			local remote = character:GetAttribute("StandRemotePos")
+			local assisted = MobileControls.assistAim(typeof(remote) == "Vector3" and remote or nil)
+			if assisted then
+				return assisted
+			end
+		end
 		return camera.CFrame.LookVector
 	end
 	local mouse = UserInputService:GetMouseLocation()
@@ -11534,6 +12445,16 @@ end
 
 local function m1()
 	Request:FireServer("M1", aim())
+end
+
+-- Hold / release M1 (the on-screen M1 button uses this, like the mouse).
+function TuskController.setM1Held(held)
+	if held then
+		m1Held = true
+		nextM1 = 0
+	else
+		m1Held = false
+	end
 end
 
 local ACTIONS = {
@@ -11631,6 +12552,27 @@ function TuskController.init()
 		Select = TuskController.select,
 	})
 
+	-- Phones and tablets: the on-screen layout (same functions as the keys).
+	MobileControls.init({
+		M1 = function(held)
+			if bound or not held then
+				TuskController.setM1Held(held)
+			end
+		end,
+		Ability = TuskController.ability,
+		Ultimate = TuskController.ultimate,
+		Menu = function()
+			if TuskConfig.Progression.ShowSelectionMenu then
+				TuskUI.toggleMenu()
+			end
+		end,
+		Request = function(...)
+			Request:FireServer(...)
+		end,
+		Aim = aim,
+		Cooldown = TuskUI.cooldownInfo,
+	})
+
 	FX.OnClientEvent:Connect(function(name, data)
 		if typeof(data) ~= "table" then
 			return
@@ -11675,6 +12617,7 @@ function TuskController.init()
 			end
 		end
 		TuskUI.step(act)
+		MobileControls.step(dt, act)
 	end)
 
 	player.CharacterAdded:Connect(function()
@@ -14036,7 +14979,10 @@ local function keyName(slotKey)
 		return ""
 	end
 	if string.find(last.Name, "Gamepad") then
-		return keys.Gamepad.Name:gsub("Button", "")
+		-- Short glyph-style names: RB, LT, D↑ ...
+		local pad = { ButtonR1 = "RB", ButtonL1 = "LB", ButtonR2 = "RT", ButtonL2 = "LT", ButtonR3 = "RS", ButtonL3 = "LS", DPadUp = "D↑", DPadDown = "D↓", DPadLeft = "D←", DPadRight = "D→" }
+		local n = keys.Gamepad.Name
+		return pad[n] or (n:gsub("Button", ""))
 	end
 	local k = keys.Keyboard
 	local names = { One = "1", Two = "2", Three = "3", MouseButton1 = "LMB" }
@@ -15208,6 +16154,16 @@ function TuskUI.step(act)
 	sneakHint.Text = Registry.characterOf(act) == "Johnny" and "M1 / TAP: SNEAK ATTACK" or "ATTACK: AMBUSH (+50% FIRST HIT)"
 end
 
+-- When an ability slot's cooldown ends (os.clock) and how long it was,
+-- for MobileControls' cooldown shade.
+function TuskUI.cooldownInfo(slot)
+	local card = slots[slot]
+	if not card then
+		return 0, 0
+	end
+	return card.CooldownEnd or 0, card.CooldownDur or 0
+end
+
 local function cooldown(slot, duration)
 	local card = slots[slot]
 	if not card then
@@ -15238,6 +16194,7 @@ local DENY_TEXT = {
 	AlreadyCMoon = "YOU'RE ALREADY C-MOON",
 	HeavenRetry = "THE WORDS WERE BROKEN: WAIT A MOMENT",
 	DiaryNotDio = "ONLY DIO CAN READ THIS DIARY",
+	StoneNotKars = "ONLY KARS CAN TAKE THE RED STONE OF AJA",
 }
 
 -- Wobble a card (denied input).
@@ -18003,7 +18960,7 @@ local function __start(name)
 		warn("[Spin] " .. name .. " failed to start: " .. tostring(err))
 	end
 end
-for _, name in ipairs({ "SettingsUI", "HitFX", "TuskStand", "TuskProjectiles", "TuskSneakController", "TuskController", "WorldClient", "CharacterCard", "CombatUI", "DefenseClient", "BountyUI", "WeatherClient", "CorpseClient", "RaceClient", "Cutscenes", "Cinematic", "RequiemClient", "ShopBallClient", "JohnnyArmCutscene" }) do
+for _, name in ipairs({ "SettingsUI", "HitFX", "TuskStand", "TuskProjectiles", "TuskSneakController", "TuskController", "WorldClient", "CharacterCard", "CombatUI", "DefenseClient", "BountyUI", "WeatherClient", "CorpseClient", "RaceClient", "Cutscenes", "Cinematic", "RequiemClient", "ShopBallClient", "JohnnyArmCutscene", "OutfitClient" }) do
 	__start(name)
 end
 print("[Spin] Client ready")

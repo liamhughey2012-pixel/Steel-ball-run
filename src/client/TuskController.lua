@@ -6,7 +6,9 @@
 	  PC:         M1 = left click (hold to keep attacking), 1 / 2 / 3 = abilities,
 	              G = ultimate, C = sneak, T = Act menu
 	  Controller: RB, X / Y / B, D-pad up, LB, D-pad down
-	  Mobile:     HUD buttons (slots, ultimate bar, sneak chip) + on-screen M1
+	  Mobile:     MobileControls (UI/MobileControls): M1, 1/2/3, G, R, Block,
+	              Dash, V and T round the right thumb, with aim assist; the
+	              HUD cards and sneak chip can be tapped too
 
 	Sends only intents + aim direction. The server validates everything.
 	Inputs are bound only while the local character has Tusk equipped, so
@@ -27,6 +29,7 @@ local TuskAnimation = require(script.Parent.TuskAnimation)
 local TuskSneakController = require(script.Parent.TuskSneakController)
 local TuskActCommon = require(script.Parent.TuskActCommon)
 local TuskUI = require(script.Parent.UI.TuskUI)
+local MobileControls = require(script.Parent.UI.MobileControls)
 
 local TuskController = {}
 
@@ -46,6 +49,14 @@ local function aim()
 	end
 	local last = UserInputService:GetLastInputType()
 	if last == Enum.UserInputType.Touch or string.find(last.Name, "Gamepad") then
+		-- Touch: aim assist onto the nearest enemy in front (MobileControls).
+		if MobileControls.wantsAssist(last) then
+			local remote = character:GetAttribute("StandRemotePos")
+			local assisted = MobileControls.assistAim(typeof(remote) == "Vector3" and remote or nil)
+			if assisted then
+				return assisted
+			end
+		end
 		return camera.CFrame.LookVector
 	end
 	local mouse = UserInputService:GetMouseLocation()
@@ -109,6 +120,16 @@ end
 
 local function m1()
 	Request:FireServer("M1", aim())
+end
+
+-- Hold / release M1 (the on-screen M1 button uses this, like the mouse).
+function TuskController.setM1Held(held)
+	if held then
+		m1Held = true
+		nextM1 = 0
+	else
+		m1Held = false
+	end
 end
 
 local ACTIONS = {
@@ -201,6 +222,27 @@ function TuskController.init()
 		Select = TuskController.select,
 	})
 
+	-- Phones and tablets: the on-screen layout (same functions as the keys).
+	MobileControls.init({
+		M1 = function(held)
+			if bound or not held then
+				TuskController.setM1Held(held)
+			end
+		end,
+		Ability = TuskController.ability,
+		Ultimate = TuskController.ultimate,
+		Menu = function()
+			if TuskConfig.Progression.ShowSelectionMenu then
+				TuskUI.toggleMenu()
+			end
+		end,
+		Request = function(...)
+			Request:FireServer(...)
+		end,
+		Aim = aim,
+		Cooldown = TuskUI.cooldownInfo,
+	})
+
 	FX.OnClientEvent:Connect(function(name, data)
 		if typeof(data) ~= "table" then
 			return
@@ -245,6 +287,7 @@ function TuskController.init()
 			end
 		end
 		TuskUI.step(act)
+		MobileControls.step(dt, act)
 	end)
 
 	player.CharacterAdded:Connect(function()

@@ -1,6 +1,6 @@
 ---
 tags: [system, server, client, requiem]
-updated: 2026-11-26
+updated: 2026-11-29
 ---
 # The Requiem Arrow
 Server: `ArrowService`. Client: `RequiemClient`. Numbers: `TuskConfig.RequiemArrow`.
@@ -29,3 +29,4 @@ Server: `ArrowService`. Client: `RequiemClient`. Numbers: `TuskConfig.RequiemArr
 - **Starting Cash:** players start with `Bounty.StartingCash` (250), so they can post straight away. `StudioCash` (now 0) can give extra Cash when testing in Studio. Pressing POST without enough Cash, or without picking a target, now shows a banner saying why.
 
 - **Look (2026-11-26):** like the Stand Arrows in the series. It has an ornate gold leaf-shaped head with barbs and a ridge, with the tip just in the sand. A gold scarab sits at its base (wing cases, legs, a violet gem). The shaft is dark wood with gold bands and a bound grip, topped by three striped feathers, with a little mound of sand and pebbles round it. Nothing glows. ![[requiem_arrow_preview.png]]
+- **Kira** (added 2026-11-29): the arrow turns Killer Queen into [[Killer Queen Bites the Dust|KILLER QUEEN: BITES THE DUST]] (Act 40) after a 7 s cutscene (`REQUIEM_OF.Kira`: Delay 6.8, Protect 7).

@@ -47,6 +47,9 @@ PucciOutfit.Act = 36
 -- He keeps the robe as C-Moon (37) and Made in Heaven (38) too.
 PucciOutfit.Acts = { [36] = true, [37] = true, [38] = true }
 
+local OutfitVariants = require(game:GetService("ReplicatedStorage"):WaitForChild("SpinShared").OutfitVariants)
+local WHO = "Pucci" -- (for its alternate looks)
+
 local C = {
 	Hair = Color3.fromRGB(232, 230, 244),
 	HairLine = Color3.fromRGB(150, 148, 168),
@@ -199,7 +202,7 @@ local function body(character, outfit)
 	end
 end
 
-function PucciOutfit.apply(character)
+function PucciOutfit.applyLook(character)
 	if character:FindFirstChild("PucciOutfit") then
 		return
 	end
@@ -224,6 +227,16 @@ function PucciOutfit.apply(character)
 	outfit.Parent = character
 	headPieces(head, outfit)
 	body(character, outfit)
+end
+
+-- Built in the look chosen for this character (OutfitVariants), then the colours go back.
+function PucciOutfit.apply(character)
+	local restore = OutfitVariants.push(C, WHO, character)
+	local ok, err = pcall(PucciOutfit.applyLook, character)
+	restore()
+	if not ok then
+		warn("[PucciOutfit] " .. tostring(err))
+	end
 end
 
 function PucciOutfit.remove(character)
@@ -256,6 +269,11 @@ local function watch(character)
 		end
 	end
 	character:GetAttributeChangedSignal("TuskAct"):Connect(update)
+	-- A different look chosen: rebuild in it.
+	character:GetAttributeChangedSignal("OutfitVariant"):Connect(function()
+		PucciOutfit.remove(character)
+		update()
+	end)
 	update()
 end
 

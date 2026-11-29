@@ -1,6 +1,6 @@
 ---
 tags: [idea, character]
-status: idea
+status: built
 updated: 2026-11-29
 kind: character
 effort: M
@@ -8,6 +8,8 @@ impact: High
 pitch: "Kira gets Killer Queen: Bites the Dust from the Requiem Arrow: a time-loop ultimate that rewinds the last few seconds for everyone but him."
 ---
 # Kira Bites the Dust
+> **BUILT 2026-11-29**: see [[Killer Queen Bites the Dust]].
+>
 > Kira gets Killer Queen: Bites the Dust from the Requiem Arrow: a time-loop ultimate that rewinds the last few seconds for everyone but him.
 
 ## How it would work

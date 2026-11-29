@@ -176,6 +176,11 @@ TuskConfig.Cutscenes = {
 	CorpseComplete = true, -- a golden orbit when you complete the Saint's Corpse
 	LoveTrain = true, -- Funny Valentine completing the Saint's Corpse: the parts fly into him, the wall of light comes down, D4C -LOVE TRAIN-
 	JohnnyArm = true, -- Johnny taking the Saint's Corpse LEFT ARM: Tusk Act 1's first appearance, out of his palm (the anime clip)
+	KarsUlt = true, -- Kars: Shining Blade Storm
+	UltimateLifeform = true, -- the Red Stone of Aja: Kars becomes the Ultimate Lifeform
+	RedStoneBeam = true, -- the Ultimate Lifeform's Red Stone Beam
+	BitesTheDustArrow = true, -- the Requiem Arrow pierces Killer Queen: the clock tower, the loop beginning
+	BitesTheDustUlt = true, -- Another One Bites the Dust: the morning repeating
 	OverHeaven = true, -- DIO reaching Heaven: the corpse parts, the light, The World turning white
 	OverHeavenUlt = true, -- The World Over Heaven's ultimate
 	StarPlatinumTheWorld = true, -- Jotaro's ultimate: his face, Star Platinum's eyes, the world inverts and a clock's hands stop, everything frozen: "THE WORLD!"
@@ -240,6 +245,7 @@ TuskConfig.Roster = {
 	{ Id = "Jolyne", Name = "JOLYNE CUJOH", Stand = "STONE FREE", Available = true, Color = Color3.fromRGB(110, 190, 240) },
 	{ Id = "WeatherReport", Name = "WEATHER REPORT", Stand = "WEATHER REPORT", Available = true, Color = Color3.fromRGB(170, 200, 235) },
 	{ Id = "Pucci", Name = "ENRICO PUCCI", Stand = "WHITESNAKE", Available = true, Color = Color3.fromRGB(176, 172, 200) },
+	{ Id = "Kars", Name = "KARS", Stand = "LIGHT MODE (NO STAND)", Available = true, Color = Color3.fromRGB(120, 200, 230) },
 }
 
 ---------------------------------------------------------------------------
@@ -1371,6 +1377,97 @@ TuskConfig.Kira = {
 		RewindHealth = true, RewindPosition = true,
 	},
 	CorpseBlast = { Radius = 15, Damage = 10, Stun = 0.7, Knockback = 40 }, -- corpse move CONTACT DETONATION: an explosion round him
+}
+
+---------------------------------------------------------------------------
+-- KARS (Part 2, Act 41): a Pillar Man. No Stand: blades of light from his
+-- arms. The RED STONE OF AJA (hidden in Fort Dust) makes him the ULTIMATE
+-- LIFEFORM (Act 42) until he goes down.
+---------------------------------------------------------------------------
+TuskConfig.Kars = {
+	M1 = { -- LIGHT MODE COMBO: blades of light from his forearms; the 4th is a rising slash
+		Interval = 0.24, ResetAfter = 1.1, EndLag = 0.8, Windup = 0.06,
+		HitboxSize = Vector3.new(6, 5, 7.5), HitboxForward = 4, MaxTargets = 3,
+		Hits = {
+			{ Damage = 3.8, Stun = 0.45, Knockback = 3 },
+			{ Damage = 3.8, Stun = 0.45, Knockback = 3 },
+			{ Damage = 4.2, Stun = 0.45, Knockback = 5 },
+			{ Damage = 7.5, Stun = 0.6, Knockback = 30, Launch = 22, ShockwaveRadius = 7, AoeRadius = 6.5 },
+		},
+	},
+	BladeDash = { -- 1: he's through them in a flash of light: everyone on the line is cut
+		Cooldown = 9, Windup = 0.18, Distance = 26, Width = 5,
+		Damage = 11, Stun = 0.8, Knockback = 14,
+	},
+	Absorb = { -- 2: grab the nearest enemy; his flesh absorbs theirs (held, hurt, he heals)
+		Cooldown = 13, MissCooldown = 3, Windup = 0.2, Range = 8, Cone = 80,
+		Time = 1.5, Tick = 0.3, TickDamage = 3, HealPerDamage = 0.9,
+		EndKnockback = 32, EndStun = 0.6,
+	},
+	Ambush = { -- 3: he melts into the ground and bursts up behind the nearest enemy with an uppercut
+		Cooldown = 12, MissCooldown = 3, Windup = 0.45, Range = 40, Cone = 80, Behind = 3,
+		Damage = 10, Stun = 0.9, Launch = 26, Knockback = 8,
+	},
+	Ultimate = { -- SHINING BLADE STORM: a whirlwind of light blades round him, then a burst
+		Windup = 2.2, -- (a short cutscene; he's untouchable)
+		Radius = 13, Time = 3, Tick = 0.25, TickDamage = 2.5, Pull = 6,
+		BurstDamage = 14, BurstStun = 1.1, BurstKnockback = 46, BurstLaunch = 18,
+	},
+	Stone = { -- THE RED STONE OF AJA: hidden in Fort Dust; Kars takes it to become the Ultimate Lifeform
+		FirstSpawn = 20, Respawn = 240, CutsceneTime = 8,
+	},
+}
+
+TuskConfig.UltimateKars = {
+	Passive = { Regen = 2, Speed = 1.15 }, -- health per second, and always a little faster
+	M1 = { -- ULTIMATE COMBO: heavier blows
+		Interval = 0.23, ResetAfter = 1.1, EndLag = 0.75, Windup = 0.05,
+		HitboxSize = Vector3.new(6.5, 5.5, 8), HitboxForward = 4.2, MaxTargets = 4,
+		Hits = {
+			{ Damage = 4.4, Stun = 0.45, Knockback = 4 },
+			{ Damage = 4.4, Stun = 0.45, Knockback = 4 },
+			{ Damage = 5, Stun = 0.5, Knockback = 6 },
+			{ Damage = 9, Stun = 0.65, Knockback = 44, Launch = 22, ShockwaveRadius = 8, AoeRadius = 7.5 },
+		},
+	},
+	Hamon = { -- 1: HAMON OF THE ULTIMATE: a cone of golden Hamon lightning
+		Cooldown = 10, Windup = 0.35, Range = 28, Cone = 55,
+		Damage = 16, Stun = 1.0, Knockback = 24, Launch = 8,
+	},
+	Feathers = { -- 2: FEATHER BLADES: a fan of razor feathers from his wings
+		Cooldown = 9, Windup = 0.25, Count = 9, Spread = 6, Range = 46, Width = 2.2,
+		Damage = 4, MaxPerTarget = 3, Stun = 0.35, Knockback = 6,
+	},
+	Spikes = { -- 3: FLESH SPIKES: bone spikes burst from the ground in a line
+		Cooldown = 11, Windup = 0.3, Gap = 0.08, Distances = { 5, 10, 15, 20, 25, 30, 35 }, Radius = 4.5,
+		Damage = 6, Stun = 0.6, Launch = 20, Knockback = 6,
+	},
+	Ultimate = { -- RED STONE BEAM: the Stone of Aja focuses the sun into a beam
+		Windup = 2.8, -- (the cutscene plays in this; he's untouchable)
+		Length = 95, Width = 6,
+		Damage = 30, Stun = 1.4, Knockback = 40, Launch = 12,
+	},
+}
+
+---------------------------------------------------------------------------
+-- KILLER QUEEN: BITES THE DUST (Kira, Act 40, from the Requiem Arrow).
+-- M1 and abilities 1 and 3 are Kira's (TuskConfig.Kira).
+---------------------------------------------------------------------------
+TuskConfig.BitesTheDust = {
+	Plant = { -- 2: a tiny Killer Queen in the nearest enemy's eye; it goes off if THEY hit Kira
+		Cooldown = 14, MissCooldown = 3, Windup = 0.2,
+		Range = 35, Cone = 70,
+		Time = 10, -- seconds it stays in them; then it goes off on its own (smaller)
+		TriggerDamage = 18, TriggerStun = 1.2, -- when they hit Kira (and what they did to him is undone)
+		ExpireDamage = 8, ExpireStun = 0.5,
+		Knockback = 30, Launch = 12,
+	},
+	Ultimate = { -- ANOTHER ONE BITES THE DUST: a 5 s loop; then time rewinds for everyone but Kira and his hits land again
+		Windup = 3.0, -- (the cutscene plays in this; he's untouchable)
+		Range = 60, LoopTime = 5,
+		MaxRepeat = 40, -- the most damage fate repeats on one target
+		RepeatStun = 1.0, RepeatKnockback = 20, RepeatLaunch = 10,
+	},
 }
 
 ---------------------------------------------------------------------------

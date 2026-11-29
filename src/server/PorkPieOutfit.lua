@@ -20,6 +20,9 @@ local Players = game:GetService("Players")
 local PorkPieOutfit = {}
 PorkPieOutfit.Act = 7
 
+local OutfitVariants = require(game:GetService("ReplicatedStorage"):WaitForChild("SpinShared").OutfitVariants)
+local WHO = "PorkPie" -- (for its alternate looks)
+
 local C = {
 	Bamboo = Color3.fromRGB(130, 200, 70),
 	BambooDark = Color3.fromRGB(80, 140, 45),
@@ -183,7 +186,7 @@ local function body(character, outfit)
 	end
 end
 
-function PorkPieOutfit.apply(character)
+function PorkPieOutfit.applyLook(character)
 	if character:FindFirstChild("PorkPieOutfit") then
 		return
 	end
@@ -213,6 +216,16 @@ function PorkPieOutfit.apply(character)
 	outfit.Parent = character
 	headPieces(head, outfit)
 	body(character, outfit)
+end
+
+-- Built in the look chosen for this character (OutfitVariants), then the colours go back.
+function PorkPieOutfit.apply(character)
+	local restore = OutfitVariants.push(C, WHO, character)
+	local ok, err = pcall(PorkPieOutfit.applyLook, character)
+	restore()
+	if not ok then
+		warn("[PorkPieOutfit] " .. tostring(err))
+	end
 end
 
 function PorkPieOutfit.remove(character)
@@ -245,6 +258,11 @@ local function watch(character)
 		end
 	end
 	character:GetAttributeChangedSignal("TuskAct"):Connect(update)
+	-- A different look chosen: rebuild in it.
+	character:GetAttributeChangedSignal("OutfitVariant"):Connect(function()
+		PorkPieOutfit.remove(character)
+		update()
+	end)
 	update()
 end
 

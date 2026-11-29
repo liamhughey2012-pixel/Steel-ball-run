@@ -8,6 +8,7 @@
 	    they have on (coat, mane, blanket, saddle, marking, socks)
 	    and their horse's name
 	  * Steel Ball Run records: best time (RaceBest) and wins (RaceWins)
+	  * alternate outfits: KOs per character and the look chosen (OutfitKOs / OutfitChoice)
 	When: it loads when they join; it saves every AutosaveEvery seconds,
 	when they leave, and when the server shuts down (BindToClose).
 	Safety: if their data can't be loaded (DataStore down, or Studio without
@@ -72,7 +73,15 @@ local function snapshot(player)
 			race[attr] = v
 		end
 	end
+	local outfits = {}
+	for _, attr in ipairs({ "OutfitKOs", "OutfitChoice" }) do
+		local v = player:GetAttribute(attr)
+		if typeof(v) == "string" and v ~= "" then
+			outfits[attr] = v
+		end
+	end
 	return {
+		Outfits = outfits,
 		Version = VERSION,
 		Cash = cash and cash.Value or 0,
 		Bounties = bounties and bounties.Value or 0,
@@ -97,6 +106,15 @@ local function apply(player, data)
 		for _, attr in ipairs({ "RaceBest", "RaceWins" }) do
 			local v = data.Race[attr]
 			if typeof(v) == "number" and v == v and v >= 0 then
+				player:SetAttribute(attr, v)
+			end
+		end
+	end
+	-- Alternate outfits: KOs per character and the look chosen (OutfitService).
+	if typeof(data.Outfits) == "table" then
+		for _, attr in ipairs({ "OutfitKOs", "OutfitChoice" }) do
+			local v = data.Outfits[attr]
+			if typeof(v) == "string" and #v < 4000 then
 				player:SetAttribute(attr, v)
 			end
 		end

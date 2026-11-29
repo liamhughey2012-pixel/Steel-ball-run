@@ -22,6 +22,9 @@ local Players = game:GetService("Players")
 local SandmanOutfit = {}
 SandmanOutfit.Act = 8
 
+local OutfitVariants = require(game:GetService("ReplicatedStorage"):WaitForChild("SpinShared").OutfitVariants)
+local WHO = "Sandman" -- (for its alternate looks)
+
 local C = {
 	Mint = Color3.fromRGB(150, 210, 180),
 	MintDark = Color3.fromRGB(110, 170, 145),
@@ -200,7 +203,7 @@ local function body(character, outfit)
 	end
 end
 
-function SandmanOutfit.apply(character)
+function SandmanOutfit.applyLook(character)
 	if character:FindFirstChild("SandmanOutfit") then
 		return
 	end
@@ -225,6 +228,16 @@ function SandmanOutfit.apply(character)
 	outfit.Parent = character
 	headPieces(head, outfit)
 	body(character, outfit)
+end
+
+-- Built in the look chosen for this character (OutfitVariants), then the colours go back.
+function SandmanOutfit.apply(character)
+	local restore = OutfitVariants.push(C, WHO, character)
+	local ok, err = pcall(SandmanOutfit.applyLook, character)
+	restore()
+	if not ok then
+		warn("[SandmanOutfit] " .. tostring(err))
+	end
 end
 
 function SandmanOutfit.remove(character)
@@ -257,6 +270,11 @@ local function watch(character)
 		end
 	end
 	character:GetAttributeChangedSignal("TuskAct"):Connect(update)
+	-- A different look chosen: rebuild in it.
+	character:GetAttributeChangedSignal("OutfitVariant"):Connect(function()
+		SandmanOutfit.remove(character)
+		update()
+	end)
 	update()
 end
 

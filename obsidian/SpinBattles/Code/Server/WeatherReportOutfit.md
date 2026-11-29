@@ -45,6 +45,9 @@ local Players = game:GetService("Players")
 local WeatherReportOutfit = {}
 WeatherReportOutfit.Act = 35
 
+local OutfitVariants = require(game:GetService("ReplicatedStorage"):WaitForChild("SpinShared").OutfitVariants)
+local WHO = "WeatherReport" -- (for its alternate looks)
+
 local C = {
 	Hood = Color3.fromRGB(246, 246, 250),
 	HoodShade = Color3.fromRGB(214, 212, 224),
@@ -189,7 +192,7 @@ local function body(character, outfit)
 	end
 end
 
-function WeatherReportOutfit.apply(character)
+function WeatherReportOutfit.applyLook(character)
 	if character:FindFirstChild("WeatherReportOutfit") then
 		return
 	end
@@ -214,6 +217,16 @@ function WeatherReportOutfit.apply(character)
 	outfit.Parent = character
 	headPieces(head, outfit)
 	body(character, outfit)
+end
+
+-- Built in the look chosen for this character (OutfitVariants), then the colours go back.
+function WeatherReportOutfit.apply(character)
+	local restore = OutfitVariants.push(C, WHO, character)
+	local ok, err = pcall(WeatherReportOutfit.applyLook, character)
+	restore()
+	if not ok then
+		warn("[WeatherReportOutfit] " .. tostring(err))
+	end
 end
 
 function WeatherReportOutfit.remove(character)
@@ -246,6 +259,11 @@ local function watch(character)
 		end
 	end
 	character:GetAttributeChangedSignal("TuskAct"):Connect(update)
+	-- A different look chosen: rebuild in it.
+	character:GetAttributeChangedSignal("OutfitVariant"):Connect(function()
+		WeatherReportOutfit.remove(character)
+		update()
+	end)
 	update()
 end
 

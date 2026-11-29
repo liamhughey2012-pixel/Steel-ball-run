@@ -498,6 +498,9 @@ local Blockify = __require("Blockify")
 local DiegoOutfit = {}
 DiegoOutfit.DiegoAct = 6
 
+local OutfitVariants = __require("OutfitVariants")
+local WHO = "Diego" -- (for its alternate looks)
+
 local C = {
 	Cap = Color3.fromRGB(70, 160, 120),
 	CapDark = Color3.fromRGB(40, 110, 85),
@@ -611,7 +614,7 @@ local function tail(character, outfit)
 	end
 end
 
-function DiegoOutfit.apply(character)
+function DiegoOutfit.applyLook(character)
 	if character:FindFirstChild("DiegoOutfit") then
 		return
 	end
@@ -647,6 +650,16 @@ function DiegoOutfit.apply(character)
 	end
 end
 
+-- Built in the look chosen for this character (OutfitVariants), then the colours go back.
+function DiegoOutfit.apply(character)
+	local restore = OutfitVariants.push(C, WHO, character)
+	local ok, err = pcall(DiegoOutfit.applyLook, character)
+	restore()
+	if not ok then
+		warn("[DiegoOutfit] " .. tostring(err))
+	end
+end
+
 function DiegoOutfit.remove(character)
 	local outfit = character:FindFirstChild("DiegoOutfit")
 	if outfit then
@@ -677,6 +690,11 @@ local function watch(character)
 		end
 	end
 	character:GetAttributeChangedSignal("TuskAct"):Connect(update)
+	-- A different look chosen: rebuild in it.
+	character:GetAttributeChangedSignal("OutfitVariant"):Connect(function()
+		DiegoOutfit.remove(character)
+		update()
+	end)
 	update()
 end
 

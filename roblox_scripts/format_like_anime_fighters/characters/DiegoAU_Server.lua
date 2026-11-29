@@ -541,6 +541,9 @@ local Players = game:GetService("Players")
 local DiegoAUOutfit = {}
 DiegoAUOutfit.Act = 14
 
+local OutfitVariants = __require("OutfitVariants")
+local WHO = "DiegoAU" -- (for its alternate looks)
+
 local C = {
 	Hair = Color3.fromRGB(236, 206, 120),
 	HairDark = Color3.fromRGB(196, 160, 80),
@@ -735,7 +738,7 @@ local function body(character, outfit)
 	end
 end
 
-function DiegoAUOutfit.apply(character)
+function DiegoAUOutfit.applyLook(character)
 	if character:FindFirstChild("DiegoAUOutfit") then
 		return
 	end
@@ -760,6 +763,16 @@ function DiegoAUOutfit.apply(character)
 	outfit.Parent = character
 	headPieces(head, outfit)
 	body(character, outfit)
+end
+
+-- Built in the look chosen for this character (OutfitVariants), then the colours go back.
+function DiegoAUOutfit.apply(character)
+	local restore = OutfitVariants.push(C, WHO, character)
+	local ok, err = pcall(DiegoAUOutfit.applyLook, character)
+	restore()
+	if not ok then
+		warn("[DiegoAUOutfit] " .. tostring(err))
+	end
 end
 
 function DiegoAUOutfit.remove(character)
@@ -792,6 +805,11 @@ local function watch(character)
 		end
 	end
 	character:GetAttributeChangedSignal("TuskAct"):Connect(update)
+	-- A different look chosen: rebuild in it.
+	character:GetAttributeChangedSignal("OutfitVariant"):Connect(function()
+		DiegoAUOutfit.remove(character)
+		update()
+	end)
 	update()
 end
 

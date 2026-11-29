@@ -437,7 +437,7 @@ TuskActRegistry.Acts = {
 		M1 = "KILLER QUEEN COMBO",
 		Abilities = { "FIRST BOMB", "SHEER HEART ATTACK", "STRAY CAT AIR BOMBS" },
 		AbilityKinds = { "Press", "Press", "Press" },
-		Ultimate = "BITES THE DUST",
+		Ultimate = "TOTAL DETONATION",
 		Next = nil,
 		Module = "Kira", -- server moves
 		ClientModule = "KiraVFX", -- client visuals (TuskActVFX.KiraVFX)
@@ -658,6 +658,56 @@ TuskActRegistry.Acts = {
 		ClientModule = "OverHeavenVFX", -- client visuals (TuskActVFX.OverHeavenVFX)
 		CardTitle = "STAND  ·  THE WORLD OVER HEAVEN",
 	},
+	-- KILLER QUEEN: BITES THE DUST: the Requiem Arrow pierces Kira's Killer
+	-- Queen (back to Act 26 when he goes down).
+	[40] = {
+		Name = "KILLER QUEEN: BITES THE DUST",
+		Character = "Kira",
+		Tagline = "Another one bites the dust",
+		Implemented = true,
+		Theme = { Primary = Color3.fromRGB(224, 120, 200), Secondary = Color3.fromRGB(120, 60, 170) },
+		M1 = "KILLER QUEEN COMBO",
+		Abilities = { "FIRST BOMB", "BITES THE DUST", "STRAY CAT AIR BOMBS" },
+		AbilityKinds = { "Press", "Press", "Press" },
+		Ultimate = "ANOTHER ONE BITES THE DUST",
+		Next = nil,
+		Module = "BitesTheDust", -- server moves
+		ClientModule = "BitesTheDustVFX", -- client visuals (TuskActVFX.BitesTheDustVFX)
+		CardTitle = "STAND  ·  BITES THE DUST",
+	},
+	-- KARS (Part 2): the Pillar Man. No Stand: blades of light.
+	[41] = {
+		Name = "LIGHT MODE",
+		Character = "Kars",
+		Tagline = "The one who stands at the top",
+		Implemented = true,
+		Theme = { Primary = Color3.fromRGB(120, 200, 230), Secondary = Color3.fromRGB(230, 220, 190) },
+		M1 = "LIGHT MODE COMBO",
+		Abilities = { "BRILLIANT BLADE", "FLESH ABSORPTION", "PILLAR MAN'S AMBUSH" },
+		AbilityKinds = { "Press", "Press", "Press" },
+		Ultimate = "SHINING BLADE STORM",
+		Next = nil,
+		Module = "Kars", -- server moves (and the Red Stone of Aja)
+		ClientModule = "KarsVFX", -- client visuals (TuskActVFX.KarsVFX)
+		CardTitle = "PILLAR MAN  ·  KARS",
+	},
+	-- THE ULTIMATE LIFEFORM: Kars with the Red Stone of Aja (back to Act 41
+	-- when he goes down).
+	[42] = {
+		Name = "ULTIMATE LIFEFORM",
+		Character = "Kars",
+		Tagline = "I have become the ultimate being",
+		Implemented = true,
+		Theme = { Primary = Color3.fromRGB(240, 70, 70), Secondary = Color3.fromRGB(250, 210, 90) },
+		M1 = "ULTIMATE COMBO",
+		Abilities = { "HAMON OF THE ULTIMATE", "FEATHER BLADES", "FLESH SPIKES" },
+		AbilityKinds = { "Press", "Press", "Press" },
+		Ultimate = "RED STONE BEAM",
+		Next = nil,
+		Module = "UltimateKars", -- server moves
+		ClientModule = "UltimateKarsVFX", -- client visuals (TuskActVFX.UltimateKarsVFX)
+		CardTitle = "ULTIMATE LIFEFORM  ·  KARS",
+	},
 }
 
 -- Which character an Act belongs to ("Johnny" for Tusk Acts 1-4).
@@ -667,7 +717,7 @@ function TuskActRegistry.characterOf(act)
 end
 
 -- The Act a character starts on.
-TuskActRegistry.StartAct = { Johnny = 1, Gyro = 5, Diego = 6, PorkPie = 7, Sandman = 8, MountainTim = 9, HotPants = 10, Blackmore = 11, Axl = 12, Valentine = 13, DiegoAU = 14, Josuke = 15, Tooru = 16, Jodio = 17, JohnRod = 18, Ringo = 19, Jotaro = 20, Dio = 21, Joseph = 22, Polnareff = 23, Josuke4 = 25, Kira = 26, Okuyasu = 27, Rohan = 28, Giorno = 30, Diavolo = 32, Jolyne = 34, WeatherReport = 35, Pucci = 36 }
+TuskActRegistry.StartAct = { Johnny = 1, Gyro = 5, Diego = 6, PorkPie = 7, Sandman = 8, MountainTim = 9, HotPants = 10, Blackmore = 11, Axl = 12, Valentine = 13, DiegoAU = 14, Josuke = 15, Tooru = 16, Jodio = 17, JohnRod = 18, Ringo = 19, Jotaro = 20, Dio = 21, Joseph = 22, Polnareff = 23, Josuke4 = 25, Kira = 26, Okuyasu = 27, Rohan = 28, Giorno = 30, Diavolo = 32, Jolyne = 34, WeatherReport = 35, Pucci = 36, Kars = 41 }
 
 function TuskActRegistry.get(act)
 	return TuskActRegistry.Acts[act]
