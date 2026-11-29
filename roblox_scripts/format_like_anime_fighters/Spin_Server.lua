@@ -1570,6 +1570,13 @@ TuskConfig.Ultimate = {
 	-- it) give NO meter back, so one ultimate can't pay for the next.
 	NoGainAfterUse = 10,
 }
+TuskConfig.VoidRescue = {
+	Enabled = true,
+	Every = 0.25,
+	LowestY = -150, -- (below this you're in the void)
+	HighestY = 3000,
+	MaxDistance = 20000, -- (the race track is at +6000, the raid mansion at -6000)
+}
 TuskConfig.Weather = {
 	Enabled = true,
 	RainEvery = 300, -- seconds between the start of one rain and the next (5 minutes)
@@ -3563,6 +3570,7 @@ Adapter.Settings = {
 	StunWalkSpeedMultiplier = 0.15,
 	StunImmunityAfter = 0.5, -- seconds after a stun ends where no new stun applies
 	KnockbackDuration = 0.18,
+	KnockbackForce = 3000, -- per unit of body mass: strong, but never infinite
 }
 
 -- Optional overrides. Leave nil to use the defaults in this file.
@@ -3738,20 +3746,43 @@ function Adapter.applyStun(humanoid, duration)
 	return true
 end
 
+-- A number that's real (not NaN, not infinite).
+local function finite(x)
+	return type(x) == "number" and x == x and x > -1e7 and x < 1e7
+end
+Adapter.finite = finite
+
+-- Push someone back. ONE push at a time per character (a new hit replaces the
+-- old push instead of stacking another on top), with a strong but FINITE
+-- force: two infinite-force pushes fighting each other (a barrage landing
+-- hits faster than each push lasts) made Roblox's physics blow up and throw
+-- players into the void.
 function Adapter.applyKnockback(character, direction, strength, upward)
 	local root = character:FindFirstChild("HumanoidRootPart")
 	strength = math.min(strength or 0, Adapter.Settings.MaxKnockback)
 	upward = upward or strength * 0.3
-	if not root or (strength <= 0 and upward <= 0) then
+	if not root or not finite(strength) or not finite(upward) or (strength <= 0 and upward <= 0) then
 		return
 	end
 	if character:GetAttribute(Adapter.Settings.ArmorAttribute) == true then
 		return
 	end
-	-- (No direction given, or not a Vector3: straight back from where they face.)
-	local flat = typeof(direction) == "Vector3" and Vector3.new(direction.X, 0, direction.Z) or Vector3.new()
+	-- (No direction given, not a Vector3, or broken: straight back from where they face.)
+	local flat = Vector3.new()
+	if typeof(direction) == "Vector3" and finite(direction.X) and finite(direction.Z) then
+		flat = Vector3.new(direction.X, 0, direction.Z)
+	end
 	if flat.Magnitude < 1e-3 then
-		flat = -root.CFrame.LookVector
+		local look = root.CFrame.LookVector
+		flat = Vector3.new(-look.X, 0, -look.Z)
+		if flat.Magnitude < 1e-3 then
+			flat = Vector3.new(0, 0, 1)
+		end
+	end
+	for _, old in ipairs(root:GetChildren()) do
+		if old.Name == "SpinKnockback" then
+			old:Destroy()
+		end
 	end
 	local attachment = Instance.new("Attachment")
 	attachment.Name = "SpinKnockback"
@@ -3759,7 +3790,8 @@ function Adapter.applyKnockback(character, direction, strength, upward)
 	local velocity = Instance.new("LinearVelocity")
 	velocity.Attachment0 = attachment
 	velocity.RelativeTo = Enum.ActuatorRelativeTo.World
-	velocity.MaxForce = math.huge
+	local mass = root.AssemblyMass
+	velocity.MaxForce = (finite(mass) and mass > 0 and mass or 20) * (Adapter.Settings.KnockbackForce or 3000)
 	velocity.VectorVelocity = flat.Unit * strength + Vector3.new(0, math.min(upward, Adapter.Settings.MaxKnockback), 0)
 	velocity.Parent = attachment
 	Debris:AddItem(attachment, Adapter.Settings.KnockbackDuration)
@@ -5738,12 +5770,18 @@ function DefenseService.dash(player, state, direction)
 	S.fx("Dash", { Character = character, Direction = flat, Speed = speed, Time = time, Cancel = cancel })
 	-- NPCs have no client to move them: the server does it.
 	if typeof(player) ~= "Instance" then
+		-- (Sideways only, with a finite force: an NPC dashing into someone with
+		-- infinite force used to launch them into the void.)
 		local attachment = Instance.new("Attachment")
+		attachment.Name = "SpinDash"
 		attachment.Parent = root
 		local velocity = Instance.new("LinearVelocity")
 		velocity.Attachment0 = attachment
 		velocity.RelativeTo = Enum.ActuatorRelativeTo.World
-		velocity.MaxForce = math.huge
+		local mass = root.AssemblyMass
+		local force = ((mass == mass and mass > 0) and mass or 20) * 1500
+		velocity.ForceLimitMode = Enum.ForceLimitMode.PerAxis
+		velocity.MaxAxesForce = Vector3.new(force, 0, force)
 		velocity.VectorVelocity = flat * speed
 		velocity.Parent = attachment
 		game:GetService("Debris"):AddItem(attachment, time)
@@ -19188,6 +19226,108 @@ return TuskSneakService
 end
 
 -- ======================================================================
+-- MODULE: VoidRescue
+-- ======================================================================
+__modules["VoidRescue"] = function()
+--[[
+	VoidRescue  (ServerScriptService.SpinServer.VoidRescue)
+
+	A safety net. Every quarter second it looks at each player's character:
+	  * it remembers the last spot where they were standing on something
+	  * if they've been thrown somewhere broken (a NaN position, miles off
+	    the map, or falling into the void below the map), it puts them back
+	    on that last safe spot, stops them dead and clears any pushes on them
+	    ("RESCUED FROM THE VOID")
+	Numbers: TuskConfig.VoidRescue.
+]]
+
+local Players = game:GetService("Players")
+
+local Shared = nil -- (bundled: modules are inlined)
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
+
+local VoidRescue = {}
+local cfg = TuskConfig.VoidRescue or {}
+local safe = setmetatable({}, { __mode = "k" }) -- [character] = CFrame
+
+local function finite(v)
+	return v == v and v > -1e6 and v < 1e6
+end
+
+local function broken(pos)
+	if not (finite(pos.X) and finite(pos.Y) and finite(pos.Z)) then
+		return true
+	end
+	local floor = workspace.FallenPartsDestroyHeight
+	floor = (type(floor) == "number" and floor == floor) and floor or -500
+	if pos.Y < math.max(floor + 60, cfg.LowestY or -150) then
+		return true
+	end
+	return math.abs(pos.X) > (cfg.MaxDistance or 20000) or math.abs(pos.Z) > (cfg.MaxDistance or 20000) or pos.Y > (cfg.HighestY or 3000)
+end
+VoidRescue.broken = broken
+
+local function clearPushes(root)
+	for _, child in ipairs(root:GetChildren()) do
+		if child:IsA("Attachment") and (child.Name == "SpinKnockback" or child.Name == "SpinDash" or child.Name == "CMoonGravity") then
+			child:Destroy()
+		end
+	end
+	pcall(function()
+		root.AssemblyLinearVelocity = Vector3.new()
+		root.AssemblyAngularVelocity = Vector3.new()
+	end)
+end
+
+function VoidRescue.check(character)
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not root or not humanoid or humanoid.Health <= 0 then
+		return false
+	end
+	local pos = root.Position
+	if broken(pos) then
+		local back = safe[character]
+		if back then
+			clearPushes(root)
+			character:PivotTo(back)
+			clearPushes(root)
+			humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
+			return true
+		end
+		return false
+	end
+	-- Standing on something and not flying fast: a safe spot.
+	local v = root.AssemblyLinearVelocity
+	if humanoid.FloorMaterial ~= Enum.Material.Air and finite(v.X) and finite(v.Y) and finite(v.Z) and v.Magnitude < 60 then
+		safe[character] = CFrame.new(pos + Vector3.new(0, 2, 0)) * (root.CFrame - root.CFrame.Position)
+	end
+	return false
+end
+
+local started = false
+function VoidRescue.init()
+	if started or cfg.Enabled == false then
+		return
+	end
+	started = true
+	task.spawn(function()
+		while true do
+			task.wait(cfg.Every or 0.25)
+			for _, player in ipairs(Players:GetPlayers()) do
+				local ok, rescued = pcall(VoidRescue.check, player.Character)
+				if ok and rescued then
+					warn("[Spin] " .. player.Name .. " was thrown out of the map; put back on their last safe spot")
+				end
+			end
+		end
+	end)
+end
+
+return VoidRescue
+end
+
+-- ======================================================================
 -- MODULE: WeatherService
 -- ======================================================================
 __modules["WeatherService"] = function()
@@ -19395,6 +19535,7 @@ __start("OutfitService", TuskService)
 __start("DevilsPalmService", TuskService)
 __start("RaidService", TuskService)
 __start("EmoteService")
+__start("VoidRescue")
 __start("ShopBalls", TuskService)
 __start("RaceService")
 __start("NPCService")

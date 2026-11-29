@@ -64,6 +64,7 @@ Adapter.Settings = {
 	StunWalkSpeedMultiplier = 0.15,
 	StunImmunityAfter = 0.5, -- seconds after a stun ends where no new stun applies
 	KnockbackDuration = 0.18,
+	KnockbackForce = 3000, -- per unit of body mass: strong, but never infinite
 }
 
 -- Optional overrides. Leave nil to use the defaults in this file.
@@ -239,20 +240,43 @@ function Adapter.applyStun(humanoid, duration)
 	return true
 end
 
+-- A number that's real (not NaN, not infinite).
+local function finite(x)
+	return type(x) == "number" and x == x and x > -1e7 and x < 1e7
+end
+Adapter.finite = finite
+
+-- Push someone back. ONE push at a time per character (a new hit replaces the
+-- old push instead of stacking another on top), with a strong but FINITE
+-- force: two infinite-force pushes fighting each other (a barrage landing
+-- hits faster than each push lasts) made Roblox's physics blow up and throw
+-- players into the void.
 function Adapter.applyKnockback(character, direction, strength, upward)
 	local root = character:FindFirstChild("HumanoidRootPart")
 	strength = math.min(strength or 0, Adapter.Settings.MaxKnockback)
 	upward = upward or strength * 0.3
-	if not root or (strength <= 0 and upward <= 0) then
+	if not root or not finite(strength) or not finite(upward) or (strength <= 0 and upward <= 0) then
 		return
 	end
 	if character:GetAttribute(Adapter.Settings.ArmorAttribute) == true then
 		return
 	end
-	-- (No direction given, or not a Vector3: straight back from where they face.)
-	local flat = typeof(direction) == "Vector3" and Vector3.new(direction.X, 0, direction.Z) or Vector3.new()
+	-- (No direction given, not a Vector3, or broken: straight back from where they face.)
+	local flat = Vector3.new()
+	if typeof(direction) == "Vector3" and finite(direction.X) and finite(direction.Z) then
+		flat = Vector3.new(direction.X, 0, direction.Z)
+	end
 	if flat.Magnitude < 1e-3 then
-		flat = -root.CFrame.LookVector
+		local look = root.CFrame.LookVector
+		flat = Vector3.new(-look.X, 0, -look.Z)
+		if flat.Magnitude < 1e-3 then
+			flat = Vector3.new(0, 0, 1)
+		end
+	end
+	for _, old in ipairs(root:GetChildren()) do
+		if old.Name == "SpinKnockback" then
+			old:Destroy()
+		end
 	end
 	local attachment = Instance.new("Attachment")
 	attachment.Name = "SpinKnockback"
@@ -260,7 +284,8 @@ function Adapter.applyKnockback(character, direction, strength, upward)
 	local velocity = Instance.new("LinearVelocity")
 	velocity.Attachment0 = attachment
 	velocity.RelativeTo = Enum.ActuatorRelativeTo.World
-	velocity.MaxForce = math.huge
+	local mass = root.AssemblyMass
+	velocity.MaxForce = (finite(mass) and mass > 0 and mass or 20) * (Adapter.Settings.KnockbackForce or 3000)
 	velocity.VectorVelocity = flat.Unit * strength + Vector3.new(0, math.min(upward, Adapter.Settings.MaxKnockback), 0)
 	velocity.Parent = attachment
 	Debris:AddItem(attachment, Adapter.Settings.KnockbackDuration)

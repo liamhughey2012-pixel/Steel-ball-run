@@ -280,3 +280,8 @@ updated: 2026-11-22
 - **Jonathan:** he had Hermit Purple, because he borrowed Joseph's act. He now has `NoStand` (TuskStand skips models with it), no abilities or ultimate, and his own `Attack` hook (a new StandBots option): Sunlight Yellow Overdrive.
   - **Going in:** he spawns at the doors and his `Follow` target is DIO, so he goes straight in.
   - **The fountain:** it moved off the drive so it no longer blocks NPC paths.
+
+## 2026-11-29: No more being flung into the void
+- Infinite-force `LinearVelocity` pushes (knockback, NPC dash, C-Moon gravity) stacked on rapid hits and blew up the physics.
+- **The fixes:** finite forces; one knockback push per character (a new hit replaces the old one); the NPC dash is horizontal-only; NaN guards.
+- **A safety net:** `VoidRescue` returns anyone at a broken position or in the void to their last safe spot.

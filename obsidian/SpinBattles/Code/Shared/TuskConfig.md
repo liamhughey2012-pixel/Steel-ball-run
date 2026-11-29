@@ -2631,6 +2631,18 @@ TuskConfig.Emotes = {
 	},
 }
 
+---------------------------------------------------------------------------
+-- VOID RESCUE (VoidRescue): anyone thrown somewhere broken (NaN, miles off
+-- the map, or falling below it) is put back on the last spot they stood on.
+---------------------------------------------------------------------------
+TuskConfig.VoidRescue = {
+	Enabled = true,
+	Every = 0.25,
+	LowestY = -150, -- (below this you're in the void)
+	HighestY = 3000,
+	MaxDistance = 20000, -- (the race track is at +6000, the raid mansion at -6000)
+}
+
 TuskConfig.Save = {
 	Enabled = true,
 	StoreName = "SpinPlayerData_v1", -- change the name to start everyone fresh

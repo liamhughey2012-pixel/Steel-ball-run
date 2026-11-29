@@ -169,12 +169,18 @@ function DefenseService.dash(player, state, direction)
 	S.fx("Dash", { Character = character, Direction = flat, Speed = speed, Time = time, Cancel = cancel })
 	-- NPCs have no client to move them: the server does it.
 	if typeof(player) ~= "Instance" then
+		-- (Sideways only, with a finite force: an NPC dashing into someone with
+		-- infinite force used to launch them into the void.)
 		local attachment = Instance.new("Attachment")
+		attachment.Name = "SpinDash"
 		attachment.Parent = root
 		local velocity = Instance.new("LinearVelocity")
 		velocity.Attachment0 = attachment
 		velocity.RelativeTo = Enum.ActuatorRelativeTo.World
-		velocity.MaxForce = math.huge
+		local mass = root.AssemblyMass
+		local force = ((mass == mass and mass > 0) and mass or 20) * 1500
+		velocity.ForceLimitMode = Enum.ForceLimitMode.PerAxis
+		velocity.MaxAxesForce = Vector3.new(force, 0, force)
 		velocity.VectorVelocity = flat * speed
 		velocity.Parent = attachment
 		game:GetService("Debris"):AddItem(attachment, time)

@@ -120,7 +120,8 @@ local function pushOn(target, velocity)
 	local lv = Instance.new("LinearVelocity")
 	lv.Attachment0 = att
 	lv.RelativeTo = Enum.ActuatorRelativeTo.World
-	lv.MaxForce = math.huge
+	local mass = root.AssemblyMass
+	lv.MaxForce = ((mass == mass and mass > 0) and mass or 20) * 3000 -- (finite: infinite forces fling people into the void)
 	lv.VectorVelocity = velocity
 	lv.Parent = att
 	return att
