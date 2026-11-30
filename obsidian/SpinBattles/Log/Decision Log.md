@@ -392,3 +392,12 @@ The user asked for it to be easier to get.
   - **The trailer:** the music fades out while the trailer plays and back after.
   - **On the Gallery:** it shrinks and sits beside the minimap.
 - **The trailer's soundtrack** is now the song too. `make_trailer.py` picks the song's most energetic 40 s (its finale, about 3:00 in), fades it in and out, and lays a punch on every cut. Without the song it falls back to the synthesized beat.
+
+## 2026-11-30: The Gallery gets the Steel Ball Run look and icons in every dot
+- **A Steel Ball Run backdrop** (both themes): a dusk sky, a low banded sun, mesas and dunes, the dashed race route with flags, a horseshoe and Gyro's golden-ratio spiral.
+  - **Moving:** two steel balls orbiting the spiral, drifting ゴ/ド letters, blowing dust and a tumbleweed.
+  - **Toggles:** "Desert at dusk" and "Drifting dust & ゴゴゴ" in its settings. It all stays still under reduced motion.
+- **Icons in every dot:** characters show their emblem tile, and every other page is a coin in its colour with its section's icon. Pages with a picture show it as a round thumbnail when zoomed in, hovered or selected, and large in the side panel.
+- **Clutter:** the 233 Code pages start grouped into one "Code" star that bursts open on click. Section names sit outside their clusters, and soft coloured blobs mark each section.
+- **New buttons:** **Tour** (flies through all 44 characters, 3 s each) and **Random page**. Zoom glides smoothly, hovered dots get a ring, and there's an empty state when filters hide everything.
+- **Speed:** about 2-3 ms a frame.

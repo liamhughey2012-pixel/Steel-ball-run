@@ -873,7 +873,21 @@ body.galmode .foot{display:none}
 .g2p-links b{flex:1;min-width:0;font-weight:600;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .g2p-links small{color:var(--muted);font:600 10.5px var(--mono, monospace)}
 .g2p-links em{font-style:normal;color:var(--muted);font:600 11px var(--mono, monospace)}
-.gal-tip{position:absolute;pointer-events:none;max-width:240px;padding:8px 11px;border-radius:11px;z-index:7}
+.gal-tip{position:absolute;pointer-events:none;width:max-content;max-width:240px;padding:8px 11px;border-radius:11px;z-index:7}
+.gal-tip img{display:block;width:218px;height:124px;object-fit:cover;border-radius:8px;margin:0 0 7px;background:#fff}
+.g2p-pic{display:block;width:100%;max-height:170px;object-fit:cover;border-radius:12px;background:#fff;box-shadow:0 6px 18px -8px rgba(0,0,0,.4)}
+.g2-tour{position:absolute;left:50%;bottom:88px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:7px 8px 7px 16px;border-radius:999px;z-index:6;background:var(--gg);border:1px solid var(--gl);box-shadow:var(--gs);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);font:600 13px inherit;white-space:nowrap}
+.g2-tour[hidden]{display:none}
+.g2-tour b{color:var(--gacc)}
+.g2-tour button{border:0;border-radius:999px;padding:6px 14px;background:var(--gacc);color:#1d1030;font:800 12.5px inherit;cursor:pointer}
+#galTour[aria-pressed="true"]{background:var(--gacc);color:#1d1030}
+.g2-empty{position:absolute;inset:0;display:grid;place-items:center;z-index:3;pointer-events:none}
+.g2-empty[hidden]{display:none}
+.g2-empty>div{pointer-events:auto;text-align:center;padding:26px 32px;border-radius:20px;background:var(--gg);border:1px solid var(--gl);box-shadow:var(--gs);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.g2-empty b{display:block;font:800 italic 24px var(--display, "Inter", sans-serif);margin-bottom:4px}
+.g2-empty p{margin:0 0 14px;color:var(--muted)}
+@media (min-width:761px){.g2.has-panel .g2-tour{left:calc(50% - 170px)}}
+@media (max-width:760px){.g2-tour{bottom:auto;top:152px;z-index:8;max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis}}
 .gal-tip small{display:block;font:700 10px var(--mono, monospace);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .gal-tip b{display:block;font-size:14px;margin:2px 0}
 .gal-tip em{font-style:normal;font-size:12px;color:var(--muted)}
@@ -973,6 +987,7 @@ body.galmode .mp-hint{display:none}
             </div>
             <label class="g2-depth" id="galDepthWrap" hidden>Depth <input id="galDepth" type="range" min="1" max="3" step="1" value="1"><b id="galDepthVal">1</b></label>
             <label class="g2-tog"><input type="checkbox" id="galOrphans" checked> Orphans</label>
+            <label class="g2-tog" title="All the script pages as one star"><input type="checkbox" id="galGroup" checked> Group code</label>
             <div class="g2-chips" id="galChips"></div>
             <p class="g2-hint">Drag · scroll to zoom · click a page for its links · double-click opens · <kbd>/</kbd> search · <kbd>F</kbd> fit</p>
           </div>
@@ -982,6 +997,8 @@ body.galmode .mp-hint{display:none}
           <button class="g2-ibtn" id="galZoomOut" type="button" aria-label="Zoom out" title="Zoom out (−)"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
           <button class="g2-ibtn" id="galReset" type="button" aria-label="Fit everything" title="Fit (F)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
           <button class="g2-ibtn" id="galFull" type="button" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg></button>
+          <button class="g2-ibtn" id="galTour" type="button" aria-label="Tour the characters" aria-pressed="false" title="Tour the characters (T)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg></button>
+          <button class="g2-ibtn" id="galRandom" type="button" aria-label="Random page" title="Random page (R)"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/><circle cx="15" cy="9" r="1.2" fill="currentColor"/><circle cx="9" cy="15" r="1.2" fill="currentColor"/></svg></button>
           <button class="g2-ibtn" id="galSetBtn" type="button" aria-label="Graph settings" aria-expanded="false" title="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/></svg></button>
         </div>
         <div class="g2-settings" id="galSettings" hidden>
@@ -994,6 +1011,8 @@ body.galmode .mp-hint{display:none}
           <label class="g2-tog"><input type="checkbox" id="gsArrows"> Arrows</label>
           <label class="g2-tog"><input type="checkbox" id="gsParticles"> Flowing links</label>
           <label class="g2-tog"><input type="checkbox" id="gsClusters"> Section names</label>
+          <label class="g2-tog"><input type="checkbox" id="gsDesert"> Desert at dusk</label>
+          <label class="g2-tog"><input type="checkbox" id="gsAmbient"> Drifting dust &amp; ゴゴゴ</label>
           <button type="button" class="g2-btn" id="gsReset">Reset settings</button>
         </div>
         <div class="g2-time" id="galTime">
@@ -1003,6 +1022,8 @@ body.galmode .mp-hint{display:none}
         </div>
         <canvas class="g2-mini" id="galMini" aria-label="Minimap" width="180" height="120"></canvas>
         <aside class="g2-panel" id="galPanel" hidden aria-live="polite"></aside>
+        <div class="g2-tour" id="galTourBar" hidden><span id="galTourText"></span><button type="button" id="galTourStop">Stop</button></div>
+        <div class="g2-empty" id="galEmpty" hidden><div><b>Nothing to show</b><p>Your filters hide every page.</p><button type="button" class="g2p-open" id="galEmptyAll">Show everything</button></div></div>
         <div class="gal-tip" id="galTip" hidden></div>
       </div>
     </div>
@@ -1563,7 +1584,7 @@ body.galmode .mp-hint{display:none}
     var REDUCE = false;
     try { REDUCE = matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
     var FOLDER_COLORS = { Characters: "#a46cf0", World: "#f0954a", Systems: "#4a9cf0", Ideas: "#f06aa8", Code: "#8f9ab0", Log: "#f0cf4a", Install: "#4ad6aa", Project: "#c08af0", Assets: "#5ad0f0", Home: "#ffd24a" };
-    var DEFAULTS = { repel: 1, dist: 70, size: 1, labels: 1.25, curves: true, arrows: false, particles: !REDUCE, clusters: true };
+    var DEFAULTS = { repel: 1, dist: 70, size: 1, labels: 1.25, curves: true, arrows: false, particles: !REDUCE, clusters: true, desert: true, ambient: !REDUCE };
     var S = {};
     function loadSettings(){
       var saved = {};
@@ -1581,6 +1602,9 @@ body.galmode .mp-hint{display:none}
     var tMin = 0, tMax = 0, timeCut = Infinity, playing = null;
     var theme = { dark: true }, bg = null, haloCache = {}, emblems = {}, labelW = {};
     var visCount = 0, linkCount = 0, frameMs = [], lastFrame = 0, twinkles = [];
+    var SUPER = -1, codeGroup = true, codeCount = 0;       // (the Code pages, grouped into one star until you open it)
+    var pics = {}, hoverAt = 0, zoomAnim = null, tour = null;
+    var dots = {}, amb = null, ambientLive = false;   // (icon dots, cached per look; the desert's drifting things)
 
     // ---------- helpers
     function $(id){ return document.getElementById(id); }
@@ -1605,7 +1629,184 @@ body.galmode .mp-hint{display:none}
       };
       haloCache = {}; bg = null;
     }
+    // The Steel Ball Run backdrop: a desert at dusk (sky, a low sun, mesas and
+    // dunes, the race's dashed route, a horseshoe; Gyro's golden spiral faint
+    // in the sky). All painted once, offscreen; only the drifting bits move.
+    function buildDesert(){
+      var m = 120, w = Math.ceil((W + m * 2) * dpr), h = Math.ceil((H + m * 2) * dpr), D = dpr;
+      var c = document.createElement("canvas"); c.width = w; c.height = h;
+      var g = c.getContext("2d"), dk = theme.dark;
+      var rnd = (function(seed){ return function(){ seed = (seed * 16807) % 2147483647; return seed / 2147483647; }; })(11);
+      var hz = h * 0.72;                                  // (the horizon)
+      var sky = g.createLinearGradient(0, 0, 0, hz);
+      if (dk) { sky.addColorStop(0, "#070512"); sky.addColorStop(0.45, "#1d0f36"); sky.addColorStop(0.78, "#4e1d47"); sky.addColorStop(1, "#9a4436"); }
+      else { sky.addColorStop(0, "#f1eaf8"); sky.addColorStop(0.5, "#f5e3e6"); sky.addColorStop(0.85, "#f7d2b6"); sky.addColorStop(1, "#f4be8f"); }
+      g.fillStyle = sky; g.fillRect(0, 0, w, h);
+      if (dk) for (var i = 0, cnt = Math.round(w * hz / 3000); i < cnt; i++) {
+        var sx = rnd() * w, sy = rnd() * hz * 0.85, ss = rnd();
+        g.fillStyle = "rgba(255,240,230," + ((0.2 + 0.6 * rnd()) * (1 - sy / hz)) + ")";
+        g.beginPath(); g.arc(sx, sy, (ss > 0.97 ? 1.5 : 0.7) * D, 0, 6.283); g.fill();
+      }
+      // The sun, low and huge.
+      var sunX = w * 0.74, sunY = hz - 10 * D, sunR = Math.min(w, h) * 0.11;
+      var glow = g.createRadialGradient(sunX, sunY, sunR * 0.6, sunX, sunY, sunR * 5);
+      glow.addColorStop(0, dk ? "rgba(255,150,80,.45)" : "rgba(255,170,90,.5)"); glow.addColorStop(1, "rgba(255,150,80,0)");
+      g.fillStyle = glow; g.fillRect(0, 0, w, h);
+      var sg = g.createLinearGradient(0, sunY - sunR, 0, sunY + sunR);
+      sg.addColorStop(0, dk ? "#ffd27a" : "#ffe6a8"); sg.addColorStop(1, dk ? "#f2603a" : "#f88c4c");
+      g.globalAlpha = dk ? 0.85 : 0.75; g.fillStyle = sg; g.beginPath(); g.arc(sunX, sunY, sunR, 0, 6.283); g.fill();
+      // (bands across the sun, as in a retro sunset)
+      g.globalCompositeOperation = "destination-out"; g.globalAlpha = 1;
+      for (var bnd = 0; bnd < 4; bnd++) { var by = sunY + sunR * (0.2 + bnd * 0.22); g.fillRect(sunX - sunR, by, sunR * 2, (2 + bnd * 1.6) * D); }
+      g.globalCompositeOperation = "source-over";
+      // Gyro's golden spiral, a watermark in the sky (with its golden rectangles).
+      var phi = 1.6180339, gx = w * 0.36, gy = h * 0.12, gs = Math.min(w, h) * 0.42;
+      g.save(); g.translate(gx, gy); g.globalAlpha = dk ? 0.10 : 0.12; g.strokeStyle = dk ? "#f6c35a" : "#9a5a20"; g.lineWidth = 1.4 * D;
+      var x0 = 0, y0 = 0, ww = gs * phi, hh = gs, dir = 0;
+      g.strokeRect(0, 0, ww, hh);
+      g.beginPath();
+      for (var q = 0; q < 9; q++) {
+        var sq = Math.min(ww, hh), cx, cy, a0;
+        if (dir === 0) { cx = x0 + sq; cy = y0 + sq; a0 = Math.PI; g.rect(x0, y0, sq, sq); x0 += sq; ww -= sq; }
+        else if (dir === 1) { cx = x0; cy = y0 + sq; a0 = -Math.PI / 2; g.rect(x0, y0, sq, sq); y0 += sq; hh -= sq; }
+        else if (dir === 2) { cx = x0 + ww - sq; cy = y0 + hh - sq; a0 = 0; g.rect(x0 + ww - sq, y0 + hh - sq, sq, sq); ww -= sq; }
+        else { cx = x0 + sq; cy = y0 + hh - sq; a0 = Math.PI / 2; g.rect(x0, y0 + hh - sq, sq, sq); hh -= sq; }
+        dir = (dir + 1) % 4;
+      }
+      g.stroke();
+      g.globalAlpha = dk ? 0.2 : 0.22; g.lineWidth = 2.4 * D; g.beginPath();
+      x0 = 0; y0 = 0; ww = gs * phi; hh = gs; dir = 0;
+      for (q = 0; q < 10; q++) {
+        sq = Math.min(ww, hh);
+        if (dir === 0) { g.arc(x0 + sq, y0 + sq, sq, Math.PI, Math.PI * 1.5); x0 += sq; ww -= sq; }
+        else if (dir === 1) { g.arc(x0, y0 + sq, sq, -Math.PI / 2, 0); y0 += sq; hh -= sq; }
+        else if (dir === 2) { g.arc(x0 + ww - sq, y0 + hh - sq, sq, 0, Math.PI / 2); ww -= sq; }
+        else { g.arc(x0 + sq, y0 + hh - sq, sq, Math.PI / 2, Math.PI); hh -= sq; }
+        dir = (dir + 1) % 4;
+      }
+      g.stroke(); g.restore();
+      amb = amb || {};
+      amb.spiral = { x: (gx + gs * phi * 0.618) / D - m, y: (gy + gs * 0.618) / D - m, r: gs * 0.5 / D };
+      // Mesas, far (paler) then near.
+      function mesas(base, height, col, seed){
+        var r2 = (function(s2){ return function(){ s2 = (s2 * 16807) % 2147483647; return s2 / 2147483647; }; })(seed);
+        g.fillStyle = col; g.beginPath(); g.moveTo(0, h); g.lineTo(0, base);
+        var x = 0;
+        while (x < w) {
+          var flat = (40 + r2() * 160) * D, rise = (8 + r2() * 30) * D, top = base - height * (0.35 + r2() * 0.65);
+          if (r2() < 0.45) { g.lineTo(x + rise, top); g.lineTo(x + rise + flat, top); g.lineTo(x + rise * 2 + flat, base); x += rise * 2 + flat; }
+          else { g.lineTo(x + flat, base - r2() * 6 * D); x += flat; }
+          x += (10 + r2() * 80) * D; g.lineTo(x, base);
+        }
+        g.lineTo(w, base); g.lineTo(w, h); g.closePath(); g.fill();
+      }
+      mesas(hz, 70 * D, dk ? "rgba(70,30,70,.85)" : "rgba(214,150,128,.55)", 3);
+      mesas(hz + 14 * D, 46 * D, dk ? "rgba(40,18,44,.95)" : "rgba(196,122,96,.5)", 8);
+      // Dunes.
+      function dune(y, amp, len, col, ph){
+        g.fillStyle = col; g.beginPath(); g.moveTo(0, h);
+        for (var x = 0; x <= w; x += 8 * D) g.lineTo(x, y + Math.sin(x / (len * D) + ph) * amp * D + Math.sin(x / (len * 0.37 * D) + ph * 2) * amp * 0.3 * D);
+        g.lineTo(w, h); g.closePath(); g.fill();
+      }
+      dune(hz + 34 * D, 10, 160, dk ? "#2a1230" : "rgba(236,180,140,.75)", 1);
+      dune(hz + 70 * D, 14, 210, dk ? "#1d0c22" : "rgba(228,164,122,.8)", 2.4);
+      // The race route: a dashed trail over the dunes, with checkpoint flags.
+      g.save(); g.setLineDash([10 * D, 9 * D]); g.lineWidth = 2.2 * D; g.strokeStyle = dk ? "rgba(255,200,120,.5)" : "rgba(130,60,30,.42)";
+      g.beginPath();
+      var routeY = function(x){ return hz + 96 * D + Math.sin(x / (230 * D)) * 26 * D; };
+      for (var rx = 0; rx <= w; rx += 6 * D) { if (rx) g.lineTo(rx, routeY(rx)); else g.moveTo(rx, routeY(rx)); }
+      g.stroke(); g.setLineDash([]);
+      for (var fl = 1; fl < 5; fl++) {
+        var fx = w * fl / 5, fy = routeY(fx);
+        g.strokeStyle = g.fillStyle = dk ? "rgba(255,210,130,.6)" : "rgba(120,50,25,.5)"; g.lineWidth = 1.5 * D;
+        g.beginPath(); g.moveTo(fx, fy); g.lineTo(fx, fy - 16 * D); g.stroke();
+        g.beginPath(); g.moveTo(fx, fy - 16 * D); g.lineTo(fx + 10 * D, fy - 12.5 * D); g.lineTo(fx, fy - 9 * D); g.fill();
+      }
+      g.restore();
+      // A horseshoe half-buried in the sand (bottom right), and its nails.
+      g.save(); g.translate(w * 0.9, hz + 150 * D); g.rotate(-0.35); g.globalAlpha = dk ? 0.3 : 0.28;
+      g.strokeStyle = dk ? "#d9c7b0" : "#6b4a33"; g.lineWidth = 7 * D; g.lineCap = "round";
+      g.beginPath(); g.arc(0, 0, 22 * D, Math.PI * 0.15, Math.PI * 0.85, true); g.stroke();
+      g.fillStyle = dk ? "#1d0c22" : "#e4a47a";
+      for (var nl = 0; nl < 6; nl++) { var na = Math.PI * (0.25 + nl * 0.3) * -1 + Math.PI * 0.02; g.beginPath(); g.arc(Math.cos(-Math.PI * 0.2 - nl * 0.3 * Math.PI / 1.2) * 22 * D, Math.sin(-Math.PI * 0.2 - nl * 0.3 * Math.PI / 1.2) * 22 * D, 1.6 * D, 0, 6.283); g.fill(); }
+      g.restore();
+      // A gentle vignette, keeping the middle clear for the graph.
+      var v = g.createRadialGradient(w / 2, h * 0.45, Math.min(w, h) * 0.25, w / 2, h / 2, Math.max(w, h) * 0.75);
+      v.addColorStop(0, dk ? "rgba(10,5,20,.35)" : "rgba(255,250,245,.35)"); v.addColorStop(1, dk ? "rgba(0,0,0,.45)" : "rgba(120,60,40,.06)");
+      g.fillStyle = v; g.fillRect(0, 0, w, h);
+      bg = { c: c, m: m, desert: true };
+      twinkles = [];
+      buildAmbient(m, hz / D);
+    }
+    // The bits that drift: dust, a tumbleweed, two steel balls round the spiral,
+    // and the menacing ゴゴゴ, faint, rising.
+    function buildAmbient(m, horizon){
+      amb = amb || {};
+      var rnd = (function(seed){ return function(){ seed = (seed * 16807) % 2147483647; return seed / 2147483647; }; })(23);
+      amb.horizon = horizon - m;
+      amb.dust = []; for (var i = 0; i < 34; i++) amb.dust.push({ x: rnd() * W, y: H * (0.35 + rnd() * 0.65), s: 0.6 + rnd() * 1.6, v: 6 + rnd() * 18, p: rnd() * 6.28 });
+      amb.spr = {};
+      ["ゴ", "ド"].forEach(function(ch){
+        var t = document.createElement("canvas"), tg = t.getContext("2d"); t.width = t.height = 96;
+        tg.fillStyle = theme.dark ? "#c07cff" : "#6a2fa0"; tg.textAlign = "center"; tg.textBaseline = "middle";
+        tg.font = "900 78px 'Hiragino Kaku Gothic ProN','Noto Sans JP','Yu Gothic',sans-serif";
+        tg.translate(48, 50); tg.transform(1, 0, -0.2, 1, 0, 0); tg.fillText(ch, 0, 0);
+        amb.spr[ch] = t;
+      });
+      amb.go = []; for (var j = 0; j < 7; j++) amb.go.push({ x: (j % 2 ? 0.08 + rnd() * 0.18 : 0.74 + rnd() * 0.2) * W, y: rnd() * H, s: 26 + rnd() * 34, v: 5 + rnd() * 8, p: rnd() * 6.28, ch: rnd() < 0.5 ? "ゴ" : "ド" });
+      if (!amb.weed) {
+        var t = document.createElement("canvas"), tg = t.getContext("2d"); t.width = t.height = 64;
+        tg.strokeStyle = "#7a5a3a"; tg.lineWidth = 1.3; tg.globalAlpha = 0.9;
+        var r3 = (function(seed){ return function(){ seed = (seed * 16807) % 2147483647; return seed / 2147483647; }; })(5);
+        for (var k = 0; k < 26; k++) { tg.beginPath(); var a = r3() * 6.28, b = a + 1 + r3() * 3, rr = 12 + r3() * 18; tg.arc(32 + (r3() - 0.5) * 8, 32 + (r3() - 0.5) * 8, rr, a, b); tg.stroke(); }
+        amb.weed = t;
+        var bl = document.createElement("canvas"), bgc = bl.getContext("2d"); bl.width = bl.height = 32;
+        var gr = bgc.createRadialGradient(12, 11, 1, 16, 16, 15);
+        gr.addColorStop(0, "#ffffff"); gr.addColorStop(0.3, "#cfd6e2"); gr.addColorStop(0.75, "#6a7387"); gr.addColorStop(1, "#2a2f3c");
+        bgc.fillStyle = gr; bgc.beginPath(); bgc.arc(16, 16, 15, 0, 6.283); bgc.fill();
+        amb.ball = bl;
+      }
+    }
+    function drawAmbient(c, now){
+      if (!amb || !bg || !bg.desert) return false;
+      var moving = S.ambient && !REDUCE, t = moving ? now / 1000 : 0, dk = theme.dark;
+      // ゴゴゴ
+      c.globalAlpha = dk ? 0.1 : 0.08;
+      for (var i = 0; i < amb.go.length; i++) {
+        var g = amb.go[i], y = ((g.y - t * g.v) % (H + 80) + H + 80) % (H + 80) - 40;
+        var wob = moving ? Math.sin(t * 3 + g.p) * 2 : 0, sz = g.s * (moving ? 1 + 0.06 * Math.sin(t * 5 + g.p) : 1) * 1.25;
+        c.drawImage(amb.spr[g.ch], g.x + wob - sz / 2, y - sz / 2, sz, sz);
+      }
+      // Two steel balls spinning round Gyro's spiral.
+      if (amb.spiral && amb.ball) {
+        var sp = amb.spiral;
+        for (var b = 0; b < 2; b++) {
+          var a = t * (b ? -0.7 : 0.55) + b * 2.4, rx = sp.r * (b ? 0.55 : 0.85), ry = rx * 0.38;
+          var bx = sp.x + Math.cos(a) * rx, by = sp.y + Math.sin(a) * ry, bs = (b ? 7 : 9) * (0.85 + 0.15 * Math.sin(a));
+          c.globalAlpha = dk ? 0.5 : 0.42; c.drawImage(amb.ball, bx - bs, by - bs, bs * 2, bs * 2);
+        }
+      }
+      // Dust on the wind.
+      c.fillStyle = dk ? "#ffcf9a" : "#9a5a30";
+      for (var d = 0; d < amb.dust.length; d++) {
+        var p = amb.dust[d], dx = ((p.x + t * p.v) % (W + 20)) - 10, dy = p.y + (moving ? Math.sin(t * 0.8 + p.p) * 6 : 0);
+        c.globalAlpha = (dk ? 0.35 : 0.28) * (0.5 + 0.5 * Math.sin(p.p + t * 0.5));
+        c.fillRect(dx, dy, p.s, p.s);
+      }
+      // A tumbleweed, now and then, rolling along the bottom.
+      if (moving && amb.weed) {
+        var cyc = 26, ph = (t % cyc) / cyc;
+        if (ph < 0.6) {
+          var wx = -60 + (W + 120) * (ph / 0.6), wy = H - 54 - Math.abs(Math.sin(ph * 40)) * 14, ws = W > 760 ? 34 : 24;
+          c.globalAlpha = dk ? 0.45 : 0.5;
+          c.save(); c.translate(wx, wy); c.rotate(ph * 60); c.drawImage(amb.weed, -ws / 2, -ws / 2, ws, ws); c.restore();
+        }
+      }
+      c.globalAlpha = 1;
+      return moving;
+    }
     function buildBackground(){
+      if (S.desert) return buildDesert();
       var m = 120, w = Math.ceil((W + m * 2) * dpr), h = Math.ceil((H + m * 2) * dpr);
       var c = document.createElement("canvas"); c.width = w; c.height = h;
       var g = c.getContext("2d");
@@ -1645,6 +1846,43 @@ body.galmode .mp-hint{display:none}
       gr.addColorStop(0, rgba(color, 0.95)); gr.addColorStop(0.25, rgba(color, 0.45)); gr.addColorStop(1, rgba(color, 0));
       g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
       return (haloCache[key] = c);
+    }
+    // A page's picture (its first image), loaded only when it's needed, then kept.
+    function picFor(n){
+      var info = INFO[n.id], src = info && info.img;
+      if (!src) return null;
+      var p = pics[n.id];
+      if (!p) {
+        p = pics[n.id] = { ok: false, img: new Image() };
+        p.img.onload = function(){ p.ok = true; kick(); };
+        p.img.src = "assets/" + String(src).replace(/ /g, "%20");
+      }
+      return p.ok ? p.img : null;
+    }
+    function picSrc(n){ var info = INFO[n.id]; return info && info.img ? "assets/" + String(info.img).replace(/ /g, "%20") : ""; }
+    function drawPic(c, img, x, y, rad, ring){
+      var iw = img.naturalWidth, ih = img.naturalHeight, m = Math.min(iw, ih);
+      c.save(); c.beginPath(); c.arc(x, y, rad, 0, 6.283); c.clip();
+      c.fillStyle = "#fff"; c.fill();
+      c.drawImage(img, (iw - m) / 2, (ih - m) / 2, m, m, x - rad, y - rad, rad * 2, rad * 2);
+      c.restore();
+      c.lineWidth = Math.max(1.5, rad * 0.12); c.strokeStyle = ring;
+      c.beginPath(); c.arc(x, y, rad, 0, 6.283); c.stroke();
+    }
+    // Every page's dot: a little coloured coin with its section's icon on it,
+    // drawn once per look (colour + section + theme) and then just stamped.
+    function dotFor(n){
+      var key = n.folder + n.color + n.c2 + theme.dark;
+      if (dots[key] !== undefined) return dots[key];
+      dots[key] = null;
+      var a = n.color, b = n.c2 && n.c2 !== n.color ? n.c2 : n.color, ink = lum(a) > 0.7 ? "#2a1f3d" : "#ffffff";
+      var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 48 48"><defs><radialGradient id="g" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="' + (theme.dark ? "#ffffff" : a) + '" stop-opacity="' + (theme.dark ? ".55" : "1") + '"/><stop offset=".35" stop-color="' + a + '"/><stop offset="1" stop-color="' + b + '"/></radialGradient></defs>' +
+        '<circle cx="24" cy="24" r="22" fill="url(#g)"/><circle cx="24" cy="24" r="21.2" fill="none" stroke="' + (theme.dark ? "rgba(255,255,255,.5)" : "rgba(40,20,80,.3)") + '" stroke-width="1.5"/>' +
+        '<g transform="translate(12.5 12.5) scale(.96)" fill="none" stroke="' + ink + '" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">' + (ICONS[n.folder] || ICONS.Home) + "</g></svg>";
+      var img = new Image();
+      img.onload = function(){ dots[key] = img; kick(); };
+      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+      return null;
     }
     function emblemFor(n){
       if (emblems[n.id] !== undefined) return emblems[n.id];
@@ -1702,13 +1940,36 @@ body.galmode .mp-hint{display:none}
         adj[a].push(b); adj[b].push(a);
         nodes[a].deg++; nodes[b].deg++;
       });
+      // CODE, grouped: one big star for every script page (click to open it up).
+      var codeIdx = nodes.filter(function(n){ return n.folder === "Code"; }).map(function(n){ return n.i; });
+      codeCount = codeIdx.length;
+      if (codeCount > 12) {
+        SUPER = nodes.length;
+        var an0 = anchors.Code || { x: 0, y: 0 };
+        nodes.push({ i: SUPER, id: "__code", title: "Code · " + codeCount + " scripts", folder: "Code", desc: "", born: 0, isSuper: true,
+          x: an0.x, y: an0.y, vx: 0, vy: 0, color: FOLDER_COLORS.Code, c2: "#5a6478", isChar: false, deg: 0, r: 30,
+          vis: 0, tvis: 0, hl: 1, thl: 1, pin: false, seed: 0.5 });
+        adj.push([]);
+        var near = {};
+        codeIdx.forEach(function(ci){ adj[ci].forEach(function(j){ if (nodes[j].folder !== "Code") near[j] = true; }); });
+        Object.keys(near).forEach(function(j){
+          j = +j;
+          links.push({ a: j, b: SUPER, dir: 3, seed: hash01(String(j), 9), side: j % 2 ? 1 : -1, sup: true });
+          adj[j].push(SUPER); adj[SUPER].push(j);
+        });
+        nodes[SUPER].deg = adj[SUPER].length;
+        nodes[SUPER].born = Math.min.apply(null, codeIdx.map(function(ci){ return nodes[ci].born || Infinity; }));
+      }
       sizeNodes();
-      nodes.forEach(function(n){ if (n.born) { tMin = tMin ? Math.min(tMin, n.born) : n.born; tMax = Math.max(tMax, n.born); } });
+      nodes.forEach(function(n){ if (n.born && !n.isSuper) { tMin = tMin ? Math.min(tMin, n.born) : n.born; tMax = Math.max(tMax, n.born); } });
       el.chips.innerHTML = folders.map(function(f){
         return '<button type="button" data-f="' + esc(f) + '" style="--cc:' + (FOLDER_COLORS[f] || "#9a94b0") + '" aria-pressed="true"><i></i>' + esc(f) + " <em>" + count[f] + "</em></button>";
       }).join("");
     }
-    function sizeNodes(){ nodes.forEach(function(n){ n.r = (n.isChar ? Math.max(9, 5 + Math.sqrt(n.deg) * 2) : 3.4 + Math.sqrt(n.deg) * 1.85) * S.size; }); }
+    // (How big a dot looks: never smaller on screen than its icon needs, unless
+    // zoomed right out.)
+    function vr(n){ if (n.isSuper) return n.r; var mn = clamp(cam.k * 26, 4.5, n.isChar ? 10 : 8.5); return Math.max(n.r, mn / cam.k); }
+    function sizeNodes(){ nodes.forEach(function(n){ n.r = (n.isSuper ? 36 : n.isChar ? Math.max(15, 10 + Math.sqrt(n.deg) * 1.9) : 8 + Math.sqrt(n.deg) * 1.45) * S.size; }); }
     function centerIndex(){ return sel >= 0 ? sel : (byId[HOME] ? byId[HOME].i : 0); }
     function computeVisible(){
       var base = {};
@@ -1723,9 +1984,12 @@ body.galmode .mp-hint{display:none}
           if (c >= 2) base[n.i] = true;
         });
       } else nodes.forEach(function(n){ base[n.i] = true; });
+      var grouped = codeGroup && SUPER >= 0 && mode === "global";
       nodes.forEach(function(n){
         var on = !!base[n.i] && !hiddenSec[n.folder] && (n.born <= timeCut || !n.born);
         if (mode === "local" && n.i === centerIndex()) on = true;
+        if (n.isSuper) on = grouped && !hiddenSec.Code && n.born <= timeCut;
+        else if (grouped && n.folder === "Code") on = false;
         n.tvis = on ? 1 : 0;
       });
       if (!showOrphans) nodes.forEach(function(n){
@@ -1734,9 +1998,11 @@ body.galmode .mp-hint{display:none}
         if (!any) n.tvis = 0;
       });
       visCount = 0; linkCount = 0;
-      nodes.forEach(function(n){ if (n.tvis) visCount++; });
-      links.forEach(function(l){ if (nodes[l.a].tvis && nodes[l.b].tvis) linkCount++; });
-      el.count.textContent = (visCount === nodes.length ? nodes.length + " pages" : visCount + " of " + nodes.length + " pages") + " · " + linkCount + " links";
+      var real = nodes.length - (SUPER >= 0 ? 1 : 0), inGroup = SUPER >= 0 && nodes[SUPER].tvis ? codeCount : 0;
+      nodes.forEach(function(n){ if (n.tvis && !n.isSuper) visCount++; });
+      links.forEach(function(l){ if (nodes[l.a].tvis && nodes[l.b].tvis && !l.sup) linkCount++; });
+      el.count.textContent = (visCount + inGroup === real ? real + " pages" : (visCount + inGroup) + " of " + real + " pages") + (inGroup ? " (" + inGroup + " code grouped)" : "") + " · " + linkCount + " links";
+      el.empty.hidden = visCount + inGroup > 0;
       alpha = Math.max(alpha, 0.55);
       if (sel >= 0 && !nodes[sel].tvis) select(-1);
       kick();
@@ -1796,7 +2062,7 @@ body.galmode .mp-hint{display:none}
     function toScreen(x, y){ return { x: x * cam.k + W / 2 + cam.x, y: y * cam.k + H / 2 + cam.y }; }
     function panelOffset(){ if (sel < 0) return { x: 0, y: 0 }; return W > 760 ? { x: -170, y: 0 } : { x: 0, y: -H * 0.24 }; }
     function flyTo(x, y, k, dur){
-      follow = 0;
+      follow = 0; zoomAnim = null;
       var off = panelOffset();
       var to = { x: -x * k + off.x, y: -y * k + off.y, k: k };
       if (REDUCE || dur === 0) { cam.x = to.x; cam.y = to.y; cam.k = to.k; fly = null; kick(); return; }
@@ -1860,6 +2126,7 @@ body.galmode .mp-hint{display:none}
       if (!bg) buildBackground();
       var px = clamp(bg.m + cam.x * 0.04, 0, bg.m * 2), py = clamp(bg.m + cam.y * 0.04, 0, bg.m * 2);
       c.drawImage(bg.c, px * dpr, py * dpr, W * dpr, H * dpr, 0, 0, W, H);
+      ambientLive = drawAmbient(c, now);
       if (twinkles.length) {
         for (var ti = 0; ti < twinkles.length; ti++) { var tw = twinkles[ti], ta = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(now / 700 + tw.p)); c.globalAlpha = ta; c.fillStyle = "#fff"; c.beginPath(); c.arc(tw.x - px, tw.y - py, tw.s, 0, 6.283); c.fill(); }
         c.globalAlpha = 1;
@@ -1871,22 +2138,36 @@ body.galmode .mp-hint{display:none}
       var f = focusI, lit = null;
       if (f >= 0) { lit = {}; lit[f] = true; adj[f].forEach(function(j){ lit[j] = true; }); }
 
-      // Section names, big and faint, just above each cluster (zoomed out),
-      // biggest first, never on top of each other.
-      if (S.clusters && cam.k < 1.25 && mode !== "local") {
-        var sums = {};
-        nodes.forEach(function(n){ if (n.vis < 0.5) return; var s2 = sums[n.folder] || (sums[n.folder] = { x: 0, y: 0, c: 0, minY: Infinity }); s2.x += n.x; s2.y += n.y; s2.c++; if (n.y < s2.minY) s2.minY = n.y; });
-        var ca = clamp((1.25 - cam.k) / 0.5, 0, 1), placedC = [];
-        c.textAlign = "center"; c.textBaseline = "alphabetic";
-        Object.keys(sums).filter(function(k){ return sums[k].c >= 6; }).sort(function(a, b){ return sums[b].c - sums[a].c; }).forEach(function(k){
-          var s2 = sums[k], size = clamp(18 + Math.sqrt(s2.c) * 4, 22, 64) * (W > 760 ? 1 : 0.55) / Math.max(cam.k, 0.3);
-          c.font = "800 italic " + size + "px Inter, system-ui, sans-serif";
-          var x = s2.x / s2.c, y = s2.minY - size * 0.35, w = c.measureText(k).width * 1.15;
-          var box = { x: x - w / 2, y: y - size, w: w, h: size * 1.1 };
-          for (var q = 0; q < placedC.length; q++) { var o = placedC[q]; if (box.x < o.x + o.w && box.x + box.w > o.x && box.y < o.y + o.h && box.y + box.h > o.y) return; }
-          placedC.push(box);
-          c.globalAlpha = ca; c.fillStyle = theme.cluster;
-          c.fillText(k.toUpperCase(), x, y);
+      // Each section: a soft translucent blob behind its pages (its convex
+      // hull, rounded), and its name just outside the top of it.
+      clusterLabels = [];
+      if (S.clusters && mode !== "local") {
+        var groups = {};
+        nodes.forEach(function(n){ if (n.vis < 0.5) return; (groups[n.folder] || (groups[n.folder] = [])).push(n); });
+        Object.keys(groups).forEach(function(k){
+          var g = groups[k]; if (g.length < 3) return;
+          var col = FOLDER_COLORS[k] || "#9a94b0", cx = 0, cy = 0;
+          g.forEach(function(n){ cx += n.x; cy += n.y; }); cx /= g.length; cy /= g.length;
+          var rad = 0; g.forEach(function(n){ rad = Math.max(rad, Math.hypot(n.x - cx, n.y - cy) + n.r); });
+          var hull = convexHull(g.map(function(n){ return [n.x, n.y]; })), pad = 22;
+          c.globalAlpha = (theme.dark ? 0.06 : 0.075) * clamp(1.6 - cam.k * 0.4, 0.35, 1);
+          c.fillStyle = col; c.strokeStyle = col; c.lineJoin = "round"; c.lineWidth = pad * 2;
+          c.beginPath(); hull.forEach(function(p, i){ if (i) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); }); c.closePath();
+          c.fill(); c.stroke();
+          if (g.length >= 6) {
+            var ds = g.map(function(n){ return Math.hypot(n.x - cx, n.y - cy) + n.r; }).sort(function(a, b){ return a - b; });
+            clusterLabels.push({ k: k, cx: cx, cy: cy, rad: ds[Math.floor(ds.length * 0.85)] + pad, n: g.length, col: col });
+          }
+        });
+        c.lineJoin = "miter";
+        // (Each name sits outside its cluster, on the side away from the middle.)
+        var GX = 0, GY = 0, GN = 0;
+        nodes.forEach(function(n){ if (n.vis >= 0.5) { GX += n.x; GY += n.y; GN++; } });
+        GX /= GN || 1; GY /= GN || 1;
+        clusterLabels.forEach(function(L){
+          var dx = L.cx - GX, dy = L.cy - GY, dl = Math.hypot(dx, dy);
+          if (dl < 1) { dx = 0; dy = -1; dl = 1; }
+          L.x = L.cx + dx / dl * L.rad; L.y = L.cy + dy / dl * L.rad; L.dx = dx / dl; L.dy = dy / dl;
         });
       }
 
@@ -1956,13 +2237,33 @@ body.galmode .mp-hint{display:none}
       });
       c.globalCompositeOperation = "source-over";
       order.forEach(function(n){
-        var s = n.vis < 1 ? ease(n.vis) : 1, r = n.r * s * (n.i === f ? 1.18 : 1);
+        var s = n.vis < 1 ? ease(n.vis) : 1, r = vr(n) * s * (n.i === f ? 1.18 : 1);
         var a = n.hl * (found && !found[n.i] ? 0.28 : 1);
         c.globalAlpha = a;
-        if (n.isChar) {
-          var img = emblemFor(n), t = Math.max(r * 2, 11 / cam.k);
+        // (Zoomed in, or under the mouse, or picked: the page's own picture.)
+        var hasPic = !!(INFO[n.id] && INFO[n.id].img);
+        var want = hasPic && (n.i === hover || n.i === sel || r * cam.k >= 15);
+        var pic = want ? picFor(n) : null;
+        if (n.isSuper) {
+          var gs = c.createRadialGradient(n.x - r * 0.3, n.y - r * 0.3, r * 0.1, n.x, n.y, r);
+          gs.addColorStop(0, theme.dark ? "#e8ecf5" : "#ffffff"); gs.addColorStop(0.45, "#8f9ab0"); gs.addColorStop(1, "#3f475a");
+          c.fillStyle = gs; c.beginPath(); c.arc(n.x, n.y, r, 0, 6.283); c.fill();
+          c.lineWidth = 1.2 / cam.k; c.strokeStyle = theme.dark ? "rgba(255,255,255,.5)" : "rgba(40,30,70,.35)";
+          for (var ring = 1; ring <= 3; ring++) { c.globalAlpha = a * (0.5 - ring * 0.12); c.beginPath(); c.arc(n.x, n.y, r + ring * 9 / Math.max(cam.k, 0.5), 0, 6.283); c.stroke(); }
+          c.globalAlpha = a; c.fillStyle = "#1c2230"; c.textAlign = "center"; c.textBaseline = "middle";
+          c.font = "800 " + (r * 0.62) + "px Inter, system-ui, sans-serif"; c.fillText("</>", n.x, n.y - r * 0.12);
+          c.font = "700 " + (r * 0.3) + "px Inter, system-ui, sans-serif"; c.fillText(String(codeCount), n.x, n.y + r * 0.42);
+        } else if (pic) {
+          var pr = n.i === hover || n.i === sel ? Math.max(r * 1.25, 15 / cam.k) : Math.max(r, 1.5 / cam.k);
+          drawPic(c, pic, n.x, n.y, pr, n.color);
+          if (n.isChar) { var em = emblemFor(n), et = pr * 0.8; if (em) c.drawImage(em, n.x + pr * 0.45, n.y + pr * 0.45, et, et); }
+        } else if (n.isChar) {
+          var img = emblemFor(n), t = r * 2.1;
           if (img) c.drawImage(img, n.x - t / 2, n.y - t / 2, t, t);
           else { c.fillStyle = n.color; roundRect(c, n.x - t / 2, n.y - t / 2, t, t, t * 0.28); c.fill(); }
+        } else if (dotFor(n) && r * cam.k >= 3) {
+          var dr = Math.max(r, 1.5 / cam.k);
+          c.drawImage(dots[n.folder + n.color + n.c2 + theme.dark], n.x - dr, n.y - dr, dr * 2, dr * 2);
         } else {
           var g = c.createRadialGradient(n.x - r * 0.35, n.y - r * 0.35, r * 0.1, n.x, n.y, r);
           g.addColorStop(0, theme.dark ? "#ffffff" : rgba(n.color, 0.75)); g.addColorStop(0.35, n.color); g.addColorStop(1, n.c2 === n.color ? rgba(n.color, 0.85) : n.c2);
@@ -1974,6 +2275,15 @@ body.galmode .mp-hint{display:none}
           c.setLineDash([3 / cam.k, 3 / cam.k]); c.lineWidth = 1.4 / cam.k; c.strokeStyle = theme.ink; c.globalAlpha = a * 0.7;
           c.beginPath(); c.arc(n.x, n.y, r + 4 / cam.k, 0, 6.283); c.stroke(); c.setLineDash([]);
         }
+        if (n.i === hover && n.i !== sel) {
+          // (A ring that springs out round the page under the mouse.)
+          var ht = clamp((now - hoverAt) / 320, 0, 1), he = REDUCE ? 1 : 1 - Math.pow(1 - ht, 3);
+          var hr = (pic ? Math.max(r * 1.25, 15 / cam.k) : n.isChar ? r * 1.12 : r) + (4 + 10 * (1 - he)) / cam.k;
+          c.globalAlpha = 0.9 * he; c.lineWidth = 2 / cam.k; c.strokeStyle = n.color;
+          c.beginPath(); c.arc(n.x, n.y, hr, 0, 6.283); c.stroke();
+          c.globalAlpha = 0.25 * he; c.lineWidth = 6 / cam.k;
+          c.beginPath(); c.arc(n.x, n.y, hr + 4 / cam.k, 0, 6.283); c.stroke();
+        }
         if (n.i === sel) {
           var pulse = REDUCE ? 0.5 : 0.5 + 0.5 * Math.sin(now / 380);
           c.globalAlpha = 1; c.lineWidth = 2.2 / cam.k; c.strokeStyle = theme.dark ? "#ffffff" : "#2a1440";
@@ -1984,7 +2294,46 @@ body.galmode .mp-hint{display:none}
       });
       c.restore();
       c.globalAlpha = 1;
+      drawClusterNames();
       drawLabels(order, f, lit);
+    }
+    var clusterLabels = [];
+    function convexHull(pts){
+      if (pts.length < 3) return pts;
+      pts.sort(function(a, b){ return a[0] - b[0] || a[1] - b[1]; });
+      function cross(o, a, b){ return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]); }
+      var lower = [], upper = [], i;
+      for (i = 0; i < pts.length; i++) { while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], pts[i]) <= 0) lower.pop(); lower.push(pts[i]); }
+      for (i = pts.length - 1; i >= 0; i--) { while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], pts[i]) <= 0) upper.pop(); upper.push(pts[i]); }
+      upper.pop(); lower.pop();
+      return lower.concat(upper);
+    }
+    // The section names: small caps above each blob, in its colour, never overlapping.
+    function drawClusterNames(){
+      if (!clusterLabels.length) return;
+      var c = ctx, placed = [], fade = clamp((2.2 - cam.k) / 0.8, 0, 1);
+      if (fade <= 0) return;
+      var topY = el.top.offsetTop + el.top.offsetHeight + 10, botY = H - (W > 760 ? 90 : 80);
+      c.textAlign = "center"; c.textBaseline = "middle"; c.lineJoin = "round";
+      clusterLabels.sort(function(a, b){ return b.n - a.n; }).forEach(function(L){
+        var sp = toScreen(L.x, L.y), size = W > 760 ? clamp(11 + Math.sqrt(L.n) * 0.9, 12, 18) : 10.5;
+        c.font = "800 " + size + "px Inter, system-ui, sans-serif";
+        var text = L.k.toUpperCase().split("").join("\u2009") + "  " + L.n, w = c.measureText(text).width + 22, h = size + 10;
+        // (pushed a little further out by half the label, then kept on screen)
+        var x = sp.x + L.dx * w * 0.35, y = sp.y + L.dy * h * 0.6;
+        x = clamp(x, w / 2 + 8, W - w / 2 - (W > 760 ? 70 : 54)); y = clamp(y, topY + h / 2, botY - h / 2);
+        var box = { x: x - w / 2, y: y - h / 2, w: w, h: h };
+        for (var i = 0; i < placed.length; i++) { var o = placed[i]; if (box.x < o.x + o.w && box.x + box.w > o.x && box.y < o.y + o.h && box.y + box.h > o.y) return; }
+        placed.push(box);
+        c.globalAlpha = 0.9 * fade;
+        c.fillStyle = L.col; c.beginPath(); c.arc(box.x + 7, y, 3.5, 0, 6.283); c.fill();
+        c.globalAlpha = 0.75 * fade; c.lineWidth = 4; c.strokeStyle = theme.dark ? "rgba(10,5,22,.85)" : "rgba(255,248,242,.9)";
+        c.strokeText(text, x + 6, y);
+        c.globalAlpha = (theme.dark ? 0.72 : 0.78) * fade;
+        c.fillStyle = theme.dark ? "#f1e8ff" : "#3a2560";
+        c.fillText(text, x + 6, y);
+      });
+      c.lineJoin = "miter"; c.globalAlpha = 1;
     }
     function drawLabels(order, f, lit){
       var c = ctx, placed = [], dens = S.labels;
@@ -1995,7 +2344,7 @@ body.galmode .mp-hint{display:none}
       order.forEach(function(n){
         if (n.vis < 0.6) return;
         var pri;
-        if (n.i === sel) pri = 1e6; else if (n.i === f) pri = 9e5;
+        if (n.i === sel) pri = 1e6; else if (n.i === f) pri = 9e5; else if (n.isSuper) pri = 8.5e5;
         else if (lit && lit[n.i]) pri = 8e5 + n.deg;
         else if (found && found[n.i]) pri = 7e5 + n.deg;
         else {
@@ -2012,7 +2361,7 @@ body.galmode .mp-hint{display:none}
         var n = cand[i].n, sp = toScreen(n.x, n.y);
         var text = n.title.length > 30 ? n.title.slice(0, 28) + "…" : n.title;
         var tw = labelW[text] || (labelW[text] = c.measureText(text).width);
-        var w = tw + 16, h = 20, off = (n.isChar ? Math.max(n.r * 1.05, 4.5 / cam.k) : n.r) * cam.k + 6;
+        var w = tw + 16, h = 20, off = vr(n) * (n.isChar ? 1.08 : 1) * cam.k + 5;
         var x = sp.x - w / 2, y = sp.y + off;
         var big = cand[i].p >= 7e5;
         var clash = false;
@@ -2022,7 +2371,7 @@ body.galmode .mp-hint{display:none}
         c.globalAlpha = n.hl * (big ? 1 : 0.92);
         c.fillStyle = theme.pill; roundRect(c, x, y, w, h, 10); c.fill();
         c.lineWidth = 1; c.strokeStyle = n.i === sel || n.i === f ? n.color : theme.pillLine; c.stroke();
-        c.fillStyle = n.color; c.beginPath(); c.arc(x + 8, y + h / 2, 3, 0, 6.283); c.fill();
+        c.fillStyle = FOLDER_COLORS[n.folder] || n.color; c.beginPath(); c.arc(x + 8, y + h / 2, 3.2, 0, 6.283); c.fill();
         c.fillStyle = theme.ink; c.textAlign = "left"; c.fillText(text, x + 13, y + h / 2 + 0.5);
       }
       c.globalAlpha = 1;
@@ -2072,13 +2421,21 @@ body.galmode .mp-hint{display:none}
         if (t >= 1) fly = null; busy = true;
       }
       if (playing) { tickPlay(now); busy = true; }
+      if (zoomAnim) {
+        var zk = REDUCE ? 1 : 0.24;
+        cam.k += (zoomAnim.k - cam.k) * zk;
+        if (Math.abs(zoomAnim.k - cam.k) < zoomAnim.k * 0.002) cam.k = zoomAnim.k;
+        cam.x = zoomAnim.px - W / 2 - zoomAnim.wx * cam.k; cam.y = zoomAnim.py - H / 2 - zoomAnim.wy * cam.k;
+        if (cam.k === zoomAnim.k) zoomAnim = null;
+        busy = true;
+      }
       if (follow && !fly && !drag && !pinch) {
         if (now > follow) follow = 0;
         else { var tg = fit("target"); if (tg) { var fk = REDUCE ? 1 : 0.12; cam.x += (tg.x - cam.x) * fk; cam.y += (tg.y - cam.y) * fk; cam.k += (tg.k - cam.k) * fk; } busy = true; }
       }
       if (alpha > 0.004 || drag) { step(); busy = true; }
       if (animateState(dt)) busy = true;
-      if ((focusI >= 0 && S.particles && !REDUCE) || sel >= 0) busy = true; // (stars only twinkle while something else moves: idle = no frames)
+      if ((focusI >= 0 && S.particles && !REDUCE) || sel >= 0 || ambientLive) busy = true; // (stars only twinkle while something else moves: idle = no frames)
       draw(now); drawMini();
       frameMs.push(performance.now() - t0); if (frameMs.length > 240) frameMs.shift();
       inFrame = false;
@@ -2101,6 +2458,7 @@ body.galmode .mp-hint{display:none}
       el.tip.hidden = true;
       el.root.classList.toggle("has-panel", sel >= 0);
       setFocus();
+      if (sel >= 0 && nodes[sel].isSuper) { sel = -1; el.root.classList.remove("has-panel"); setFocus(); expandCode(); return; }
       if (sel < 0) { el.panel.hidden = true; el.panel.innerHTML = ""; if (mode === "local") computeVisible(); syncHash(); kick(); return; }
       var n = nodes[sel], th = charTheme(n.id);
       var emb = n.isChar ? charIcon(n.id, th || [n.color, n.c2], "pi") : '<span class="g2p-emb-i" style="color:#fff">' + icon(n.folder) + "</span>";
@@ -2109,7 +2467,7 @@ body.galmode .mp-hint{display:none}
       links.forEach(function(l){ if (l.a === sel) { if (l.dir & 1) out++; if (l.dir & 2) inn++; } else if (l.b === sel) { if (l.dir & 2) out++; if (l.dir & 1) inn++; } });
       el.panel.style.setProperty("--pc", n.color); el.panel.style.setProperty("--pc2", th ? (th[1] || th[0]) : rgba(n.color, 0.55));
       el.panel.innerHTML = '<div class="g2p-hero"><button class="g2p-x" type="button" aria-label="Close">×</button><div class="g2p-emb">' + emb + '</div><span class="g2p-sec">' + esc(secOf(n.folder).label) + "</span><h2>" + esc(n.title) + "</h2></div>" +
-        '<div class="g2p-body">' + (n.desc ? '<p class="g2p-desc">' + esc(n.desc) + "</p>" : "") +
+        '<div class="g2p-body">' + (picSrc(n) ? '<img class="g2p-pic" src="' + picSrc(n) + '" alt="" loading="lazy">' : "") + (n.desc ? '<p class="g2p-desc">' + esc(n.desc) + "</p>" : "") +
         '<div class="g2p-stats"><span><b>' + adj[sel].length + "</b> linked pages</span><span><b>" + out + "</b> out · <b>" + inn + "</b> in</span>" + (n.born ? "<span>since " + esc(fmtDate(n.born).split(" · ")[0]) + "</span>" : "") + "</div>" +
         '<div class="g2p-acts"><button class="g2p-open" type="button" data-act="open">Open page →</button><button class="g2-btn" type="button" data-act="local">' + (mode === "local" ? "Global graph" : "Local graph") + "</button>" + (n.pin ? '<button class="g2-btn" type="button" data-act="unpin">Unpin</button>' : "") + "</div>" +
         (nb.length ? "<h4>Linked pages · " + nb.length + '</h4><div class="g2p-links">' + nb.map(function(j){ var m = nodes[j]; return '<button type="button" data-i="' + j + '" style="--cc:' + m.color + '"><i></i><b>' + esc(m.title) + "</b><small>" + esc(m.folder) + "</small><em>" + m.deg + "</em></button>"; }).join("") + "</div>" : '<p class="g2p-desc">No links yet: an orphan page.</p>') + "</div>";
@@ -2128,9 +2486,19 @@ body.galmode .mp-hint{display:none}
       var want = sel >= 0 ? "#/gallery/" + nodes[sel].id : "#/gallery";
       if (location.hash !== want) try { history.replaceState(null, "", want); } catch (e) {}
     }
-    function openPage(i){ if (i >= 0) location.hash = route(nodes[i].id); }
+    function openPage(i){ if (i >= 0 && nodes[i].isSuper) return expandCode(); if (i >= 0) location.hash = route(nodes[i].id); }
+    // Open up the grouped Code star: its pages burst out of it and settle.
+    function expandCode(){
+      if (SUPER < 0) return;
+      var sp = nodes[SUPER];
+      codeGroup = false; el.group.checked = false;
+      nodes.forEach(function(n){ if (n.folder === "Code" && !n.isSuper) { var a = hash01(n.id, 5) * 6.283, d = 20 + hash01(n.id, 6) * 120; n.x = sp.x + Math.cos(a) * d; n.y = sp.y + Math.sin(a) * d; n.vx = n.vy = 0; n.vis = 0; } });
+      computeVisible(); alpha = 1; followFit(3200);
+    }
+    function groupCode(on){ codeGroup = on; el.group.checked = on; if (on && SUPER >= 0) { var cx = 0, cnt = 0; nodes.forEach(function(n){ if (n.folder === "Code" && !n.isSuper && n.tvis) { cx += 1; } }); } computeVisible(); followFit(2400); }
     function revealAndSelect(i, k){
       var n = nodes[i];
+      if (n.folder === "Code" && codeGroup && !n.isSuper) { codeGroup = false; el.group.checked = false; }
       if (!n.tvis) {
         hiddenSec[n.folder] = false; syncChips();
         if (n.born > timeCut) setTime(1000);
@@ -2175,6 +2543,44 @@ body.galmode .mp-hint{display:none}
       kick();
     }
 
+    // ---------- the tour: through every character, one by one
+    function stopTour(){
+      if (!tour) return;
+      clearTimeout(tour.timer); tour = null;
+      el.tourBar.hidden = true; el.tourBtn.setAttribute("aria-pressed", "false");
+    }
+    function tourStep(){
+      if (!tour) return;
+      if (tour.idx >= tour.list.length) { stopTour(); fit(900); return; }
+      var i = tour.list[tour.idx];
+      revealAndSelect(i, 1.9);
+      el.tourText.innerHTML = "<b>Tour</b> · " + esc(nodes[i].title) + " · " + (tour.idx + 1) + "/" + tour.list.length;
+      tour.idx++;
+      tour.timer = setTimeout(tourStep, REDUCE ? 2500 : 3000);
+    }
+    function startTour(){
+      if (tour) return stopTour();
+      if (mode !== "global") setMode("global");
+      if (hiddenSec.Characters) { hiddenSec.Characters = false; syncChips(); computeVisible(); }
+      var list = nodes.filter(function(n){ return n.isChar && !n.isSuper; }).sort(function(a, b){ return b.deg - a.deg; }).map(function(n){ return n.i; });
+      if (!list.length) return;
+      tour = { list: list, idx: 0, timer: 0 };
+      el.tourBar.hidden = false; el.tourBtn.setAttribute("aria-pressed", "true");
+      tourStep();
+    }
+    function randomPage(){
+      stopTour();
+      var pool = nodes.filter(function(n){ return n.tvis && !n.isSuper; });
+      if (!pool.length) pool = nodes.filter(function(n){ return !n.isSuper && n.folder !== "Code"; });
+      var n = pool[Math.floor(Math.random() * pool.length)];
+      if (n) revealAndSelect(n.i, 1.8);
+    }
+    function showEverything(){
+      hiddenSec = {}; syncChips(); showOrphans = true; $("galOrphans").checked = true;
+      if (Number(el.timeR.value) < 1000) setTime(1000);
+      if (mode !== "global") setMode("global"); else { computeVisible(); followFit(2400); }
+    }
+
     // ---------- search
     var resList = [], resSel = 0;
     function score(title, term){
@@ -2190,7 +2596,7 @@ body.galmode .mp-hint{display:none}
     function renderResults(){
       var term = el.q.value.trim().toLowerCase();
       if (!term) { el.res.hidden = true; el.q.setAttribute("aria-expanded", "false"); found = null; kick(); return; }
-      resList = nodes.map(function(n){ var sc = score(n.title, term); if (sc >= 0) sc += n.folder === "Code" ? -25 : n.isChar ? 8 : 0; return { n: n, s: sc }; }).filter(function(r){ return r.s >= -20 && score(r.n.title, term) >= 0; }).sort(function(a, b){ return b.s - a.s || b.n.deg - a.n.deg; }).slice(0, 9);
+      resList = nodes.filter(function(n){ return !n.isSuper; }).map(function(n){ var sc = score(n.title, term); if (sc >= 0) sc += n.folder === "Code" ? -25 : n.isChar ? 8 : 0; return { n: n, s: sc }; }).filter(function(r){ return r.s >= -20 && score(r.n.title, term) >= 0; }).sort(function(a, b){ return b.s - a.s || b.n.deg - a.n.deg; }).slice(0, 9);
       found = {}; resList.forEach(function(r){ found[r.n.i] = true; });
       resSel = 0;
       el.res.innerHTML = resList.length ? resList.map(function(r, k){
@@ -2213,7 +2619,7 @@ body.galmode .mp-hint{display:none}
       for (var i = 0; i < nodes.length; i++) {
         var p = nodes[i]; if (p.vis < 0.5) continue;
         var dx = p.x - w.x, dy = p.y - w.y, d = dx * dx + dy * dy;
-        var rr = Math.max(p.r * (p.isChar ? 1.15 : 1) + 3 / cam.k, 9 / cam.k);
+        var rr = Math.max(vr(p) * (p.isChar ? 1.15 : 1) + 3 / cam.k, 9 / cam.k);
         if (d < rr * rr && d < bd) { bd = d; best = i; }
       }
       return best;
@@ -2221,9 +2627,12 @@ body.galmode .mp-hint{display:none}
     function local(e, target){ var r = (target || el.canvas).getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
     function setTip(i, at){
       if (i < 0 || i === sel || (drag && drag.moved)) { el.tip.hidden = true; return; }
-      var n = nodes[i];
-      el.tip.innerHTML = "<small>" + esc(n.folder) + "</small><b>" + esc(n.title) + "</b><em>" + adj[i].length + " link" + (adj[i].length === 1 ? "" : "s") + " · click to see · double-click to open</em>";
-      el.tip.style.left = Math.min(W - 250, at.x + 22) + "px"; el.tip.style.top = Math.min(H - 80, Math.max(8, at.y + 22)) + "px";
+      var n = nodes[i], src = picSrc(n);
+      el.tip.innerHTML = n.isSuper
+        ? "<small>Code</small><b>" + codeCount + " script pages</b><em>grouped into one star · click to open it up</em>"
+        : (src ? '<img src="' + src + '" alt="">' : "") + "<small>" + esc(n.folder) + "</small><b>" + esc(n.title) + "</b><em>" + adj[i].length + " link" + (adj[i].length === 1 ? "" : "s") + " · click to see · double-click to open</em>";
+      var th = src ? 230 : 90;
+      el.tip.style.left = Math.min(W - 262, at.x + 22) + "px"; el.tip.style.top = Math.min(H - th, Math.max(8, at.y + 22)) + "px";
       el.tip.hidden = false;
     }
     function wire(){
@@ -2233,7 +2642,7 @@ body.galmode .mp-hint{display:none}
         var p = local(e); pointers[e.pointerId] = p;
         var ids = Object.keys(pointers);
         if (ids.length === 2) { var a = pointers[ids[0]], b = pointers[ids[1]]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, k: cam.k, c: toWorld((a.x + b.x) / 2, (a.y + b.y) / 2) }; if (drag && drag.node >= 0 && !nodes[drag.node].pin) nodes[drag.node].pin = false; drag = null; return; }
-        fly = null; follow = 0;
+        fly = null; follow = 0; zoomAnim = null; stopTour();
         var hit = pick(p.x, p.y);
         drag = { node: hit, sx: p.x, sy: p.y, cx: cam.x, cy: cam.y, moved: false };
         cv.style.cursor = "grabbing";
@@ -2260,7 +2669,7 @@ body.galmode .mp-hint{display:none}
         }
         if (e.pointerType === "touch") return;
         var h = pick(p.x, p.y);
-        if (h !== hover) { hover = h; setFocus(); cv.style.cursor = h >= 0 ? "pointer" : "grab"; kick(); }
+        if (h !== hover) { hover = h; hoverAt = performance.now(); setFocus(); cv.style.cursor = h >= 0 ? "pointer" : "grab"; kick(); }
         setTip(h, p);
       });
       function up(e){
@@ -2283,10 +2692,11 @@ body.galmode .mp-hint{display:none}
       cv.addEventListener("pointercancel", up);
       cv.addEventListener("pointerleave", function(){ if (!drag && hover >= 0) { hover = -1; setFocus(); el.tip.hidden = true; kick(); } });
       cv.addEventListener("wheel", function(e){
-        e.preventDefault(); fly = null; follow = 0;
-        var p = local(e), before = toWorld(p.x, p.y);
-        cam.k = clamp(cam.k * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0016)), 0.12, 6);
-        cam.x = p.x - W / 2 - before.x * cam.k; cam.y = p.y - H / 2 - before.y * cam.k;
+        e.preventDefault(); fly = null; follow = 0; stopTour();
+        // (Eased: the wheel sets where the zoom is heading; frames glide there,
+        // keeping the point under the mouse still.)
+        var p = local(e), at = toWorld(p.x, p.y), from = zoomAnim ? zoomAnim.k : cam.k;
+        zoomAnim = { k: clamp(from * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0018)), 0.12, 6), px: p.x, py: p.y, wx: at.x, wy: at.y };
         kick();
       }, { passive: false });
       // The minimap: drag to move the view.
@@ -2311,6 +2721,11 @@ body.galmode .mp-hint{display:none}
       el.panel.addEventListener("dblclick", function(e){ var b = e.target.closest("button[data-i]"); if (b) openPage(+b.getAttribute("data-i")); });
       // Toolbar.
       $("galZoomIn").addEventListener("click", function(){ zoomBy(1.35); });
+      el.tourBtn.addEventListener("click", startTour);
+      $("galTourStop").addEventListener("click", stopTour);
+      $("galRandom").addEventListener("click", randomPage);
+      $("galEmptyAll").addEventListener("click", showEverything);
+      el.group.addEventListener("change", function(){ if (this.checked) groupCode(true); else expandCode(); });
       $("galZoomOut").addEventListener("click", function(){ zoomBy(1 / 1.35); });
       el.reset.addEventListener("click", function(){ fit(700); });
       $("galFull").addEventListener("click", function(){
@@ -2332,11 +2747,11 @@ body.galmode .mp-hint{display:none}
       el.timeR.addEventListener("input", function(){ playing = null; el.play.innerHTML = '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>'; setTime(+el.timeR.value); });
       el.play.addEventListener("click", togglePlay);
       // Settings.
-      var sets = { gsRepel: "repel", gsDist: "dist", gsSize: "size", gsLabels: "labels" }, togs = { gsCurves: "curves", gsArrows: "arrows", gsParticles: "particles", gsClusters: "clusters" };
+      var sets = { gsRepel: "repel", gsDist: "dist", gsSize: "size", gsLabels: "labels" }, togs = { gsCurves: "curves", gsArrows: "arrows", gsParticles: "particles", gsClusters: "clusters", gsDesert: "desert", gsAmbient: "ambient" };
       function syncSettings(){ Object.keys(sets).forEach(function(id){ $(id).value = S[sets[id]]; }); Object.keys(togs).forEach(function(id){ $(id).checked = !!S[togs[id]]; }); }
       Object.keys(sets).forEach(function(id){ $(id).addEventListener("input", function(){ S[sets[id]] = +this.value; if (id === "gsSize") sizeNodes(); if (id !== "gsLabels") alpha = Math.max(alpha, 0.6); saveSettings(); kick(); }); });
-      Object.keys(togs).forEach(function(id){ $(id).addEventListener("change", function(){ S[togs[id]] = this.checked; saveSettings(); kick(); }); });
-      $("gsReset").addEventListener("click", function(){ Object.keys(DEFAULTS).forEach(function(k){ S[k] = DEFAULTS[k]; }); saveSettings(); syncSettings(); sizeNodes(); alpha = 0.8; kick(); });
+      Object.keys(togs).forEach(function(id){ $(id).addEventListener("change", function(){ S[togs[id]] = this.checked; if (id === "gsDesert" || id === "gsAmbient") bg = null; saveSettings(); kick(); }); });
+      $("gsReset").addEventListener("click", function(){ Object.keys(DEFAULTS).forEach(function(k){ S[k] = DEFAULTS[k]; }); bg = null; saveSettings(); syncSettings(); sizeNodes(); alpha = 0.8; kick(); });
       syncSettings();
       // Search.
       el.q.addEventListener("input", renderResults);
@@ -2352,6 +2767,7 @@ body.galmode .mp-hint{display:none}
       document.addEventListener("keydown", function(e){
         if (!running) return;
         var typing = /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || "");
+        if (e.key === "Escape" && tour) { stopTour(); return; }
         if (e.key === "Escape") { if (!el.settings.hidden) { el.settings.hidden = true; $("galSetBtn").setAttribute("aria-expanded", "false"); } else if (sel >= 0) select(-1); return; }
         if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
         if (e.key === "/") { e.preventDefault(); el.q.focus(); }
@@ -2359,6 +2775,8 @@ body.galmode .mp-hint{display:none}
         else if (e.key === "-" || e.key === "_") zoomBy(1 / 1.3);
         else if (e.key === "f" || e.key === "F") fit(600);
         else if (e.key === "Enter" && sel >= 0) openPage(sel);
+        else if (e.key === "r" || e.key === "R") randomPage();
+        else if (e.key === "t" || e.key === "T") startTour();
       });
       window.addEventListener("resize", function(){ if (running) resize(); });
       try { new MutationObserver(function(){ readTheme(); kick(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] }); } catch (e) {}
@@ -2373,6 +2791,7 @@ body.galmode .mp-hint{display:none}
           el.mini = $("galMini"); mctx = el.mini.getContext("2d");
           el.tip = $("galTip"); el.q = $("galQ"); el.res = $("galRes"); el.chips = $("galChips"); el.count = $("galCount");
           el.panel = $("galPanel"); el.settings = $("galSettings"); el.top = $("g2Top"); el.reset = $("galReset");
+          el.empty = $("galEmpty"); el.group = $("galGroup"); el.tourBtn = $("galTour"); el.tourBar = $("galTourBar"); el.tourText = $("galTourText");
           el.depth = $("galDepth"); el.depthWrap = $("galDepthWrap"); el.timeR = $("galTimeR"); el.play = $("galPlay"); el.date = $("galDate");
           loadSettings(); readTheme(); build(); wire();
           running = true; resize(); setTime(1000);
@@ -2386,10 +2805,10 @@ body.galmode .mp-hint{display:none}
         if (selId && byId[selId]) { var i = byId[selId].i; if (sel !== i) setTimeout(function(){ revealAndSelect(i, 1.5); }, 30); }
         kick();
       },
-      close: function(){ running = false; playing = null; if (raf) { cancelAnimationFrame(raf); raf = 0; } lastFrame = 0; },
+      close: function(){ stopTour(); running = false; playing = null; if (raf) { cancelAnimationFrame(raf); raf = 0; } lastFrame = 0; },
       debug: function(){ var s = frameMs.slice().sort(function(a, b){ return a - b; }); var avg = s.reduce(function(a, b){ return a + b; }, 0) / (s.length || 1); return { frames: s.length, avg: avg, p95: s[Math.floor(s.length * 0.95)] || 0, visible: visCount, links: linkCount, cam: cam, sel: sel >= 0 ? nodes[sel].id : null, mode: mode, alpha: alpha }; },
       _nodes: function(){ return nodes; },
-      _screen: function(id){ var n = byId[id] && nodes[byId[id].i]; return n ? toScreen(n.x, n.y) : null; }
+      _screen: function(id){ var n = id === "__code" ? nodes[SUPER] : byId[id] && nodes[byId[id].i]; return n ? toScreen(n.x, n.y) : null; }
     };
   })();
   try { window.__gallery = { debug: Gallery.debug, screen: Gallery._screen }; } catch (e) {} // (read-only, for checking it in a browser)
