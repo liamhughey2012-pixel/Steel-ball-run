@@ -21629,15 +21629,32 @@ if BUILD_MAP_ON_START and __hasModule("SBRMapBuilder") then
 		warn("[Spin] Spiral Heights build failed: " .. tostring(err))
 	end
 end
+-- Each system starts in its own thread: one that fails OR gets stuck
+-- waiting can't stop the rest. A watchdog names any still not started.
+local __starting = {}
 local function __start(name, ...)
 	local args = table.pack(...)
-	local ok, err = pcall(function()
-		__require(name).init(table.unpack(args, 1, args.n))
+	__starting[name] = true
+	task.spawn(function()
+		local ok, err = pcall(function()
+			__require(name).init(table.unpack(args, 1, args.n))
+		end)
+		__starting[name] = nil
+		if not ok then
+			warn("[Spin] " .. name .. " failed to start: " .. tostring(err))
+		end
 	end)
-	if not ok then
-		warn("[Spin] " .. name .. " failed to start: " .. tostring(err))
-	end
 end
+task.delay(15, function()
+	local stuck = {}
+	for name in pairs(__starting) do
+		table.insert(stuck, name)
+	end
+	if #stuck > 0 then
+		table.sort(stuck)
+		warn("[Spin] Still starting after 15 s (stuck waiting on something): " .. table.concat(stuck, ", "))
+	end
+end)
 __start("StandBots", TuskService)
 __start("BountyService")
 __start("DataService")

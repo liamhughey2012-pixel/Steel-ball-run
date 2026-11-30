@@ -401,3 +401,8 @@ The user asked for it to be easier to get.
 - **Clutter:** the 233 Code pages start grouped into one "Code" star that bursts open on click. Section names sit outside their clusters, and soft coloured blobs mark each section.
 - **New buttons:** **Tour** (flies through all 44 characters, 3 s each) and **Random page**. Zoom glides smoothly, hovered dots get a ring, and there's an empty state when filters hide everything.
 - **Speed:** about 2-3 ms a frame.
+
+## 2026-11-30: Start-up can't be blocked by one stuck system
+- **The report:** the user's Studio screenshot showed no game interface at all (no buttons, no move bar, no character list), though the server had run (Speedwagon was there).
+- **The cause it points to:** the client started its systems one after another, so one system stuck waiting would stop every system after it. A full client boot in a stub environment runs clean, so it's something in the real place that waits.
+- **The fix:** every system on both the client and the server now starts in its own thread. A **watchdog** names any system still stuck or failed after 15 s, in Output and in a red on-screen "SPIN START PROBLEM" notice, so the cause can be found.

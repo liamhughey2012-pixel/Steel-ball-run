@@ -22266,14 +22266,65 @@ task.spawn(function()
 end)
 -- Each system starts on its own: if one fails, the rest (HUD, menus, bounty
 -- board) still work, and the Output window says what went wrong.
+local __starting, __startFailed = {}, {}
 local function __start(name)
-	local ok, err = pcall(function()
-		__require(name).init()
+	__starting[name] = true
+	task.spawn(function()
+		local ok, err = pcall(function()
+			__require(name).init()
+		end)
+		__starting[name] = nil
+		if not ok then
+			table.insert(__startFailed, name .. ": " .. tostring(err))
+			warn("[Spin] " .. name .. " failed to start: " .. tostring(err))
+		end
 	end)
-	if not ok then
-		warn("[Spin] " .. name .. " failed to start: " .. tostring(err))
-	end
 end
+-- The watchdog: anything that failed or is still stuck after 15 s is named
+-- in Output and on screen (so a broken part never just leaves a blank UI).
+task.delay(15, function()
+	local stuck = {}
+	for name in pairs(__starting) do
+		table.insert(stuck, name)
+	end
+	table.sort(stuck)
+	if #stuck == 0 and #__startFailed == 0 then
+		return
+	end
+	local text = ""
+	if #stuck > 0 then
+		text = "STILL STARTING (stuck): " .. table.concat(stuck, ", ") .. ". "
+		warn("[Spin] Still starting after 15 s (stuck waiting on something): " .. table.concat(stuck, ", "))
+	end
+	if #__startFailed > 0 then
+		text = text .. "FAILED: " .. __startFailed[1] .. (#__startFailed > 1 and ("  (+" .. (#__startFailed - 1) .. " more in Output)") or "")
+	end
+	local playerGui = game:GetService("Players").LocalPlayer:FindFirstChild("PlayerGui")
+	if playerGui then
+		local gui = Instance.new("ScreenGui")
+		gui.Name = "SpinStartProblem"
+		gui.ResetOnSpawn = false
+		gui.DisplayOrder = 51
+		local box = Instance.new("TextButton")
+		box.AnchorPoint = Vector2.new(0.5, 0)
+		box.Position = UDim2.new(0.5, 0, 0, 116)
+		box.Size = UDim2.fromOffset(660, 84)
+		box.BackgroundColor3 = Color3.fromRGB(120, 30, 36)
+		box.TextColor3 = Color3.fromRGB(255, 236, 200)
+		box.Font = Enum.Font.GothamBold
+		box.TextWrapped = true
+		box.TextSize = 13
+		box.Text = "SPIN START PROBLEM: " .. text .. " Send this (or the Output window) to fix it. (click to close)"
+		box.Parent = gui
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0, 8)
+		corner.Parent = box
+		gui.Parent = playerGui
+		box.Activated:Connect(function()
+			gui:Destroy()
+		end)
+	end
+end)
 for _, name in ipairs({ "SettingsUI", "HitFX", "TuskStand", "TuskProjectiles", "TuskSneakController", "TuskController", "WorldClient", "CharacterCard", "CombatUI", "DefenseClient", "BountyUI", "WeatherClient", "CorpseClient", "RaceClient", "Cutscenes", "Cinematic", "RequiemClient", "ShopBallClient", "JohnnyArmCutscene", "OutfitClient", "DevilsPalmClient", "RaidUI", "EmoteClient", "CrewUI", "QuestUI" }) do
 	__start(name)
 end
