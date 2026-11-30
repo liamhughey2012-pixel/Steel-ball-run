@@ -1465,6 +1465,8 @@ TuskConfig.Roster = {
 	{ Id = "Caesar", Name = "CAESAR ZEPPELI", Stand = "BUBBLE HAMON (NO STAND)", Available = true, Color = Color3.fromRGB(150, 220, 240) },
 	{ Id = "Yasuho", Name = "YASUHO HIROSE", Stand = "PAISLEY PARK", Available = true, Color = Color3.fromRGB(80, 210, 200) },
 	{ Id = "Ojiro", Name = "OJIRO SASAME", Stand = "BORN THIS WAY", Available = true, Color = Color3.fromRGB(220, 60, 60) },
+	{ Id = "Dragona", Name = "DRAGONA JOESTAR", Stand = "SMOOTH OPERATORS", Available = true, Color = Color3.fromRGB(226, 70, 150) },
+	{ Id = "Paco", Name = "PACO LABURANTES", Stand = "THE HUSTLE", Available = true, Color = Color3.fromRGB(214, 120, 50) },
 }
 TuskConfig.Save = {
 	Enabled = true,
@@ -4084,6 +4086,19 @@ function Adapter.dealHit(attackerPlayer, targetCharacter, info)
 	if (targetCharacter:GetAttribute("MisfortuneUntil") or 0) > shopNow then
 		damage = damage * (targetCharacter:GetAttribute("MisfortuneMultiplier") or 1)
 	end
+	-- Part 9: Paco's THE HUSTLE (shrunk: takes less; pumped: hits harder) and
+	-- Smooth Operators' RELOCATE (the next hit on them lands harder, used up).
+	if (targetCharacter:GetAttribute("HustleResistUntil") or 0) > shopNow then
+		damage = damage * (targetCharacter:GetAttribute("HustleResist") or 1)
+	end
+	if attackerCharacter and (attackerCharacter:GetAttribute("HustleDamageUntil") or 0) > shopNow then
+		damage = damage * (attackerCharacter:GetAttribute("HustleDamage") or 1)
+	end
+	if (targetCharacter:GetAttribute("RelocatedUntil") or 0) > shopNow and info.Source ~= "SmoothRelocate" then
+		damage = damage * (targetCharacter:GetAttribute("RelocatedBonus") or 1)
+		targetCharacter:SetAttribute("RelocatedUntil", nil)
+		info.Relocated = true
+	end
 	-- King Crimson: the hit right after erased time.
 	if attackerCharacter and (attackerCharacter:GetAttribute("KCResultUntil") or 0) > shopNow then
 		damage = damage * (attackerCharacter:GetAttribute("KCResultDamage") or 1)
@@ -4104,6 +4119,9 @@ function Adapter.dealHit(attackerPlayer, targetCharacter, info)
 		end
 	end
 	local knockback = info.Knockback * (blocked and s.BlockKnockbackMultiplier or 1)
+	if attackerCharacter and (attackerCharacter:GetAttribute("HustleDamageUntil") or 0) > workspace:GetServerTimeNow() then
+		knockback = knockback * (attackerCharacter:GetAttribute("HustleKnockback") or 1)
+	end
 	local untouched = type(keep) == "number" and keep <= 0 and info.Source ~= "LoveTrainMisfortune"
 	if untouched then
 		-- (Nothing at all reaches him: no knockback, no stun.)
@@ -4936,6 +4954,10 @@ end
 -- like Rohan's pages; Ojiro (Born This Way) whirls wind like Polnareff.
 USE.Yasuho = USE.Rohan
 USE.Ojiro = USE.Polnareff
+-- Part 9: Dragona's swarm moves people round like Rohan's pages; Paco
+-- brawls like Okuyasu.
+USE.Dragona = USE.Rohan
+USE.Paco = USE.Okuyasu
 
 function CorpseMoves.use(S, player, state, aim, cfg)
 	local character, _, root = S.Adapter.getAlive(player)
@@ -17076,6 +17098,8 @@ local LOOKS = {
 	Caesar = { Skin = Color3.fromRGB(236, 200, 166), Torso = Color3.fromRGB(60, 160, 170), Legs = Color3.fromRGB(40, 44, 64) },
 	Yasuho = { Skin = Color3.fromRGB(240, 206, 176), Torso = Color3.fromRGB(150, 196, 236), Legs = Color3.fromRGB(40, 40, 52) },
 	Ojiro = { Skin = Color3.fromRGB(232, 194, 160), Torso = Color3.fromRGB(30, 30, 36), Legs = Color3.fromRGB(30, 30, 36) },
+	Dragona = { Skin = Color3.fromRGB(240, 206, 178), Torso = Color3.fromRGB(226, 70, 150), Legs = Color3.fromRGB(36, 34, 48) },
+	Paco = { Skin = Color3.fromRGB(196, 146, 108), Torso = Color3.fromRGB(236, 232, 222), Legs = Color3.fromRGB(96, 104, 70) },
 	Dio = { Skin = Color3.fromRGB(240, 210, 180), Torso = Color3.fromRGB(26, 26, 30), Legs = Color3.fromRGB(214, 164, 72) },
 	Jotaro = { Skin = Color3.fromRGB(214, 170, 130), Torso = Color3.fromRGB(36, 36, 42), Legs = Color3.fromRGB(36, 36, 42) },
 	Rohan = { Skin = Color3.fromRGB(240, 210, 184), Torso = Color3.fromRGB(214, 232, 196), Legs = Color3.fromRGB(40, 70, 52) },
@@ -19747,6 +19771,38 @@ TuskActRegistry.Acts = {
 		ClientModule = "BornThisWayVFX", -- client visuals (TuskActVFX.BornThisWayVFX)
 		CardTitle = "BORN THIS WAY  ·  OJIRO SASAME",
 	},
+	-- DRAGONA JOESTAR: SMOOTH OPERATORS (Part 9).
+	[47] = {
+		Name = "SMOOTH OPERATORS",
+		Character = "Dragona",
+		Tagline = "Let's just move this over here",
+		Implemented = true,
+		Theme = { Primary = Color3.fromRGB(226, 70, 150), Secondary = Color3.fromRGB(245, 240, 246) },
+		M1 = "SWARM JABS",
+		Abilities = { "SHIFT", "RELOCATE", "SMOOTH SLIDE" },
+		AbilityKinds = { "Press", "Press", "Press" },
+		Ultimate = "OPERATORS SWARM",
+		Next = nil,
+		Module = "SmoothOperators", -- server moves
+		ClientModule = "SmoothOperatorsVFX", -- client visuals (TuskActVFX.SmoothOperatorsVFX)
+		CardTitle = "SMOOTH OPERATORS  ·  DRAGONA JOESTAR",
+	},
+	-- PACO LABURANTES: THE HUSTLE (Part 9).
+	[48] = {
+		Name = "THE HUSTLE",
+		Character = "Paco",
+		Tagline = "Pump it up",
+		Implemented = true,
+		Theme = { Primary = Color3.fromRGB(214, 120, 50), Secondary = Color3.fromRGB(170, 178, 190) },
+		M1 = "HUSTLE PUNCHES",
+		Abilities = { "SHRINK DOWN", "PUMP UP", "HUSTLE RUSH" },
+		AbilityKinds = { "Press", "Press", "Press" },
+		Ultimate = "THE HUSTLE",
+		Next = nil,
+		Module = "TheHustle", -- server moves
+		ClientModule = "TheHustleVFX", -- client visuals (TuskActVFX.TheHustleVFX)
+		CardTitle = "THE HUSTLE  ·  PACO LABURANTES",
+	},
 }
 
 -- Which character an Act belongs to ("Johnny" for Tusk Acts 1-4).
@@ -19756,7 +19812,7 @@ function TuskActRegistry.characterOf(act)
 end
 
 -- The Act a character starts on.
-TuskActRegistry.StartAct = { Johnny = 1, Gyro = 5, Diego = 6, PorkPie = 7, Sandman = 8, MountainTim = 9, HotPants = 10, Blackmore = 11, Axl = 12, Valentine = 13, DiegoAU = 14, Josuke = 15, Tooru = 16, Jodio = 17, JohnRod = 18, Ringo = 19, Jotaro = 20, Dio = 21, Joseph = 22, Polnareff = 23, Josuke4 = 25, Kira = 26, Okuyasu = 27, Rohan = 28, Giorno = 30, Diavolo = 32, Jolyne = 34, WeatherReport = 35, Pucci = 36, Kars = 41, YoungJoseph = 43, Caesar = 44, Yasuho = 45, Ojiro = 46 }
+TuskActRegistry.StartAct = { Johnny = 1, Gyro = 5, Diego = 6, PorkPie = 7, Sandman = 8, MountainTim = 9, HotPants = 10, Blackmore = 11, Axl = 12, Valentine = 13, DiegoAU = 14, Josuke = 15, Tooru = 16, Jodio = 17, JohnRod = 18, Ringo = 19, Jotaro = 20, Dio = 21, Joseph = 22, Polnareff = 23, Josuke4 = 25, Kira = 26, Okuyasu = 27, Rohan = 28, Giorno = 30, Diavolo = 32, Jolyne = 34, WeatherReport = 35, Pucci = 36, Kars = 41, YoungJoseph = 43, Caesar = 44, Yasuho = 45, Ojiro = 46, Dragona = 47, Paco = 48 }
 
 function TuskActRegistry.get(act)
 	return TuskActRegistry.Acts[act]
@@ -21642,7 +21698,7 @@ __require("StandAssetLoader").init()
 
 ProjectileService.MaxActivePerPlayer = 20
 TuskService.init()
-for _, outfit in ipairs({ "JohnnyOutfit", "GyroOutfit", "DiegoOutfit", "PorkPieOutfit", "SandmanOutfit", "MountainTimOutfit", "HotPantsOutfit", "BlackmoreOutfit", "AxlOutfit", "ValentineOutfit", "DiegoAUOutfit", "JosukeOutfit", "TooruOutfit", "JodioOutfit", "RingoOutfit", "JotaroOutfit", "DioOutfit", "OverHeavenOutfit", "JosephOutfit", "PolnareffOutfit", "Josuke4Outfit", "KiraOutfit", "OkuyasuOutfit", "RohanOutfit", "GiornoOutfit", "DiavoloOutfit", "JolyneOutfit", "WeatherReportOutfit", "PucciOutfit", "KarsOutfit", "YoungJosephOutfit", "CaesarOutfit", "YasuhoOutfit", "OjiroOutfit" }) do
+for _, outfit in ipairs({ "JohnnyOutfit", "GyroOutfit", "DiegoOutfit", "PorkPieOutfit", "SandmanOutfit", "MountainTimOutfit", "HotPantsOutfit", "BlackmoreOutfit", "AxlOutfit", "ValentineOutfit", "DiegoAUOutfit", "JosukeOutfit", "TooruOutfit", "JodioOutfit", "RingoOutfit", "JotaroOutfit", "DioOutfit", "OverHeavenOutfit", "JosephOutfit", "PolnareffOutfit", "Josuke4Outfit", "KiraOutfit", "OkuyasuOutfit", "RohanOutfit", "GiornoOutfit", "DiavoloOutfit", "JolyneOutfit", "WeatherReportOutfit", "PucciOutfit", "KarsOutfit", "YoungJosephOutfit", "CaesarOutfit", "YasuhoOutfit", "OjiroOutfit", "DragonaOutfit", "PacoOutfit" }) do
 	if __hasModule(outfit) then
 		__require(outfit).init()
 	end

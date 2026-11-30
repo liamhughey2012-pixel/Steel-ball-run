@@ -465,6 +465,19 @@ function Adapter.dealHit(attackerPlayer, targetCharacter, info)
 	if (targetCharacter:GetAttribute("MisfortuneUntil") or 0) > shopNow then
 		damage = damage * (targetCharacter:GetAttribute("MisfortuneMultiplier") or 1)
 	end
+	-- Part 9: Paco's THE HUSTLE (shrunk: takes less; pumped: hits harder) and
+	-- Smooth Operators' RELOCATE (the next hit on them lands harder, used up).
+	if (targetCharacter:GetAttribute("HustleResistUntil") or 0) > shopNow then
+		damage = damage * (targetCharacter:GetAttribute("HustleResist") or 1)
+	end
+	if attackerCharacter and (attackerCharacter:GetAttribute("HustleDamageUntil") or 0) > shopNow then
+		damage = damage * (attackerCharacter:GetAttribute("HustleDamage") or 1)
+	end
+	if (targetCharacter:GetAttribute("RelocatedUntil") or 0) > shopNow and info.Source ~= "SmoothRelocate" then
+		damage = damage * (targetCharacter:GetAttribute("RelocatedBonus") or 1)
+		targetCharacter:SetAttribute("RelocatedUntil", nil)
+		info.Relocated = true
+	end
 	-- King Crimson: the hit right after erased time.
 	if attackerCharacter and (attackerCharacter:GetAttribute("KCResultUntil") or 0) > shopNow then
 		damage = damage * (attackerCharacter:GetAttribute("KCResultDamage") or 1)
@@ -485,6 +498,9 @@ function Adapter.dealHit(attackerPlayer, targetCharacter, info)
 		end
 	end
 	local knockback = info.Knockback * (blocked and s.BlockKnockbackMultiplier or 1)
+	if attackerCharacter and (attackerCharacter:GetAttribute("HustleDamageUntil") or 0) > workspace:GetServerTimeNow() then
+		knockback = knockback * (attackerCharacter:GetAttribute("HustleKnockback") or 1)
+	end
 	local untouched = type(keep) == "number" and keep <= 0 and info.Source ~= "LoveTrainMisfortune"
 	if untouched then
 		-- (Nothing at all reaches him: no knockback, no stun.)

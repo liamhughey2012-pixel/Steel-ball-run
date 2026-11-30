@@ -185,6 +185,10 @@ PACKS = [
      "Yasuho Hirose (Part 8): Paisley Park guides the way: marks, signal jams, safe routes, a navigation chain strike."),
     ("Ojiro", {"server": ["BornThisWay", "OjiroOutfit"], "client": ["BornThisWayVFX", "BornThisWayStand"]},
      "Ojiro Sasame (Part 8): Born This Way, a motorcycle Stand on the wind that strikes whoever opens a door."),
+    ("Dragona", {"server": ["SmoothOperators", "DragonaOutfit"], "client": ["SmoothOperatorsVFX", "SmoothOperatorsStand"]},
+     "Dragona Joestar (Part 9): Smooth Operators, a swarm of tiny operators that moves people: shift, relocate, slide, a swarm pile-up."),
+    ("Paco", {"server": ["TheHustle", "PacoOutfit"], "client": ["TheHustleVFX", "TheHustleStand"]},
+     "Paco Laburantes (Part 9): The Hustle, a muscle machine: shrink down, pump up, a shoulder rush, a giant ground slam."),
 ]
 
 def deps(code):
@@ -358,7 +362,7 @@ __require("StandAssetLoader").init()
 
 ProjectileService.MaxActivePerPlayer = 20
 TuskService.init()
-for _, outfit in ipairs({ "JohnnyOutfit", "GyroOutfit", "DiegoOutfit", "PorkPieOutfit", "SandmanOutfit", "MountainTimOutfit", "HotPantsOutfit", "BlackmoreOutfit", "AxlOutfit", "ValentineOutfit", "DiegoAUOutfit", "JosukeOutfit", "TooruOutfit", "JodioOutfit", "RingoOutfit", "JotaroOutfit", "DioOutfit", "OverHeavenOutfit", "JosephOutfit", "PolnareffOutfit", "Josuke4Outfit", "KiraOutfit", "OkuyasuOutfit", "RohanOutfit", "GiornoOutfit", "DiavoloOutfit", "JolyneOutfit", "WeatherReportOutfit", "PucciOutfit", "KarsOutfit", "YoungJosephOutfit", "CaesarOutfit", "YasuhoOutfit", "OjiroOutfit" }) do
+for _, outfit in ipairs({ "JohnnyOutfit", "GyroOutfit", "DiegoOutfit", "PorkPieOutfit", "SandmanOutfit", "MountainTimOutfit", "HotPantsOutfit", "BlackmoreOutfit", "AxlOutfit", "ValentineOutfit", "DiegoAUOutfit", "JosukeOutfit", "TooruOutfit", "JodioOutfit", "RingoOutfit", "JotaroOutfit", "DioOutfit", "OverHeavenOutfit", "JosephOutfit", "PolnareffOutfit", "Josuke4Outfit", "KiraOutfit", "OkuyasuOutfit", "RohanOutfit", "GiornoOutfit", "DiavoloOutfit", "JolyneOutfit", "WeatherReportOutfit", "PucciOutfit", "KarsOutfit", "YoungJosephOutfit", "CaesarOutfit", "YasuhoOutfit", "OjiroOutfit", "DragonaOutfit", "PacoOutfit" }) do
 	if __hasModule(outfit) then
 		__require(outfit).init()
 	end

@@ -810,6 +810,8 @@ TuskConfig.Roster = {
 	{ Id = "Caesar", Name = "CAESAR ZEPPELI", Stand = "BUBBLE HAMON (NO STAND)", Available = true, Color = Color3.fromRGB(150, 220, 240) },
 	{ Id = "Yasuho", Name = "YASUHO HIROSE", Stand = "PAISLEY PARK", Available = true, Color = Color3.fromRGB(80, 210, 200) },
 	{ Id = "Ojiro", Name = "OJIRO SASAME", Stand = "BORN THIS WAY", Available = true, Color = Color3.fromRGB(220, 60, 60) },
+	{ Id = "Dragona", Name = "DRAGONA JOESTAR", Stand = "SMOOTH OPERATORS", Available = true, Color = Color3.fromRGB(226, 70, 150) },
+	{ Id = "Paco", Name = "PACO LABURANTES", Stand = "THE HUSTLE", Available = true, Color = Color3.fromRGB(214, 120, 50) },
 }
 TuskConfig.Sneak = {
 	-- SNEAK (C, every character): crouched and slow, but hard to notice.
@@ -13246,6 +13248,8 @@ Common.Palettes = {
 	[44] = { Main = Color3.fromRGB(150, 220, 240), Second = Color3.fromRGB(240, 130, 180), Light = Color3.fromRGB(235, 250, 255) }, -- Caesar (bubbles + Hamon pink)
 	[45] = { Main = Color3.fromRGB(80, 210, 200), Second = Color3.fromRGB(240, 200, 90), Light = Color3.fromRGB(220, 255, 250) }, -- Paisley Park (teal + guide gold)
 	[46] = { Main = Color3.fromRGB(220, 60, 60), Second = Color3.fromRGB(230, 230, 236), Light = Color3.fromRGB(255, 240, 240) }, -- Born This Way (racer red + wind white)
+	[47] = { Main = Color3.fromRGB(226, 70, 150), Second = Color3.fromRGB(245, 240, 246), Light = Color3.fromRGB(255, 220, 240) }, -- Smooth Operators (magenta + white)
+	[48] = { Main = Color3.fromRGB(214, 120, 50), Second = Color3.fromRGB(170, 178, 190), Light = Color3.fromRGB(255, 226, 190) }, -- The Hustle (rust orange + steel)
 	[21] = { Main = Color3.fromRGB(240, 196, 50), Second = Color3.fromRGB(60, 160, 110), Light = Color3.fromRGB(255, 244, 200) }, -- DIO (The World gold + green)
 	[20] = { Main = Color3.fromRGB(130, 110, 220), Second = Color3.fromRGB(240, 196, 70), Light = Color3.fromRGB(230, 225, 255) }, -- Jotaro (Star Platinum violet + gold)
 	[19] = { Main = Color3.fromRGB(230, 120, 170), Second = Color3.fromRGB(246, 204, 40), Light = Color3.fromRGB(255, 236, 220) }, -- Ringo (Mandom pink + watch-hand gold)
@@ -14333,6 +14337,38 @@ TuskActRegistry.Acts = {
 		ClientModule = "BornThisWayVFX", -- client visuals (TuskActVFX.BornThisWayVFX)
 		CardTitle = "BORN THIS WAY  ·  OJIRO SASAME",
 	},
+	-- DRAGONA JOESTAR: SMOOTH OPERATORS (Part 9).
+	[47] = {
+		Name = "SMOOTH OPERATORS",
+		Character = "Dragona",
+		Tagline = "Let's just move this over here",
+		Implemented = true,
+		Theme = { Primary = Color3.fromRGB(226, 70, 150), Secondary = Color3.fromRGB(245, 240, 246) },
+		M1 = "SWARM JABS",
+		Abilities = { "SHIFT", "RELOCATE", "SMOOTH SLIDE" },
+		AbilityKinds = { "Press", "Press", "Press" },
+		Ultimate = "OPERATORS SWARM",
+		Next = nil,
+		Module = "SmoothOperators", -- server moves
+		ClientModule = "SmoothOperatorsVFX", -- client visuals (TuskActVFX.SmoothOperatorsVFX)
+		CardTitle = "SMOOTH OPERATORS  ·  DRAGONA JOESTAR",
+	},
+	-- PACO LABURANTES: THE HUSTLE (Part 9).
+	[48] = {
+		Name = "THE HUSTLE",
+		Character = "Paco",
+		Tagline = "Pump it up",
+		Implemented = true,
+		Theme = { Primary = Color3.fromRGB(214, 120, 50), Secondary = Color3.fromRGB(170, 178, 190) },
+		M1 = "HUSTLE PUNCHES",
+		Abilities = { "SHRINK DOWN", "PUMP UP", "HUSTLE RUSH" },
+		AbilityKinds = { "Press", "Press", "Press" },
+		Ultimate = "THE HUSTLE",
+		Next = nil,
+		Module = "TheHustle", -- server moves
+		ClientModule = "TheHustleVFX", -- client visuals (TuskActVFX.TheHustleVFX)
+		CardTitle = "THE HUSTLE  ·  PACO LABURANTES",
+	},
 }
 
 -- Which character an Act belongs to ("Johnny" for Tusk Acts 1-4).
@@ -14342,7 +14378,7 @@ function TuskActRegistry.characterOf(act)
 end
 
 -- The Act a character starts on.
-TuskActRegistry.StartAct = { Johnny = 1, Gyro = 5, Diego = 6, PorkPie = 7, Sandman = 8, MountainTim = 9, HotPants = 10, Blackmore = 11, Axl = 12, Valentine = 13, DiegoAU = 14, Josuke = 15, Tooru = 16, Jodio = 17, JohnRod = 18, Ringo = 19, Jotaro = 20, Dio = 21, Joseph = 22, Polnareff = 23, Josuke4 = 25, Kira = 26, Okuyasu = 27, Rohan = 28, Giorno = 30, Diavolo = 32, Jolyne = 34, WeatherReport = 35, Pucci = 36, Kars = 41, YoungJoseph = 43, Caesar = 44, Yasuho = 45, Ojiro = 46 }
+TuskActRegistry.StartAct = { Johnny = 1, Gyro = 5, Diego = 6, PorkPie = 7, Sandman = 8, MountainTim = 9, HotPants = 10, Blackmore = 11, Axl = 12, Valentine = 13, DiegoAU = 14, Josuke = 15, Tooru = 16, Jodio = 17, JohnRod = 18, Ringo = 19, Jotaro = 20, Dio = 21, Joseph = 22, Polnareff = 23, Josuke4 = 25, Kira = 26, Okuyasu = 27, Rohan = 28, Giorno = 30, Diavolo = 32, Jolyne = 34, WeatherReport = 35, Pucci = 36, Kars = 41, YoungJoseph = 43, Caesar = 44, Yasuho = 45, Ojiro = 46, Dragona = 47, Paco = 48 }
 
 function TuskActRegistry.get(act)
 	return TuskActRegistry.Acts[act]

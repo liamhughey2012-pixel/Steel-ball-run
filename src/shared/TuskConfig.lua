@@ -228,6 +228,8 @@ TuskConfig.Roster = {
 	{ Id = "Caesar", Name = "CAESAR ZEPPELI", Stand = "BUBBLE HAMON (NO STAND)", Available = true, Color = Color3.fromRGB(150, 220, 240) },
 	{ Id = "Yasuho", Name = "YASUHO HIROSE", Stand = "PAISLEY PARK", Available = true, Color = Color3.fromRGB(80, 210, 200) },
 	{ Id = "Ojiro", Name = "OJIRO SASAME", Stand = "BORN THIS WAY", Available = true, Color = Color3.fromRGB(220, 60, 60) },
+	{ Id = "Dragona", Name = "DRAGONA JOESTAR", Stand = "SMOOTH OPERATORS", Available = true, Color = Color3.fromRGB(226, 70, 150) },
+	{ Id = "Paco", Name = "PACO LABURANTES", Stand = "THE HUSTLE", Available = true, Color = Color3.fromRGB(214, 120, 50) },
 }
 
 ---------------------------------------------------------------------------
@@ -2228,6 +2230,67 @@ TuskConfig.BornThisWay = {
 	Ultimate = { -- BORN THIS WAY RAMPAGE: a tornado ring of motorcycle wind that drags in and keeps hitting, then launches
 		Windup = 0.6, Time = 3, Tick = 0.25, Radius = 18, TickDamage = 2.5, Pull = 14,
 		FinalDamage = 14, FinalStun = 1.2, FinalKnockback = 30, FinalLaunch = 55,
+	},
+}
+
+---------------------------------------------------------------------------
+-- DRAGONA JOESTAR: SMOOTH OPERATORS (Part 9). A swarm of tiny operators
+-- that pick things (and people) up and set them down somewhere else
+-- (TuskActs/SmoothOperators).
+---------------------------------------------------------------------------
+TuskConfig.SmoothOperators = {
+	M1 = { -- SWARM JABS: a flurry of tiny fists; the 4th scatters them
+		Interval = 0.22, ResetAfter = 1.1, EndLag = 0.75, Windup = 0.05,
+		HitboxSize = Vector3.new(5, 5, 6.5), HitboxForward = 3.6, MaxTargets = 3,
+		Hits = {
+			{ Damage = 3.2, Stun = 0.45, Knockback = 3 },
+			{ Damage = 3.2, Stun = 0.45, Knockback = 3 },
+			{ Damage = 3.6, Stun = 0.45, Knockback = 4 },
+			{ Damage = 7.5, Stun = 0.6, Knockback = 30, Launch = 10, ShockwaveRadius = 6, AoeRadius = 6 },
+		},
+	},
+	Shift = { -- 1: grab the nearest enemy, slide them a few studs and turn them to face away
+		Cooldown = 9, MissCooldown = 2, Range = 30, Slide = 8, SlideTime = 0.35, Damage = 5, Stun = 1.1, TurnTime = 1.2, MinGap = 4,
+	},
+	Relocate = { -- 2: their guard is carried off: can't block for Time, and the next hit on them lands x Bonus
+		Cooldown = 13, MissCooldown = 2, Range = 35, Damage = 3, Stun = 0.3, Time = 4, Bonus = 1.6,
+	},
+	SmoothSlide = { -- 3: a fast glide straight through enemies; untouchable while gliding
+		Cooldown = 8, Distance = 22, Time = 0.32, Steps = 6, Width = 5, Damage = 4, Stun = 0.35, IFramesAfter = 0.12,
+	},
+	Ultimate = { -- OPERATORS SWARM: everyone in range carried into one pile in front of her, then slammed
+		Radius = 28, MaxTargets = 8, Windup = 0.5, Carry = 0.7, Ahead = 7, Hold = 0.4,
+		Damage = 22, Stun = 1.8, Knockback = 10, Launch = 30,
+	},
+}
+
+---------------------------------------------------------------------------
+-- PACO LABURANTES: THE HUSTLE (Part 9). A muscle machine of pipes and
+-- valves that pumps him up or squeezes him down (TuskActs/TheHustle).
+---------------------------------------------------------------------------
+TuskConfig.TheHustle = {
+	M1 = { -- HUSTLE PUNCHES: slow, heavy blows; the 4th is a haymaker
+		Interval = 0.3, ResetAfter = 1.2, EndLag = 0.9, Windup = 0.09,
+		HitboxSize = Vector3.new(6, 5.5, 7), HitboxForward = 3.8, MaxTargets = 3,
+		Hits = {
+			{ Damage = 4.4, Stun = 0.5, Knockback = 6 },
+			{ Damage = 4.4, Stun = 0.5, Knockback = 6 },
+			{ Damage = 5, Stun = 0.5, Knockback = 8 },
+			{ Damage = 9.5, Stun = 0.7, Knockback = 46, Launch = 12, ShockwaveRadius = 8, AoeRadius = 7 },
+		},
+	},
+	ShrinkDown = { -- 1: small, fast and hard to hit; his next hit pops him back up with an uppercut
+		Cooldown = 12, Time = 6, Scale = 0.55, Speed = 1.35, Resist = 0.55,
+		PopDamage = 10, PopStun = 0.8, PopKnockback = 8, PopLaunch = 34,
+	},
+	PumpUp = { -- 2: swollen muscles: armored for ArmorTime, hits land x Damage with x Knockback for Time
+		Cooldown = 15, Time = 6, ArmorTime = 1.5, Damage = 1.3, Knockback = 1.6, Scale = 1.15,
+	},
+	HustleRush = { -- 3: a shoulder charge that bulldozes through a line
+		Cooldown = 9, Windup = 0.2, Distance = 26, Time = 0.4, Steps = 6, Width = 6, Damage = 11, Stun = 0.8, Knockback = 38, Launch = 10,
+	},
+	Ultimate = { -- THE HUSTLE: swells huge, slams the ground; a shockwave launches everyone, then back to size
+		Windup = 0.9, Scale = 1.9, Radius = 26, Damage = 26, Stun = 1.4, Knockback = 45, Launch = 60, Recover = 0.8,
 	},
 }
 

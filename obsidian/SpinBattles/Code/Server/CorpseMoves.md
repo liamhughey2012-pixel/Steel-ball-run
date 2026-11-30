@@ -739,6 +739,10 @@ end
 -- like Rohan's pages; Ojiro (Born This Way) whirls wind like Polnareff.
 USE.Yasuho = USE.Rohan
 USE.Ojiro = USE.Polnareff
+-- Part 9: Dragona's swarm moves people round like Rohan's pages; Paco
+-- brawls like Okuyasu.
+USE.Dragona = USE.Rohan
+USE.Paco = USE.Okuyasu
 
 function CorpseMoves.use(S, player, state, aim, cfg)
 	local character, _, root = S.Adapter.getAlive(player)

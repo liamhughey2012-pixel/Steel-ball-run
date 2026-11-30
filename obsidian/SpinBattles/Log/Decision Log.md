@@ -419,3 +419,21 @@ The user asked for it to be easier to get.
   - Pack loading passed for both packs, server and client, with the current and the old TuskConfig.
   - A full client boot ran to the end, and all 70 shipped scripts compile.
   - A functional server run of every move passed: bonus damage, expiry, a Guidance miss, silence and blind, iframes, the Navigation route and its refusal, the trap triggering only once, the 2-door limit, slow cleanup, Rampage ticks and launch, and Cleanup.
+
+## 2026-11-30: Dragona + Smooth Operators and Paco + The Hustle (Part 9)
+- **Two new characters with Stands:** [[Dragona Joestar]] (47) and [[Paco Laburantes]] (48). Each has its own pack (`Dragona_*`, `Paco_*`), roster entry, palette, Stand Bot look and Corpse move (Dragona borrows Rohan's, Paco borrows Okuyasu's).
+- **Original designs:** both Stand models and both outfits are original blocky designs built around the theme, not copies of official art.
+  - **Smooth Operators:** a cloud of tiny one-eyed magenta-and-white operators; two side squads throw themselves forward as the "arms".
+  - **The Hustle:** a rust-and-steel muscle machine with a pressure gauge, valve wheels, pipes and piston forearms.
+- **New combat hooks in `CombatAdapter.dealHit`**, all attribute-driven so any move can use them:
+  - `RelocatedUntil` / `RelocatedBonus`: the next hit on the target is multiplied, then the mark is used up. Relocate's own hit doesn't use it up.
+  - `HustleResistUntil` / `HustleResist`: damage taken is multiplied (Shrink Down).
+  - `HustleDamageUntil` / `HustleDamage` / `HustleKnockback`: the attacker's damage and knockback are multiplied (Pump Up).
+- **Relocate's "can't block"** reuses the existing guard-break lockout: it drops any held block and sets `GuardBrokenUntil`, which `DefenseService.block` already refuses.
+- **Shrink Down / Pump Up / The Hustle sizing** uses `Model:ScaleTo` inside a pcall, relative to the character's own scale (saved in `HustleBaseScale`); growing lifts him so his feet don't sink. Cleanup always restores size 1. If a rig can't be scaled, the speed, resistance and client visuals (a ring at his feet, a pump glow) still carry the move.
+- **Shrink Down's pop** uses an `Adapter.on("Hit")` hook in `TheHustle.Init`: his next landed hit while small un-shrinks him and adds a "HustlePop" uppercut, and that Source stops it repeating.
+- **Tests:**
+  - Pack loading passed for both packs, server and client, with the current and the old TuskConfig.
+  - A full client boot ran to the end, and all 74 shipped scripts compile.
+  - A functional server run of every move passed: Shift pull, aside and miss; Relocate's guard drop; Slide iframes and pass-through hit; the Swarm pile and slam and its refusal; Shrink, its pop and timeout; Pump's armor window and expiry; Rush line hits; the Ultimate's grow, slam and shrink; and Cleanup for both.
+  - A CombatAdapter check passed: the Relocate bonus applies once, the block is refused during the lockout, shrunk damage is ×0.55, and pumped damage and knockback are ×1.3 and ×1.6.

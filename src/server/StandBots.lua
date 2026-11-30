@@ -66,6 +66,8 @@ local LOOKS = {
 	Caesar = { Skin = Color3.fromRGB(236, 200, 166), Torso = Color3.fromRGB(60, 160, 170), Legs = Color3.fromRGB(40, 44, 64) },
 	Yasuho = { Skin = Color3.fromRGB(240, 206, 176), Torso = Color3.fromRGB(150, 196, 236), Legs = Color3.fromRGB(40, 40, 52) },
 	Ojiro = { Skin = Color3.fromRGB(232, 194, 160), Torso = Color3.fromRGB(30, 30, 36), Legs = Color3.fromRGB(30, 30, 36) },
+	Dragona = { Skin = Color3.fromRGB(240, 206, 178), Torso = Color3.fromRGB(226, 70, 150), Legs = Color3.fromRGB(36, 34, 48) },
+	Paco = { Skin = Color3.fromRGB(196, 146, 108), Torso = Color3.fromRGB(236, 232, 222), Legs = Color3.fromRGB(96, 104, 70) },
 	Dio = { Skin = Color3.fromRGB(240, 210, 180), Torso = Color3.fromRGB(26, 26, 30), Legs = Color3.fromRGB(214, 164, 72) },
 	Jotaro = { Skin = Color3.fromRGB(214, 170, 130), Torso = Color3.fromRGB(36, 36, 42), Legs = Color3.fromRGB(36, 36, 42) },
 	Rohan = { Skin = Color3.fromRGB(240, 210, 184), Torso = Color3.fromRGB(214, 232, 196), Legs = Color3.fromRGB(40, 70, 52) },
