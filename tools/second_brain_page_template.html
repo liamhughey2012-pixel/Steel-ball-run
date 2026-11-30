@@ -842,6 +842,24 @@ body.galmode .foot{display:none}
 .g2-btn{padding:8px 12px;border-radius:10px;border:1px solid var(--gl);background:rgba(127,110,170,.1);color:var(--ink);font:600 12.5px inherit;cursor:pointer}
 .g2-time{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:6px 14px 6px 6px;border-radius:999px;z-index:4;width:min(520px,calc(100% - 32px));box-sizing:border-box}
 .g2-time input{flex:1;accent-color:var(--gacc);min-width:0}
+.g2-track{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.g2-track input{width:100%;margin:0}
+.g2-stages{display:flex;align-items:center;justify-content:space-between;gap:2px;padding:2px 2px 0;font:800 9px/1 var(--mono, monospace);letter-spacing:.04em;color:var(--muted)}
+.g2-stages em{font-style:normal;color:var(--gacc);margin-right:4px;letter-spacing:.12em}
+.g2-stages span{flex:1;text-align:center;padding:2px 0;border-radius:4px;position:relative}
+.g2-stages span::before{content:"";position:absolute;left:0;right:0;bottom:-2px;height:2px;border-radius:2px;background:currentColor;opacity:.25}
+.g2-stages span.done{color:var(--ink, inherit);opacity:.85}
+.g2-stages span.done::before{background:var(--gacc);opacity:.9}
+.g2-stages span.cur{background:var(--gacc);color:#1d1030}
+.g2-stamp{display:none}
+.g2.sepia #galCanvas{filter:sepia(.78) saturate(.8) contrast(1.06) brightness(.97)}
+.g2.sepia::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;mix-blend-mode:multiply;
+  background:radial-gradient(ellipse at center,rgba(0,0,0,0) 55%,rgba(70,40,15,.38) 100%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .32 0 0 0 0 .2 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+.g2.sepia .g2-stamp{display:flex;flex-direction:column;align-items:center;position:absolute;right:28px;bottom:26px;z-index:2;pointer-events:none;padding:6px 14px 5px;border:2.5px solid rgba(150,50,30,.6);border-radius:8px;color:rgba(150,50,30,.68);transform:rotate(-8deg);font:900 22px/1 Georgia,"Times New Roman",serif;letter-spacing:.08em;mix-blend-mode:multiply}
+.g2.sepia .g2-stamp small{font:700 8.5px/1.4 Georgia,serif;letter-spacing:.22em;text-transform:uppercase}
+:root[data-theme="dark"] .g2.sepia .g2-stamp{mix-blend-mode:normal;color:rgba(240,190,120,.55);border-color:rgba(240,190,120,.45)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .g2.sepia .g2-stamp{mix-blend-mode:normal;color:rgba(240,190,120,.55);border-color:rgba(240,190,120,.45)}}
+.g2.sepia.has-panel .g2-stamp{display:none}
 .g2-play{border-radius:50%;background:var(--gacc)!important;color:#1d1030}
 .g2-play svg{fill:currentColor;stroke:none}
 .g2-date{font:600 11.5px var(--mono, monospace);color:var(--muted);white-space:nowrap;min-width:118px;text-align:right}
@@ -876,7 +894,7 @@ body.galmode .foot{display:none}
 .gal-tip{position:absolute;pointer-events:none;width:max-content;max-width:240px;padding:8px 11px;border-radius:11px;z-index:7}
 .gal-tip img{display:block;width:218px;height:124px;object-fit:cover;border-radius:8px;margin:0 0 7px;background:#fff}
 .g2p-pic{display:block;width:100%;max-height:170px;object-fit:cover;border-radius:12px;background:#fff;box-shadow:0 6px 18px -8px rgba(0,0,0,.4)}
-.g2-tour{position:absolute;left:50%;bottom:88px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:7px 8px 7px 16px;border-radius:999px;z-index:6;background:var(--gg);border:1px solid var(--gl);box-shadow:var(--gs);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);font:600 13px inherit;white-space:nowrap}
+.g2-tour{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:7px 8px 7px 16px;border-radius:999px;z-index:6;background:var(--gg);border:1px solid var(--gl);box-shadow:var(--gs);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);font:600 13px inherit;white-space:nowrap}
 .g2-tour[hidden]{display:none}
 .g2-tour b{color:var(--gacc)}
 .g2-tour button{border:0;border-radius:999px;padding:6px 14px;background:var(--gacc);color:#1d1030;font:800 12.5px inherit;cursor:pointer}
@@ -887,6 +905,7 @@ body.galmode .foot{display:none}
 .g2-empty b{display:block;font:800 italic 24px var(--display, "Inter", sans-serif);margin-bottom:4px}
 .g2-empty p{margin:0 0 14px;color:var(--muted)}
 @media (min-width:761px){.g2.has-panel .g2-tour{left:calc(50% - 170px)}}
+@media (max-width:760px){.g2.sepia .g2-stamp{display:none}.g2-stages{font-size:8px}.g2-stages em{display:none}}
 @media (max-width:760px){.g2-tour{bottom:auto;top:152px;z-index:8;max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis}}
 .gal-tip small{display:block;font:700 10px var(--mono, monospace);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .gal-tip b{display:block;font-size:14px;margin:2px 0}
@@ -1012,16 +1031,21 @@ body.galmode .mp-hint{display:none}
           <label class="g2-tog"><input type="checkbox" id="gsParticles"> Flowing links</label>
           <label class="g2-tog"><input type="checkbox" id="gsClusters"> Section names</label>
           <label class="g2-tog"><input type="checkbox" id="gsDesert"> Desert at dusk</label>
-          <label class="g2-tog"><input type="checkbox" id="gsAmbient"> Drifting dust &amp; ゴゴゴ</label>
+          <label class="g2-tog"><input type="checkbox" id="gsAmbient"> Drifting dust, riders &amp; ゴゴゴ</label>
+          <label class="g2-tog"><input type="checkbox" id="gsMap"> Old race map (parchment)</label>
+          <label class="g2-tog"><input type="checkbox" id="gsSepia"> 1890 photo (sepia)</label>
+          <label class="g2-tog"><input type="checkbox" id="gsRipple"> Spin ripple on click</label>
           <button type="button" class="g2-btn" id="gsReset">Reset settings</button>
         </div>
         <div class="g2-time" id="galTime">
           <button class="g2-ibtn g2-play" id="galPlay" type="button" aria-label="Play the vault growing"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
-          <input id="galTimeR" type="range" min="0" max="1000" step="1" value="1000" aria-label="Timeline">
+          <div class="g2-track"><div class="g2-stages" id="galStages" aria-hidden="true"><em>STAGE</em><span data-st="1" title="Stage 1 · San Diego">1</span><span data-st="2" title="Stage 2 · Arizona Desert">2</span><span data-st="3" title="Stage 3 · Monument Valley">3</span><span data-st="4" title="Stage 4 · Rocky Mountains">4</span><span data-st="5" title="Stage 5 · Kansas Plains">5</span><span data-st="6" title="Stage 6 · Chicago">6</span><span data-st="7" title="Stage 7 · Lake Michigan">7</span><span data-st="8" title="Stage 8 · Philadelphia">8</span><span data-st="9" title="Stage 9 · New York">9</span></div>
+          <input id="galTimeR" type="range" min="0" max="1000" step="1" value="1000" aria-label="Timeline"></div>
           <span class="g2-date" id="galDate"></span>
         </div>
         <canvas class="g2-mini" id="galMini" aria-label="Minimap" width="180" height="120"></canvas>
         <aside class="g2-panel" id="galPanel" hidden aria-live="polite"></aside>
+        <div class="g2-stamp" aria-hidden="true"><b>1890</b><small>Steel Ball Run</small></div>
         <div class="g2-tour" id="galTourBar" hidden><span id="galTourText"></span><button type="button" id="galTourStop">Stop</button></div>
         <div class="g2-empty" id="galEmpty" hidden><div><b>Nothing to show</b><p>Your filters hide every page.</p><button type="button" class="g2p-open" id="galEmptyAll">Show everything</button></div></div>
         <div class="gal-tip" id="galTip" hidden></div>
@@ -1584,7 +1608,7 @@ body.galmode .mp-hint{display:none}
     var REDUCE = false;
     try { REDUCE = matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
     var FOLDER_COLORS = { Characters: "#a46cf0", World: "#f0954a", Systems: "#4a9cf0", Ideas: "#f06aa8", Code: "#8f9ab0", Log: "#f0cf4a", Install: "#4ad6aa", Project: "#c08af0", Assets: "#5ad0f0", Home: "#ffd24a" };
-    var DEFAULTS = { repel: 1, dist: 70, size: 1, labels: 1.25, curves: true, arrows: false, particles: !REDUCE, clusters: true, desert: true, ambient: !REDUCE };
+    var DEFAULTS = { repel: 1, dist: 70, size: 1, labels: 1.25, curves: true, arrows: false, particles: !REDUCE, clusters: true, desert: true, ambient: !REDUCE, map: false, sepia: false, ripple: !REDUCE };
     var S = {};
     function loadSettings(){
       var saved = {};
@@ -1604,7 +1628,7 @@ body.galmode .mp-hint{display:none}
     var visCount = 0, linkCount = 0, frameMs = [], lastFrame = 0, twinkles = [];
     var SUPER = -1, codeGroup = true, codeCount = 0;       // (the Code pages, grouped into one star until you open it)
     var pics = {}, hoverAt = 0, zoomAnim = null, tour = null;
-    var dots = {}, amb = null, ambientLive = false;   // (icon dots, cached per look; the desert's drifting things)
+    var dots = {}, amb = null, ambientLive = false, ripples = [];   // (icon dots, cached per look; the desert's drifting things)
 
     // ---------- helpers
     function $(id){ return document.getElementById(id); }
@@ -1716,13 +1740,27 @@ body.galmode .mp-hint{display:none}
       var routeY = function(x){ return hz + 96 * D + Math.sin(x / (230 * D)) * 26 * D; };
       for (var rx = 0; rx <= w; rx += 6 * D) { if (rx) g.lineTo(rx, routeY(rx)); else g.moveTo(rx, routeY(rx)); }
       g.stroke(); g.setLineDash([]);
-      for (var fl = 1; fl < 5; fl++) {
-        var fx = w * fl / 5, fy = routeY(fx);
-        g.strokeStyle = g.fillStyle = dk ? "rgba(255,210,130,.6)" : "rgba(120,50,25,.5)"; g.lineWidth = 1.5 * D;
-        g.beginPath(); g.moveTo(fx, fy); g.lineTo(fx, fy - 16 * D); g.stroke();
-        g.beginPath(); g.moveTo(fx, fy - 16 * D); g.lineTo(fx + 10 * D, fy - 12.5 * D); g.lineTo(fx, fy - 9 * D); g.fill();
+      // (stage checkpoints: a flag on a pole, the stage number on its cloth)
+      g.textAlign = "center"; g.textBaseline = "middle";
+      for (var fl = 1; fl <= 8; fl++) {
+        var fx = w * (fl - 0.5) / 8, fy = routeY(fx);
+        g.strokeStyle = dk ? "rgba(255,210,130,.6)" : "rgba(120,50,25,.5)"; g.lineWidth = 1.5 * D;
+        g.beginPath(); g.moveTo(fx, fy); g.lineTo(fx, fy - 22 * D); g.stroke();
+        g.fillStyle = fl % 2 ? (dk ? "rgba(230,80,70,.62)" : "rgba(190,50,40,.5)") : (dk ? "rgba(255,210,120,.6)" : "rgba(200,140,40,.55)");
+        g.beginPath(); g.moveTo(fx, fy - 22 * D); g.lineTo(fx + 15 * D, fy - 18.5 * D); g.lineTo(fx, fy - 13 * D); g.fill();
+        g.fillStyle = dk ? "rgba(20,8,24,.85)" : "rgba(255,245,230,.92)"; g.font = "900 " + (6.5 * D) + "px Inter, Arial, sans-serif";
+        g.fillText(String(fl), fx + 5.5 * D, fy - 17.8 * D);
       }
       g.restore();
+      // Cacti, a signpost (Ghost Town, the Fort, the Rockies), the race's banner arch.
+      var prop = dk ? "rgba(26,10,30,.92)" : "rgba(170,100,72,.55)";
+      [[0.06, 30], [0.19, 22], [0.33, 38], [0.47, 18], [0.6, 26], [0.95, 34]].forEach(function(cc){ cactus(g, w * cc[0], hz + 40 * D + Math.sin(cc[0] * 30) * 6 * D, cc[1] * D, D, prop); });
+      var sxp = (W > 760 ? 345 : W * 0.15) + m;
+      signpost(g, sxp * D, hz + 58 * D, D, dk ? "rgba(70,40,30,.9)" : "rgba(140,88,52,.6)", dk ? "rgba(255,225,180,.75)" : "rgba(255,246,230,.95)", [["GHOST TOWN", 1], ["FORT", -1], ["ROCKY MTS", 1]]);
+      var axp = (W > 760 ? W - 175 : W * 0.72) + m;
+      bannerArch(g, axp * D, hz + 52 * D, D, dk ? "rgba(40,18,40,.9)" : "rgba(130,80,55,.55)", dk ? "rgba(200,60,60,.55)" : "rgba(210,80,60,.45)", dk ? "rgba(255,230,190,.85)" : "rgba(255,248,236,.95)");
+      var SX = function(x){ return (x + m) * D; }, SY = function(y){ return (y + m) * D; };   // (screen spots clear of the graph and the controls)
+      corpseGlyphs(g, [[SX(W * 0.7), SY(H * 0.15), 12, "eye"], [SX(W * 0.82), SY(H * 0.56), 12, "heart"], [SX(W * 0.93), SY(H * 0.5), 11, "spine"], [SX(W * 0.07), SY(H * 0.42), 11, "ear"], [SX(W * 0.17), SY(H * 0.6), 12, "arm"], [SX(W * 0.2), SY(H * 0.4), 11, "legs"]], D, dk ? "#f6c35a" : "#b07a20", dk ? 0.32 : 0.34);
       // A horseshoe half-buried in the sand (bottom right), and its nails.
       g.save(); g.translate(w * 0.9, hz + 150 * D); g.rotate(-0.35); g.globalAlpha = dk ? 0.3 : 0.28;
       g.strokeStyle = dk ? "#d9c7b0" : "#6b4a33"; g.lineWidth = 7 * D; g.lineCap = "round";
@@ -1737,6 +1775,7 @@ body.galmode .mp-hint{display:none}
       bg = { c: c, m: m, desert: true };
       twinkles = [];
       buildAmbient(m, hz / D);
+      amb.hz = hz / D;
     }
     // The bits that drift: dust, a tumbleweed, two steel balls round the spiral,
     // and the menacing ゴゴゴ, faint, rising.
@@ -1767,7 +1806,25 @@ body.galmode .mp-hint{display:none}
         amb.ball = bl;
       }
     }
-    function drawAmbient(c, now){
+    // A horse and rider, galloping (a silhouette; legs swing with the phase).
+    function rider(c, x, y, s, ph, dir, col, hat){
+      c.save(); c.translate(x, y); c.scale(dir * s, s); c.fillStyle = col; c.strokeStyle = col; c.lineCap = "round";
+      var bob = Math.sin(ph * 2) * 1.2;
+      c.translate(0, bob);
+      c.beginPath(); c.ellipse(0, -14, 11, 5, 0, 0, 6.283); c.fill();                       // body
+      c.beginPath(); c.moveTo(8, -16); c.lineTo(14, -25); c.lineTo(19, -23); c.lineTo(12, -13); c.fill();  // neck
+      c.beginPath(); c.ellipse(18, -23, 4.2, 2.2, 0.5, 0, 6.283); c.fill();                // head
+      c.lineWidth = 2.2;
+      var legs = [[7, 0], [5, 1.6], [-7, 3.1], [-9, 4.7]];
+      legs.forEach(function(L){ var a = Math.sin(ph + L[1]) * 0.75; c.beginPath(); c.moveTo(L[0], -11); var kx = L[0] + Math.sin(a) * 6, ky = -5; c.lineTo(kx, ky); c.lineTo(kx + Math.sin(a + 0.6) * 4, 1); c.stroke(); });
+      c.lineWidth = 2; c.beginPath(); c.moveTo(-11, -15); c.quadraticCurveTo(-17, -14 + Math.sin(ph * 2) * 2, -19, -8); c.stroke();  // tail
+      c.lineWidth = 3; c.beginPath(); c.moveTo(0, -18); c.lineTo(2, -28); c.stroke();          // rider
+      c.beginPath(); c.arc(3, -31, 2.6, 0, 6.283); c.fill();
+      c.lineWidth = 1.8; c.beginPath(); c.moveTo(1.5, -25); c.lineTo(9, -21); c.stroke();      // arms to the reins
+      c.beginPath(); if (hat) { c.ellipse(3, -33.2, 5, 1.2, 0, 0, 6.283); c.fill(); c.fillRect(1, -36.5, 4, 3.2); } c.fill();
+      c.restore();
+    }
+    function drawAmbient(c, now, px, py){
       if (!amb || !bg || !bg.desert) return false;
       var moving = S.ambient && !REDUCE, t = moving ? now / 1000 : 0, dk = theme.dark;
       // ゴゴゴ
@@ -1788,13 +1845,26 @@ body.galmode .mp-hint{display:none}
       }
       // Dust on the wind.
       c.fillStyle = dk ? "#ffcf9a" : "#9a5a30";
-      for (var d = 0; d < amb.dust.length; d++) {
+      for (var d = 0; d < (bg.map ? 0 : amb.dust.length); d++) {
         var p = amb.dust[d], dx = ((p.x + t * p.v) % (W + 20)) - 10, dy = p.y + (moving ? Math.sin(t * 0.8 + p.p) * 6 : 0);
         c.globalAlpha = (dk ? 0.35 : 0.28) * (0.5 + 0.5 * Math.sin(p.p + t * 0.5));
         c.fillRect(dx, dy, p.s, p.s);
       }
+      // Johnny and Gyro (Slow Dancer and Valkyrie), racing along the far dunes now and then.
+      if (moving && !bg.map && amb.hz) {
+        var rc = 34, rp = (t % rc) / rc;
+        if (rp < 0.55) {
+          var ry0 = amb.hz + 36 - (py || 0), rx0 = -80 + (W + 160) * (rp / 0.55), rs = W > 760 ? 0.95 : 0.7, rcol = dk ? "rgba(14,5,18,.9)" : "rgba(120,62,44,.55)";
+          for (var ri = 0; ri < 2; ri++) {
+            var xx = rx0 - ri * 46 * rs, gp = t * 13 + ri * 1.7;
+            c.globalAlpha = 1; rider(c, xx, ry0 + ri * 3, rs, gp, 1, rcol, ri === 1);
+            c.globalAlpha = dk ? 0.18 : 0.22; c.fillStyle = dk ? "#e8b07a" : "#b07a50";      // (their dust)
+            for (var dp = 0; dp < 4; dp++) { var dd = (t * 2 + dp * 0.25 + ri * 0.1) % 1; c.beginPath(); c.arc(xx - 16 * rs - dd * 30, ry0 + ri * 3 - dd * 8, (2 + dd * 6) * rs, 0, 6.283); c.fill(); }
+          }
+        }
+      }
       // A tumbleweed, now and then, rolling along the bottom.
-      if (moving && amb.weed) {
+      if (moving && amb.weed && !bg.map) {
         var cyc = 26, ph = (t % cyc) / cyc;
         if (ph < 0.6) {
           var wx = -60 + (W + 120) * (ph / 0.6), wy = H - 54 - Math.abs(Math.sin(ph * 40)) * 14, ws = W > 760 ? 34 : 24;
@@ -1805,7 +1875,126 @@ body.galmode .mp-hint{display:none}
       c.globalAlpha = 1;
       return moving;
     }
+    // ---------- more of the race: little painted props (all drawn once, offscreen)
+    // The Saint's Corpse parts, as faint golden line glyphs.
+    function corpseGlyphs(g, list, D, col, alpha){
+      g.save(); g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 1.6 * D; g.lineCap = g.lineJoin = "round";
+      list.forEach(function(it){
+        var x = it[0], y = it[1], k = it[2] * D, kind = it[3];
+        g.globalAlpha = alpha * 0.35; var gl = g.createRadialGradient(x, y, 0, x, y, k * 2.2); gl.addColorStop(0, col); gl.addColorStop(1, "rgba(0,0,0,0)");
+        g.fillStyle = gl; g.fillRect(x - k * 2.2, y - k * 2.2, k * 4.4, k * 4.4); g.fillStyle = col;
+        g.globalAlpha = alpha; g.beginPath();
+        if (kind === "eye") { g.moveTo(x - k, y); g.quadraticCurveTo(x, y - k * 0.8, x + k, y); g.quadraticCurveTo(x, y + k * 0.8, x - k, y); g.moveTo(x + k * 0.32, y); g.arc(x, y, k * 0.32, 0, 6.283); }
+        else if (kind === "heart") { g.moveTo(x, y + k * 0.8); g.bezierCurveTo(x - k * 1.3, y - k * 0.1, x - k * 0.6, y - k * 1.1, x, y - k * 0.35); g.bezierCurveTo(x + k * 0.6, y - k * 1.1, x + k * 1.3, y - k * 0.1, x, y + k * 0.8); }
+        else if (kind === "spine") { for (var v = 0; v < 5; v++) { var vy = y - k + v * k * 0.5; g.moveTo(x - k * 0.3, vy); g.lineTo(x + k * 0.3, vy); g.moveTo(x, vy - k * 0.18); g.lineTo(x, vy + k * 0.18); } }
+        else if (kind === "ear") { g.moveTo(x + k * 0.3, y + k * 0.8); g.bezierCurveTo(x - k * 0.9, y + k * 0.7, x - k * 0.8, y - k, x + k * 0.1, y - k * 0.9); g.bezierCurveTo(x + k * 0.8, y - k * 0.8, x + k * 0.6, y, x, y + k * 0.1); }
+        else if (kind === "arm") { g.moveTo(x - k, y + k * 0.6); g.lineTo(x + k * 0.1, y - k * 0.1); for (var fi = 0; fi < 4; fi++) { g.moveTo(x + k * 0.1, y - k * 0.1); g.lineTo(x + k * (0.45 + fi * 0.12), y - k * (0.9 - fi * 0.22)); } }
+        else if (kind === "legs") { g.moveTo(x - k * 0.3, y - k); g.lineTo(x - k * 0.4, y + k * 0.8); g.lineTo(x - k * 0.75, y + k * 0.9); g.moveTo(x + k * 0.3, y - k); g.lineTo(x + k * 0.4, y + k * 0.8); g.lineTo(x + k * 0.75, y + k * 0.9); }
+        g.stroke();
+      });
+      g.restore();
+    }
+    function cactus(g, x, base, hgt, D, col){
+      g.save(); g.strokeStyle = col; g.lineCap = "round"; g.lineWidth = hgt * 0.16;
+      g.beginPath(); g.moveTo(x, base); g.lineTo(x, base - hgt);
+      g.moveTo(x, base - hgt * 0.45); g.lineTo(x - hgt * 0.3, base - hgt * 0.45); g.lineTo(x - hgt * 0.3, base - hgt * 0.75);
+      g.moveTo(x, base - hgt * 0.6); g.lineTo(x + hgt * 0.26, base - hgt * 0.6); g.lineTo(x + hgt * 0.26, base - hgt * 0.85);
+      g.stroke(); g.restore();
+    }
+    function signpost(g, x, base, D, col, ink, boards){
+      g.save(); g.fillStyle = col; g.fillRect(x - 2 * D, base - 62 * D, 4 * D, 62 * D);
+      g.font = "800 " + (7.5 * D) + "px Georgia, 'Times New Roman', serif"; g.textBaseline = "middle";
+      boards.forEach(function(b, i){
+        var y = base - 58 * D + i * 13 * D, tw = g.measureText(b[0]).width + 14 * D, right = b[1] > 0, x0 = right ? x - 4 * D : x + 4 * D - tw;
+        g.fillStyle = col; g.beginPath();
+        if (right) { g.moveTo(x0, y - 5 * D); g.lineTo(x0 + tw, y - 5 * D); g.lineTo(x0 + tw + 6 * D, y); g.lineTo(x0 + tw, y + 5 * D); g.lineTo(x0, y + 5 * D); }
+        else { g.moveTo(x0, y - 5 * D); g.lineTo(x0 + tw, y - 5 * D); g.lineTo(x0 + tw, y + 5 * D); g.lineTo(x0, y + 5 * D); g.lineTo(x0 - 6 * D, y); }
+        g.closePath(); g.fill();
+        g.fillStyle = ink; g.textAlign = "center"; g.fillText(b[0], x0 + tw / 2, y + 0.5 * D);
+      });
+      g.restore();
+    }
+    function bannerArch(g, x, base, D, col, cloth, ink){
+      var half = 70 * D, top = base - 74 * D;
+      g.save(); g.fillStyle = col;
+      g.fillRect(x - half - 3 * D, top, 6 * D, base - top); g.fillRect(x + half - 3 * D, top, 6 * D, base - top);
+      g.beginPath(); g.moveTo(x - half - 8 * D, top + 2 * D); g.quadraticCurveTo(x, top - 22 * D, x + half + 8 * D, top + 2 * D); g.lineTo(x + half + 8 * D, top + 7 * D); g.quadraticCurveTo(x, top - 16 * D, x - half - 8 * D, top + 7 * D); g.fill();
+      g.fillStyle = cloth; g.beginPath(); g.moveTo(x - half + 4 * D, top + 6 * D); g.quadraticCurveTo(x, top - 6 * D, x + half - 4 * D, top + 6 * D); g.lineTo(x + half - 4 * D, top + 22 * D); g.quadraticCurveTo(x, top + 12 * D, x - half + 4 * D, top + 22 * D); g.fill();
+      g.fillStyle = ink; g.font = "900 " + (10 * D) + "px Georgia, 'Times New Roman', serif"; g.textAlign = "center"; g.textBaseline = "middle";
+      g.fillText("STEEL  BALL  RUN", x, top + 11 * D);
+      // pennants down the rope
+      for (var i = -3; i <= 3; i++) { var px2 = x + i * 18 * D, py2 = top + 30 * D + Math.abs(i) * -1.5 * D; g.fillStyle = i % 2 ? cloth : col; g.beginPath(); g.moveTo(px2 - 5 * D, py2); g.lineTo(px2 + 5 * D, py2); g.lineTo(px2, py2 + 9 * D); g.fill(); }
+      g.strokeStyle = col; g.lineWidth = 1 * D; g.beginPath(); g.moveTo(x - half, top + 30 * D); g.quadraticCurveTo(x, top + 36 * D, x + half, top + 30 * D); g.stroke();
+      g.restore();
+    }
+    var STAGES = ["San Diego", "Arizona Desert", "Monument Valley", "Rocky Mountains", "Kansas Plains", "Chicago", "Lake Michigan", "Philadelphia", "New York"];
+    // The race as an old map: parchment, a grid, contour lines, a compass, the route
+    // coast to coast with its nine stages, and a cartouche.
+    function buildMap(){
+      var m = 120, w = Math.ceil((W + m * 2) * dpr), h = Math.ceil((H + m * 2) * dpr), D = dpr, dk = theme.dark;
+      var c = document.createElement("canvas"); c.width = w; c.height = h;
+      var g = c.getContext("2d");
+      var rnd = (function(seed){ return function(){ seed = (seed * 16807) % 2147483647; return seed / 2147483647; }; })(31);
+      g.fillStyle = dk ? "#17111f" : "#efe1c0"; g.fillRect(0, 0, w, h);
+      for (var i = 0; i < 70; i++) {          // (stains and wear)
+        var sx = rnd() * w, sy = rnd() * h, sr = (40 + rnd() * 160) * D, st = g.createRadialGradient(sx, sy, 0, sx, sy, sr);
+        st.addColorStop(0, dk ? "rgba(120,90,50," + (0.05 + rnd() * 0.06) + ")" : "rgba(150,100,40," + (0.04 + rnd() * 0.07) + ")"); st.addColorStop(1, "rgba(0,0,0,0)");
+        g.fillStyle = st; g.fillRect(sx - sr, sy - sr, sr * 2, sr * 2);
+      }
+      for (i = 0; i < w * h / (900 * D * D); i++) { g.fillStyle = dk ? "rgba(255,230,180," + rnd() * 0.05 + ")" : "rgba(90,60,20," + rnd() * 0.07 + ")"; g.fillRect(rnd() * w, rnd() * h, D, D); }
+      var ink = dk ? "rgba(241,194,90," : "rgba(92,58,24,";
+      g.strokeStyle = ink + "0.13)"; g.lineWidth = 1 * D; g.setLineDash([3 * D, 5 * D]);
+      for (var gx = 0; gx < w; gx += 110 * D) { g.beginPath(); g.moveTo(gx, 0); g.lineTo(gx, h); g.stroke(); }
+      for (var gy = 0; gy < h; gy += 110 * D) { g.beginPath(); g.moveTo(0, gy); g.lineTo(w, gy); g.stroke(); }
+      g.setLineDash([]);
+      // contour lines (hills / the Rockies)
+      [[0.42, 0.3, 7], [0.2, 0.72, 5], [0.8, 0.78, 4]].forEach(function(hl){
+        for (var r2 = 1; r2 <= hl[2]; r2++) {
+          g.strokeStyle = ink + (0.06 + 0.02 * r2) + ")"; g.beginPath();
+          for (var a = 0; a <= 6.3; a += 0.12) { var rr = r2 * 16 * D * (1 + 0.18 * Math.sin(a * 3 + r2) + 0.1 * Math.cos(a * 5)); var X = hl[0] * w + Math.cos(a) * rr * 1.5, Y = hl[1] * h + Math.sin(a) * rr; if (a) g.lineTo(X, Y); else g.moveTo(X, Y); }
+          g.closePath(); g.stroke();
+        }
+      });
+      // mountains of the Rockies
+      g.strokeStyle = ink + "0.35)"; g.lineWidth = 1.4 * D;
+      for (i = 0; i < 9; i++) { var mx = w * (0.36 + i * 0.022), my = h * (0.33 + (i % 3) * 0.03); g.beginPath(); g.moveTo(mx - 9 * D, my); g.lineTo(mx, my - 13 * D); g.lineTo(mx + 9 * D, my); g.stroke(); }
+      // the route, coast to coast, with its stage stops
+      var pts = []; for (i = 0; i < 9; i++) pts.push([w * (0.08 + i * 0.105), h * (0.62 + 0.09 * Math.sin(i * 1.1) - (i > 6 ? 0.05 : 0))]);
+      g.strokeStyle = dk ? "rgba(230,90,70,.55)" : "rgba(170,40,30,.5)"; g.lineWidth = 2.4 * D; g.setLineDash([2 * D, 6 * D]); g.lineCap = "round";
+      g.beginPath(); pts.forEach(function(pt, k){ if (!k) g.moveTo(pt[0], pt[1]); else { var pr = pts[k - 1]; g.quadraticCurveTo((pr[0] + pt[0]) / 2, pr[1] - 30 * D, pt[0], pt[1]); } }); g.stroke(); g.setLineDash([]);
+      g.textAlign = "center"; g.textBaseline = "middle";
+      pts.forEach(function(pt, k){
+        g.fillStyle = dk ? "#2a1f12" : "#f6ebd0"; g.strokeStyle = dk ? "rgba(230,90,70,.7)" : "rgba(170,40,30,.65)"; g.lineWidth = 1.6 * D;
+        g.beginPath(); g.arc(pt[0], pt[1], 8 * D, 0, 6.283); g.fill(); g.stroke();
+        g.fillStyle = dk ? "rgba(255,200,150,.85)" : "rgba(140,30,20,.8)"; g.font = "800 " + (8.5 * D) + "px Georgia, serif"; g.fillText(String(k + 1), pt[0], pt[1] + 0.5 * D);
+        g.fillStyle = ink + "0.45)"; g.font = "italic " + (9 * D) + "px Georgia, serif"; g.fillText(STAGES[k], pt[0], pt[1] + 18 * D);
+      });
+      // compass rose
+      var cx = w * 0.84, cy = h * 0.3, cr = 46 * D;
+      g.save(); g.translate(cx, cy); g.strokeStyle = ink + "0.35)"; g.fillStyle = ink + "0.22)"; g.lineWidth = 1.2 * D;
+      g.beginPath(); g.arc(0, 0, cr, 0, 6.283); g.stroke(); g.beginPath(); g.arc(0, 0, cr * 0.8, 0, 6.283); g.stroke();
+      for (i = 0; i < 8; i++) { var aa = i * Math.PI / 4, L = i % 2 ? cr * 0.55 : cr * 1.05; g.beginPath(); g.moveTo(Math.cos(aa) * L, Math.sin(aa) * L); g.lineTo(Math.cos(aa + 0.25) * cr * 0.18, Math.sin(aa + 0.25) * cr * 0.18); g.lineTo(Math.cos(aa - 0.25) * cr * 0.18, Math.sin(aa - 0.25) * cr * 0.18); g.closePath(); g.fill(); g.stroke(); }
+      g.fillStyle = ink + "0.55)"; g.font = "800 " + (11 * D) + "px Georgia, serif"; g.fillText("N", 0, -cr - 10 * D);
+      g.restore();
+      // cartouche
+      var tx = (W > 760 ? W * 0.74 : W * 0.5) * D + m * D, ty = (W > 760 ? 112 : H * 0.62) * D + m * D;
+      if (W > 760) {   // (no room for it on a phone)
+      g.save(); g.strokeStyle = ink + "0.4)"; g.lineWidth = 1.2 * D; g.fillStyle = dk ? "rgba(30,22,14,.6)" : "rgba(246,234,206,.7)";
+      roundRect(g, tx - 150 * D, ty - 22 * D, 300 * D, 44 * D, 8 * D); g.fill(); g.stroke();
+      g.fillStyle = ink + "0.62)"; g.font = "900 " + (15 * D) + "px Georgia, serif"; g.fillText("THE STEEL BALL RUN", tx, ty - 5 * D);
+      g.font = "italic " + (9 * D) + "px Georgia, serif"; g.fillText("San Diego to New York · 6,000 km · 1890", tx, ty + 11 * D);
+      g.restore();
+      }
+      corpseGlyphs(g, [[w * 0.18, h * 0.22, 12, "eye"], [w * 0.62, h * 0.18, 12, "heart"], [w * 0.3, h * 0.45, 11, "arm"], [w * 0.72, h * 0.5, 12, "spine"], [w * 0.9, h * 0.6, 11, "ear"], [w * 0.12, h * 0.42, 12, "legs"]], D, dk ? "#f1c232" : "#a8741a", dk ? 0.3 : 0.32);
+      var v = g.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.3, w / 2, h / 2, Math.max(w, h) * 0.72);
+      v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, dk ? "rgba(0,0,0,.55)" : "rgba(110,70,20,.22)");
+      g.fillStyle = v; g.fillRect(0, 0, w, h);
+      bg = { c: c, m: m, desert: true, map: true };
+      twinkles = [];
+      buildAmbient(m, h * 0.7 / D);
+    }
     function buildBackground(){
+      if (S.map) return buildMap();
       if (S.desert) return buildDesert();
       var m = 120, w = Math.ceil((W + m * 2) * dpr), h = Math.ceil((H + m * 2) * dpr);
       var c = document.createElement("canvas"); c.width = w; c.height = h;
@@ -2001,7 +2190,9 @@ body.galmode .mp-hint{display:none}
       var real = nodes.length - (SUPER >= 0 ? 1 : 0), inGroup = SUPER >= 0 && nodes[SUPER].tvis ? codeCount : 0;
       nodes.forEach(function(n){ if (n.tvis && !n.isSuper) visCount++; });
       links.forEach(function(l){ if (nodes[l.a].tvis && nodes[l.b].tvis && !l.sup) linkCount++; });
-      el.count.textContent = (visCount + inGroup === real ? real + " pages" : (visCount + inGroup) + " of " + real + " pages") + (inGroup ? " (" + inGroup + " code grouped)" : "") + " · " + linkCount + " links";
+      el.count.textContent = W > 760
+        ? (visCount + inGroup === real ? real + " pages" : (visCount + inGroup) + " of " + real + " pages") + (inGroup ? " (" + inGroup + " code grouped)" : "") + " · " + linkCount + " links"
+        : (visCount + inGroup === real ? real : (visCount + inGroup) + "/" + real) + " pages · " + linkCount + " links";   // (short on phones)
       el.empty.hidden = visCount + inGroup > 0;
       alpha = Math.max(alpha, 0.55);
       if (sel >= 0 && !nodes[sel].tvis) select(-1);
@@ -2126,7 +2317,7 @@ body.galmode .mp-hint{display:none}
       if (!bg) buildBackground();
       var px = clamp(bg.m + cam.x * 0.04, 0, bg.m * 2), py = clamp(bg.m + cam.y * 0.04, 0, bg.m * 2);
       c.drawImage(bg.c, px * dpr, py * dpr, W * dpr, H * dpr, 0, 0, W, H);
-      ambientLive = drawAmbient(c, now);
+      ambientLive = drawAmbient(c, now, px, py);
       if (twinkles.length) {
         for (var ti = 0; ti < twinkles.length; ti++) { var tw = twinkles[ti], ta = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(now / 700 + tw.p)); c.globalAlpha = ta; c.fillStyle = "#fff"; c.beginPath(); c.arc(tw.x - px, tw.y - py, tw.s, 0, 6.283); c.fill(); }
         c.globalAlpha = 1;
@@ -2296,6 +2487,29 @@ body.galmode .mp-hint{display:none}
       c.globalAlpha = 1;
       drawClusterNames();
       drawLabels(order, f, lit);
+      drawRipples(now);
+    }
+    function addRipple(x, y){ if (!S.ripple || REDUCE) return; if (!amb || !amb.ball) buildAmbient(120, H); ripples.push({ x: x, y: y, t0: performance.now() }); if (ripples.length > 6) ripples.shift(); kick(); }
+    // (Gyro's spin: a golden spiral, r = a·φ^(2θ/π), unwinding and fading, a ball riding it out.)
+    function drawRipples(now){
+      if (!ripples.length) return;
+      var c = ctx, keep = [];
+      ripples.forEach(function(rp){
+        var t = (now - rp.t0) / 900; if (t >= 1) return; keep.push(rp);
+        var e = 1 - Math.pow(1 - t, 3), rot = e * 4, col = theme.dark ? "#f6c35a" : "#b06a10";
+        c.save(); c.translate(rp.x, rp.y); c.rotate(rot);
+        c.globalAlpha = 0.75 * (1 - t); c.strokeStyle = col; c.lineWidth = 2; c.lineCap = "round";
+        c.beginPath();
+        var maxT = 3.2 * Math.PI * (0.35 + 0.65 * e), A = 1.6, last;
+        for (var th = 0; th <= maxT; th += 0.12) { var r = A * Math.pow(1.618, th * 2 / Math.PI); var X = Math.cos(th) * r, Y = Math.sin(th) * r; if (th) c.lineTo(X, Y); else c.moveTo(X, Y); last = [X, Y]; }
+        c.stroke();
+        c.globalAlpha = 0.35 * (1 - t); c.lineWidth = 1; c.beginPath(); c.arc(0, 0, 10 + e * 46, 0, 6.283); c.stroke();
+        if (amb && amb.ball && last) { c.globalAlpha = 1 - t; c.drawImage(amb.ball, last[0] - 6, last[1] - 6, 12, 12); }
+        c.restore();
+      });
+      ripples = keep;
+      if (ripples.length) wantMore = true;
+      c.globalAlpha = 1;
     }
     var clusterLabels = [];
     function convexHull(pts){
@@ -2526,6 +2740,10 @@ body.galmode .mp-hint{display:none}
       else timeCut = tMin + (tMax - tMin) * (v / 1000);
       var shown = nodes.filter(function(n){ return !n.born || n.born <= timeCut; }).length;
       el.date.textContent = (timeCut === Infinity ? "Now" : fmtDate(timeCut)) + " · " + shown + " pages";
+      // (the race HUD: which of the nine stages the timeline has reached)
+      var st = clamp(Math.ceil(v / 1000 * 9), 1, 9);
+      [].forEach.call($("galStages").querySelectorAll("span"), function(sp2){ var k = +sp2.getAttribute("data-st"); sp2.className = k < st ? "done" : k === st ? "cur" : ""; });
+      $("galStages").setAttribute("data-name", STAGES[st - 1]);
       computeVisible();
     }
     function tickPlay(now){
@@ -2544,6 +2762,7 @@ body.galmode .mp-hint{display:none}
     }
 
     // ---------- the tour: through every character, one by one
+    function applySepia(){ el.root.classList.toggle("sepia", !!S.sepia); }
     function stopTour(){
       if (!tour) return;
       clearTimeout(tour.timer); tour = null;
@@ -2679,6 +2898,7 @@ body.galmode .mp-hint{display:none}
         if (wasPinch || !drag) return;
         var d = drag; drag = null; cv.style.cursor = hover >= 0 ? "pointer" : "grab";
         if (d.moved) { if (d.node >= 0 && sel === d.node) select(sel); kick(); return; }
+        addRipple(d.sx, d.sy);
         if (d.node >= 0) {
           var now = performance.now();
           if (lastTap.i === d.node && now - lastTap.t < 360) { lastTap = { i: -1, t: 0 }; dbl(d.node); return; }
@@ -2747,12 +2967,12 @@ body.galmode .mp-hint{display:none}
       el.timeR.addEventListener("input", function(){ playing = null; el.play.innerHTML = '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>'; setTime(+el.timeR.value); });
       el.play.addEventListener("click", togglePlay);
       // Settings.
-      var sets = { gsRepel: "repel", gsDist: "dist", gsSize: "size", gsLabels: "labels" }, togs = { gsCurves: "curves", gsArrows: "arrows", gsParticles: "particles", gsClusters: "clusters", gsDesert: "desert", gsAmbient: "ambient" };
+      var sets = { gsRepel: "repel", gsDist: "dist", gsSize: "size", gsLabels: "labels" }, togs = { gsCurves: "curves", gsArrows: "arrows", gsParticles: "particles", gsClusters: "clusters", gsDesert: "desert", gsAmbient: "ambient", gsMap: "map", gsSepia: "sepia", gsRipple: "ripple" };
       function syncSettings(){ Object.keys(sets).forEach(function(id){ $(id).value = S[sets[id]]; }); Object.keys(togs).forEach(function(id){ $(id).checked = !!S[togs[id]]; }); }
       Object.keys(sets).forEach(function(id){ $(id).addEventListener("input", function(){ S[sets[id]] = +this.value; if (id === "gsSize") sizeNodes(); if (id !== "gsLabels") alpha = Math.max(alpha, 0.6); saveSettings(); kick(); }); });
-      Object.keys(togs).forEach(function(id){ $(id).addEventListener("change", function(){ S[togs[id]] = this.checked; if (id === "gsDesert" || id === "gsAmbient") bg = null; saveSettings(); kick(); }); });
-      $("gsReset").addEventListener("click", function(){ Object.keys(DEFAULTS).forEach(function(k){ S[k] = DEFAULTS[k]; }); bg = null; saveSettings(); syncSettings(); sizeNodes(); alpha = 0.8; kick(); });
-      syncSettings();
+      Object.keys(togs).forEach(function(id){ $(id).addEventListener("change", function(){ S[togs[id]] = this.checked; if (id === "gsDesert" || id === "gsAmbient" || id === "gsMap") bg = null; if (id === "gsSepia") applySepia(); saveSettings(); kick(); }); });
+      $("gsReset").addEventListener("click", function(){ Object.keys(DEFAULTS).forEach(function(k){ S[k] = DEFAULTS[k]; }); bg = null; applySepia(); saveSettings(); syncSettings(); sizeNodes(); alpha = 0.8; kick(); });
+      syncSettings(); applySepia();
       // Search.
       el.q.addEventListener("input", renderResults);
       el.q.addEventListener("keydown", function(e){
