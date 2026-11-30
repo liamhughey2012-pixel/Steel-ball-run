@@ -12,7 +12,7 @@ updated: 2026-11-22
 | **Put it in** | `StarterPlayer › StarterPlayerScripts › SpinClient › TuskActVFX` |
 | **Exact name** | `SmoothOperatorsVFX` (capitals matter) |
 
-**What it does:** Client visuals for Dragona Joestar / SMOOTH OPERATORS. Blocky. the swarm (SmoothOperatorsStand) floats at her shoulder with a pink aura SWARM JABS: little one-eyed operators pop off each punch SHIFT: a stream of operators grabs the target and carries them across the ground, and "SHIFT" pops over them RELOCATE: a pink cracked-shield sign spins over the target while their guard is gone ("RELOCATED!") SMOOTH SLIDE: a pink glide streak with fading afterimages and operators skating along behind OPERATORS SWARM: the swarm pours out in a ring, carries everyone to one heap, then slams it with a pink shockwave
+**What it does:** Client visuals for Dragona Joestar / SMOOTH OPERATORS. Blocky. the crew (SmoothOperatorsStand) floats at her shoulder with a gold aura SWARM JABS: little gold operators on tank treads pop off each punch SHIFT: a stream of operators grabs the target and carries them across the ground, and "SHIFT" pops over them RELOCATE: a gold cracked-shield sign spins over the target while their guard is gone ("RELOCATED!") SMOOTH SLIDE: a gold glide streak with fading afterimages and operators skating along behind OPERATORS SWARM: the swarm pours out in a ring, carries everyone to one heap, then slams it with a gold shockwave
 
 ## How to add it
 1. In Studio's Explorer, find **TuskActVFX** (StarterPlayer › StarterPlayerScripts › SpinClient › TuskActVFX).
@@ -28,17 +28,17 @@ Back to [[Where To Put Code]]
 	TuskActVFX.SmoothOperatorsVFX  (StarterPlayerScripts.SpinClient.TuskActVFX.SmoothOperatorsVFX)
 
 	Client visuals for Dragona Joestar / SMOOTH OPERATORS. Blocky.
-	  * the swarm (SmoothOperatorsStand) floats at her shoulder with a pink
+	  * the crew (SmoothOperatorsStand) floats at her shoulder with a gold
 	    aura
-	  * SWARM JABS: little one-eyed operators pop off each punch
+	  * SWARM JABS: little gold operators on tank treads pop off each punch
 	  * SHIFT: a stream of operators grabs the target and carries them
 	    across the ground, and "SHIFT" pops over them
-	  * RELOCATE: a pink cracked-shield sign spins over the target while
+	  * RELOCATE: a gold cracked-shield sign spins over the target while
 	    their guard is gone ("RELOCATED!")
-	  * SMOOTH SLIDE: a pink glide streak with fading afterimages and
+	  * SMOOTH SLIDE: a gold glide streak with fading afterimages and
 	    operators skating along behind
 	  * OPERATORS SWARM: the swarm pours out in a ring, carries everyone to
-	    one heap, then slams it with a pink shockwave
+	    one heap, then slams it with a gold shockwave
 ]]
 
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("SpinShared")
@@ -60,7 +60,8 @@ TuskStandModels.register(ACT, SmoothOperatorsStand.build, { Aura = SmoothOperato
 
 local PINK = pal.Main
 local WHITE = pal.Second
-local DARK = Color3.fromRGB(40, 20, 40)
+local DARK = Color3.fromRGB(34, 28, 20)
+local TREAD = Color3.fromRGB(110, 110, 118)
 
 local marks = {} -- [target] = { Until, Parts }
 
@@ -94,7 +95,7 @@ local function label(adornee, text, color, duration, size)
 	end)
 end
 
--- A tiny operator (a pink head with one white eye and a white body).
+-- A tiny operator (gold, on tank treads, with two goggle eyes).
 local function miniOp(cf, size)
 	local u = size or 1
 	local parts = {}
@@ -102,10 +103,17 @@ local function miniOp(cf, size)
 		local p = VFXLib.part({ Size = sz * u, CFrame = cf * off, Color = color, Shape = shape or Enum.PartType.Block, Material = Enum.Material.SmoothPlastic })
 		table.insert(parts, { Part = p, Offset = off })
 	end
-	add(Vector3.new(0.4, 0.4, 0.3), CFrame.new(0, 0, 0), WHITE)
-	add(Vector3.new(0.6, 0.6, 0.6), CFrame.new(0, 0.48 * u, 0), PINK, Enum.PartType.Ball)
-	add(Vector3.new(0.3, 0.3, 0.1), CFrame.new(0, 0.5 * u, -0.28 * u), WHITE)
-	add(Vector3.new(0.14, 0.14, 0.06), CFrame.new(0, 0.5 * u, -0.34 * u), DARK)
+	-- grey tank treads, a gold body leaning forward, two goggle eyes, two arms reaching out
+	add(Vector3.new(0.18, 0.22, 0.6), CFrame.new(-0.24 * u, -0.2 * u, 0), TREAD)
+	add(Vector3.new(0.18, 0.22, 0.6), CFrame.new(0.24 * u, -0.2 * u, 0), TREAD)
+	add(Vector3.new(0.4, 0.5, 0.36), CFrame.new(0, 0.12 * u, 0) * CFrame.Angles(-0.5, 0, 0), PINK)
+	add(Vector3.new(0.42, 0.42, 0.42), CFrame.new(0, 0.42 * u, -0.12 * u), PINK, Enum.PartType.Ball)
+	add(Vector3.new(0.13, 0.13, 0.05), CFrame.new(-0.1 * u, 0.42 * u, -0.32 * u), WHITE)
+	add(Vector3.new(0.13, 0.13, 0.05), CFrame.new(0.1 * u, 0.42 * u, -0.32 * u), WHITE)
+	add(Vector3.new(0.06, 0.06, 0.04), CFrame.new(-0.1 * u, 0.42 * u, -0.35 * u), DARK)
+	add(Vector3.new(0.06, 0.06, 0.04), CFrame.new(0.1 * u, 0.42 * u, -0.35 * u), DARK)
+	add(Vector3.new(0.06, 0.06, 0.5), CFrame.new(-0.22 * u, 0.12 * u, -0.38 * u) * CFrame.Angles(0.3, 0, 0), PINK)
+	add(Vector3.new(0.06, 0.06, 0.5), CFrame.new(0.22 * u, 0.12 * u, -0.38 * u) * CFrame.Angles(0.3, 0, 0), PINK)
 	return {
 		Move = function(_, newCf)
 			for _, e in ipairs(parts) do

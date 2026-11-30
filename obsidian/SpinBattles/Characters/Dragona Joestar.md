@@ -4,7 +4,7 @@ status: built
 updated: 2026-11-30
 ---
 # DRAGONA JOESTAR + SMOOTH OPERATORS (Part 9)
-Dragona Joestar (Part 9, The JOJOLands), with the Stand **Smooth Operators**: a swarm of tiny operators that pick things (and people) up and set them down somewhere else. id 47. Numbers: `TuskConfig.SmoothOperators`.
+Dragona Joestar (Part 9, The JOJOLands), with the Stand **Smooth Operators**: a crew of little gold operators on tank treads that pick things (and people) up and set them down somewhere else. id 47. Numbers: `TuskConfig.SmoothOperators`.
 
 | Part | Code |
 |---|---|
@@ -16,10 +16,11 @@ Dragona Joestar (Part 9, The JOJOLands), with the Stand **Smooth Operators**: a 
 
 ![[smooth_operators_stand.png]]
 
-**The Stand is an original blocky design, a cloud of "little operators" rather than a copy of official art:**
-- **The swarm:** about a dozen tiny figures hovering together on an invisible core, magenta and white.
-- **Each operator:** a round magenta head with **one big white eye** (dark pupil), a stubby white body with a magenta belt, little arms and an antenna stub.
-- **Motion:** a bigger "leader" in the middle nods and glances; two side squads throw themselves forward on every punch.
+**The Stand, based on the reference picture:** a little crew of gold operators crawling on tank treads.
+- **The crew:** a bigger leader in the middle, two operators on the sides that throw themselves forward on each punch, and three smaller ones further back.
+- **Each operator:** a rounded gold body leaning forward, a domed head with a visor band and **two big round goggle eyes**, grey tank treads (wheels at both ends, ridges on top) instead of legs.
+- **Arms:** two long jointed gold arms stretched forward and down, ending in pointed three-finger hands.
+- **Colours:** gold and grey, with a gold aura. Her move effects (the little operators in Shift, the slide streak, the swarm slam) use the same gold design.
 
 ![[part9_new_outfits.png]]
 

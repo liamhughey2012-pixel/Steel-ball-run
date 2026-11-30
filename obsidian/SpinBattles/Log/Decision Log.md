@@ -437,3 +437,4 @@ The user asked for it to be easier to get.
   - A full client boot ran to the end, and all 74 shipped scripts compile.
   - A functional server run of every move passed: Shift pull, aside and miss; Relocate's guard drop; Slide iframes and pass-through hit; the Swarm pile and slam and its refusal; Shrink, its pop and timeout; Pump's armor window and expiry; Rush line hits; the Ultimate's grow, slam and shrink; and Cleanup for both.
   - A CombatAdapter check passed: the Relocate bonus applies once, the block is refused during the lockout, shrunk damage is ×0.55, and pumped damage and knockback are ×1.3 and ×1.6.
+| 2026-11-30 | Smooth Operators redrawn from the user's reference: gold operators on tank treads with goggle eyes and long reaching arms (effects recoloured gold). The Hustle has no floating Stand: its power shows on Paco's own body (TheHustleStand removed) |

@@ -4,23 +4,16 @@ status: built
 updated: 2026-11-30
 ---
 # PACO LABURANTES + THE HUSTLE (Part 9)
-Paco Laburantes (Part 9, The JOJOLands), with the Stand **The Hustle**: a muscle machine of pipes and valves that pumps his body up or squeezes it down. id 48. Numbers: `TuskConfig.TheHustle`.
+Paco Laburantes (Part 9, The JOJOLands), with the Stand **The Hustle**, which lives in his own body: it pumps his muscles up or squeezes him down. No floating Stand. id 48. Numbers: `TuskConfig.TheHustle`.
 
 | Part | Code |
 |---|---|
 | Server moves | `TuskActs/TheHustle` |
 | His look | `PacoOutfit` |
-| Stand model | `TuskActVFX/TheHustleStand` |
 | Visuals | `TuskActVFX/TheHustleVFX` (steam, small ring, pump glow, rush dust, ground-slam slabs) |
 | Script it ships in | `Paco_Server` / `Paco_Client` (the Paco pack) |
 
-![[the_hustle_stand.png]]
-
-**The Stand is an original blocky design, a "pressure brawler" rather than a copy of official art:**
-- **Build:** a hulking, top-heavy torso of rust-orange muscle bolted into steel, floating on a tapering lower body.
-- **Head:** a small helmet sunk between the shoulders, a slotted steel grille and two amber eyes.
-- **Machinery:** a steel chest plate with a round pressure gauge, pipes over both shoulders with red valve wheels on top, a tank and exhaust stack on the back.
-- **Arms:** huge forearms with piston rods and studded steel gauntlet fists.
+**No floating Stand.** The Hustle is Paco's own body: it works on his muscles, so there's no separate figure next to him. Every move shows on Paco himself: he shrinks, swells up, glows orange when pumped and blows off steam.
 
 ![[part9_new_outfits.png]]
 

@@ -19777,7 +19777,7 @@ TuskActRegistry.Acts = {
 		Character = "Dragona",
 		Tagline = "Let's just move this over here",
 		Implemented = true,
-		Theme = { Primary = Color3.fromRGB(226, 70, 150), Secondary = Color3.fromRGB(245, 240, 246) },
+		Theme = { Primary = Color3.fromRGB(234, 192, 72), Secondary = Color3.fromRGB(130, 130, 138) },
 		M1 = "SWARM JABS",
 		Abilities = { "SHIFT", "RELOCATE", "SMOOTH SLIDE" },
 		AbilityKinds = { "Press", "Press", "Press" },

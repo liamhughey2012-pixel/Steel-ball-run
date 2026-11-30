@@ -187,7 +187,7 @@ PACKS = [
      "Ojiro Sasame (Part 8): Born This Way, a motorcycle Stand on the wind that strikes whoever opens a door."),
     ("Dragona", {"server": ["SmoothOperators", "DragonaOutfit"], "client": ["SmoothOperatorsVFX", "SmoothOperatorsStand"]},
      "Dragona Joestar (Part 9): Smooth Operators, a swarm of tiny operators that moves people: shift, relocate, slide, a swarm pile-up."),
-    ("Paco", {"server": ["TheHustle", "PacoOutfit"], "client": ["TheHustleVFX", "TheHustleStand"]},
+    ("Paco", {"server": ["TheHustle", "PacoOutfit"], "client": ["TheHustleVFX"]},
      "Paco Laburantes (Part 9): The Hustle, a muscle machine: shrink down, pump up, a shoulder rush, a giant ground slam."),
 ]
 

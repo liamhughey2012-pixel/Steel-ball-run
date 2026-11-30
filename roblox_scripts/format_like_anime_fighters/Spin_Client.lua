@@ -13248,7 +13248,7 @@ Common.Palettes = {
 	[44] = { Main = Color3.fromRGB(150, 220, 240), Second = Color3.fromRGB(240, 130, 180), Light = Color3.fromRGB(235, 250, 255) }, -- Caesar (bubbles + Hamon pink)
 	[45] = { Main = Color3.fromRGB(80, 210, 200), Second = Color3.fromRGB(240, 200, 90), Light = Color3.fromRGB(220, 255, 250) }, -- Paisley Park (teal + guide gold)
 	[46] = { Main = Color3.fromRGB(220, 60, 60), Second = Color3.fromRGB(230, 230, 236), Light = Color3.fromRGB(255, 240, 240) }, -- Born This Way (racer red + wind white)
-	[47] = { Main = Color3.fromRGB(226, 70, 150), Second = Color3.fromRGB(245, 240, 246), Light = Color3.fromRGB(255, 220, 240) }, -- Smooth Operators (magenta + white)
+	[47] = { Main = Color3.fromRGB(234, 192, 72), Second = Color3.fromRGB(255, 246, 214), Light = Color3.fromRGB(255, 240, 190) }, -- Smooth Operators (gold + cream)
 	[48] = { Main = Color3.fromRGB(214, 120, 50), Second = Color3.fromRGB(170, 178, 190), Light = Color3.fromRGB(255, 226, 190) }, -- The Hustle (rust orange + steel)
 	[21] = { Main = Color3.fromRGB(240, 196, 50), Second = Color3.fromRGB(60, 160, 110), Light = Color3.fromRGB(255, 244, 200) }, -- DIO (The World gold + green)
 	[20] = { Main = Color3.fromRGB(130, 110, 220), Second = Color3.fromRGB(240, 196, 70), Light = Color3.fromRGB(230, 225, 255) }, -- Jotaro (Star Platinum violet + gold)
@@ -14343,7 +14343,7 @@ TuskActRegistry.Acts = {
 		Character = "Dragona",
 		Tagline = "Let's just move this over here",
 		Implemented = true,
-		Theme = { Primary = Color3.fromRGB(226, 70, 150), Secondary = Color3.fromRGB(245, 240, 246) },
+		Theme = { Primary = Color3.fromRGB(234, 192, 72), Secondary = Color3.fromRGB(130, 130, 138) },
 		M1 = "SWARM JABS",
 		Abilities = { "SHIFT", "RELOCATE", "SMOOTH SLIDE" },
 		AbilityKinds = { "Press", "Press", "Press" },

@@ -59,28 +59,31 @@ __modules["SmoothOperatorsStand"] = function()
 --[[
 	TuskActVFX.SmoothOperatorsStand  (StarterPlayerScripts.SpinClient.TuskActVFX.SmoothOperatorsStand)
 
-	The swarm for Dragona's moveset, blocky and an ORIGINAL design (a cloud of
-	"little operators", not a copy of any official artwork): a dozen tiny
-	figures hovering together, magenta and white.
-	  * each one: a round magenta head with ONE big white eye (dark pupil),
-	    a stubby white body with a magenta belt, two little arms and a tiny
-	    antenna stub
-	  * a "leader" in the middle, a bit bigger, and two squads on the sides
-	    that throw themselves forward on a punch (the ArmL / ArmR joints)
-	The core part is invisible: what you see is just the swarm.
+	The swarm for Dragona's moveset, blocky: a little crew of gold
+	"operators" that crawl on tank treads and reach out with long arms.
+	  * each one: a rounded gold body leaning forward, a domed head with a
+	    visor band and two big round goggle eyes, grey tank treads (wheels at
+	    both ends, ridges on top) instead of legs, and two long jointed arms
+	    stretched forward, ending in pointed three-finger hands
+	  * a bigger "leader" in the middle and two side operators that throw
+	    themselves forward on a punch (the ArmL / ArmR joints)
+	The core part is invisible: what you see is just the crew.
 	Registered with TuskStandModels by SmoothOperatorsVFX, so TuskStand
-	floats it with a pink aura.
+	floats it with a gold aura.
 ]]
 
 local SmoothOperatorsStand = {}
 
-local PINK = Color3.fromRGB(226, 70, 150)
-local PINK_DARK = Color3.fromRGB(160, 40, 104)
-local WHITE = Color3.fromRGB(245, 240, 246)
-local PUPIL = Color3.fromRGB(40, 20, 40)
+local GOLD = Color3.fromRGB(234, 192, 72)
+local GOLD_DARK = Color3.fromRGB(176, 132, 38)
+local GOLD_LIGHT = Color3.fromRGB(255, 228, 130)
+local TREAD = Color3.fromRGB(128, 128, 136)
+local TREAD_DARK = Color3.fromRGB(70, 70, 78)
+local RIM = Color3.fromRGB(205, 200, 190)
+local PUPIL = Color3.fromRGB(34, 28, 20)
 
-SmoothOperatorsStand.Aura = Color3.fromRGB(240, 110, 180)
-SmoothOperatorsStand.AuraLight = Color3.fromRGB(255, 220, 240)
+SmoothOperatorsStand.Aura = Color3.fromRGB(246, 206, 90)
+SmoothOperatorsStand.AuraLight = Color3.fromRGB(255, 240, 190)
 SmoothOperatorsStand.Offset = CFrame.new(2.2, 1.0, 2.4)
 
 local function newPart(model, name, size, color, material)
@@ -112,31 +115,72 @@ local function box(model, parent, name, size, color, cf, material)
 	return p, w
 end
 
-local function ball(model, parent, name, d, color, cf, material)
-	local p = box(model, parent, name, Vector3.new(d, d, d), color, cf, material)
-	p.Shape = Enum.PartType.Ball
+-- A rounded (egg / dome) part: a block with a sphere mesh fills its size.
+local function blob(model, parent, name, size, color, cf, material)
+	local p = box(model, parent, name, size, color, cf, material)
+	local mesh = Instance.new("SpecialMesh")
+	mesh.MeshType = Enum.MeshType.Sphere
+	mesh.Parent = p
 	return p
 end
 
--- A flat disc facing forward (-Z).
-local function disc(model, parent, name, d, depth, color, cf, material)
-	local p = box(model, parent, name, Vector3.new(depth, d, d), color, cf * CFrame.Angles(0, math.pi / 2, 0), material)
+-- A wheel / disc: Roblox cylinders run along X, so `cf` should turn X to
+-- the axle (wheels) or to -Z (eyes).
+local function cyl(model, parent, name, length, d, color, cf, material)
+	local p = box(model, parent, name, Vector3.new(length, d, d), color, cf, material)
 	p.Shape = Enum.PartType.Cylinder
 	return p
 end
 
--- One little operator, its feet at `cf` (facing -Z), `u` studs per unit.
-local function operator(model, parent, cf, u)
-	local body = box(model, parent, "OpBody", Vector3.new(0.5, 0.5, 0.4) * u, WHITE, cf * CFrame.new(0, 0.35 * u, 0))
-	box(model, body, "OpBelt", Vector3.new(0.52, 0.1, 0.42) * u, PINK_DARK, CFrame.new(0, -0.12 * u, 0))
-	local head = ball(model, body, "OpHead", 0.78 * u, PINK, CFrame.new(0, 0.6 * u, 0))
-	disc(model, head, "OpEye", 0.48 * u, 0.08 * u, WHITE, CFrame.new(0, 0.02 * u, -0.34 * u), Enum.Material.Neon)
-	disc(model, head, "OpPupil", 0.22 * u, 0.06 * u, PUPIL, CFrame.new(0, 0.02 * u, -0.39 * u))
-	box(model, head, "OpAntenna", Vector3.new(0.08, 0.22, 0.08) * u, PINK_DARK, CFrame.new(0, 0.46 * u, 0))
-	ball(model, head, "OpAntennaTip", 0.14 * u, WHITE, CFrame.new(0, 0.6 * u, 0))
+local FACE = CFrame.Angles(0, math.pi / 2, 0) -- cylinder axis pointing forward
+
+-- One operator crawling forward (-Z), the bottom of its treads at `cf`,
+-- `u` studs per unit. `lite` skips the small details (for far-off ones).
+local function operator(model, parent, cf, u, lite)
+	-- Tank treads instead of legs.
 	for _, side in ipairs({ -1, 1 }) do
-		box(model, body, "OpArm", Vector3.new(0.14, 0.4, 0.14) * u, PINK, CFrame.new(side * 0.33 * u, 0, -0.04 * u) * CFrame.Angles(0.3, 0, side * 0.35))
-		box(model, body, "OpLeg", Vector3.new(0.16, 0.22, 0.16) * u, PINK_DARK, CFrame.new(side * 0.13 * u, -0.34 * u, 0))
+		local x = side * 0.42 * u
+		box(model, parent, "OpTread", Vector3.new(0.3, 0.42, 1.1) * u, TREAD, cf * CFrame.new(x, 0.21 * u, 0.05 * u))
+		for _, z in ipairs({ -0.52, 0.62 }) do
+			cyl(model, parent, "OpWheel", 0.31 * u, 0.44 * u, TREAD_DARK, cf * CFrame.new(x, 0.21 * u, z * u))
+		end
+		if not lite then
+			for _, z in ipairs({ -0.3, 0.05, 0.4 }) do
+				box(model, parent, "OpRidge", Vector3.new(0.34, 0.07, 0.1) * u, TREAD_DARK, cf * CFrame.new(x, 0.43 * u, z * u))
+			end
+		end
+	end
+	-- Hips between the treads, then the body leaning forward.
+	box(model, parent, "OpHips", Vector3.new(0.6, 0.22, 0.5) * u, GOLD_DARK, cf * CFrame.new(0, 0.34 * u, 0.1 * u))
+	local lean = cf * CFrame.new(0, 0.42 * u, 0.15 * u) * CFrame.Angles(-0.55, 0, 0)
+	local torso = blob(model, parent, "OpBody", Vector3.new(0.72, 0.95, 0.62) * u, GOLD, lean * CFrame.new(0, 0.42 * u, 0))
+	-- The domed head, sitting forward on the top of the body.
+	local head = blob(model, torso, "OpHead", Vector3.new(0.78, 0.6, 0.72) * u, GOLD, CFrame.new(0, 0.42 * u, -0.08 * u) * CFrame.Angles(0.35, 0, 0))
+	box(model, head, "OpVisor", Vector3.new(0.7, 0.12, 0.2) * u, GOLD_DARK, CFrame.new(0, 0.1 * u, -0.26 * u))
+	for _, side in ipairs({ -1, 1 }) do
+		local eyeCf = CFrame.new(side * 0.17 * u, -0.06 * u, -0.32 * u)
+		cyl(model, head, "OpEye", 0.08 * u, 0.3 * u, RIM, eyeCf * FACE)
+		cyl(model, head, "OpPupil", 0.06 * u, 0.15 * u, PUPIL, eyeCf * CFrame.new(0, 0, -0.04 * u) * FACE)
+	end
+	if not lite then
+		box(model, torso, "OpPlate", Vector3.new(0.3, 0.3, 0.06) * u, GOLD_LIGHT, CFrame.new(0, -0.05 * u, -0.3 * u))
+	end
+	-- Two long arms stretched forward, with pointed fingers.
+	for _, side in ipairs({ -1, 1 }) do
+		local shoulder = lean * CFrame.new(side * 0.4 * u, 0.55 * u, -0.05 * u)
+		local reach = CFrame.Angles(0.55 - 1.85, side * -0.12, 0) -- swing the arm out in front
+		local upper = shoulder * reach
+		box(model, parent, "OpUpperArm", Vector3.new(0.12, 0.62, 0.12) * u, GOLD, upper * CFrame.new(0, 0.3 * u, 0))
+		local elbow = upper * CFrame.new(0, 0.6 * u, 0) * CFrame.Angles(-0.15, 0, 0)
+		box(model, parent, "OpForearm", Vector3.new(0.11, 0.6, 0.11) * u, GOLD, elbow * CFrame.new(0, 0.3 * u, 0))
+		if not lite then
+			blob(model, parent, "OpElbow", Vector3.new(0.18, 0.18, 0.18) * u, GOLD_DARK, elbow)
+		end
+		local wrist = elbow * CFrame.new(0, 0.62 * u, 0)
+		box(model, parent, "OpHand", Vector3.new(0.22, 0.14, 0.1) * u, GOLD, wrist)
+		for _, f in ipairs({ -1, 0, 1 }) do
+			box(model, parent, "OpFinger", Vector3.new(0.05, 0.24, 0.05) * u, GOLD_DARK, wrist * CFrame.new(f * 0.08 * u, 0.16 * u, 0) * CFrame.Angles(0, 0, -f * 0.2))
+		end
 	end
 	return head
 end
@@ -148,7 +192,7 @@ function SmoothOperatorsStand.build(scale)
 	local rig = { Joints = {} }
 
 	-- The invisible core the swarm hangs off.
-	local core = newPart(model, "Body", Vector3.new(1.6, 2.4, 1) * s, PINK)
+	local core = newPart(model, "Body", Vector3.new(1.6, 2.4, 1) * s, GOLD)
 	core.Transparency = 1
 	core.Anchored = true
 	core.Massless = false
@@ -159,35 +203,32 @@ function SmoothOperatorsStand.build(scale)
 	-- The leader in the middle (its head nods and glances: the Head joint).
 	local headBase = CFrame.new(0, -0.6 * s, 0)
 	local headOffset = CFrame.new()
-	local leaderAnchor, leaderWeld = box(model, core, "Leader", Vector3.new(0.1, 0.1, 0.1) * s, PINK, headBase * headOffset)
+	local leaderAnchor, leaderWeld = box(model, core, "Leader", Vector3.new(0.1, 0.1, 0.1) * s, GOLD, headBase * headOffset)
 	leaderAnchor.Transparency = 1
 	rig.Joints.Head = { Weld = leaderWeld, Base = headBase, Offset = headOffset }
-	operator(model, leaderAnchor, CFrame.new(), 1.5 * s)
+	operator(model, leaderAnchor, CFrame.new(0, 0, 0.2 * s), 1.35 * s)
 
-	-- A loose cloud of operators round it, at different heights and turns.
+	-- A couple more crawling round it, at different heights and turns.
 	local cloud = {
-		{ -0.9, 0.9, 0.3, 0.9, 0.2 }, { 0.95, 0.75, 0.2, 0.95, -0.25 }, { 0, 1.5, 0.5, 0.8, 0 },
-		{ -0.6, -1.5, 0.6, 0.85, 0.4 }, { 0.7, -1.4, 0.5, 0.8, -0.3 }, { -1.5, -0.2, 0.7, 0.75, 0.5 },
-		{ 1.55, -0.1, 0.6, 0.75, -0.5 }, { 0.3, 0.3, 1.2, 0.7, 0.1 },
+		{ -1.3, 1.2, 0.9, 0.85, 0.25 }, { 1.25, -1.35, 1.0, 0.8, -0.3 }, { 0.2, 1.55, 1.6, 0.65, 0.05 },
 	}
 	for _, o in ipairs(cloud) do
-		operator(model, core, CFrame.new(o[1] * s, o[2] * s, o[3] * s) * CFrame.Angles(0, o[5], 0), o[4] * s)
+		operator(model, core, CFrame.new(o[1] * s, o[2] * s, o[3] * s) * CFrame.Angles(0, o[5], 0), o[4] * s, true)
 	end
 
-	-- Two squads on the sides that throw themselves forward on a punch.
+	-- Two on the sides that throw themselves forward on a punch.
 	for _, a in ipairs({ { "ArmL", -1 }, { "ArmR", 1 } }) do
 		local side = a[2]
-		local base = CFrame.new(side * 1.1 * s, 0.6 * s, -0.2 * s)
+		local base = CFrame.new(side * 1.35 * s, 0.4 * s, -0.2 * s)
 		local offset = CFrame.new(0, -1.0 * s, 0)
-		local squad, weld = box(model, core, a[1], Vector3.new(0.1, 0.1, 0.1) * s, PINK, base * offset)
+		local squad, weld = box(model, core, a[1], Vector3.new(0.1, 0.1, 0.1) * s, GOLD, base * offset)
 		squad.Transparency = 1
 		rig.Joints[a[1]] = { Weld = weld, Base = base, Offset = offset }
-		operator(model, squad, CFrame.new(0, -0.4 * s, 0), 0.9 * s)
-		operator(model, squad, CFrame.new(side * 0.5 * s, -0.9 * s, -0.3 * s) * CFrame.Angles(0, -side * 0.3, 0), 0.75 * s)
+		operator(model, squad, CFrame.new(0, -0.4 * s, 0) * CFrame.Angles(0, -side * 0.15, 0), 0.9 * s)
 		if a[1] == "ArmR" then
 			local point = Instance.new("Attachment")
 			point.Name = "NailPoint"
-			point.Position = Vector3.new(0, -0.4 * s, -0.4 * s)
+			point.Position = Vector3.new(0, 0.3 * s, -1.6 * s)
 			point.Parent = squad
 			rig.NailPoint = point
 		end
@@ -206,17 +247,17 @@ __modules["SmoothOperatorsVFX"] = function()
 	TuskActVFX.SmoothOperatorsVFX  (StarterPlayerScripts.SpinClient.TuskActVFX.SmoothOperatorsVFX)
 
 	Client visuals for Dragona Joestar / SMOOTH OPERATORS. Blocky.
-	  * the swarm (SmoothOperatorsStand) floats at her shoulder with a pink
+	  * the crew (SmoothOperatorsStand) floats at her shoulder with a gold
 	    aura
-	  * SWARM JABS: little one-eyed operators pop off each punch
+	  * SWARM JABS: little gold operators on tank treads pop off each punch
 	  * SHIFT: a stream of operators grabs the target and carries them
 	    across the ground, and "SHIFT" pops over them
-	  * RELOCATE: a pink cracked-shield sign spins over the target while
+	  * RELOCATE: a gold cracked-shield sign spins over the target while
 	    their guard is gone ("RELOCATED!")
-	  * SMOOTH SLIDE: a pink glide streak with fading afterimages and
+	  * SMOOTH SLIDE: a gold glide streak with fading afterimages and
 	    operators skating along behind
 	  * OPERATORS SWARM: the swarm pours out in a ring, carries everyone to
-	    one heap, then slams it with a pink shockwave
+	    one heap, then slams it with a gold shockwave
 ]]
 
 local Shared = nil -- (bundled: modules are inlined)
@@ -238,7 +279,8 @@ TuskStandModels.register(ACT, SmoothOperatorsStand.build, { Aura = SmoothOperato
 
 local PINK = pal.Main
 local WHITE = pal.Second
-local DARK = Color3.fromRGB(40, 20, 40)
+local DARK = Color3.fromRGB(34, 28, 20)
+local TREAD = Color3.fromRGB(110, 110, 118)
 
 local marks = {} -- [target] = { Until, Parts }
 
@@ -272,7 +314,7 @@ local function label(adornee, text, color, duration, size)
 	end)
 end
 
--- A tiny operator (a pink head with one white eye and a white body).
+-- A tiny operator (gold, on tank treads, with two goggle eyes).
 local function miniOp(cf, size)
 	local u = size or 1
 	local parts = {}
@@ -280,10 +322,17 @@ local function miniOp(cf, size)
 		local p = VFXLib.part({ Size = sz * u, CFrame = cf * off, Color = color, Shape = shape or Enum.PartType.Block, Material = Enum.Material.SmoothPlastic })
 		table.insert(parts, { Part = p, Offset = off })
 	end
-	add(Vector3.new(0.4, 0.4, 0.3), CFrame.new(0, 0, 0), WHITE)
-	add(Vector3.new(0.6, 0.6, 0.6), CFrame.new(0, 0.48 * u, 0), PINK, Enum.PartType.Ball)
-	add(Vector3.new(0.3, 0.3, 0.1), CFrame.new(0, 0.5 * u, -0.28 * u), WHITE)
-	add(Vector3.new(0.14, 0.14, 0.06), CFrame.new(0, 0.5 * u, -0.34 * u), DARK)
+	-- grey tank treads, a gold body leaning forward, two goggle eyes, two arms reaching out
+	add(Vector3.new(0.18, 0.22, 0.6), CFrame.new(-0.24 * u, -0.2 * u, 0), TREAD)
+	add(Vector3.new(0.18, 0.22, 0.6), CFrame.new(0.24 * u, -0.2 * u, 0), TREAD)
+	add(Vector3.new(0.4, 0.5, 0.36), CFrame.new(0, 0.12 * u, 0) * CFrame.Angles(-0.5, 0, 0), PINK)
+	add(Vector3.new(0.42, 0.42, 0.42), CFrame.new(0, 0.42 * u, -0.12 * u), PINK, Enum.PartType.Ball)
+	add(Vector3.new(0.13, 0.13, 0.05), CFrame.new(-0.1 * u, 0.42 * u, -0.32 * u), WHITE)
+	add(Vector3.new(0.13, 0.13, 0.05), CFrame.new(0.1 * u, 0.42 * u, -0.32 * u), WHITE)
+	add(Vector3.new(0.06, 0.06, 0.04), CFrame.new(-0.1 * u, 0.42 * u, -0.35 * u), DARK)
+	add(Vector3.new(0.06, 0.06, 0.04), CFrame.new(0.1 * u, 0.42 * u, -0.35 * u), DARK)
+	add(Vector3.new(0.06, 0.06, 0.5), CFrame.new(-0.22 * u, 0.12 * u, -0.38 * u) * CFrame.Angles(0.3, 0, 0), PINK)
+	add(Vector3.new(0.06, 0.06, 0.5), CFrame.new(0.22 * u, 0.12 * u, -0.38 * u) * CFrame.Angles(0.3, 0, 0), PINK)
 	return {
 		Move = function(_, newCf)
 			for _, e in ipairs(parts) do

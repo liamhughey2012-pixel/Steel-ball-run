@@ -2,8 +2,8 @@
 	TuskActVFX.TheHustleVFX  (StarterPlayerScripts.SpinClient.TuskActVFX.TheHustleVFX)
 
 	Client visuals for Paco Laburantes / THE HUSTLE. Blocky.
-	  * the muscle machine (TheHustleStand) floats at his shoulder with an
-	    orange aura
+	  * no floating Stand: The Hustle is Paco's own body (it works on his
+	    muscles), so every move shows on him, not on a separate figure
 	  * HUSTLE PUNCHES: heavy blows with puffs of steam off the fists
 	  * SHRINK DOWN: a hiss of steam as he squeezes down, then a little
 	    orange ring that follows his feet while he's small (so he still
@@ -18,20 +18,15 @@
 
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("SpinShared")
 local TuskConfig = require(Shared.TuskConfig)
-local TuskStandModels = require(Shared.TuskStandModels)
 local VFXLib = require(script.Parent.Parent.VFXLib)
 local CameraFX = require(script.Parent.Parent.CameraFX)
 local TuskVFX = require(script.Parent.Parent.TuskVFX)
 local Common = require(script.Parent.Parent.TuskActCommon)
-local TuskStand = require(script.Parent.Parent.TuskStand)
-local TheHustleStand = require(script.Parent.TheHustleStand)
 
 local TheHustleVFX = {}
 local ACT = 48
 local pal = Common.palette(ACT)
 local sounds = TuskConfig.Sounds
-
-TuskStandModels.register(ACT, TheHustleStand.build, { Aura = TheHustleStand.Aura, AuraLight = TheHustleStand.AuraLight, Offset = TheHustleStand.Offset })
 
 local ORANGE = pal.Main
 local STEEL = pal.Second
@@ -130,7 +125,6 @@ local function onAbility(data)
 			local tr = typeof(data.Target) == "Instance" and data.Target:FindFirstChild("HumanoidRootPart")
 			if root then
 				steam(root.Position, 20)
-				TuskStand.action(character, "Lunge", { Target = CFrame.new(0, 1.5, -2.5), Duration = 0.3 })
 			end
 			if tr then
 				TuskVFX.CreateImpactStar(tr.Position, { Size = 4, Rays = 10, Color = ORANGE, Color2 = STEEL, Duration = 0.25 })
@@ -159,7 +153,6 @@ local function onAbility(data)
 			glow.Parent = VFXLib.Folder
 			pumped[character] = { Until = os.clock() + (data.Time or 6), Glow = glow }
 			VFXLib.shockwave(CFrame.new(root.Position - Vector3.new(0, 2.5, 0)), { Color = ORANGE, Radius = 6, Width = 0.5, Duration = 0.3 })
-			TuskStand.action(character, "Lunge", { Target = CFrame.new(0, 1, -1.5), Duration = 0.35 })
 			if Common.isLocal(character) then
 				CameraFX.fovPunch(-5, 0.4)
 			end
@@ -172,7 +165,6 @@ local function onAbility(data)
 	elseif move == "HustleRush" then
 		if phase == "Brace" and character and root then
 			steam((root.CFrame * CFrame.new(0, 1, 1)).Position, 10, -root.CFrame.LookVector)
-			TuskStand.action(character, "Lunge", { Target = CFrame.new(-0.8, 0.2, -2.6), Duration = (data.Windup or 0.2) + (0.4) })
 		elseif phase == "Charge" and data.From and data.To then
 			local from, to, time = data.From, data.To, data.Time or 0.4
 			local dir = data.Direction or Vector3.new(0, 0, -1)
@@ -213,7 +205,6 @@ local function onUltimate(data)
 				end
 			end)
 		end
-		TuskStand.action(character, "Lunge", { Target = CFrame.new(0, 3, -1.5), Duration = windup })
 		VFXLib.sound(sounds.AwakeningBuild, root, 0.6, 0.8)
 		if Common.isLocal(character) then
 			CameraFX.fovPunch(-10, windup)
