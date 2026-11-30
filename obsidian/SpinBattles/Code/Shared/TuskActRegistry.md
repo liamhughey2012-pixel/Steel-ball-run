@@ -766,6 +766,38 @@ TuskActRegistry.Acts = {
 		ClientModule = "CaesarVFX", -- client visuals (TuskActVFX.CaesarVFX)
 		CardTitle = "BUBBLE HAMON  ·  CAESAR ZEPPELI",
 	},
+	-- YASUHO HIROSE: PAISLEY PARK (Part 8).
+	[45] = {
+		Name = "PAISLEY PARK",
+		Character = "Yasuho",
+		Tagline = "This way!",
+		Implemented = true,
+		Theme = { Primary = Color3.fromRGB(80, 210, 200), Secondary = Color3.fromRGB(240, 200, 90) },
+		M1 = "PAISLEY COMBO",
+		Abilities = { "GUIDANCE", "SIGNAL JAM", "SAFE ROUTE" },
+		AbilityKinds = { "Press", "Press", "Press" },
+		Ultimate = "PAISLEY PARK NAVIGATION",
+		Next = nil,
+		Module = "PaisleyPark", -- server moves
+		ClientModule = "PaisleyParkVFX", -- client visuals (TuskActVFX.PaisleyParkVFX)
+		CardTitle = "PAISLEY PARK  ·  YASUHO HIROSE",
+	},
+	-- OJIRO SASAME: BORN THIS WAY (Part 8).
+	[46] = {
+		Name = "BORN THIS WAY",
+		Character = "Ojiro",
+		Tagline = "Whoever opens it is mine",
+		Implemented = true,
+		Theme = { Primary = Color3.fromRGB(220, 60, 60), Secondary = Color3.fromRGB(230, 230, 236) },
+		M1 = "WIND SLASH COMBO",
+		Abilities = { "RIDE BY", "OPEN TRAP", "GALE" },
+		AbilityKinds = { "Press", "Press", "Press" },
+		Ultimate = "BORN THIS WAY RAMPAGE",
+		Next = nil,
+		Module = "BornThisWay", -- server moves
+		ClientModule = "BornThisWayVFX", -- client visuals (TuskActVFX.BornThisWayVFX)
+		CardTitle = "BORN THIS WAY  ·  OJIRO SASAME",
+	},
 }
 
 -- Which character an Act belongs to ("Johnny" for Tusk Acts 1-4).
@@ -775,7 +807,7 @@ function TuskActRegistry.characterOf(act)
 end
 
 -- The Act a character starts on.
-TuskActRegistry.StartAct = { Johnny = 1, Gyro = 5, Diego = 6, PorkPie = 7, Sandman = 8, MountainTim = 9, HotPants = 10, Blackmore = 11, Axl = 12, Valentine = 13, DiegoAU = 14, Josuke = 15, Tooru = 16, Jodio = 17, JohnRod = 18, Ringo = 19, Jotaro = 20, Dio = 21, Joseph = 22, Polnareff = 23, Josuke4 = 25, Kira = 26, Okuyasu = 27, Rohan = 28, Giorno = 30, Diavolo = 32, Jolyne = 34, WeatherReport = 35, Pucci = 36, Kars = 41, YoungJoseph = 43, Caesar = 44 }
+TuskActRegistry.StartAct = { Johnny = 1, Gyro = 5, Diego = 6, PorkPie = 7, Sandman = 8, MountainTim = 9, HotPants = 10, Blackmore = 11, Axl = 12, Valentine = 13, DiegoAU = 14, Josuke = 15, Tooru = 16, Jodio = 17, JohnRod = 18, Ringo = 19, Jotaro = 20, Dio = 21, Joseph = 22, Polnareff = 23, Josuke4 = 25, Kira = 26, Okuyasu = 27, Rohan = 28, Giorno = 30, Diavolo = 32, Jolyne = 34, WeatherReport = 35, Pucci = 36, Kars = 41, YoungJoseph = 43, Caesar = 44, Yasuho = 45, Ojiro = 46 }
 
 function TuskActRegistry.get(act)
 	return TuskActRegistry.Acts[act]

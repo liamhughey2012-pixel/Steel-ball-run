@@ -69,8 +69,8 @@ local function headPieces(head, outfit)
 	local w, h, d = head.Size.X / 2, head.Size.Y / 2, head.Size.Z / 2
 	-- Short dark hair, swept up into a tall quiff at the front.
 	piece(head, outfit, "Hair", Vector3.new(head.Size.X + 0.08 * s, 0.3 * s, head.Size.Z + 0.1 * s), C.Hair, CFrame.new(0, h + 0.02 * s, 0.04 * s))
-	piece(head, outfit, "Quiff", Vector3.new(head.Size.X * 0.8, 0.55 * s, 0.55 * s), C.Hair, CFrame.new(0, h + 0.3 * s, -d * 0.45) * CFrame.Angles(0.35, 0, 0))
-	piece(head, outfit, "QuiffTip", Vector3.new(head.Size.X * 0.6, 0.3 * s, 0.4 * s), C.HairShade, CFrame.new(0, h + 0.55 * s, -d * 0.75) * CFrame.Angles(0.6, 0, 0))
+	piece(head, outfit, "Quiff", Vector3.new(head.Size.X * 0.8, 0.55 * s, 0.55 * s), C.Hair, CFrame.new(0, h + 0.26 * s, -d * 0.5) * CFrame.Angles(-0.35, 0, 0))
+	piece(head, outfit, "QuiffTip", Vector3.new(head.Size.X * 0.6, 0.3 * s, 0.4 * s), C.HairShade, CFrame.new(0, h + 0.46 * s, -d * 0.95) * CFrame.Angles(-0.6, 0, 0))
 	piece(head, outfit, "BackHair", Vector3.new(head.Size.X + 0.06 * s, 0.5 * s, 0.12 * s), C.Hair, CFrame.new(0, h - 0.3 * s, d + 0.04 * s))
 	for _, side in ipairs({ -1, 1 }) do
 		piece(head, outfit, "SideHair", Vector3.new(0.08 * s, 0.4 * s, head.Size.Z * 0.6), C.Hair, CFrame.new(side * (w + 0.02 * s), h - 0.26 * s, 0.12 * s))

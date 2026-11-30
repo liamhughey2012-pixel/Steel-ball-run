@@ -93,6 +93,8 @@ Common.Palettes = {
 	[22] = { Main = Color3.fromRGB(150, 80, 200), Second = Color3.fromRGB(255, 214, 80), Light = Color3.fromRGB(255, 246, 200) }, -- Joseph (Hermit Purple + Hamon gold)
 	[43] = { Main = Color3.fromRGB(255, 200, 70), Second = Color3.fromRGB(255, 150, 40), Light = Color3.fromRGB(255, 246, 200) }, -- young Joseph (Hamon gold)
 	[44] = { Main = Color3.fromRGB(150, 220, 240), Second = Color3.fromRGB(240, 130, 180), Light = Color3.fromRGB(235, 250, 255) }, -- Caesar (bubbles + Hamon pink)
+	[45] = { Main = Color3.fromRGB(80, 210, 200), Second = Color3.fromRGB(240, 200, 90), Light = Color3.fromRGB(220, 255, 250) }, -- Paisley Park (teal + guide gold)
+	[46] = { Main = Color3.fromRGB(220, 60, 60), Second = Color3.fromRGB(230, 230, 236), Light = Color3.fromRGB(255, 240, 240) }, -- Born This Way (racer red + wind white)
 	[21] = { Main = Color3.fromRGB(240, 196, 50), Second = Color3.fromRGB(60, 160, 110), Light = Color3.fromRGB(255, 244, 200) }, -- DIO (The World gold + green)
 	[20] = { Main = Color3.fromRGB(130, 110, 220), Second = Color3.fromRGB(240, 196, 70), Light = Color3.fromRGB(230, 225, 255) }, -- Jotaro (Star Platinum violet + gold)
 	[19] = { Main = Color3.fromRGB(230, 120, 170), Second = Color3.fromRGB(246, 204, 40), Light = Color3.fromRGB(255, 236, 220) }, -- Ringo (Mandom pink + watch-hand gold)

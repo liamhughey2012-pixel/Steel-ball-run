@@ -163,9 +163,9 @@ function BornThisWayStand.build(scale)
 	local head, headWeld = egg(model, torso, "Head", Vector3.new(0.9, 0.9, 0.95) * hs, WHITE, headBase * headOffset)
 	rig.Joints.Head = { Weld = headWeld, Base = headBase, Offset = headOffset }
 	local hf = -0.44 * hs
-	box(model, head, "HelmetStripe", Vector3.new(0.16, 0.92, 0.97) * hs, RED, CFrame.new(0, 0.02 * hs, 0))
-	box(model, head, "Goggle", Vector3.new(0.82, 0.22, 0.08) * hs, WIND, CFrame.new(0, 0.06 * hs, hf), Enum.Material.Neon)
-	box(model, head, "GoggleFrame", Vector3.new(0.9, 0.3, 0.06) * hs, BLACK, CFrame.new(0, 0.06 * hs, hf + 0.03 * hs))
+	egg(model, head, "HelmetStripe", Vector3.new(0.16, 0.5, 0.9) * hs, RED, CFrame.new(0, 0.24 * hs, 0.02 * hs))
+	box(model, head, "Goggle", Vector3.new(0.6, 0.18, 0.08) * hs, WIND, CFrame.new(0, 0.06 * hs, hf - 0.02 * hs), Enum.Material.Neon)
+	box(model, head, "GoggleFrame", Vector3.new(0.68, 0.26, 0.06) * hs, BLACK, CFrame.new(0, 0.06 * hs, hf + 0.02 * hs))
 	box(model, head, "Chin", Vector3.new(0.5, 0.2, 0.1) * hs, BLACK_LIGHT, CFrame.new(0, -0.3 * hs, hf + 0.06 * hs))
 	box(model, torso, "Scarf", Vector3.new(1.0, 0.3, 0.9) * s, RED, CFrame.new(0, 1.05 * s, -0.1 * s))
 	for k = 0, 2 do
@@ -176,7 +176,7 @@ function BornThisWayStand.build(scale)
 	-- Arms reaching forward to the handlebars.
 	for _, a in ipairs({ { "ArmL", -1 }, { "ArmR", 1 } }) do
 		local side = a[2]
-		local base = CFrame.new(side * 1.0 * s, 0.4 * s, 0) * CFrame.Angles(math.rad(70), 0, 0)
+		local base = CFrame.new(side * 1.0 * s, 0.4 * s, 0) * CFrame.Angles(math.rad(58), 0, 0)
 		local offset = CFrame.new(0, -0.95 * s, 0)
 		local arm, weld = box(model, torso, a[1], Vector3.new(0.45, 1.9, 0.45) * s, BLACK, base * offset)
 		rig.Joints[a[1]] = { Weld = weld, Base = base, Offset = offset }

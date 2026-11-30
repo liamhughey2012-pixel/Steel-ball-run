@@ -406,3 +406,16 @@ The user asked for it to be easier to get.
 - **The report:** the user's Studio screenshot showed no game interface at all (no buttons, no move bar, no character list), though the server had run (Speedwagon was there).
 - **The cause it points to:** the client started its systems one after another, so one system stuck waiting would stop every system after it. A full client boot in a stub environment runs clean, so it's something in the real place that waits.
 - **The fix:** every system on both the client and the server now starts in its own thread. A **watchdog** names any system still stuck or failed after 15 s, in Output and in a red on-screen "SPIN START PROBLEM" notice, so the cause can be found.
+
+## 2026-11-30: Yasuho + Paisley Park and Ojiro + Born This Way (Part 8)
+- **Two new characters with Stands:** [[Yasuho Hirose]] (45) and [[Ojiro Sasame]] (46). Each has its own pack (`Yasuho_*`, `Ojiro_*`), roster entry, palette, Stand Bot look and Corpse move.
+- **Original designs:** both Stand models and both outfits are original blocky designs built around the theme, not copies of official art.
+  - **Paisley Park:** a compass-headed guide spirit with map-tile panels.
+  - **Born This Way:** a helmeted, scarfed rider fused to a motorcycle.
+- **Guidance's bonus** uses an `Adapter.on("Hit")` hook in `PaisleyPark.Init`. Any hit Yasuho lands on the target she marked adds 35% as a separate "PaisleyBonus" hit, and that Source stops it repeating forever.
+- **Signal Jam** reuses the existing `SilencedUntil` silence and `BlindUntil` attributes. PaisleyParkVFX draws its own static overlay only while the player is both blinded and silenced.
+- **Open Trap** keeps up to 2 doors per player on the server, polling every 0.15 s. The door is drawn client-side by its Id (Place / Open / Fade), and cleanup on death or swap fades every door.
+- **Tests:**
+  - Pack loading passed for both packs, server and client, with the current and the old TuskConfig.
+  - A full client boot ran to the end, and all 70 shipped scripts compile.
+  - A functional server run of every move passed: bonus damage, expiry, a Guidance miss, silence and blind, iframes, the Navigation route and its refusal, the trap triggering only once, the 2-door limit, slow cleanup, Rampage ticks and launch, and Cleanup.
