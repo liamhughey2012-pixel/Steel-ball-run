@@ -709,6 +709,11 @@ local function miracle(S, player, state, character, root)
 	end)
 end
 
+-- Part 8's Stand users borrow these: Yasuho (Paisley Park) shows the way
+-- like Rohan's pages; Ojiro (Born This Way) whirls wind like Polnareff.
+USE.Yasuho = USE.Rohan
+USE.Ojiro = USE.Polnareff
+
 function CorpseMoves.use(S, player, state, aim, cfg)
 	local character, _, root = S.Adapter.getAlive(player)
 	if not character or not state.Act or S.isBusy(state) or state.Charging or not S.Adapter.canAct(player) then

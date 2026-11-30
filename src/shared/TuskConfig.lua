@@ -226,6 +226,8 @@ TuskConfig.Roster = {
 	{ Id = "Kars", Name = "KARS", Stand = "LIGHT MODE (NO STAND)", Available = true, Color = Color3.fromRGB(120, 200, 230) },
 	{ Id = "YoungJoseph", Name = "JOSEPH JOESTAR (PART 2)", Stand = "HAMON (NO STAND)", Available = true, Color = Color3.fromRGB(255, 196, 70) },
 	{ Id = "Caesar", Name = "CAESAR ZEPPELI", Stand = "BUBBLE HAMON (NO STAND)", Available = true, Color = Color3.fromRGB(150, 220, 240) },
+	{ Id = "Yasuho", Name = "YASUHO HIROSE", Stand = "PAISLEY PARK", Available = true, Color = Color3.fromRGB(80, 210, 200) },
+	{ Id = "Ojiro", Name = "OJIRO SASAME", Stand = "BORN THIS WAY", Available = true, Color = Color3.fromRGB(220, 60, 60) },
 }
 
 ---------------------------------------------------------------------------
@@ -2166,6 +2168,67 @@ TuskConfig.Caesar = {
 		UndeadFactor = 2, LifeformFactor = 0.25, -- (Pillar Men and vampires take double; the Ultimate Lifeform shrugs it off)
 	},
 	CorpseHamon = { Radius = 16, Damage = 8, Stun = 1.0 },
+}
+
+---------------------------------------------------------------------------
+-- YASUHO HIROSE: PAISLEY PARK (Part 8). It guides you the right way and
+-- slips through phones and machines (TuskActs/PaisleyPark).
+---------------------------------------------------------------------------
+TuskConfig.PaisleyPark = {
+	M1 = { -- PAISLEY COMBO: quick, precise strikes
+		Interval = 0.23, ResetAfter = 1.1, EndLag = 0.75, Windup = 0.06,
+		HitboxSize = Vector3.new(4.5, 5, 6.5), HitboxForward = 3.6, MaxTargets = 3,
+		Hits = {
+			{ Damage = 3.4, Stun = 0.45, Knockback = 3 },
+			{ Damage = 3.4, Stun = 0.45, Knockback = 3 },
+			{ Damage = 3.8, Stun = 0.45, Knockback = 4 },
+			{ Damage = 7.5, Stun = 0.6, Knockback = 32, Launch = 10, ShockwaveRadius = 6, AoeRadius = 6 },
+		},
+	},
+	Guidance = { -- 1: "THIS WAY!": mark the nearest enemy; your hits on them add Bonus x damage, and you run faster
+		Cooldown = 12, MissCooldown = 3, Range = 60, Time = 8, Bonus = 0.35, Speed = 1.25,
+	},
+	SignalJam = { -- 2: a static burst round her: silences (no abilities) and scrambles their screen
+		Cooldown = 14, Windup = 0.35, Radius = 16, Damage = 6, Stun = 0.6, Knockback = 10, Silence = 2.5, Blind = 3,
+	},
+	SafeRoute = { -- 3: three quick hops along the route it shows her; untouchable while hopping
+		Cooldown = 10, Hops = 3, Distance = 9, Weave = 3, Gap = 0.14, IFramesAfter = 0.15,
+	},
+	Ultimate = { -- PAISLEY PARK NAVIGATION: a guided chain strike through everyone in range, then a stun
+		Range = 40, MaxTargets = 6, Windup = 0.8, Gap = 0.32, Damage = 12, FinalDamage = 8, FinalStun = 1.6,
+	},
+}
+
+---------------------------------------------------------------------------
+-- OJIRO SASAME: BORN THIS WAY (Part 8). A motorcycle Stand on the wind that
+-- strikes whoever opens something (TuskActs/BornThisWay).
+---------------------------------------------------------------------------
+TuskConfig.BornThisWay = {
+	M1 = { -- WIND SLASH COMBO; the 4th knocks them back
+		Interval = 0.25, ResetAfter = 1.1, EndLag = 0.8, Windup = 0.07,
+		HitboxSize = Vector3.new(5.5, 5, 7), HitboxForward = 3.8, MaxTargets = 3,
+		Hits = {
+			{ Damage = 3.6, Stun = 0.45, Knockback = 4 },
+			{ Damage = 3.6, Stun = 0.45, Knockback = 4 },
+			{ Damage = 4, Stun = 0.45, Knockback = 5 },
+			{ Damage = 8, Stun = 0.6, Knockback = 40, Launch = 8, ShockwaveRadius = 7, AoeRadius = 6.5 },
+		},
+	},
+	RideBy = { -- 1: the motorcycle Stand runs down a line, knocking everyone up
+		Cooldown = 9, Windup = 0.3, Range = 40, Speed = 95, Width = 6, Damage = 12, Stun = 0.8, Knockback = 20, Launch = 22,
+	},
+	OpenTrap = { -- 2: a door; the first enemy to walk into it gets run over (up to Max traps)
+		Cooldown = 8, Ahead = 6, Max = 2, Life = 25, ArmTime = 0.6, Tick = 0.15, Radius = 4.5,
+		Damage = 18, Stun = 1.2, Knockback = 36, Launch = 26,
+	},
+	Gale = { -- 3: a blast of wind in front: thrown back and slowed
+		Cooldown = 11, Windup = 0.25, Range = 24, Cone = 75, Damage = 5, Stun = 0.4, Knockback = 55, Launch = 6,
+		Slow = 0.6, SlowTime = 2.5,
+	},
+	Ultimate = { -- BORN THIS WAY RAMPAGE: a tornado ring of motorcycle wind that drags in and keeps hitting, then launches
+		Windup = 0.6, Time = 3, Tick = 0.25, Radius = 18, TickDamage = 2.5, Pull = 14,
+		FinalDamage = 14, FinalStun = 1.2, FinalKnockback = 30, FinalLaunch = 55,
+	},
 }
 
 ---------------------------------------------------------------------------

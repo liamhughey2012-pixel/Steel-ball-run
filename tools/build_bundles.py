@@ -181,6 +181,10 @@ PACKS = [
      "Joseph Joestar (Part 2): Hamon and tricks; his ultimate is a plane you fly and crash into people."),
     ("Caesar", {"server": ["Caesar", "CaesarOutfit"], "client": ["CaesarVFX"]},
      "Caesar Zeppeli (Part 2): Hamon through soap bubbles; the Bubble Lens sunlight beam."),
+    ("Yasuho", {"server": ["PaisleyPark", "YasuhoOutfit"], "client": ["PaisleyParkVFX", "PaisleyParkStand"]},
+     "Yasuho Hirose (Part 8): Paisley Park guides the way: marks, signal jams, safe routes, a navigation chain strike."),
+    ("Ojiro", {"server": ["BornThisWay", "OjiroOutfit"], "client": ["BornThisWayVFX", "BornThisWayStand"]},
+     "Ojiro Sasame (Part 8): Born This Way, a motorcycle Stand on the wind that strikes whoever opens a door."),
 ]
 
 def deps(code):
@@ -354,7 +358,7 @@ __require("StandAssetLoader").init()
 
 ProjectileService.MaxActivePerPlayer = 20
 TuskService.init()
-for _, outfit in ipairs({ "JohnnyOutfit", "GyroOutfit", "DiegoOutfit", "PorkPieOutfit", "SandmanOutfit", "MountainTimOutfit", "HotPantsOutfit", "BlackmoreOutfit", "AxlOutfit", "ValentineOutfit", "DiegoAUOutfit", "JosukeOutfit", "TooruOutfit", "JodioOutfit", "RingoOutfit", "JotaroOutfit", "DioOutfit", "OverHeavenOutfit", "JosephOutfit", "PolnareffOutfit", "Josuke4Outfit", "KiraOutfit", "OkuyasuOutfit", "RohanOutfit", "GiornoOutfit", "DiavoloOutfit", "JolyneOutfit", "WeatherReportOutfit", "PucciOutfit", "KarsOutfit", "YoungJosephOutfit", "CaesarOutfit" }) do
+for _, outfit in ipairs({ "JohnnyOutfit", "GyroOutfit", "DiegoOutfit", "PorkPieOutfit", "SandmanOutfit", "MountainTimOutfit", "HotPantsOutfit", "BlackmoreOutfit", "AxlOutfit", "ValentineOutfit", "DiegoAUOutfit", "JosukeOutfit", "TooruOutfit", "JodioOutfit", "RingoOutfit", "JotaroOutfit", "DioOutfit", "OverHeavenOutfit", "JosephOutfit", "PolnareffOutfit", "Josuke4Outfit", "KiraOutfit", "OkuyasuOutfit", "RohanOutfit", "GiornoOutfit", "DiavoloOutfit", "JolyneOutfit", "WeatherReportOutfit", "PucciOutfit", "KarsOutfit", "YoungJosephOutfit", "CaesarOutfit", "YasuhoOutfit", "OjiroOutfit" }) do
 	if __hasModule(outfit) then
 		__require(outfit).init()
 	end
