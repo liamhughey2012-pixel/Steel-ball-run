@@ -539,7 +539,7 @@ def main():
         shutil.rmtree(OUT)
     os.makedirs(os.path.join(OUT, "assets"))
     for f in os.listdir(os.path.join(VAULT, "Assets")):
-        if f.lower().endswith((".png", ".jpg", ".jpeg", ".gif", ".mp4", ".webm", ".mov")):
+        if f.lower().endswith((".png", ".jpg", ".jpeg", ".gif", ".mp4", ".webm", ".mov", ".mp3")):
             shutil.copy(os.path.join(VAULT, "Assets", f), os.path.join(OUT, "assets", f))
     with open(os.path.join(OUT, "notes.json"), "w", encoding="utf-8") as fh:
         fh.write("[\n" + ",\n".join(json.dumps(d, ensure_ascii=False) for d in data) + "\n]\n")

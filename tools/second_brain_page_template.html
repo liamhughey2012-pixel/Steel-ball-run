@@ -904,6 +904,32 @@ body.galmode .foot{display:none}
   .g2.has-panel .g2-top{max-width:calc(100% - 430px)}
   .g2.has-panel .g2-time{left:calc(50% - 168px);width:min(480px,calc(100% - 400px))}
 }
+
+/* THE MUSIC PLAYER: the site's theme, "SPIN" (Steel Ball Run OP, guitar) */
+.mp{position:fixed;right:16px;bottom:16px;z-index:60;display:flex;align-items:center;gap:10px;padding:8px 12px 8px 8px;border-radius:999px;
+  background:linear-gradient(135deg,rgba(42,20,64,.94),rgba(24,10,40,.94));color:#fbf3dc;box-shadow:0 14px 40px -12px rgba(20,8,40,.7),0 0 0 1px rgba(255,205,90,.28);
+  font:600 12px var(--mono, monospace);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:transform .25s,opacity .25s;max-width:calc(100vw - 32px)}
+.mp-btn{width:40px;height:40px;flex:none;border:0;border-radius:50%;cursor:pointer;display:grid;place-items:center;background:linear-gradient(135deg,#ffd76a,#f0a83a);color:#2a1440;box-shadow:0 0 0 0 rgba(255,205,90,.5)}
+.mp.on .mp-btn{animation:mpPulse 1.8s ease-out infinite}
+@keyframes mpPulse{0%{box-shadow:0 0 0 0 rgba(255,205,90,.55)}100%{box-shadow:0 0 0 14px rgba(255,205,90,0)}}
+.mp-btn svg{width:18px;height:18px;fill:currentColor}
+.mp-info{display:flex;flex-direction:column;min-width:0;line-height:1.25}
+.mp-info b{font:800 italic 14px/1.1 var(--display, "Inter", sans-serif);letter-spacing:.03em;white-space:nowrap}
+.mp-info small{color:#c9b9e2;font-size:10.5px;letter-spacing:.08em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mp-eq{display:flex;align-items:flex-end;gap:2px;height:22px;width:38px;flex:none}
+.mp-eq i{flex:1;background:linear-gradient(to top,#f0a83a,#ffd76a);border-radius:2px;height:3px;transition:height .08s linear}
+.mp-vol{width:74px;accent-color:#f1c232;flex:none}
+.mp-x{border:0;background:none;color:#c9b9e2;cursor:pointer;font-size:16px;padding:2px 4px;line-height:1}
+.mp.min .mp-info,.mp.min .mp-vol,.mp.min .mp-x{display:none}
+.mp.min{padding-right:8px}
+.mp-hint{position:fixed;right:16px;bottom:72px;z-index:60;padding:8px 12px;border-radius:10px;background:var(--panel);color:var(--ink);border:1px solid var(--line);box-shadow:var(--shadow);font:600 12px inherit;transition:opacity .4s}
+@media (max-width:640px){.mp{right:10px;bottom:10px}.mp-vol{display:none}.mp-info b{font-size:12.5px}}
+/* (On the Gallery it shrinks and sits beside the minimap, clear of the side panel and timeline.) */
+body.galmode .mp{right:auto;left:208px;bottom:16px;padding-right:8px}
+body.galmode .mp .mp-info,body.galmode .mp .mp-vol,body.galmode .mp .mp-x{display:none}
+body.galmode .mp-hint{display:none}
+@media (max-width:640px){body.galmode .mp{left:10px;bottom:auto;top:calc(var(--barh) + 84px)}}
+@media (prefers-reduced-motion:reduce){.mp.on .mp-btn{animation:none}}
 </style>
 <a class="skip" href="#main">Skip to content</a>
 <header class="bar site" id="site">
@@ -2596,5 +2622,96 @@ body.galmode .foot{display:none}
     var s = view.querySelector(".status");
     if (s) s.textContent = "This note couldn't load. Reload the page to try again.";
   });
+})();
+</script>
+
+<script>
+/* THE MUSIC PLAYER. The site's theme, "SPIN" (Steel Ball Run OP, guitar
+   version), loops quietly while you browse. Browsers only allow sound after
+   you click something, so it starts on its play button (or, if you had it
+   on last time, on your first click anywhere). It remembers on/off and the
+   volume, shows a live equaliser, and fades out while the trailer plays. */
+(function(){
+  var KEY = "site-music";
+  var pref = { on: false, vol: 0.35, min: false };
+  try { var saved = JSON.parse(localStorage.getItem(KEY) || "null"); if (saved) { pref.on = !!saved.on; pref.vol = typeof saved.vol === "number" ? saved.vol : 0.35; pref.min = !!saved.min; } } catch (e) {}
+  function store(){ try { localStorage.setItem(KEY, JSON.stringify(pref)); } catch (e) {} }
+  var audio = new Audio("assets/spin_theme.mp3");
+  audio.loop = true; audio.preload = "none"; audio.volume = pref.vol;
+  var box = document.createElement("div");
+  box.className = "mp" + (pref.min ? " min" : "");
+  box.setAttribute("role", "region"); box.setAttribute("aria-label", "Music");
+  var PLAY = '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>', PAUSE = '<svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>';
+  box.innerHTML = '<button class="mp-btn" type="button" aria-label="Play music">' + PLAY + '</button>' +
+    '<div class="mp-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>' +
+    '<div class="mp-info"><b>SPIN</b><small>Steel Ball Run OP · guitar</small></div>' +
+    '<input class="mp-vol" type="range" min="0" max="1" step="0.01" aria-label="Music volume">' +
+    '<button class="mp-x" type="button" aria-label="Make the player small" title="Make it small">–</button>';
+  document.body.appendChild(box);
+  var btn = box.querySelector(".mp-btn"), vol = box.querySelector(".mp-vol"), xb = box.querySelector(".mp-x"), bars = box.querySelectorAll(".mp-eq i");
+  vol.value = pref.vol;
+  var ctx, analyser, data, ducked = false;
+  function hookAnalyser(){
+    if (ctx) return;
+    try {
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      var src = ctx.createMediaElementSource(audio);
+      analyser = ctx.createAnalyser(); analyser.fftSize = 64;
+      src.connect(analyser); analyser.connect(ctx.destination);
+      data = new Uint8Array(analyser.frequencyBinCount);
+    } catch (e) { ctx = null; }
+  }
+  function setUI(){
+    var playing = !audio.paused;
+    box.classList.toggle("on", playing);
+    btn.innerHTML = playing ? PAUSE : PLAY;
+    btn.setAttribute("aria-label", playing ? "Pause music" : "Play music");
+  }
+  function play(){
+    var h = document.querySelector(".mp-hint"); if (h) h.remove();
+    hookAnalyser();
+    if (ctx && ctx.state === "suspended") ctx.resume();
+    var pr = audio.play(); if (pr && pr.catch) pr.catch(function(){ setUI(); });
+    pref.on = true; store(); setUI();
+  }
+  function pause(){ audio.pause(); pref.on = false; store(); setUI(); }
+  btn.addEventListener("click", function(e){ e.stopPropagation(); if (audio.paused) play(); else pause(); });
+  vol.addEventListener("input", function(){ pref.vol = +vol.value; if (!ducked) audio.volume = pref.vol; store(); });
+  xb.addEventListener("click", function(){ pref.min = true; box.classList.add("min"); store(); });
+  box.addEventListener("dblclick", function(){ if (pref.min) { pref.min = false; box.classList.remove("min"); store(); } });
+  audio.addEventListener("play", setUI); audio.addEventListener("pause", setUI);
+  // On last time: start with the first click anywhere (browsers need one).
+  if (pref.on) {
+    var first = function(){ document.removeEventListener("pointerdown", first, true); if (pref.on && audio.paused) play(); };
+    document.addEventListener("pointerdown", first, true);
+  } else {
+    var hint = document.createElement("div"); hint.className = "mp-hint"; hint.textContent = "♪ Press play for the theme";
+    document.body.appendChild(hint);
+    setTimeout(function(){ hint.style.opacity = "0"; setTimeout(function(){ hint.remove(); }, 500); }, 5000);
+  }
+  // Fade under the trailer (and back after).
+  function fadeTo(target, ms){
+    var from = audio.volume, t0 = performance.now();
+    function f(now){ var a = Math.min(1, (now - t0) / ms); audio.volume = from + (target - from) * a; if (a < 1) requestAnimationFrame(f); }
+    requestAnimationFrame(f);
+  }
+  document.addEventListener("play", function(e){ if (e.target && e.target.id === "trailerVid" && !audio.paused) { ducked = true; fadeTo(0, 500); } }, true);
+  ["pause", "ended"].forEach(function(ev){ document.addEventListener(ev, function(e){ if (e.target && e.target.id === "trailerVid" && ducked) { ducked = false; fadeTo(pref.vol, 800); } }, true); });
+  // The equaliser.
+  var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function eq(){
+    requestAnimationFrame(eq);
+    var playing = !audio.paused;
+    for (var k = 0; k < bars.length; k++) {
+      var h = 3;
+      if (playing) {
+        if (analyser && data && !reduce) { analyser.getByteFrequencyData(data); h = 3 + (data[2 + k * 3] / 255) * 19; }
+        else h = reduce ? 10 : 4 + Math.abs(Math.sin(performance.now() / (180 + k * 37) + k)) * 16;
+      }
+      bars[k].style.height = h.toFixed(1) + "px";
+    }
+  }
+  eq();
+  window.__music = { audio: audio, play: play, pause: pause };
 })();
 </script>

@@ -383,3 +383,12 @@ The user asked for it to be easier to get.
 - **Modes:** Global, Local (depth 1-3) and Characters web, plus section chips, Orphans, and a timeline that grows the vault in creation order (Play).
 - **Tools:** fuzzy search with fly-to, a minimap, zoom/fit/fullscreen buttons, keyboard shortcuts, settings saved in the browser, and `#/gallery/<page>` deep links.
 - **Build data:** the build now gives the graph directed links (745) and each page's first-commit time (`born`).
+
+## 2026-11-30: The site's theme music
+- The user's guitar version of the Steel Ball Run opening ("SPIN") is the site's music: `Assets/spin_theme.mp3`, which the site build now copies.
+- **The player:** a floating player sits at the bottom right with play/pause, a live equaliser (Web Audio analyser), volume, and "–" to shrink it (double-click to expand). It loops.
+  - **Starting:** browsers need a click before sound, so it starts on its play button. If it was on last time, it starts on your first click anywhere.
+  - **Remembered:** on/off, volume and size are saved in the browser.
+  - **The trailer:** the music fades out while the trailer plays and back after.
+  - **On the Gallery:** it shrinks and sits beside the minimap.
+- **The trailer's soundtrack** is now the song too. `make_trailer.py` picks the song's most energetic 40 s (its finale, about 3:00 in), fades it in and out, and lays a punch on every cut. Without the song it falls back to the synthesized beat.

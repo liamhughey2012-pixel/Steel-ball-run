@@ -1,7 +1,9 @@
 """
 make_trailer.py: cuts the SPIN BATTLEGROUNDS trailer (obsidian/SpinBattles/Assets/trailer.mp4; the home page plays it)
 out of the game's own renders (obsidian/SpinBattles/Assets), with JoJo-style title cards,
-camera pushes, speed lines, letterbox bars and a synthesized beat.
+camera pushes, speed lines, letterbox bars, and the theme ("SPIN", the vault's
+Assets/spin_theme.mp3: its most energetic 40 s) with a punch on every cut (a
+synthesized beat if the song isn't there).
 
     python3 tools/make_trailer.py
 
@@ -238,6 +240,29 @@ def scene_outro(t, dur, data, seed):
 RENDER = {"intro": scene_intro, "shot": scene_shot, "char": scene_char, "card": scene_card, "outro": scene_outro}
 
 # ------------------------------------------------------------------- audio
+THEME = os.path.join(ASSETS, "spin_theme.mp3")
+
+def theme_section(total, sr):
+    # The song (if it's in the vault's Assets): its most energetic stretch,
+    # starting a few seconds early so the intro is calmer, faded in and out.
+    if not os.path.exists(THEME):
+        return None
+    raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", THEME, "-ac", "1", "-ar", str(sr), "-f", "s16le", "-"], capture_output=True).stdout
+    song = np.frombuffer(raw, np.int16).astype(np.float32) / 32768
+    n = int(total * sr)
+    if len(song) < n:
+        return None
+    sec = sr
+    energy = np.array([np.sqrt(np.mean(song[i:i + sec] ** 2)) for i in range(0, len(song) - sec, sec)])
+    window = int(total)
+    best = max(range(0, max(1, len(energy) - window)), key=lambda i: energy[i:i + window].mean())
+    start = max(0, best - 3) * sr
+    part = song[start:start + n].copy()
+    fade_in, fade_out = int(1.2 * sr), int(2.0 * sr)
+    part[:fade_in] *= np.linspace(0, 1, fade_in)
+    part[-fade_out:] *= np.linspace(1, 0, fade_out)
+    return part
+
 def soundtrack(path, total, cuts):
     sr = 44100
     n = int(total * sr)
@@ -245,6 +270,7 @@ def soundtrack(path, total, cuts):
     bpm = 120
     beat = 60 / bpm
     out = np.zeros(n, np.float32)
+    song = theme_section(total, sr)
     # A low menacing drone that swells.
     drone = 0.10 * np.sin(2 * np.pi * 55 * t) + 0.05 * np.sin(2 * np.pi * 82.5 * t + np.sin(t * 0.7))
     out += drone * np.clip(t / 3, 0, 1)
@@ -264,6 +290,19 @@ def soundtrack(path, total, cuts):
         out[i:i + m] += s.astype(np.float32)
     start = 3.2  # the beat drops after the intro
     k = 0
+    if song is not None:
+        # With the theme: the song carries it; just a punch on each cut.
+        out[:] = 0
+        for c in cuts:
+            hit(c, "impact")
+        out = song * 0.9 + out * 0.35
+        out = np.clip(out / max(1e-6, np.abs(out).max()) * 0.85, -1, 1)
+        with wave.open(path, "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(sr)
+            w.writeframes((out * 32767).astype(np.int16).tobytes())
+        return
     while start + k * beat < total - 1:
         hit(start + k * beat, "kick")
         if k % 2 == 1:
