@@ -351,6 +351,75 @@ if _G.__SpinServerRunning then
 	return
 end
 _G.__SpinServerRunning = script:GetFullName()
+
+-- Client check: every player's Spin_Client says "started" when it runs. If
+-- one never does (it didn't compile, isn't a LocalScript, is in the wrong
+-- place, or is disabled), the SERVER puts a notice on that player's screen,
+-- since Spin_Client can't. What each client reports is printed here too.
+do
+	local Players = game:GetService("Players")
+	local ok, remote = pcall(function()
+		return __require("Net").get("ClientCheck")
+	end)
+	if ok and remote then
+		local started = {}
+		local function notice(player, text, color)
+			local pg = player:FindFirstChild("PlayerGui")
+			if not pg then
+				return
+			end
+			local old = pg:FindFirstChild("SpinClientCheck")
+			if old then
+				old:Destroy()
+			end
+			local gui = Instance.new("ScreenGui")
+			gui.Name = "SpinClientCheck"
+			gui.ResetOnSpawn = false
+			gui.DisplayOrder = 100
+			local box = Instance.new("TextButton")
+			box.AnchorPoint = Vector2.new(0.5, 0)
+			box.Position = UDim2.new(0.5, 0, 0, 210)
+			box.Size = UDim2.fromOffset(700, 110)
+			box.BackgroundColor3 = color or Color3.fromRGB(120, 30, 36)
+			box.TextColor3 = Color3.fromRGB(255, 240, 210)
+			box.Font = Enum.Font.GothamBold
+			box.TextWrapped = true
+			box.TextSize = 14
+			box.Text = text .. "  (click to close)"
+			box.Parent = gui
+			box.Activated:Connect(function()
+				gui:Destroy()
+			end)
+			gui.Parent = pg
+		end
+		remote.OnServerEvent:Connect(function(player, kind, info)
+			if kind == "Started" then
+				started[player] = true
+				print("[Spin] " .. player.Name .. "'s Spin_Client started (" .. tostring(info) .. ")")
+			elseif kind == "Report" and type(info) == "string" then
+				print("[Spin] " .. player.Name .. "'s client report: " .. string.sub(info, 1, 1500))
+				if string.find(info, "PROBLEM", 1, true) then
+					notice(player, "SPIN CLIENT REPORT: " .. string.sub(info, 1, 400))
+				end
+			end
+		end)
+		local function watch(player)
+			task.delay(30, function()
+				if player.Parent and not started[player] then
+					warn("[Spin] " .. player.Name .. "'s Spin_Client never started. Open View > Output and look for a red error mentioning Spin_Client.")
+					notice(player, "SPIN_CLIENT IS NOT RUNNING, so there's no UI. Check: Spin_Client is a LocalScript (not a Script or ModuleScript) in StarterPlayer > StarterPlayerScripts, it isn't Disabled, and it holds the whole newest Spin_Client.lua. Then open View > Output and send the red error that mentions Spin_Client.")
+				end
+			end)
+		end
+		Players.PlayerAdded:Connect(watch)
+		for _, player in ipairs(Players:GetPlayers()) do
+			watch(player)
+		end
+		Players.PlayerRemoving:Connect(function(player)
+			started[player] = nil
+		end)
+	end
+end
 ''' + LOAD_PACKS + '''
 __loadPacks("server")
 game:GetService("ReplicatedStorage"):SetAttribute("SpinServerProblems", table.concat(__packProblems, "\\n"))
@@ -462,6 +531,21 @@ if _G.__SpinClientRunning then
 	return
 end
 _G.__SpinClientRunning = script:GetFullName()
+
+-- Tell the server this Spin_Client is running (if it never hears this, the
+-- server puts a "Spin_Client is not running" notice on screen).
+local function __clientCheck(kind, info)
+	task.spawn(function()
+		pcall(function()
+			local folder = game:GetService("ReplicatedStorage"):WaitForChild("SpinRemotes", 60)
+			local remote = folder and folder:WaitForChild("ClientCheck", 30)
+			if remote then
+				remote:FireServer(kind, info)
+			end
+		end)
+	end)
+end
+__clientCheck("Started", script:GetFullName())
 -- Each system starts on its own: if one fails, the rest (HUD, menus, bounty
 -- board) still work, and the Output window says what went wrong.
 local __starting, __startFailed = {}, {}
@@ -486,6 +570,25 @@ task.delay(15, function()
 		table.insert(stuck, name)
 	end
 	table.sort(stuck)
+	-- Report to the server (printed in Output there): what's stuck or
+	-- failed, and which screens exist in PlayerGui.
+	pcall(function()
+		local pg = game:GetService("Players").LocalPlayer:FindFirstChild("PlayerGui")
+		local screens, hidden = {}, 0
+		for _, g in ipairs(pg and pg:GetChildren() or {}) do
+			if g:IsA("ScreenGui") then
+				table.insert(screens, g.Name .. (g.Enabled and "" or "(off)"))
+				if not g.Enabled then
+					hidden = hidden + 1
+				end
+			end
+		end
+		local bad = #stuck > 0 or #__startFailed > 0 or #screens < 3
+		__clientCheck("Report", (bad and "PROBLEM. " or "OK. ")
+			.. (#stuck > 0 and ("Stuck: " .. table.concat(stuck, ", ") .. ". ") or "")
+			.. (#__startFailed > 0 and ("Failed: " .. table.concat(__startFailed, " | ") .. ". ") or "")
+			.. #screens .. " screens (" .. hidden .. " switched off): " .. table.concat(screens, ", "))
+	end)
 	if #stuck == 0 and #__startFailed == 0 then
 		return
 	end

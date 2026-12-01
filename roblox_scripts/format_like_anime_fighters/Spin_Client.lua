@@ -9866,7 +9866,7 @@ __modules["Net"] = function()
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
-local REMOTES = { "SpinRequest", "SpinFX", "TuskRequest", "TuskFX", "WorldFX", "Bounty", "Race", "Outfit", "Raid", "Emote", "Crew", "Quest" }
+local REMOTES = { "SpinRequest", "SpinFX", "TuskRequest", "TuskFX", "WorldFX", "Bounty", "Race", "Outfit", "Raid", "Emote", "Crew", "Quest", "ClientCheck" }
 
 local Net = {}
 local folder
@@ -22159,6 +22159,21 @@ if _G.__SpinClientRunning then
 	return
 end
 _G.__SpinClientRunning = script:GetFullName()
+
+-- Tell the server this Spin_Client is running (if it never hears this, the
+-- server puts a "Spin_Client is not running" notice on screen).
+local function __clientCheck(kind, info)
+	task.spawn(function()
+		pcall(function()
+			local folder = game:GetService("ReplicatedStorage"):WaitForChild("SpinRemotes", 60)
+			local remote = folder and folder:WaitForChild("ClientCheck", 30)
+			if remote then
+				remote:FireServer(kind, info)
+			end
+		end)
+	end)
+end
+__clientCheck("Started", script:GetFullName())
 -- Each system starts on its own: if one fails, the rest (HUD, menus, bounty
 -- board) still work, and the Output window says what went wrong.
 local __starting, __startFailed = {}, {}
@@ -22183,6 +22198,25 @@ task.delay(15, function()
 		table.insert(stuck, name)
 	end
 	table.sort(stuck)
+	-- Report to the server (printed in Output there): what's stuck or
+	-- failed, and which screens exist in PlayerGui.
+	pcall(function()
+		local pg = game:GetService("Players").LocalPlayer:FindFirstChild("PlayerGui")
+		local screens, hidden = {}, 0
+		for _, g in ipairs(pg and pg:GetChildren() or {}) do
+			if g:IsA("ScreenGui") then
+				table.insert(screens, g.Name .. (g.Enabled and "" or "(off)"))
+				if not g.Enabled then
+					hidden = hidden + 1
+				end
+			end
+		end
+		local bad = #stuck > 0 or #__startFailed > 0 or #screens < 3
+		__clientCheck("Report", (bad and "PROBLEM. " or "OK. ")
+			.. (#stuck > 0 and ("Stuck: " .. table.concat(stuck, ", ") .. ". ") or "")
+			.. (#__startFailed > 0 and ("Failed: " .. table.concat(__startFailed, " | ") .. ". ") or "")
+			.. #screens .. " screens (" .. hidden .. " switched off): " .. table.concat(screens, ", "))
+	end)
 	if #stuck == 0 and #__startFailed == 0 then
 		return
 	end
