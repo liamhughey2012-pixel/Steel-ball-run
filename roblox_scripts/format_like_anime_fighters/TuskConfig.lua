@@ -115,6 +115,32 @@ TuskConfig.Ultimate = {
 }
 
 ---------------------------------------------------------------------------
+-- BATTLE AWAKENING (every character): ult meter full + G = AWAKEN (a shout,
+-- then a buffed state); G again while awake fires the Ultimate as the
+-- finisher and ends it. NPC Stand users fire their ult straight away.
+---------------------------------------------------------------------------
+TuskConfig.BattleAwakening = {
+	Enabled = true,
+	ShoutTime = 1.2, -- the shout: locked in place, can't be hit
+	Duration = 45, -- seconds awake after the shout
+	DamageMultiplier = 1.2, -- all damage you deal
+	CooldownMultiplier = 0.6, -- ability cooldowns
+	SpeedMultiplier = 1.12, -- walk speed
+	RegenPerSecond = 1.5, -- health per second
+	-- Acts that keep the old G (their ult is already an awakening, a
+	-- transformation or something you ride / pilot):
+	--   1-3 Johnny's Tusk evolution, 33 Love Train, 37 C-Moon (pilot),
+	--   38 Made in Heaven (universe reset), 43 Young Joseph's plane.
+	Exclude = { 1, 2, 3, 33, 37, 38, 43 },
+	-- Optional own shout per act (default: "<NAME> AWAKENS!").
+	Lines = {
+		[5] = "THE GOLDEN SPIN AWAKENS!",
+		[13] = "DIRTY DEEDS, DONE DIRT CHEAP!",
+		[21] = "THIS IS MY TRUE POWER!",
+	},
+}
+
+---------------------------------------------------------------------------
 -- Stand models from the Roblox Creator Store / your inventory.
 -- AssetId = 0 keeps the built-in procedural Stand for that Act.
 -- Height = how tall the Stand is in studs. Rotation fixes a model that

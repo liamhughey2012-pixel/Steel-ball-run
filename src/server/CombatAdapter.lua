@@ -231,6 +231,18 @@ function Adapter.applyStun(humanoid, duration)
 	return true
 end
 
+-- End a stun now (EVASIVE), with a moment where no new stun can land.
+function Adapter.clearStun(humanoid, immunity)
+	local state = stunState[humanoid] or { token = 0, immuneUntil = 0 }
+	stunState[humanoid] = state
+	state.token = state.token + 1
+	state.immuneUntil = os.clock() + (immunity or 0)
+	if humanoid.Parent then
+		humanoid.Parent:SetAttribute(Adapter.Settings.StunAttribute, nil)
+	end
+	Adapter.setMoveModifier(humanoid, "Stun", nil)
+end
+
 -- A number that's real (not NaN, not infinite).
 local function finite(x)
 	return type(x) == "number" and x == x and x > -1e7 and x < 1e7
@@ -423,6 +435,10 @@ function Adapter.dealHit(attackerPlayer, targetCharacter, info)
 	if (targetCharacter:GetAttribute("PalmAwakenUntil") or 0) > shopNow then
 		damage = damage * (targetCharacter:GetAttribute("PalmResist") or 1)
 	end
+	-- Battle awakening (G at full meter): more damage.
+	if attackerCharacter and attackerCharacter:GetAttribute("Awakened") then
+		damage = damage * (attackerCharacter:GetAttribute("AwakenDamage") or 1)
+	end
 	-- Gyro's Spin boost (a Steel Ball bought in the shop).
 	if attackerCharacter and (attackerCharacter:GetAttribute("SpinBoostUntil") or 0) > shopNow then
 		damage = damage * (attackerCharacter:GetAttribute("SpinBoostDamage") or 1)
@@ -474,6 +490,29 @@ function Adapter.dealHit(attackerPlayer, targetCharacter, info)
 	local knockback = info.Knockback * (blocked and s.BlockKnockbackMultiplier or 1)
 	if attackerCharacter and (attackerCharacter:GetAttribute("HustleDamageUntil") or 0) > workspace:GetServerTimeNow() then
 		knockback = knockback * (attackerCharacter:GetAttribute("HustleKnockback") or 1)
+	end
+	-- Battlegrounds finishers (BGCombat): the 4th M1 with Space held is an
+	-- UPPERCUT (launched up, stunned: follow them), in the air a DOWNSLAM
+	-- (driven into the ground). Blocked hits stay normal.
+	local finisher = attackerCharacter and not blocked and (attackerCharacter:GetAttribute("BGFinisherUntil") or 0) > workspace:GetServerTimeNow()
+		and attackerCharacter:GetAttribute("BGFinisher")
+	if finisher == "Uppercut" or finisher == "Downslam" then
+		local bg = TuskConfig.BGCombat or {}
+		local copy = {}
+		for k, v in pairs(info) do
+			copy[k] = v
+		end
+		info = copy
+		info.Finisher = finisher
+		if finisher == "Uppercut" then
+			knockback = bg.UppercutPush or 6
+			info.Launch = bg.UppercutLaunch or 62
+			info.Stun = math.max(info.Stun or 0, bg.UppercutStun or 1)
+		else
+			knockback = 0
+			info.Launch = nil
+			info.Stun = math.max(info.Stun or 0, bg.DownslamStun or 1)
+		end
 	end
 	local untouched = type(keep) == "number" and keep <= 0 and info.Source ~= "LoveTrainMisfortune"
 	if untouched then

@@ -162,6 +162,21 @@ TuskConfig.Awakening = {
 	Speed = 110, Range = 180,
 	Stun = 0.7, Knockback = 55, Launch = 25,
 }
+TuskConfig.BattleAwakening = {
+	Enabled = true,
+	ShoutTime = 1.2, 
+	Duration = 45, 
+	DamageMultiplier = 1.2, 
+	CooldownMultiplier = 0.6, 
+	SpeedMultiplier = 1.12, 
+	RegenPerSecond = 1.5, 
+	Exclude = { 1, 2, 3, 33, 37, 38, 43 },
+	Lines = {
+		[5] = "THE GOLDEN SPIN AWAKENS!",
+		[13] = "DIRTY DEEDS, DONE DIRT CHEAP!",
+		[21] = "THIS IS MY TRUE POWER!",
+	},
+}
 TuskConfig.Blackmore = {
 	M1 = { 
 		Interval = 0.28, ResetAfter = 1.1, EndLag = 0.8, Windup = 0.08,
@@ -1928,6 +1943,156 @@ end
 return ArrowService
 end
 
+__modules["BattleAwakening"] = function()
+
+
+local Shared = nil 
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
+
+local BattleAwakening = {}
+
+local function cfg()
+	return TuskConfig.BattleAwakening or {}
+end
+
+function BattleAwakening.applies(player, state)
+	local c = cfg()
+	if c.Enabled == false or typeof(player) ~= "Instance" or state.IsBot or not state.Act then
+		return false
+	end
+	for _, act in ipairs(c.Exclude or {}) do
+		if act == state.Act then
+			return false
+		end
+	end
+	return true
+end
+
+function BattleAwakening.stop(S, player, state, reason)
+	local a = state.BattleAwake
+	if not a then
+		return
+	end
+	state.BattleAwake = nil
+	local character = a.Character
+	if character then
+		for _, name in ipairs({ "Awakened", "AwakenUntil", "AwakenDamage", "AwakenCooldown" }) do
+			character:SetAttribute(name, nil)
+		end
+		if a.SetIFrames and character:GetAttribute("IFrames") == true then
+			character:SetAttribute("IFrames", nil)
+		end
+		local humanoid = character:FindFirstChildOfClass("Humanoid")
+		if humanoid then
+			S.Adapter.setMoveModifier(humanoid, "BattleAwaken", nil)
+		end
+	end
+	if typeof(player) == "Instance" and (player:GetAttribute("TuskUltNoGainUntil") or 0) >= (a.Until or 0) - 0.01 then
+		player:SetAttribute("TuskUltNoGainUntil", nil)
+	end
+	S.fx("BattleAwaken", { Phase = "End", Character = character, Reason = reason })
+end
+
+function BattleAwakening.start(S, player, state)
+	local c = cfg()
+	if S.isBusy(state) or state.Charging then
+		return false
+	end
+	local character, humanoid = S.Adapter.getAlive(player)
+	if not character then
+		return false
+	end
+	if not S.spendUlt(player) then
+		return false
+	end
+	local now = workspace:GetServerTimeNow()
+	local shout, duration = c.ShoutTime or 1.2, c.Duration or 45
+	local untilT = now + shout + duration
+	local token = {}
+	local a = { Token = token, Until = untilT, Character = character, Act = state.Act, Life = state.Life }
+	state.BattleAwake = a
+	player:SetAttribute("TuskUltNoGainUntil", untilT) 
+	character:SetAttribute("Awakened", true)
+	character:SetAttribute("AwakenUntil", untilT)
+	character:SetAttribute("AwakenDamage", c.DamageMultiplier or 1.2)
+	character:SetAttribute("AwakenCooldown", c.CooldownMultiplier or 0.6)
+	S.lock(state, shout)
+	if character:GetAttribute("IFrames") ~= true then
+		character:SetAttribute("IFrames", true)
+		a.SetIFrames = true
+	end
+	local lines = c.Lines or {}
+	S.fx("BattleAwaken", { Phase = "Shout", Character = character, Act = state.Act, Line = lines[state.Act], Shout = shout, Until = untilT })
+	task.delay(shout, function()
+		if state.BattleAwake ~= a then
+			return
+		end
+		if a.SetIFrames and character:GetAttribute("IFrames") == true then
+			character:SetAttribute("IFrames", nil)
+		end
+		a.SetIFrames = nil
+		if humanoid.Parent then
+			S.Adapter.setMoveModifier(humanoid, "BattleAwaken", c.SpeedMultiplier or 1.12)
+		end
+	end)
+	task.spawn(function()
+		local step = 0.5
+		while state.BattleAwake == a do
+			task.wait(step)
+			if state.BattleAwake ~= a then
+				return
+			end
+			if workspace:GetServerTimeNow() >= untilT then
+				BattleAwakening.stop(S, player, state, "Timeout")
+				return
+			end
+			if humanoid.Parent and humanoid.Health > 0 then
+				humanoid.Health = math.min(humanoid.MaxHealth, humanoid.Health + (c.RegenPerSecond or 1.5) * step)
+			end
+		end
+	end)
+	return true
+end
+
+function BattleAwakening.takeFinisher(S, player, state)
+	local a = state and state.BattleAwake
+	if not (a and a.Finisher) then
+		return false
+	end
+	a.Finisher = nil
+	BattleAwakening.stop(S, player, state, "Finisher")
+	if typeof(player) == "Instance" then
+		player:SetAttribute("TuskUltNoGainUntil", workspace:GetServerTimeNow() + (TuskConfig.Ultimate.NoGainAfterUse or 10))
+	end
+	return true
+end
+
+function BattleAwakening.onUltimate(S, player, state, aim, module)
+	if not BattleAwakening.applies(player, state) then
+		return false
+	end
+	local a = state.BattleAwake
+	if not a then
+		BattleAwakening.start(S, player, state)
+		return true
+	end
+	if S.isBusy(state) then
+		return true
+	end
+	a.Finisher = true
+	local ok, err = pcall(module.Ultimate, S, player, state, aim)
+	if state.BattleAwake == a then
+		a.Finisher = nil 
+	end
+	if not ok then
+		warn("[Spin] Awakening finisher failed: " .. tostring(err))
+	end
+	return true
+end
+
+return BattleAwakening
+end
+
 __modules["Blockify"] = function()
 
 
@@ -3679,6 +3844,9 @@ function Adapter.dealHit(attackerPlayer, targetCharacter, info)
 	end
 	if (targetCharacter:GetAttribute("PalmAwakenUntil") or 0) > shopNow then
 		damage = damage * (targetCharacter:GetAttribute("PalmResist") or 1)
+	end
+	if attackerCharacter and attackerCharacter:GetAttribute("Awakened") then
+		damage = damage * (attackerCharacter:GetAttribute("AwakenDamage") or 1)
 	end
 	if attackerCharacter and (attackerCharacter:GetAttribute("SpinBoostUntil") or 0) > shopNow then
 		damage = damage * (attackerCharacter:GetAttribute("SpinBoostDamage") or 1)
@@ -18206,6 +18374,7 @@ local Adapter = __require("CombatAdapter")
 local Cooldowns = __require("CooldownService")
 local Projectiles = __require("ProjectileService")
 local Hitbox = __require("TuskHitbox")
+local BattleAwakening = __require("BattleAwakening")
 
 local Request = Net.get("TuskRequest")
 local FX = Net.get("TuskFX")
@@ -18267,6 +18436,9 @@ function TuskService.startCooldown(player, state, name, seconds, slot)
 	seconds = seconds * (character and character:GetAttribute("CorpseCooldown") or 1)
 	if character and (character:GetAttribute("SpinBoostUntil") or 0) > workspace:GetServerTimeNow() then
 		seconds = seconds * (character:GetAttribute("SpinBoostCooldown") or 1)
+	end
+	if character and character:GetAttribute("Awakened") then
+		seconds = seconds * (character:GetAttribute("AwakenCooldown") or 1)
 	end
 	Cooldowns.start(player, cooldownKey(state, name), seconds)
 	TuskService.tell(player, "Cooldown", { Slot = slot, Duration = seconds })
@@ -18334,6 +18506,9 @@ function TuskService.addUlt(player, amount)
 end
 
 function TuskService.spendUlt(player)
+	if BattleAwakening.takeFinisher(TuskService, player, states[player]) then
+		return true
+	end
 	local max = TuskConfig.Ultimate.MaxMeter
 	if (player:GetAttribute("TuskUlt") or 0) < max then
 		TuskService.tell(player, "Denied", { Reason = "UltNotReady" })
@@ -18559,6 +18734,7 @@ end
 
 local function cleanupAct(player, state)
 	state.Life = state.Life + 1
+	BattleAwakening.stop(TuskService, player, state, "Reset")
 	if Defense then
 		Defense.release(player, state)
 	end
@@ -18819,6 +18995,9 @@ local function onRequest(player, action, a, b, c)
 		end
 		if state.Sneaking then
 			Sneak.exit(player, state, true)
+		end
+		if BattleAwakening.onUltimate(TuskService, player, state, a, module) then
+			return
 		end
 		module.Ultimate(TuskService, player, state, a)
 	end

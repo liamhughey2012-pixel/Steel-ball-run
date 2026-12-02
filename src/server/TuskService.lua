@@ -31,6 +31,7 @@ local Adapter = require(script.Parent.CombatAdapter)
 local Cooldowns = require(script.Parent.CooldownService)
 local Projectiles = require(script.Parent.ProjectileService)
 local Hitbox = require(script.Parent.TuskHitbox)
+local BattleAwakening = require(script.Parent.BattleAwakening)
 
 local Request = Net.get("TuskRequest")
 local FX = Net.get("TuskFX")
@@ -98,6 +99,10 @@ function TuskService.startCooldown(player, state, name, seconds, slot)
 	-- Gyro's Spin boost (a Steel Ball bought in the shop).
 	if character and (character:GetAttribute("SpinBoostUntil") or 0) > workspace:GetServerTimeNow() then
 		seconds = seconds * (character:GetAttribute("SpinBoostCooldown") or 1)
+	end
+	-- Battle awakening: faster cooldowns.
+	if character and character:GetAttribute("Awakened") then
+		seconds = seconds * (character:GetAttribute("AwakenCooldown") or 1)
 	end
 	Cooldowns.start(player, cooldownKey(state, name), seconds)
 	TuskService.tell(player, "Cooldown", { Slot = slot, Duration = seconds })
@@ -172,6 +177,10 @@ function TuskService.addUlt(player, amount)
 end
 
 function TuskService.spendUlt(player)
+	-- The awakening's finisher (the meter was spent on awakening).
+	if BattleAwakening.takeFinisher(TuskService, player, states[player]) then
+		return true
+	end
 	local max = TuskConfig.Ultimate.MaxMeter
 	if (player:GetAttribute("TuskUlt") or 0) < max then
 		TuskService.tell(player, "Denied", { Reason = "UltNotReady" })
@@ -417,6 +426,7 @@ end
 ---------------------------------------------------------------------------
 local function cleanupAct(player, state)
 	state.Life = state.Life + 1
+	BattleAwakening.stop(TuskService, player, state, "Reset")
 	if Defense then
 		Defense.release(player, state)
 	end
@@ -697,6 +707,10 @@ local function onRequest(player, action, a, b, c)
 		end
 		if state.Sneaking then
 			Sneak.exit(player, state, true)
+		end
+		-- Battle awakening: G awakens first; G again fires the Ultimate.
+		if BattleAwakening.onUltimate(TuskService, player, state, a, module) then
+			return
 		end
 		module.Ultimate(TuskService, player, state, a)
 	end

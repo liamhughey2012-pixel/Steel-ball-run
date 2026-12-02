@@ -59,6 +59,32 @@ TuskConfig.Defense = {
 }
 
 ---------------------------------------------------------------------------
+-- Battlegrounds combat feel (every character): finisher variants, Evasive,
+-- dash-cancel cooldown. (Block, perfect block and dashes: Defense above.)
+---------------------------------------------------------------------------
+TuskConfig.BGCombat = {
+	-- FINISHERS: the 4th M1 of a combo, with Space held = UPPERCUT, in the
+	-- air = DOWNSLAM. (The plain 4th hit stays the character's own finisher.)
+	FinisherWindow = 0.8, -- seconds after the 4th M1 press its hits use the variant
+	ComboReset = 1.2, -- for characters that keep their own combo count
+	UppercutLaunch = 62, UppercutPush = 6, UppercutStun = 1.0, -- launched up, stunned: follow up in the air
+	DownslamSpeed = 90, DownslamStun = 1.0, -- driven into the ground, knocked down
+	-- EVASIVE (E): a 0-100 meter (the "Evasive" attribute) that fills as you
+	-- take hits; when full, breaks you out of a stun or combo.
+	EvasiveKey = { Keyboard = Enum.KeyCode.E, Gamepad = Enum.KeyCode.ButtonL3 },
+	EvasiveMax = 100,
+	EvasivePerHit = 8, -- meter per hit taken (not blocked)
+	EvasiveRegen = 1.5, -- meter per second on its own
+	EvasiveComboWindow = 1.2, -- usable while stunned or this long after a hit
+	EvasiveIFrames = 0.6, -- can't be hit for this long
+	EvasiveStunImmunity = 0.8, -- no new stun for this long after breaking out
+	EvasiveRadius = 12, EvasivePush = 45, EvasiveLift = 12, -- nearby attackers are pushed off
+	NPCEvasiveChance = 0.2, -- per check (4 a second) while an NPC is stunned with a full meter
+	-- DASH-CANCEL: a dash during your own M1 recovery cuts it short (once per this long).
+	DashCancelCooldown = 2.5,
+}
+
+---------------------------------------------------------------------------
 -- Act selection / progression
 ---------------------------------------------------------------------------
 TuskConfig.Progression = {
@@ -111,6 +137,32 @@ TuskConfig.Ultimate = {
 	-- An ultimate's own hits (and anything else for this long after using
 	-- it) give NO meter back, so one ultimate can't pay for the next.
 	NoGainAfterUse = 10,
+}
+
+---------------------------------------------------------------------------
+-- BATTLE AWAKENING (every character): ult meter full + G = AWAKEN (a shout,
+-- then a buffed state); G again while awake fires the Ultimate as the
+-- finisher and ends it. NPC Stand users fire their ult straight away.
+---------------------------------------------------------------------------
+TuskConfig.BattleAwakening = {
+	Enabled = true,
+	ShoutTime = 1.2, -- the shout: locked in place, can't be hit
+	Duration = 45, -- seconds awake after the shout
+	DamageMultiplier = 1.2, -- all damage you deal
+	CooldownMultiplier = 0.6, -- ability cooldowns
+	SpeedMultiplier = 1.12, -- walk speed
+	RegenPerSecond = 1.5, -- health per second
+	-- Acts that keep the old G (their ult is already an awakening, a
+	-- transformation or something you ride / pilot):
+	--   1-3 Johnny's Tusk evolution, 33 Love Train, 37 C-Moon (pilot),
+	--   38 Made in Heaven (universe reset), 43 Young Joseph's plane.
+	Exclude = { 1, 2, 3, 33, 37, 38, 43 },
+	-- Optional own shout per act (default: "<NAME> AWAKENS!").
+	Lines = {
+		[5] = "THE GOLDEN SPIN AWAKENS!",
+		[13] = "DIRTY DEEDS, DONE DIRT CHEAP!",
+		[21] = "THIS IS MY TRUE POWER!",
+	},
 }
 
 ---------------------------------------------------------------------------
