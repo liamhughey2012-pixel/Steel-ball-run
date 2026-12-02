@@ -57,6 +57,7 @@ local Adapter = require(script.Parent.CombatAdapter)
 local Cooldowns = require(script.Parent.CooldownService)
 local Projectiles = require(script.Parent.ProjectileService)
 local Hitbox = require(script.Parent.TuskHitbox)
+local BattleAwakening = require(script.Parent.BattleAwakening)
 
 local Request = Net.get("TuskRequest")
 local FX = Net.get("TuskFX")
@@ -71,6 +72,7 @@ TuskService.States = states -- (read-only use: who owns a character, e.g. NPC pe
 local rate = {}
 local actModules = {}
 local Defense -- DefenseService (block / dash), loaded in init
+local BGCombat -- battlegrounds finishers + Evasive, loaded in init
 local Sneak -- set in init (circular dependency)
 
 local RATE_LIMIT = 24 -- requests per second
@@ -124,6 +126,10 @@ function TuskService.startCooldown(player, state, name, seconds, slot)
 	-- Gyro's Spin boost (a Steel Ball bought in the shop).
 	if character and (character:GetAttribute("SpinBoostUntil") or 0) > workspace:GetServerTimeNow() then
 		seconds = seconds * (character:GetAttribute("SpinBoostCooldown") or 1)
+	end
+	-- Battle awakening: faster cooldowns.
+	if character and character:GetAttribute("Awakened") then
+		seconds = seconds * (character:GetAttribute("AwakenCooldown") or 1)
 	end
 	Cooldowns.start(player, cooldownKey(state, name), seconds)
 	TuskService.tell(player, "Cooldown", { Slot = slot, Duration = seconds })
@@ -198,6 +204,10 @@ function TuskService.addUlt(player, amount)
 end
 
 function TuskService.spendUlt(player)
+	-- The awakening's finisher (the meter was spent on awakening).
+	if BattleAwakening.takeFinisher(TuskService, player, states[player]) then
+		return true
+	end
 	local max = TuskConfig.Ultimate.MaxMeter
 	if (player:GetAttribute("TuskUlt") or 0) < max then
 		TuskService.tell(player, "Denied", { Reason = "UltNotReady" })
@@ -443,6 +453,7 @@ end
 ---------------------------------------------------------------------------
 local function cleanupAct(player, state)
 	state.Life = state.Life + 1
+	BattleAwakening.stop(TuskService, player, state, "Reset")
 	if Defense then
 		Defense.release(player, state)
 	end
@@ -677,6 +688,12 @@ local function onRequest(player, action, a, b, c)
 	elseif action == "Dash" then
 		Defense.dash(player, state, a)
 		return
+	elseif action == "Evasive" then
+		-- (Works while stunned: that's the point. BGCombat checks the meter.)
+		if BGCombat then
+			BGCombat.evasive(player, state)
+		end
+		return
 	end
 	-- Attacking drops the block.
 	if action == "M1" or action == "Ultimate" or (action == "Ability" and b ~= "Release") then
@@ -701,6 +718,11 @@ local function onRequest(player, action, a, b, c)
 			-- Everyone else ambushes: out of sneak, the first hit does extra damage.
 			Sneak.ambush(player, state)
 			module.M1(TuskService, player, state, a)
+		elseif BGCombat then
+			-- b: "Up" (Space held) / "Air": the 4th hit becomes an uppercut / downslam.
+			BGCombat.m1(player, state, b, function()
+				module.M1(TuskService, player, state, a)
+			end)
 		else
 			module.M1(TuskService, player, state, a)
 		end
@@ -723,6 +745,10 @@ local function onRequest(player, action, a, b, c)
 		end
 		if state.Sneaking then
 			Sneak.exit(player, state, true)
+		end
+		-- Battle awakening: G awakens first; G again fires the Ultimate.
+		if BattleAwakening.onUltimate(TuskService, player, state, a, module) then
+			return
 		end
 		module.Ultimate(TuskService, player, state, a)
 	end
@@ -877,6 +903,8 @@ function TuskService.init()
 	Defense = require(script.Parent.DefenseService)
 	Defense.init(TuskService)
 	TuskService.Defense = Defense
+	BGCombat = require(script.Parent.BGCombat)
+	BGCombat.init(TuskService)
 	-- Tell every client which characters this server can actually play (each
 	-- non-Johnny character is an optional script), so the menu can say so.
 	local installed, seen = {}, {}

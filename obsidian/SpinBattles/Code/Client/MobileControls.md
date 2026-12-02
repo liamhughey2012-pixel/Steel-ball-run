@@ -84,6 +84,7 @@ local CONFIG = {
 		Corpse = { -176, -266, 52 },
 		Block = { -350, -52, 54 },
 		Dash = { -352, -128, 54 },
+		Evasive = { -340, -200, 46 }, -- EVADE (battlegrounds Evasive, when the meter is full)
 	},
 	Menu = { -14, 232, 44 }, -- the T button: from the TOP-right corner (under OUTFITS, VFX, RAID, POSES, TUSK ACTS and CREW)
 	-- Aim assist (touch only).
@@ -100,6 +101,7 @@ local CONFIG = {
 		Ready = Color3.fromRGB(255, 214, 90),
 		Block = Color3.fromRGB(110, 170, 230),
 		Dash = Color3.fromRGB(150, 230, 170),
+		Evasive = Color3.fromRGB(235, 245, 255),
 		Corpse = Color3.fromRGB(255, 214, 110),
 		Menu = Color3.fromRGB(196, 150, 96),
 	},
@@ -424,6 +426,11 @@ function MobileControls.build()
 	makeButton("Dash", "DASH", CONFIG.Colors.Dash, function()
 		request("Dash", moveDirection())
 	end)
+	makeButton("Evasive", "EVADE", CONFIG.Colors.Evasive, function()
+		request("Evasive")
+	end)
+	buttons.Evasive.Label.Size = UDim2.fromScale(0.8, 0.3)
+	buttons.Evasive.Label.Position = UDim2.fromScale(0.1, 0.35)
 	buttons.Block.Label.Size = UDim2.fromScale(0.74, 0.34)
 	buttons.Block.Label.Position = UDim2.fromScale(0.13, 0.33)
 	buttons.Dash.Label.Size = UDim2.fromScale(0.74, 0.34)
@@ -561,6 +568,12 @@ function MobileControls.step(dt, act)
 	end
 	-- V only while carrying a corpse part.
 	buttons.Corpse.Button.Visible = character ~= nil and character:GetAttribute("CorpseParts") ~= nil
+	-- EVADE lights up when the Evasive meter is full.
+	local evade = buttons.Evasive
+	if evade then
+		local full = character ~= nil and (character:GetAttribute("Evasive") or 0) >= ((TuskConfig.BGCombat or {}).EvasiveMax or 100)
+		evade.Stroke.Transparency = full and 0 or 0.75
+	end
 	-- Pressed look.
 	for _, entry in pairs(buttons) do
 		entry.Button.BackgroundTransparency = entry.Down and 0.05 or CONFIG.PlateTransparency

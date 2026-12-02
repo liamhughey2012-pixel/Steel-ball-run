@@ -12,7 +12,7 @@ updated: 2026-11-22
 | **Put it in** | `StarterPlayer › StarterPlayerScripts › SpinClient` |
 | **Exact name** | `DefenseClient` (capitals matter) |
 
-**What it does:** Block and Dash on the client, for every character: input: hold F (controller L2) to block, Q (controller R2) to dash, on-screen buttons on mobile. Intents only: the server decides. DASH: when the server grants it, this client moves its own character (smooth, and it replicates). Everyone sees a dust burst, a wind ring, body-shaped afterimages in the character's colour, wind streaks, a landing puff and a dash pose (forward / back / left / right); speed lines for the dasher. A dash that cancels an attack flashes white. PERFECT DODGE: a gold ghost and "PERFECT DODGE", a blue slowed-down flash and COUNTER READY for the dodger. BLOCK: anyone blocking braces into a guard pose (and sags into a weak guard when the guard bar is low). A curved barrier of glowing tiles in their character's colour builds in front of them; it shimmers, its tiles darken, flicker and crack red as the guard bar drains, and it scatters away on release. A blocked hit makes them recoil, lights the tile it struck, sends a ripple across the barrier and throws sparks. PERFECT BLOCK: gold flash and "PERFECT!" on the defender, the attacker reels. GUARD BREAK: the shield shatters, "GUARD BREAK" and a stagger. the popup words are in the bounty board's style (UI.UITheme): tilted Bangers with a chunky dark-wood outline. The mobile BLOCK / DASH buttons are ContextActionService's own.
+**What it does:** Block and Dash on the client, for every character: input: hold F (controller L2) to block, Q (controller R2) to dash, on-screen buttons on mobile. Intents only: the server decides. DASH: when the server grants it, this client moves its own character (smooth, and it replicates). Everyone sees a dust burst, a wind ring, body-shaped afterimages in the character's colour, wind streaks, a landing puff and a dash pose (forward / back / left / right); speed lines for the dasher. A dash that cancels an attack flashes white. PERFECT DODGE: a gold ghost and "PERFECT DODGE", a blue slowed-down flash and COUNTER READY for the dodger. BLOCK: anyone blocking braces into a guard pose (and sags into a weak guard when the guard bar is low). A curved barrier of glowing tiles in their character's colour builds in front of them; it shimmers, its tiles darken, flicker and crack red as the guard bar drains, and it scatters away on release. A blocked hit makes them recoil, lights the tile it struck, sends a ripple across the barrier and throws sparks. BATTLEGROUNDS: E (controller L3) is EVASIVE (BGCombat on the server); a DOWNSLAM leaves a crater of rocks and a dust ring, an UPPERCUT a white upward streak, EVASIVE a white burst ring and "EVASIVE!". PERFECT BLOCK: gold flash and "PERFECT!" on the defender, the attacker reels. GUARD BREAK: the shield shatters, "GUARD BREAK" and a stagger. the popup words are in the bounty board's style (UI.UITheme): tilted Bangers with a chunky dark-wood outline. The mobile BLOCK / DASH buttons are ContextActionService's own.
 
 ## How to add it
 1. In Studio's Explorer, find **SpinClient** (StarterPlayer › StarterPlayerScripts › SpinClient).
@@ -43,6 +43,9 @@ Back to [[Where To Put Code]]
 	    tiles darken, flicker and crack red as the guard bar drains, and it
 	    scatters away on release. A blocked hit makes them recoil, lights the
 	    tile it struck, sends a ripple across the barrier and throws sparks.
+	  * BATTLEGROUNDS: E (controller L3) is EVASIVE (BGCombat on the server);
+	    a DOWNSLAM leaves a crater of rocks and a dust ring, an UPPERCUT a white
+	    upward streak, EVASIVE a white burst ring and "EVASIVE!".
 	  * PERFECT BLOCK: gold flash and "PERFECT!" on the defender, the attacker
 	    reels. GUARD BREAK: the shield shatters, "GUARD BREAK" and a stagger.
 	  * the popup words are in the bounty board's style (UI.UITheme): tilted
@@ -595,6 +598,112 @@ local function onGuardBreak(data)
 end
 
 ---------------------------------------------------------------------------
+-- Battlegrounds finishers and EVASIVE (BGCombat on the server)
+---------------------------------------------------------------------------
+local DUST = Color3.fromRGB(196, 170, 130)
+local ROCK = Color3.fromRGB(120, 104, 86)
+local EVADE = Color3.fromRGB(235, 245, 255)
+
+local function involved(data)
+	local mine = player.Character
+	return mine ~= nil and (data.Victim == mine or data.Attacker == mine or data.Character == mine)
+end
+
+-- DOWNSLAM: a crater of tipped-up rocks, a dust ring and a heavy thud.
+local function onSlam(data)
+	local victim = data.Victim
+	local root = victim and victim:FindFirstChild("HumanoidRootPart")
+	local pos = root and root.Position or data.Position
+	if typeof(pos) ~= "Vector3" then
+		return
+	end
+	local ground = pos - Vector3.new(0, 3, 0)
+	local hit = workspace:Raycast(pos, Vector3.new(0, -14, 0), (function()
+		local rp = RaycastParams.new()
+		rp.FilterType = Enum.RaycastFilterType.Exclude
+		rp.FilterDescendantsInstances = { victim, data.Attacker }
+		return rp
+	end)())
+	if hit then
+		ground = hit.Position
+	end
+	local rocks = {}
+	for i = 1, 8 do
+		local a = i / 8 * math.pi * 2
+		local size = 1 + (i % 3) * 0.5
+		local cf = CFrame.new(ground + Vector3.new(math.cos(a) * 3.6, 0.2, math.sin(a) * 3.6))
+			* CFrame.Angles(0, -a, 0) * CFrame.Angles(0, 0, math.rad(35))
+		table.insert(rocks, VFXLib.part({ Size = Vector3.new(size, size * 0.7, size), CFrame = cf, Color = ROCK, Material = Enum.Material.Slate }))
+	end
+	VFXLib.shockwave(CFrame.new(ground + Vector3.new(0, 0.2, 0)), { Color = DUST, Radius = 9, Width = 0.8, Duration = 0.4 })
+	VFXLib.burst(ground + Vector3.new(0, 0.5, 0), { Count = 26, Color = DUST, Speed = 22, Lifetime = 0.6 })
+	VFXLib.sound(sounds.Finisher, ground, 0.7, 0.7)
+	if victim then
+		TuskAnimation.play(victim, "GuardBreak")
+	end
+	if involved(data) then
+		CameraFX.shake(0.7, 0.35)
+	end
+	VFXLib.animate(1.6, function(a)
+		local fade = math.max(0, (a - 0.6) / 0.4)
+		for _, r in ipairs(rocks) do
+			r.Transparency = fade
+		end
+	end, function()
+		for _, r in ipairs(rocks) do
+			r:Destroy()
+		end
+	end)
+end
+
+-- UPPERCUT: an upward streak and burst.
+local function onUppercut(data)
+	local victim = data.Victim
+	local root = victim and victim:FindFirstChild("HumanoidRootPart")
+	local pos = root and root.Position or data.Position
+	if typeof(pos) ~= "Vector3" then
+		return
+	end
+	VFXLib.burst(pos, { Count = 18, Color = Color3.new(1, 1, 1), Speed = 30, Lifetime = 0.4, Direction = Vector3.new(0, 1, 0), Spread = 25 })
+	VFXLib.shockwave(CFrame.new(pos) * CFrame.Angles(0, 0, 0), { Color = Color3.new(1, 1, 1), Radius = 4, Width = 0.3, Duration = 0.25 })
+	local streak = VFXLib.part({ Size = Vector3.new(0.3, 10, 0.3), CFrame = CFrame.new(pos + Vector3.new(0, 5, 0)), Color = Color3.new(1, 1, 1), Material = Enum.Material.Neon, Transparency = 0.2 })
+	VFXLib.animate(0.3, function(a)
+		streak.Transparency = 0.2 + a * 0.8
+	end, function()
+		streak:Destroy()
+	end)
+	VFXLib.sound(sounds.Finisher, pos, 0.6, 1.2)
+	if involved(data) then
+		CameraFX.shake(0.4, 0.2)
+	end
+end
+
+-- EVASIVE: a white burst ring off the body and "EVASIVE!".
+local function onEvasive(data)
+	local character = data.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local pos = root and root.Position or data.Position
+	if typeof(pos) ~= "Vector3" then
+		return
+	end
+	VFXLib.shockwave(CFrame.new(pos - Vector3.new(0, 1.5, 0)), { Color = EVADE, Radius = data.Radius or 12, Width = 0.6, Duration = 0.35 })
+	VFXLib.burst(pos, { Count = 30, Color = EVADE, Speed = 36, Lifetime = 0.45 })
+	VFXLib.flash(pos, EVADE, 5, 18, 0.25)
+	popText(pos, "EVASIVE!", EVADE)
+	VFXLib.sound(sounds.NailImpact, pos, 0.6, 1.3)
+	if character == player.Character then
+		CameraFX.impactFrame(EVADE)
+	end
+end
+
+local function onEvasiveInput(_, state)
+	if state == Enum.UserInputState.Begin then
+		Request:FireServer("Evasive")
+	end
+	return Enum.ContextActionResult.Sink
+end
+
+---------------------------------------------------------------------------
 function DefenseClient.init()
 	Request = Net.get("TuskRequest")
 	local keys = TuskConfig.Keys
@@ -604,6 +713,11 @@ function DefenseClient.init()
 	ContextActionService:BindAction("SpinDash", onDashInput, true, keys.Dash.Keyboard, keys.Dash.Gamepad)
 	ContextActionService:SetTitle("SpinDash", "DASH")
 	ContextActionService:SetPosition("SpinDash", UDim2.new(1, -95, 1, -165))
+	local evKey = (TuskConfig.BGCombat or {}).EvasiveKey
+	if evKey then
+		-- (No auto touch button: MobileControls has its own EVADE button.)
+		ContextActionService:BindAction("SpinEvasive", onEvasiveInput, false, evKey.Keyboard, evKey.Gamepad)
+	end
 	player.CharacterAdded:Connect(function()
 		blockHeld = false
 	end)
@@ -624,6 +738,12 @@ function DefenseClient.init()
 			onParry(data)
 		elseif name == "GuardBreak" then
 			onGuardBreak(data)
+		elseif name == "BGSlam" then
+			onSlam(data)
+		elseif name == "BGUppercut" then
+			onUppercut(data)
+		elseif name == "Evasive" then
+			onEvasive(data)
 		end
 	end)
 	local acc = 0

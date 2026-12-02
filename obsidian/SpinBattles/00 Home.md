@@ -46,3 +46,4 @@ A Steel Ball Run-inspired Roblox Battlegrounds game. This vault is the project's
 - [ ] Studio test of Act 1 (see [[Test Checklist]])
 - [x] GitHub push access for Claude
 - [ ] Reference images for [[Okuyasu Nijimura]], The Hand, [[Rohan Kishibe]] and Heaven's Door (built from memory)
+- [[Battlegrounds Update]]

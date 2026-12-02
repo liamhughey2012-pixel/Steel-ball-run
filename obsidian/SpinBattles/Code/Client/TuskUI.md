@@ -892,6 +892,7 @@ end
 ---------------------------------------------------------------------------
 function TuskUI.init(cb)
 	callbacks = cb
+	TuskUI.Callbacks = cb -- (BattleHUD's slots press the same moves)
 	gui = Instance.new("ScreenGui")
 	gui.Name = "TuskHUD"
 	gui.ResetOnSpawn = false
@@ -1032,13 +1033,13 @@ function TuskUI.init(cb)
 
 	-- Combo counter feeds on the attacker-only Damage event.
 	Net.get("SpinFX").OnClientEvent:Connect(function(name)
-		if name == "Damage" and hud.Visible then
+		if name == "Damage" and shownAct then
 			bumpCombo()
 		end
 	end)
 	-- M1 card squash on click.
 	UserInputService.InputBegan:Connect(function(input, processed)
-		if not processed and hud.Visible and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.KeyCode == TuskConfig.Keys.M1.Gamepad) then
+		if not processed and shownAct and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.KeyCode == TuskConfig.Keys.M1.Gamepad) then
 			slots.M1.KeyDownAt = os.clock()
 		end
 	end)
@@ -1088,7 +1089,8 @@ end
 
 local function refreshAct(act)
 	shownAct = act
-	hud.Visible = act ~= nil
+	TuskUI.ShownAct = act
+	hud.Visible = act ~= nil and not TuskUI.HotbarHidden
 	if not act then
 		return
 	end
@@ -1326,6 +1328,19 @@ function TuskUI.step(act)
 
 	sneakHint.Visible = sneaking and sneakChip.Visible
 	sneakHint.Text = Registry.characterOf(act) == "Johnny" and "M1 / TAP: SNEAK ATTACK" or "ATTACK: AMBUSH (+50% FIRST HIT)"
+end
+
+-- BattleHUD (the new battlegrounds hotbar) takes over: this hotbar hides,
+-- but its cooldowns, toasts, combo counter and banners keep running.
+function TuskUI.setHotbarHidden(hidden)
+	TuskUI.HotbarHidden = hidden
+	if hud then
+		hud.Visible = shownAct ~= nil and not hidden
+	end
+end
+TuskUI.keyName = keyName
+TuskUI.keyHeld = function(k)
+	return keyHeld(k)
 end
 
 -- When an ability slot's cooldown ends (os.clock) and how long it was,
