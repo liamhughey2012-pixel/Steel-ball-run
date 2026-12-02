@@ -79,7 +79,7 @@ local function slot(key, order)
 	local s = { Button = b, Edge = edge }
 	s.Meter = new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.fromScale(1, 0), BackgroundColor3 = C.GOLD, BackgroundTransparency = 0.45, ZIndex = 2 }, b)
 	s.Stripe = new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 4), BackgroundColor3 = C.GOLD, ZIndex = 3 }, b)
-	local tag = new("Frame", { Position = UDim2.fromOffset(4, 4), Size = UDim2.fromOffset(22, 18), BackgroundColor3 = C.BRASS, ZIndex = 4 }, b)
+	local tag = new("Frame", { Position = UDim2.fromOffset(4, 4), Size = UDim2.fromOffset(30, 18), BackgroundColor3 = C.BRASS, ZIndex = 4 }, b)
 	UITheme.corner(tag, 4)
 	s.Key = label(tag, { Size = UDim2.fromScale(1, 1), TextSize = 14, TextColor3 = C.INK, TextStrokeTransparency = 1, Text = key, ZIndex = 5 })
 	s.Name = label(b, { Position = UDim2.fromOffset(4, 24), Size = UDim2.new(1, -8, 1, -30), TextScaled = true, TextWrapped = true, Text = "", ZIndex = 4 })
