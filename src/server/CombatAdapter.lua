@@ -552,6 +552,33 @@ function Adapter.dealHit(attackerPlayer, targetCharacter, info)
 		direction = (ar and tr) and (tr.Position - ar.Position) or nil
 	end
 	Adapter.applyKnockback(targetCharacter, direction, knockback, launch)
+	if info.Finisher and not untouched then
+		local tr = targetCharacter:FindFirstChild("HumanoidRootPart")
+		if info.Finisher == "Downslam" and tr and targetCharacter:GetAttribute(s.ArmorAttribute) ~= true then
+			-- Straight down, hard (one push, finite force, like a knockback).
+			for _, old in ipairs(tr:GetChildren()) do
+				if old.Name == "SpinKnockback" then
+					old:Destroy()
+				end
+			end
+			local attachment = Instance.new("Attachment")
+			attachment.Name = "SpinKnockback"
+			attachment.Parent = tr
+			local velocity = Instance.new("LinearVelocity")
+			velocity.Attachment0 = attachment
+			velocity.RelativeTo = Enum.ActuatorRelativeTo.World
+			local mass = tr.AssemblyMass
+			velocity.MaxForce = (finite(mass) and mass > 0 and mass or 20) * (s.KnockbackForce or 3000)
+			velocity.VectorVelocity = Vector3.new(0, -((TuskConfig.BGCombat or {}).DownslamSpeed or 90), 0)
+			velocity.Parent = attachment
+			Debris:AddItem(attachment, s.KnockbackDuration)
+		end
+		FX:FireAllClients(info.Finisher == "Downslam" and "BGSlam" or "BGUppercut", { Victim = targetCharacter, Attacker = attackerCharacter, Position = tr and tr.Position or info.Position })
+	end
+	-- EVASIVE meter (BGCombat): fills as you take hits.
+	if not blocked and Adapter.BGCombat then
+		Adapter.BGCombat.onHitTaken(targetCharacter, damage)
+	end
 
 	FX:FireAllClients("Hit", {
 		Position = info.Position,

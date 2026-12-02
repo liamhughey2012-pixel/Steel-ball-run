@@ -127,6 +127,14 @@ function DefenseService.dash(player, state, direction)
 		cancel = true
 	end
 	local t = now()
+	-- Dash-cancel has its own cooldown (TuskConfig.BGCombat), so it's a tech, not spam.
+	if cancel then
+		local bg = TuskConfig.BGCombat or {}
+		if t - (character:GetAttribute("LastDashCancelAt") or -math.huge) < (bg.DashCancelCooldown or 2.5) then
+			S.tell(player, "Denied", { Reason = "DashCancelCooldown" })
+			return
+		end
+	end
 	local list = chargeList(character)
 	table.sort(list)
 	if list[1] > t then
@@ -147,6 +155,9 @@ function DefenseService.dash(player, state, direction)
 		state.LockUntil = os.clock()
 		state.M1LockUntil = nil
 		state.Combo = 0
+		state.BGCount = 0
+		character:SetAttribute("LastDashCancelAt", t)
+		character:SetAttribute("BGFinisherUntil", nil) -- (the uppercut / downslam window ends too)
 	end
 	-- Use a charge: it comes back DashCooldown after the last one queued.
 	local cooldown = cfg.DashCooldown or 2.2

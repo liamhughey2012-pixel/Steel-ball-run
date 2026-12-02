@@ -128,6 +128,37 @@ TuskConfig.AnimationIds = {
 	Burrow = "",
 	Emerge = "",
 }
+TuskConfig.BGCombat = {
+	FinisherWindow = 0.8, 
+	ComboReset = 1.2, 
+	UppercutLaunch = 62, UppercutPush = 6, UppercutStun = 1.0, 
+	DownslamSpeed = 90, DownslamStun = 1.0, 
+	EvasiveKey = { Keyboard = Enum.KeyCode.E, Gamepad = Enum.KeyCode.ButtonL3 },
+	EvasiveMax = 100,
+	EvasivePerHit = 8, 
+	EvasiveRegen = 1.5, 
+	EvasiveComboWindow = 1.2, 
+	EvasiveIFrames = 0.6, 
+	EvasiveStunImmunity = 0.8, 
+	EvasiveRadius = 12, EvasivePush = 45, EvasiveLift = 12, 
+	NPCEvasiveChance = 0.2, 
+	DashCancelCooldown = 2.5,
+}
+TuskConfig.BGHud = {
+	Enabled = true, 
+	ClassicDefault = false, 
+	SlotSize = 74, 
+	KillFeed = true,
+	FeedSize = 5, 
+	FeedLife = 7, 
+	FeedDummies = false, 
+	Streaks = { 
+		[3] = { "HOT IRONS!", "THREE DOWN ON THE TRAIL" },
+		[5] = { "RAMPAGE ON THE TRAIL", "FIVE IN A ROW, PARTNER" },
+		[10] = { "LEGEND OF THE FRONTIER", "TEN STRAIGHT: THEY'LL WRITE SONGS ABOUT THIS" },
+		[15] = { "THE WHOLE DESERT FEARS YOU", "FIFTEEN WITHOUT A SCRATCH" },
+	},
+}
 TuskConfig.BlockyModels = true
 TuskConfig.Bounty = {
 	Enabled = true,
@@ -1887,6 +1918,316 @@ function BattleAwakeningClient.init()
 end
 
 return BattleAwakeningClient
+end
+
+__modules["BattleHUD"] = function()
+
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local Shared = nil 
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
+local Registry = __require("TuskActRegistry")
+local UITheme = __require("UITheme")
+local TuskUI = __require("TuskUI")
+local C = UITheme.C
+local F = UITheme.Font
+local new = UITheme.new
+
+local BattleHUD = {}
+local player = Players.LocalPlayer
+local cfg = TuskConfig.BGHud or {}
+local SLOT, GAP = cfg.SlotSize or 74, 8
+local WIDTH = SLOT * 5 + GAP * 4
+local EVASIVE = Color3.fromRGB(120, 190, 255)
+local WHITE = Color3.new(1, 1, 1)
+
+local gui, root, row, bars, nameLabel, sneakChip
+local hpFill, hpText, ultFill, ultText, evBar, evFill
+local menuButton, menuPanel
+local slots = {}
+local shownAct, awakenMax = nil, 0
+local moved = {} 
+local active = false
+
+local function touchOnly()
+	return UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+end
+
+local function bar(parent, y, h, color)
+	local back = new("Frame", { Position = UDim2.fromOffset(0, y), Size = UDim2.new(1, 0, 0, h), BackgroundColor3 = C.SHADOW, BackgroundTransparency = 0.15 }, parent)
+	UITheme.corner(back, 4)
+	UITheme.stroke(back, C.WOOD_EDGE, 2)
+	local fill = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = color }, back)
+	UITheme.corner(fill, 4)
+	return back, fill
+end
+
+local function label(parent, props)
+	local l = UITheme.label(parent, { Font = F.Title, TextScaled = false, TextColor3 = C.PAPER, TextStrokeColor3 = C.SHADOW, TextStrokeTransparency = 0.2, ZIndex = 3 })
+	for k, v in pairs(props) do
+		l[k] = v
+	end
+	return l
+end
+
+local function slot(key, order)
+	local b = new("TextButton", { Name = "Slot" .. key, LayoutOrder = order, Size = UDim2.fromOffset(SLOT, SLOT), BackgroundColor3 = C.WOOD_DARK, AutoButtonColor = false, Text = "", ClipsDescendants = true }, row)
+	UITheme.corner(b, 7)
+	local edge = UITheme.stroke(b, C.WOOD_EDGE, 2)
+	local s = { Button = b, Edge = edge }
+	s.Meter = new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.fromScale(1, 0), BackgroundColor3 = C.GOLD, BackgroundTransparency = 0.45, ZIndex = 2 }, b)
+	s.Stripe = new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 4), BackgroundColor3 = C.GOLD, ZIndex = 3 }, b)
+	local tag = new("Frame", { Position = UDim2.fromOffset(4, 4), Size = UDim2.fromOffset(22, 18), BackgroundColor3 = C.BRASS, ZIndex = 4 }, b)
+	UITheme.corner(tag, 4)
+	s.Key = label(tag, { Size = UDim2.fromScale(1, 1), TextSize = 14, TextColor3 = C.INK, TextStrokeTransparency = 1, Text = key, ZIndex = 5 })
+	s.Name = label(b, { Position = UDim2.fromOffset(4, 24), Size = UDim2.new(1, -8, 1, -30), TextScaled = true, TextWrapped = true, Text = "", ZIndex = 4 })
+	s.Shade = new("Frame", { Size = UDim2.fromScale(1, 0), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.4, ZIndex = 6 }, b)
+	s.Timer = label(b, { Size = UDim2.fromScale(1, 1), TextSize = 26, Text = "", ZIndex = 7 })
+	UITheme.hover(b)
+	slots[key] = s
+	return s
+end
+
+local function build()
+	gui = new("ScreenGui", { Name = "SpinBattleHUD", ResetOnSpawn = false, DisplayOrder = 6, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, player:WaitForChild("PlayerGui"))
+	root = new("Frame", { Name = "Hotbar", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.fromOffset(WIDTH, SLOT + 74), BackgroundTransparency = 1, Visible = false }, gui)
+	new("UIScale", {}, root)
+	row = new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, SLOT), BackgroundTransparency = 1 }, root)
+	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, GAP), SortOrder = Enum.SortOrder.LayoutOrder }, row)
+	slot("M1", 0)
+	for i = 1, 3 do
+		local s = slot(tostring(i), i)
+		s.Button.MouseButton1Down:Connect(function()
+			local cb = TuskUI.Callbacks
+			if cb then
+				cb.Ability(i, true)
+			end
+		end)
+		s.Button.MouseButton1Up:Connect(function()
+			local cb = TuskUI.Callbacks
+			if cb then
+				cb.Ability(i, false)
+			end
+		end)
+	end
+	slot("G", 4).Button.Activated:Connect(function()
+		local cb = TuskUI.Callbacks
+		if cb then
+			cb.Ultimate()
+		end
+	end)
+
+	bars = new("Frame", { Name = "Bars", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -(SLOT + 8)), Size = UDim2.new(1, 0, 0, 64), BackgroundTransparency = 1 }, root)
+	nameLabel = label(bars, { Position = UDim2.fromOffset(2, 0), Size = UDim2.new(0.7, 0, 0, 22), TextSize = 22, TextXAlignment = Enum.TextXAlignment.Left, Text = "" })
+	sneakChip = new("TextButton", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 1), Size = UDim2.fromOffset(92, 20), BackgroundColor3 = C.WOOD_DARK, AutoButtonColor = false, Font = F.Title, TextSize = 15, TextColor3 = C.PAPER, Text = "SNEAK (C)", ZIndex = 3 }, bars)
+	UITheme.corner(sneakChip, 5)
+	UITheme.stroke(sneakChip, C.WOOD_EDGE, 2)
+	sneakChip.Activated:Connect(function()
+		local cb = TuskUI.Callbacks
+		if cb and cb.Sneak then
+			cb.Sneak()
+		end
+	end)
+	local hp
+	hp, hpFill = bar(bars, 24, 18, C.GREEN)
+	hpText = label(hp, { Size = UDim2.fromScale(1, 1), TextSize = 15, Text = "", ZIndex = 4 })
+	evBar, evFill = bar(bars, 45, 5, EVASIVE)
+	evBar.Visible = false
+	local ult
+	ult, ultFill = bar(bars, 53, 11, C.GOLD)
+	ultText = label(ult, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -6, 0.5, 0), Size = UDim2.fromOffset(160, 14), TextSize = 13, TextXAlignment = Enum.TextXAlignment.Right, Text = "", ZIndex = 4 })
+
+	menuButton = UITheme.button(gui, "MENU  ▾", C.BURNT, { Name = "Menu", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 12), Size = UDim2.fromOffset(130, 32), Visible = false, ZIndex = 30 })
+	menuPanel = new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 50), Size = UDim2.fromOffset(150, 40), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = C.WOOD_DARK, Visible = false, ZIndex = 29 }, gui)
+	UITheme.corner(menuPanel, 8)
+	UITheme.stroke(menuPanel, C.WOOD_EDGE, 3)
+	new("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8), PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) }, menuPanel)
+	new("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, menuPanel)
+	menuButton.Activated:Connect(function()
+		menuPanel.Visible = not menuPanel.Visible
+		menuButton.Text = menuPanel.Visible and "CLOSE  ▴" or "MENU  ▾"
+	end)
+end
+
+local function isSideButton(b)
+	return b:IsA("GuiButton") and b.AnchorPoint == Vector2.new(1, 0) and b.Position.X.Scale == 1
+		and b.Position.X.Offset == -12 and b.Position.Y.Scale == 0 and b.Size.X.Offset == 130 and b ~= menuButton
+end
+
+local function collect()
+	local pg = player:FindFirstChild("PlayerGui")
+	for _, g in ipairs(pg and pg:GetChildren() or {}) do
+		if g:IsA("ScreenGui") and g ~= gui then
+			for _, b in ipairs(g:GetChildren()) do
+				if not moved[b] and isSideButton(b) then
+					moved[b] = { Parent = b.Parent, Position = b.Position, LayoutOrder = b.LayoutOrder }
+					b.LayoutOrder = b.Position.Y.Offset
+					b.Parent = menuPanel
+				end
+			end
+		end
+	end
+end
+
+local function release()
+	for b, o in pairs(moved) do
+		if b.Parent == menuPanel then
+			b.Parent = o.Parent
+			b.Position = o.Position
+			b.LayoutOrder = o.LayoutOrder
+		end
+	end
+	moved = {}
+end
+
+local function apply()
+	active = cfg.Enabled ~= false and player:GetAttribute("ClassicHUD") ~= true
+	TuskUI.setHotbarHidden(active)
+	menuButton.Visible = active
+	menuPanel.Visible = false
+	menuButton.Text = "MENU  ▾"
+	if active then
+		collect()
+	else
+		release()
+		root.Visible = false
+	end
+	local touch = touchOnly()
+	row.Visible = not touch
+	bars.Parent = touch and gui or root
+	bars.AnchorPoint = touch and Vector2.new(0.5, 0) or Vector2.new(0, 1)
+	bars.Position = touch and UDim2.new(0.5, 0, 0, 4) or UDim2.new(0, 0, 1, -(SLOT + 8))
+	bars.Size = touch and UDim2.fromOffset(280, 64) or UDim2.new(1, 0, 0, 64)
+end
+
+local function chargeSlot(info, move)
+	for i, kind in ipairs(info.AbilityKinds or {}) do
+		if kind == "Hold" then
+			return tostring(i)
+		end
+	end
+	return nil
+end
+
+local function step()
+	local act = active and TuskUI.ShownAct or nil
+	root.Visible = act ~= nil
+	bars.Visible = act ~= nil
+	if not act then
+		return
+	end
+	local info = Registry.get(act)
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local now = os.clock()
+	if act ~= shownAct then
+		shownAct = act
+		nameLabel.Text = info.Name
+		nameLabel.TextColor3 = info.Theme.Primary:Lerp(WHITE, 0.25)
+		slots.M1.Name.Text = info.M1 or "M1"
+		for i = 1, 3 do
+			slots[tostring(i)].Name.Text = info.Abilities and info.Abilities[i] or ""
+		end
+		slots.G.Name.Text = info.Ultimate or "ULTIMATE"
+		for _, s in pairs(slots) do
+			s.Stripe.BackgroundColor3 = info.Theme.Primary
+		end
+		slots.G.Meter.BackgroundColor3 = info.Theme.Primary
+	end
+	local keyOf = { M1 = "M1", ["1"] = "Ability1", ["2"] = "Ability2", ["3"] = "Ability3", G = "Ultimate" }
+	for key, s in pairs(slots) do
+		local k = TuskUI.keyName and TuskUI.keyName(keyOf[key]) or ""
+		s.Key.Text = (k ~= "" and k or key):sub(1, 3)
+		local held = TuskUI.keyHeld and TuskUI.keyHeld(keyOf[key])
+		s.Edge.Color = held and C.GOLD or C.WOOD_EDGE
+		local i = tonumber(key)
+		if i then
+			local ends, dur = TuskUI.cooldownInfo(i)
+			local left = ends - now
+			s.Shade.Size = UDim2.fromScale(1, left > 0 and math.clamp(left / math.max(dur, 0.01), 0, 1) or 0)
+			s.Timer.Text = left > 0 and (left < 10 and string.format("%.1f", left) or tostring(math.ceil(left))) or ""
+		end
+	end
+	local chargeStart = character and character:GetAttribute("TuskCharge")
+	local move = character and character:GetAttribute("TuskChargeMove")
+	local cs = chargeStart and chargeSlot(info, move)
+	for i = 1, 3 do
+		local s = slots[tostring(i)]
+		if cs == tostring(i) then
+			local m = TuskConfig["Act" .. act] and TuskConfig["Act" .. act][move]
+			local full = m and (m.FullChargeAt or m.MaxHold) or 1.5
+			s.Meter.Size = UDim2.fromScale(1, math.clamp((workspace:GetServerTimeNow() - chargeStart) / full, 0, 1))
+		else
+			s.Meter.Size = UDim2.fromScale(1, 0)
+		end
+	end
+	local hp, maxHp = humanoid and humanoid.Health or 0, humanoid and humanoid.MaxHealth or 100
+	local k = math.clamp(hp / math.max(maxHp, 1), 0, 1)
+	hpFill.Size = UDim2.fromScale(k, 1)
+	hpFill.BackgroundColor3 = k > 0.5 and C.GREEN or (k > 0.25 and C.GOLD or C.RED)
+	hpText.Text = math.ceil(hp) .. " / " .. math.ceil(maxHp)
+	local untilT = character and character:GetAttribute("AwakenUntil")
+	local awake = character and character:GetAttribute("Awakened") == true
+	if awake and untilT then
+		local left = math.max(0, untilT - workspace:GetServerTimeNow())
+		awakenMax = math.max(awakenMax, left)
+		ultFill.Size = UDim2.fromScale(left / math.max(awakenMax, 0.01), 1)
+		ultFill.BackgroundColor3 = info.Theme.Primary
+		ultText.Text = "AWAKENED  " .. math.ceil(left) .. "s"
+		slots.G.Meter.Size = UDim2.fromScale(1, 1)
+	else
+		awakenMax = 0
+		local max = TuskConfig.Ultimate.MaxMeter
+		local m = math.clamp((player:GetAttribute("TuskUlt") or 0) / max, 0, 1)
+		ultFill.Size = UDim2.fromScale(m, 1)
+		local pulse = m >= 1 and (math.sin(now * 6) + 1) / 2 or 0
+		ultFill.BackgroundColor3 = C.GOLD:Lerp(WHITE, pulse * 0.5)
+		ultText.Text = m >= 1 and ((info.Ultimate or "ULTIMATE") .. " READY (" .. slots.G.Key.Text .. ")") or ("ULTIMATE " .. math.floor(m * 100) .. "%")
+		slots.G.Meter.Size = UDim2.fromScale(1, m)
+		slots.G.Edge.Color = m >= 1 and C.GOLD:Lerp(WHITE, pulse) or slots.G.Edge.Color
+	end
+	local ev = character and character:GetAttribute("Evasive")
+	evBar.Visible = ev ~= nil
+	if ev then
+		evFill.Size = UDim2.fromScale(math.clamp(ev / 100, 0, 1), 1)
+		evFill.BackgroundColor3 = ev >= 100 and EVASIVE:Lerp(WHITE, 0.4) or EVASIVE
+	end
+	local sneaking = character and character:GetAttribute("TuskSneaking") == true
+	sneakChip.Text = sneaking and "HIDDEN" or ("SNEAK (" .. ((TuskUI.keyName and TuskUI.keyName("Sneak") ~= "") and TuskUI.keyName("Sneak") or "C") .. ")")
+	sneakChip.BackgroundColor3 = sneaking and info.Theme.Primary:Lerp(C.SHADOW, 0.3) or C.WOOD_DARK
+end
+
+local function rescale()
+	local camera = workspace.CurrentCamera
+	local size = camera and camera.ViewportSize or Vector2.new(1280, 720)
+	root:FindFirstChildOfClass("UIScale").Scale = math.clamp(math.min(size.X / 900, size.Y / 600), 0.7, 1.2)
+end
+
+function BattleHUD.init()
+	build()
+	apply()
+	rescale()
+	if workspace.CurrentCamera then
+		workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(rescale)
+	end
+	player:GetAttributeChangedSignal("ClassicHUD"):Connect(apply)
+	task.spawn(function()
+		while gui.Parent do
+			if active then
+				collect()
+			end
+			task.wait(1)
+		end
+	end)
+	RunService.RenderStepped:Connect(step)
+end
+
+BattleHUD.isSideButton = isSideButton
+
+return BattleHUD
 end
 
 __modules["Blockify"] = function()
@@ -6955,6 +7296,106 @@ local function onGuardBreak(data)
 	end
 end
 
+local DUST = Color3.fromRGB(196, 170, 130)
+local ROCK = Color3.fromRGB(120, 104, 86)
+local EVADE = Color3.fromRGB(235, 245, 255)
+
+local function involved(data)
+	local mine = player.Character
+	return mine ~= nil and (data.Victim == mine or data.Attacker == mine or data.Character == mine)
+end
+
+local function onSlam(data)
+	local victim = data.Victim
+	local root = victim and victim:FindFirstChild("HumanoidRootPart")
+	local pos = root and root.Position or data.Position
+	if typeof(pos) ~= "Vector3" then
+		return
+	end
+	local ground = pos - Vector3.new(0, 3, 0)
+	local hit = workspace:Raycast(pos, Vector3.new(0, -14, 0), (function()
+		local rp = RaycastParams.new()
+		rp.FilterType = Enum.RaycastFilterType.Exclude
+		rp.FilterDescendantsInstances = { victim, data.Attacker }
+		return rp
+	end)())
+	if hit then
+		ground = hit.Position
+	end
+	local rocks = {}
+	for i = 1, 8 do
+		local a = i / 8 * math.pi * 2
+		local size = 1 + (i % 3) * 0.5
+		local cf = CFrame.new(ground + Vector3.new(math.cos(a) * 3.6, 0.2, math.sin(a) * 3.6))
+			* CFrame.Angles(0, -a, 0) * CFrame.Angles(0, 0, math.rad(35))
+		table.insert(rocks, VFXLib.part({ Size = Vector3.new(size, size * 0.7, size), CFrame = cf, Color = ROCK, Material = Enum.Material.Slate }))
+	end
+	VFXLib.shockwave(CFrame.new(ground + Vector3.new(0, 0.2, 0)), { Color = DUST, Radius = 9, Width = 0.8, Duration = 0.4 })
+	VFXLib.burst(ground + Vector3.new(0, 0.5, 0), { Count = 26, Color = DUST, Speed = 22, Lifetime = 0.6 })
+	VFXLib.sound(sounds.Finisher, ground, 0.7, 0.7)
+	if victim then
+		TuskAnimation.play(victim, "GuardBreak")
+	end
+	if involved(data) then
+		CameraFX.shake(0.7, 0.35)
+	end
+	VFXLib.animate(1.6, function(a)
+		local fade = math.max(0, (a - 0.6) / 0.4)
+		for _, r in ipairs(rocks) do
+			r.Transparency = fade
+		end
+	end, function()
+		for _, r in ipairs(rocks) do
+			r:Destroy()
+		end
+	end)
+end
+
+local function onUppercut(data)
+	local victim = data.Victim
+	local root = victim and victim:FindFirstChild("HumanoidRootPart")
+	local pos = root and root.Position or data.Position
+	if typeof(pos) ~= "Vector3" then
+		return
+	end
+	VFXLib.burst(pos, { Count = 18, Color = Color3.new(1, 1, 1), Speed = 30, Lifetime = 0.4, Direction = Vector3.new(0, 1, 0), Spread = 25 })
+	VFXLib.shockwave(CFrame.new(pos) * CFrame.Angles(0, 0, 0), { Color = Color3.new(1, 1, 1), Radius = 4, Width = 0.3, Duration = 0.25 })
+	local streak = VFXLib.part({ Size = Vector3.new(0.3, 10, 0.3), CFrame = CFrame.new(pos + Vector3.new(0, 5, 0)), Color = Color3.new(1, 1, 1), Material = Enum.Material.Neon, Transparency = 0.2 })
+	VFXLib.animate(0.3, function(a)
+		streak.Transparency = 0.2 + a * 0.8
+	end, function()
+		streak:Destroy()
+	end)
+	VFXLib.sound(sounds.Finisher, pos, 0.6, 1.2)
+	if involved(data) then
+		CameraFX.shake(0.4, 0.2)
+	end
+end
+
+local function onEvasive(data)
+	local character = data.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local pos = root and root.Position or data.Position
+	if typeof(pos) ~= "Vector3" then
+		return
+	end
+	VFXLib.shockwave(CFrame.new(pos - Vector3.new(0, 1.5, 0)), { Color = EVADE, Radius = data.Radius or 12, Width = 0.6, Duration = 0.35 })
+	VFXLib.burst(pos, { Count = 30, Color = EVADE, Speed = 36, Lifetime = 0.45 })
+	VFXLib.flash(pos, EVADE, 5, 18, 0.25)
+	popText(pos, "EVASIVE!", EVADE)
+	VFXLib.sound(sounds.NailImpact, pos, 0.6, 1.3)
+	if character == player.Character then
+		CameraFX.impactFrame(EVADE)
+	end
+end
+
+local function onEvasiveInput(_, state)
+	if state == Enum.UserInputState.Begin then
+		Request:FireServer("Evasive")
+	end
+	return Enum.ContextActionResult.Sink
+end
+
 function DefenseClient.init()
 	Request = Net.get("TuskRequest")
 	local keys = TuskConfig.Keys
@@ -6964,6 +7405,10 @@ function DefenseClient.init()
 	ContextActionService:BindAction("SpinDash", onDashInput, true, keys.Dash.Keyboard, keys.Dash.Gamepad)
 	ContextActionService:SetTitle("SpinDash", "DASH")
 	ContextActionService:SetPosition("SpinDash", UDim2.new(1, -95, 1, -165))
+	local evKey = (TuskConfig.BGCombat or {}).EvasiveKey
+	if evKey then
+		ContextActionService:BindAction("SpinEvasive", onEvasiveInput, false, evKey.Keyboard, evKey.Gamepad)
+	end
 	player.CharacterAdded:Connect(function()
 		blockHeld = false
 	end)
@@ -6984,6 +7429,12 @@ function DefenseClient.init()
 			onParry(data)
 		elseif name == "GuardBreak" then
 			onGuardBreak(data)
+		elseif name == "BGSlam" then
+			onSlam(data)
+		elseif name == "BGUppercut" then
+			onUppercut(data)
+		elseif name == "Evasive" then
+			onEvasive(data)
 		end
 	end)
 	local acc = 0
@@ -8419,6 +8870,150 @@ end
 return JointCache
 end
 
+__modules["KillFeedUI"] = function()
+
+
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+
+local Shared = nil 
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
+local Net = __require("Net")
+local UITheme = __require("UITheme")
+local C = UITheme.C
+local F = UITheme.Font
+local new = UITheme.new
+
+local KillFeedUI = {}
+local player = Players.LocalPlayer
+local cfg = TuskConfig.BGHud or {}
+local gui, feed, streakLabel, headline, subline
+local rows = {}
+local seq = 0
+
+local function hex(c)
+	return string.format("#%02X%02X%02X", math.floor(c.R * 255), math.floor(c.G * 255), math.floor(c.B * 255))
+end
+
+local function esc(s)
+	return (tostring(s or "?"):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"))
+end
+
+function KillFeedUI.lineText(e, myId)
+	local function who(name, id)
+		local color = (id and id ~= 0 and id == myId) and C.GOLD or C.PAPER
+		return '<font color="' .. hex(color) .. '">' .. esc(name) .. "</font>"
+	end
+	if e.Line then
+		return '<font color="' .. hex(C.GOLD) .. '">' .. esc(e.Line) .. "</font>"
+	end
+	if not e.Killer then
+		return who(e.Victim, e.VictimId) .. '  <font color="' .. hex(C.PAPER_DARK) .. '">fell on the trail</font>'
+	end
+	local move = e.Move and ('  <font color="' .. hex(C.BRASS) .. '">[' .. esc(e.Move) .. "]</font>  ") or "  ▸  "
+	local badge = (e.Streak and e.Streak >= 3) and ('  <font color="' .. hex(C.RED:Lerp(C.GOLD, 0.4)) .. '">x' .. e.Streak .. "</font>") or ""
+	return who(e.Killer, e.KillerId) .. move .. who(e.Victim, e.VictimId) .. badge
+end
+
+local function place()
+	local classic = player:GetAttribute("ClassicHUD") == true or cfg.Enabled == false
+	feed.Position = classic and UDim2.new(1, -152, 0, 12) or UDim2.new(1, -12, 0, 52)
+end
+
+local function push(e)
+	seq = seq - 1 
+	local row = new("Frame", { Size = UDim2.fromOffset(320, 24), BackgroundColor3 = C.SHADOW, BackgroundTransparency = 0.3, LayoutOrder = seq }, feed)
+	UITheme.corner(row, 5)
+	local stroke = UITheme.stroke(row, e.Line and C.GOLD or C.WOOD_EDGE, 1.5)
+	local text = UITheme.label(row, { Position = UDim2.fromOffset(8, 0), Size = UDim2.new(1, -16, 1, 0), Font = F.Heavy, TextScaled = false, TextSize = 13, RichText = true, TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = C.PAPER, TextStrokeTransparency = 0.5, Text = KillFeedUI.lineText(e, player.UserId) })
+	table.insert(rows, 1, row)
+	while #rows > (cfg.FeedSize or 5) do
+		table.remove(rows):Destroy()
+	end
+	UITheme.pop(row, 0.8)
+	task.delay(cfg.FeedLife or 7, function()
+		if not row.Parent then
+			return
+		end
+		local info = TweenInfo.new(0.6)
+		TweenService:Create(row, info, { BackgroundTransparency = 1 }):Play()
+		TweenService:Create(text, info, { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+		TweenService:Create(stroke, info, { Transparency = 1 }):Play()
+		task.wait(0.65)
+		local i = table.find(rows, row)
+		if i then
+			table.remove(rows, i)
+		end
+		row:Destroy()
+	end)
+end
+
+local function announce(title, sub)
+	headline.Text = title
+	subline.Text = sub or ""
+	headline.TextTransparency, headline.TextStrokeTransparency = 0, 0
+	subline.TextTransparency, subline.TextStrokeTransparency = 0, 0.2
+	headline.Visible = true
+	UITheme.pop(headline, 0.4)
+	local token = {}
+	KillFeedUI.Token = token
+	task.delay(2.4, function()
+		if KillFeedUI.Token ~= token then
+			return
+		end
+		local info = TweenInfo.new(0.5)
+		TweenService:Create(headline, info, { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+		TweenService:Create(subline, info, { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+	end)
+end
+
+function KillFeedUI.onEvent(e)
+	if typeof(e) ~= "table" then
+		return
+	end
+	push(e)
+	if e.Announce then
+		if e.KillerId == player.UserId then
+			announce(e.Announce, e.AnnounceSub)
+		else
+			push({ Line = string.upper(tostring(e.Killer)) .. ": " .. e.Announce })
+		end
+	end
+end
+
+local function refreshStreak()
+	local n = player:GetAttribute("TrailStreak") or 0
+	streakLabel.Visible = n > 0
+	streakLabel.Text = "STREAK  x" .. n
+	if n > 0 then
+		UITheme.pop(streakLabel, 0.7)
+	end
+end
+
+function KillFeedUI.init()
+	if cfg.KillFeed == false then
+		return
+	end
+	gui = new("ScreenGui", { Name = "SpinKillFeed", ResetOnSpawn = false, DisplayOrder = 7, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, player:WaitForChild("PlayerGui"))
+	feed = new("Frame", { AnchorPoint = Vector2.new(1, 0), Size = UDim2.fromOffset(320, 200), BackgroundTransparency = 1 }, gui)
+	new("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Right }, feed)
+	streakLabel = UITheme.label(feed, { LayoutOrder = 1e9, Size = UDim2.fromOffset(160, 24), Font = F.Title, TextScaled = false, TextSize = 22, TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = C.GOLD, TextStrokeColor3 = C.SHADOW, TextStrokeTransparency = 0, Visible = false })
+	headline = UITheme.label(gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.3), Size = UDim2.fromOffset(900, 80), Font = F.Title, TextScaled = false, TextSize = 72, TextColor3 = C.GOLD, TextStrokeColor3 = C.SHADOW, Text = "", Visible = false, ZIndex = 20 })
+	subline = UITheme.label(headline, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, -6), Size = UDim2.fromOffset(700, 26), Font = F.Title, TextScaled = false, TextSize = 24, TextColor3 = C.PAPER, TextStrokeColor3 = C.SHADOW, Text = "", ZIndex = 20 })
+	place()
+	player:GetAttributeChangedSignal("ClassicHUD"):Connect(place)
+	player:GetAttributeChangedSignal("TrailStreak"):Connect(refreshStreak)
+	refreshStreak()
+	Net.get("WorldFX").OnClientEvent:Connect(function(name, data)
+		if name == "KillFeed" then
+			KillFeedUI.onEvent(data)
+		end
+	end)
+end
+
+return KillFeedUI
+end
+
 __modules["MobileControls"] = function()
 
 
@@ -8447,6 +9042,7 @@ local CONFIG = {
 		Corpse = { -176, -266, 52 },
 		Block = { -350, -52, 54 },
 		Dash = { -352, -128, 54 },
+		Evasive = { -340, -200, 46 }, 
 	},
 	Menu = { -14, 232, 44 }, 
 	AssistTouch = true,
@@ -8461,6 +9057,7 @@ local CONFIG = {
 		Ready = Color3.fromRGB(255, 214, 90),
 		Block = Color3.fromRGB(110, 170, 230),
 		Dash = Color3.fromRGB(150, 230, 170),
+		Evasive = Color3.fromRGB(235, 245, 255),
 		Corpse = Color3.fromRGB(255, 214, 110),
 		Menu = Color3.fromRGB(196, 150, 96),
 	},
@@ -8767,6 +9364,11 @@ function MobileControls.build()
 	makeButton("Dash", "DASH", CONFIG.Colors.Dash, function()
 		request("Dash", moveDirection())
 	end)
+	makeButton("Evasive", "EVADE", CONFIG.Colors.Evasive, function()
+		request("Evasive")
+	end)
+	buttons.Evasive.Label.Size = UDim2.fromScale(0.8, 0.3)
+	buttons.Evasive.Label.Position = UDim2.fromScale(0.1, 0.35)
 	buttons.Block.Label.Size = UDim2.fromScale(0.74, 0.34)
 	buttons.Block.Label.Position = UDim2.fromScale(0.13, 0.33)
 	buttons.Dash.Label.Size = UDim2.fromScale(0.74, 0.34)
@@ -8897,6 +9499,11 @@ function MobileControls.step(dt, act)
 		ult.Stroke.Transparency = 0.45
 	end
 	buttons.Corpse.Button.Visible = character ~= nil and character:GetAttribute("CorpseParts") ~= nil
+	local evade = buttons.Evasive
+	if evade then
+		local full = character ~= nil and (character:GetAttribute("Evasive") or 0) >= ((TuskConfig.BGCombat or {}).EvasiveMax or 100)
+		evade.Stroke.Transparency = full and 0 or 0.75
+	end
 	for _, entry in pairs(buttons) do
 		entry.Button.BackgroundTransparency = entry.Down and 0.05 or CONFIG.PlateTransparency
 	end
@@ -11745,6 +12352,21 @@ function SettingsUI.init()
 		UITheme.pop(lamp, 0.4)
 	end)
 
+	local player = Players.LocalPlayer
+	local hudCfg = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig"))).BGHud or {}
+	if player:GetAttribute("ClassicHUD") == nil then
+		player:SetAttribute("ClassicHUD", hudCfg.ClassicDefault == true)
+	end
+	local hudButton = UITheme.button(gui, "", C.WOOD_LIGHT, { Name = "HUDLayout", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 228), Size = UDim2.fromOffset(130, 30), ZIndex = 30 })
+	local function hudText()
+		hudButton.Text = player:GetAttribute("ClassicHUD") and "HUD: CLASSIC" or "HUD: NEW"
+	end
+	hudText()
+	hudButton.Activated:Connect(function()
+		player:SetAttribute("ClassicHUD", not player:GetAttribute("ClassicHUD"))
+	end)
+	player:GetAttributeChangedSignal("ClassicHUD"):Connect(hudText)
+
 	if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then
 		VFXQuality.set("Low")
 	end
@@ -14333,8 +14955,24 @@ function TuskController.select(act)
 	Request:FireServer("Select", act)
 end
 
+local function m1Modifier()
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not humanoid then
+		return nil
+	end
+	if UserInputService:IsKeyDown(Enum.KeyCode.Space) or humanoid.Jump then
+		return "Up"
+	end
+	local st = humanoid:GetState()
+	if st == Enum.HumanoidStateType.Freefall or humanoid.FloorMaterial == Enum.Material.Air then
+		return "Air"
+	end
+	return nil
+end
+
 local function m1()
-	Request:FireServer("M1", aim())
+	Request:FireServer("M1", aim(), m1Modifier())
 end
 
 function TuskController.setM1Held(held)
@@ -17274,6 +17912,7 @@ end
 
 function TuskUI.init(cb)
 	callbacks = cb
+	TuskUI.Callbacks = cb 
 	gui = Instance.new("ScreenGui")
 	gui.Name = "TuskHUD"
 	gui.ResetOnSpawn = false
@@ -17400,12 +18039,12 @@ function TuskUI.init(cb)
 	end
 
 	Net.get("SpinFX").OnClientEvent:Connect(function(name)
-		if name == "Damage" and hud.Visible then
+		if name == "Damage" and shownAct then
 			bumpCombo()
 		end
 	end)
 	UserInputService.InputBegan:Connect(function(input, processed)
-		if not processed and hud.Visible and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.KeyCode == TuskConfig.Keys.M1.Gamepad) then
+		if not processed and shownAct and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.KeyCode == TuskConfig.Keys.M1.Gamepad) then
 			slots.M1.KeyDownAt = os.clock()
 		end
 	end)
@@ -17450,7 +18089,8 @@ end
 
 local function refreshAct(act)
 	shownAct = act
-	hud.Visible = act ~= nil
+	TuskUI.ShownAct = act
+	hud.Visible = act ~= nil and not TuskUI.HotbarHidden
 	if not act then
 		return
 	end
@@ -17676,6 +18316,17 @@ function TuskUI.step(act)
 
 	sneakHint.Visible = sneaking and sneakChip.Visible
 	sneakHint.Text = Registry.characterOf(act) == "Johnny" and "M1 / TAP: SNEAK ATTACK" or "ATTACK: AMBUSH (+50% FIRST HIT)"
+end
+
+function TuskUI.setHotbarHidden(hidden)
+	TuskUI.HotbarHidden = hidden
+	if hud then
+		hud.Visible = shownAct ~= nil and not hidden
+	end
+end
+TuskUI.keyName = keyName
+TuskUI.keyHeld = function(k)
+	return keyHeld(k)
 end
 
 function TuskUI.cooldownInfo(slot)
@@ -20312,7 +20963,7 @@ task.spawn(function()
 		end
 	end
 end)
-for _, name in ipairs({ "SettingsUI", "HitFX", "TuskStand", "TuskProjectiles", "TuskSneakController", "TuskController", "WorldClient", "CharacterCard", "CombatUI", "DefenseClient", "BountyUI", "WeatherClient", "CorpseClient", "RaceClient", "Cutscenes", "Cinematic", "RequiemClient", "ShopBallClient", "JohnnyArmCutscene", "OutfitClient", "DevilsPalmClient", "RaidUI", "EmoteClient", "CrewUI", "QuestUI", "BattleAwakeningClient" }) do
+for _, name in ipairs({ "SettingsUI", "HitFX", "TuskStand", "TuskProjectiles", "TuskSneakController", "TuskController", "WorldClient", "CharacterCard", "CombatUI", "DefenseClient", "BountyUI", "WeatherClient", "CorpseClient", "RaceClient", "Cutscenes", "Cinematic", "RequiemClient", "ShopBallClient", "JohnnyArmCutscene", "OutfitClient", "DevilsPalmClient", "RaidUI", "EmoteClient", "CrewUI", "QuestUI", "BattleHUD", "KillFeedUI", "BattleAwakeningClient" }) do
 	__start(name)
 end
 print("[Spin] Client ready")

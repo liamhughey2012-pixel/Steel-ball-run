@@ -498,6 +498,7 @@ __start("EmoteService")
 __start("VoidRescue")
 __start("CrewService")
 __start("QuestService")
+__start("KillFeedService")
 __start("ShopBalls", TuskService)
 __start("RaceService")
 __start("NPCService")
@@ -737,7 +738,7 @@ task.spawn(function()
 		end
 	end
 end)
-for _, name in ipairs({ "SettingsUI", "HitFX", "TuskStand", "TuskProjectiles", "TuskSneakController", "TuskController", "WorldClient", "CharacterCard", "CombatUI", "DefenseClient", "BountyUI", "WeatherClient", "CorpseClient", "RaceClient", "Cutscenes", "Cinematic", "RequiemClient", "ShopBallClient", "JohnnyArmCutscene", "OutfitClient", "DevilsPalmClient", "RaidUI", "EmoteClient", "CrewUI", "QuestUI", "BattleAwakeningClient" }) do
+for _, name in ipairs({ "SettingsUI", "HitFX", "TuskStand", "TuskProjectiles", "TuskSneakController", "TuskController", "WorldClient", "CharacterCard", "CombatUI", "DefenseClient", "BountyUI", "WeatherClient", "CorpseClient", "RaceClient", "Cutscenes", "Cinematic", "RequiemClient", "ShopBallClient", "JohnnyArmCutscene", "OutfitClient", "DevilsPalmClient", "RaidUI", "EmoteClient", "CrewUI", "QuestUI", "BattleHUD", "KillFeedUI", "BattleAwakeningClient" }) do
 	__start(name)
 end
 print("[Spin] Client ready")

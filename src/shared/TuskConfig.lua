@@ -3081,4 +3081,23 @@ TuskConfig.GyroEyes = {
 	},
 }
 
+-- BATTLEGROUNDS HUD + KILL FEED (BattleHUD, KillFeedUI, KillFeedService):
+-- the bottom hotbar with health / ultimate / evasive bars, one MENU button
+-- for the side column, the kill feed, kill streaks and the announcer.
+TuskConfig.BGHud = {
+	Enabled = true, -- false: always the Classic HUD
+	ClassicDefault = false, -- true: players start on the Classic HUD (the HUD button swaps)
+	SlotSize = 74, -- hotbar slot size (pixels, before scaling)
+	KillFeed = true,
+	FeedSize = 5, -- lines shown at most
+	FeedLife = 7, -- seconds before a line fades
+	FeedDummies = false, -- training dummies in the feed
+	Streaks = { -- kills in a row (without dying): headline and subline
+		[3] = { "HOT IRONS!", "THREE DOWN ON THE TRAIL" },
+		[5] = { "RAMPAGE ON THE TRAIL", "FIVE IN A ROW, PARTNER" },
+		[10] = { "LEGEND OF THE FRONTIER", "TEN STRAIGHT: THEY'LL WRITE SONGS ABOUT THIS" },
+		[15] = { "THE WHOLE DESERT FEARS YOU", "FIFTEEN WITHOUT A SCRATCH" },
+	},
+}
+
 return TuskConfig

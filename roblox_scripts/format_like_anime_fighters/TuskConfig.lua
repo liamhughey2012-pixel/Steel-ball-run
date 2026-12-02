@@ -60,6 +60,32 @@ TuskConfig.Defense = {
 }
 
 ---------------------------------------------------------------------------
+-- Battlegrounds combat feel (every character): finisher variants, Evasive,
+-- dash-cancel cooldown. (Block, perfect block and dashes: Defense above.)
+---------------------------------------------------------------------------
+TuskConfig.BGCombat = {
+	-- FINISHERS: the 4th M1 of a combo, with Space held = UPPERCUT, in the
+	-- air = DOWNSLAM. (The plain 4th hit stays the character's own finisher.)
+	FinisherWindow = 0.8, -- seconds after the 4th M1 press its hits use the variant
+	ComboReset = 1.2, -- for characters that keep their own combo count
+	UppercutLaunch = 62, UppercutPush = 6, UppercutStun = 1.0, -- launched up, stunned: follow up in the air
+	DownslamSpeed = 90, DownslamStun = 1.0, -- driven into the ground, knocked down
+	-- EVASIVE (E): a 0-100 meter (the "Evasive" attribute) that fills as you
+	-- take hits; when full, breaks you out of a stun or combo.
+	EvasiveKey = { Keyboard = Enum.KeyCode.E, Gamepad = Enum.KeyCode.ButtonL3 },
+	EvasiveMax = 100,
+	EvasivePerHit = 8, -- meter per hit taken (not blocked)
+	EvasiveRegen = 1.5, -- meter per second on its own
+	EvasiveComboWindow = 1.2, -- usable while stunned or this long after a hit
+	EvasiveIFrames = 0.6, -- can't be hit for this long
+	EvasiveStunImmunity = 0.8, -- no new stun for this long after breaking out
+	EvasiveRadius = 12, EvasivePush = 45, EvasiveLift = 12, -- nearby attackers are pushed off
+	NPCEvasiveChance = 0.2, -- per check (4 a second) while an NPC is stunned with a full meter
+	-- DASH-CANCEL: a dash during your own M1 recovery cuts it short (once per this long).
+	DashCancelCooldown = 2.5,
+}
+
+---------------------------------------------------------------------------
 -- Act selection / progression
 ---------------------------------------------------------------------------
 TuskConfig.Progression = {
@@ -3053,6 +3079,25 @@ TuskConfig.GyroEyes = {
 		Range = 200, Width = 4,
 		Damage = 26, Stun = 2.0, Knockback = 30, -- the target (Spin paralysis)
 		PassDamage = 10, -- anyone else in its path
+	},
+}
+
+-- BATTLEGROUNDS HUD + KILL FEED (BattleHUD, KillFeedUI, KillFeedService):
+-- the bottom hotbar with health / ultimate / evasive bars, one MENU button
+-- for the side column, the kill feed, kill streaks and the announcer.
+TuskConfig.BGHud = {
+	Enabled = true, -- false: always the Classic HUD
+	ClassicDefault = false, -- true: players start on the Classic HUD (the HUD button swaps)
+	SlotSize = 74, -- hotbar slot size (pixels, before scaling)
+	KillFeed = true,
+	FeedSize = 5, -- lines shown at most
+	FeedLife = 7, -- seconds before a line fades
+	FeedDummies = false, -- training dummies in the feed
+	Streaks = { -- kills in a row (without dying): headline and subline
+		[3] = { "HOT IRONS!", "THREE DOWN ON THE TRAIL" },
+		[5] = { "RAMPAGE ON THE TRAIL", "FIVE IN A ROW, PARTNER" },
+		[10] = { "LEGEND OF THE FRONTIER", "TEN STRAIGHT: THEY'LL WRITE SONGS ABOUT THIS" },
+		[15] = { "THE WHOLE DESERT FEARS YOU", "FIFTEEN WITHOUT A SCRATCH" },
 	},
 }
 

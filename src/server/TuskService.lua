@@ -46,6 +46,7 @@ TuskService.States = states -- (read-only use: who owns a character, e.g. NPC pe
 local rate = {}
 local actModules = {}
 local Defense -- DefenseService (block / dash), loaded in init
+local BGCombat -- battlegrounds finishers + Evasive, loaded in init
 local Sneak -- set in init (circular dependency)
 
 local RATE_LIMIT = 24 -- requests per second
@@ -661,6 +662,12 @@ local function onRequest(player, action, a, b, c)
 	elseif action == "Dash" then
 		Defense.dash(player, state, a)
 		return
+	elseif action == "Evasive" then
+		-- (Works while stunned: that's the point. BGCombat checks the meter.)
+		if BGCombat then
+			BGCombat.evasive(player, state)
+		end
+		return
 	end
 	-- Attacking drops the block.
 	if action == "M1" or action == "Ultimate" or (action == "Ability" and b ~= "Release") then
@@ -685,6 +692,11 @@ local function onRequest(player, action, a, b, c)
 			-- Everyone else ambushes: out of sneak, the first hit does extra damage.
 			Sneak.ambush(player, state)
 			module.M1(TuskService, player, state, a)
+		elseif BGCombat then
+			-- b: "Up" (Space held) / "Air": the 4th hit becomes an uppercut / downslam.
+			BGCombat.m1(player, state, b, function()
+				module.M1(TuskService, player, state, a)
+			end)
 		else
 			module.M1(TuskService, player, state, a)
 		end
@@ -865,6 +877,8 @@ function TuskService.init()
 	Defense = require(script.Parent.DefenseService)
 	Defense.init(TuskService)
 	TuskService.Defense = Defense
+	BGCombat = require(script.Parent.BGCombat)
+	BGCombat.init(TuskService)
 	-- Tell every client which characters this server can actually play (each
 	-- non-Johnny character is an optional script), so the menu can say so.
 	local installed, seen = {}, {}

@@ -162,6 +162,37 @@ TuskConfig.Awakening = {
 	Speed = 110, Range = 180,
 	Stun = 0.7, Knockback = 55, Launch = 25,
 }
+TuskConfig.BGCombat = {
+	FinisherWindow = 0.8, 
+	ComboReset = 1.2, 
+	UppercutLaunch = 62, UppercutPush = 6, UppercutStun = 1.0, 
+	DownslamSpeed = 90, DownslamStun = 1.0, 
+	EvasiveKey = { Keyboard = Enum.KeyCode.E, Gamepad = Enum.KeyCode.ButtonL3 },
+	EvasiveMax = 100,
+	EvasivePerHit = 8, 
+	EvasiveRegen = 1.5, 
+	EvasiveComboWindow = 1.2, 
+	EvasiveIFrames = 0.6, 
+	EvasiveStunImmunity = 0.8, 
+	EvasiveRadius = 12, EvasivePush = 45, EvasiveLift = 12, 
+	NPCEvasiveChance = 0.2, 
+	DashCancelCooldown = 2.5,
+}
+TuskConfig.BGHud = {
+	Enabled = true, 
+	ClassicDefault = false, 
+	SlotSize = 74, 
+	KillFeed = true,
+	FeedSize = 5, 
+	FeedLife = 7, 
+	FeedDummies = false, 
+	Streaks = { 
+		[3] = { "HOT IRONS!", "THREE DOWN ON THE TRAIL" },
+		[5] = { "RAMPAGE ON THE TRAIL", "FIVE IN A ROW, PARTNER" },
+		[10] = { "LEGEND OF THE FRONTIER", "TEN STRAIGHT: THEY'LL WRITE SONGS ABOUT THIS" },
+		[15] = { "THE WHOLE DESERT FEARS YOU", "FIFTEEN WITHOUT A SCRATCH" },
+	},
+}
 TuskConfig.BattleAwakening = {
 	Enabled = true,
 	ShoutTime = 1.2, 
@@ -1943,6 +1974,228 @@ end
 return ArrowService
 end
 
+__modules["BGCombat"] = function()
+
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local CollectionService = game:GetService("CollectionService")
+
+local Shared = nil 
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
+local Net = __require("Net")
+
+local BGCombat = {}
+local S 
+local cfg = TuskConfig.BGCombat or {}
+local FX
+
+local function now()
+	return workspace:GetServerTimeNow()
+end
+
+local function inAir(character)
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not humanoid then
+		return false
+	end
+	local st = humanoid:GetState()
+	return st == Enum.HumanoidStateType.Freefall or st == Enum.HumanoidStateType.Jumping or humanoid.FloorMaterial == Enum.Material.Air
+end
+
+local function jumping(character)
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	return humanoid ~= nil and (humanoid.Jump == true or inAir(character))
+end
+BGCombat.inAir, BGCombat.jumping = inAir, jumping
+
+local function wasFinisher(state, before, after)
+	if type(after) == "number" and after ~= before then
+		state.BGComboAct = state.Act
+	end
+	if state.BGComboAct == state.Act then
+		return after ~= before and ((before == 3 and after == 0) or (type(after) == "number" and after >= 4))
+	end
+	local t = os.clock()
+	if t - (state.BGLast or 0) > (cfg.ComboReset or 1.2) then
+		state.BGCount = 0
+	end
+	state.BGCount = (state.BGCount or 0) + 1
+	state.BGLast = t
+	if state.BGCount >= 4 then
+		state.BGCount = 0
+		return true
+	end
+	return false
+end
+
+function BGCombat.m1(player, state, modifier, call)
+	local before, lockBefore = state.Combo, state.LockUntil
+	call()
+	if state.LockUntil == lockBefore then
+		return nil 
+	end
+	if not wasFinisher(state, before, state.Combo) then
+		return nil
+	end
+	local character = state.Character
+	local kind
+	if modifier == "Up" and jumping(character) then
+		kind = "Uppercut"
+	elseif modifier == "Air" and inAir(character) then
+		kind = "Downslam"
+	end
+	if character and character.Parent then
+		character:SetAttribute("BGFinisher", kind)
+		character:SetAttribute("BGFinisherUntil", kind and now() + (cfg.FinisherWindow or 0.8) or nil)
+	end
+	return kind
+end
+
+local function ownerOf(character)
+	local owner = Players:GetPlayerFromCharacter(character)
+	if owner then
+		return owner
+	end
+	for p, st in pairs(S and S.States or {}) do
+		if st.Character == character then
+			return p
+		end
+	end
+	return nil
+end
+
+local function fighters()
+	local list = {}
+	for _, p in ipairs(Players:GetPlayers()) do
+		if p.Character then
+			table.insert(list, p.Character)
+		end
+	end
+	for _, model in ipairs(CollectionService:GetTagged("SpinFighter")) do
+		if not Players:GetPlayerFromCharacter(model) then
+			table.insert(list, model)
+		end
+	end
+	return list
+end
+
+function BGCombat.burst(character, player)
+	local Adapter = S.Adapter
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not humanoid or not root or humanoid.Health <= 0 then
+		return false
+	end
+	if (character:GetAttribute("Evasive") or 0) < (cfg.EvasiveMax or 100) then
+		if typeof(player) == "Instance" then
+			S.tell(player, "Denied", { Reason = "EvasiveNotReady" })
+		end
+		return false
+	end
+	local t = now()
+	local inCombo = Adapter.isStunned(character) or t - (character:GetAttribute("LastHitTakenAt") or -math.huge) <= (cfg.EvasiveComboWindow or 1.2)
+	if not inCombo then
+		return false
+	end
+	character:SetAttribute("Evasive", 0)
+	Adapter.clearStun(humanoid, cfg.EvasiveStunImmunity or 0.8)
+	for _, old in ipairs(root:GetChildren()) do
+		if old.Name == "SpinKnockback" then
+			old:Destroy()
+		end
+	end
+	root.AssemblyLinearVelocity = Vector3.new()
+	local iframes = Adapter.Settings.IFrameAttribute
+	local token = tostring({})
+	character:SetAttribute(iframes, true)
+	character:SetAttribute("EvasiveToken", token)
+	task.delay(cfg.EvasiveIFrames or 0.6, function()
+		if character:GetAttribute("EvasiveToken") == token then
+			character:SetAttribute(iframes, nil)
+			character:SetAttribute("EvasiveToken", nil)
+		end
+	end)
+	local radius = cfg.EvasiveRadius or 12
+	for _, other in ipairs(fighters()) do
+		local orr = other ~= character and other:FindFirstChild("HumanoidRootPart")
+		if orr and (orr.Position - root.Position).Magnitude <= radius and Adapter.canBeHit(player, other) then
+			Adapter.applyKnockback(other, orr.Position - root.Position, cfg.EvasivePush or 45, cfg.EvasiveLift or 12)
+		end
+	end
+	if FX then
+		FX:FireAllClients("Evasive", { Character = character, Position = root.Position, Radius = radius })
+	end
+	Adapter.emit("Evasive", character)
+	return true
+end
+
+function BGCombat.evasive(player, state)
+	local character = state and state.Character
+	if typeof(player) == "Instance" then
+		character = player.Character
+	end
+	return BGCombat.burst(character, player)
+end
+
+local carry = setmetatable({}, { __mode = "k" }) 
+local function tick(dt)
+	local max = cfg.EvasiveMax or 100
+	for _, character in ipairs(fighters()) do
+		local humanoid = character:FindFirstChildOfClass("Humanoid")
+		if humanoid and humanoid.Health > 0 then
+			local meter = character:GetAttribute("Evasive")
+			if meter == nil then
+				meter = 0
+				character:SetAttribute("Evasive", 0)
+			end
+			if meter < max then
+				local v = carry[character]
+				if v == nil or math.floor(v) ~= math.floor(meter) then
+					v = meter
+				end
+				v = math.min(max, v + (cfg.EvasiveRegen or 1.5) * dt)
+				carry[character] = v
+				if math.floor(v) ~= math.floor(meter) then
+					character:SetAttribute("Evasive", math.floor(v))
+				end
+			elseif not Players:GetPlayerFromCharacter(character) and S.Adapter.isStunned(character)
+				and math.random() < (cfg.NPCEvasiveChance or 0.2) then
+				BGCombat.burst(character, ownerOf(character))
+			end
+		end
+	end
+end
+
+function BGCombat.onHitTaken(target, damage)
+	if damage <= 0 then
+		return
+	end
+	local meter = target:GetAttribute("Evasive") or 0
+	local max = cfg.EvasiveMax or 100
+	target:SetAttribute("LastHitTakenAt", now())
+	if meter < max then
+		target:SetAttribute("Evasive", math.min(max, math.floor(meter) + (cfg.EvasivePerHit or 8)))
+	end
+end
+
+function BGCombat.init(TuskService)
+	S = TuskService
+	FX = Net.get("SpinFX")
+	S.Adapter.BGCombat = BGCombat
+	local acc = 0
+	RunService.Heartbeat:Connect(function(dt)
+		acc = acc + dt
+		if acc >= 0.25 then
+			tick(acc)
+			acc = 0
+		end
+	end)
+end
+
+return BGCombat
+end
+
 __modules["BattleAwakening"] = function()
 
 
@@ -3685,6 +3938,17 @@ function Adapter.applyStun(humanoid, duration)
 	return true
 end
 
+function Adapter.clearStun(humanoid, immunity)
+	local state = stunState[humanoid] or { token = 0, immuneUntil = 0 }
+	stunState[humanoid] = state
+	state.token = state.token + 1
+	state.immuneUntil = os.clock() + (immunity or 0)
+	if humanoid.Parent then
+		humanoid.Parent:SetAttribute(Adapter.Settings.StunAttribute, nil)
+	end
+	Adapter.setMoveModifier(humanoid, "Stun", nil)
+end
+
 local function finite(x)
 	return type(x) == "number" and x == x and x > -1e7 and x < 1e7
 end
@@ -3889,6 +4153,26 @@ function Adapter.dealHit(attackerPlayer, targetCharacter, info)
 	if attackerCharacter and (attackerCharacter:GetAttribute("HustleDamageUntil") or 0) > workspace:GetServerTimeNow() then
 		knockback = knockback * (attackerCharacter:GetAttribute("HustleKnockback") or 1)
 	end
+	local finisher = attackerCharacter and not blocked and (attackerCharacter:GetAttribute("BGFinisherUntil") or 0) > workspace:GetServerTimeNow()
+		and attackerCharacter:GetAttribute("BGFinisher")
+	if finisher == "Uppercut" or finisher == "Downslam" then
+		local bg = TuskConfig.BGCombat or {}
+		local copy = {}
+		for k, v in pairs(info) do
+			copy[k] = v
+		end
+		info = copy
+		info.Finisher = finisher
+		if finisher == "Uppercut" then
+			knockback = bg.UppercutPush or 6
+			info.Launch = bg.UppercutLaunch or 62
+			info.Stun = math.max(info.Stun or 0, bg.UppercutStun or 1)
+		else
+			knockback = 0
+			info.Launch = nil
+			info.Stun = math.max(info.Stun or 0, bg.DownslamStun or 1)
+		end
+	end
 	local untouched = type(keep) == "number" and keep <= 0 and info.Source ~= "LoveTrainMisfortune"
 	if untouched then
 		knockback = 0
@@ -3924,6 +4208,31 @@ function Adapter.dealHit(attackerPlayer, targetCharacter, info)
 		direction = (ar and tr) and (tr.Position - ar.Position) or nil
 	end
 	Adapter.applyKnockback(targetCharacter, direction, knockback, launch)
+	if info.Finisher and not untouched then
+		local tr = targetCharacter:FindFirstChild("HumanoidRootPart")
+		if info.Finisher == "Downslam" and tr and targetCharacter:GetAttribute(s.ArmorAttribute) ~= true then
+			for _, old in ipairs(tr:GetChildren()) do
+				if old.Name == "SpinKnockback" then
+					old:Destroy()
+				end
+			end
+			local attachment = Instance.new("Attachment")
+			attachment.Name = "SpinKnockback"
+			attachment.Parent = tr
+			local velocity = Instance.new("LinearVelocity")
+			velocity.Attachment0 = attachment
+			velocity.RelativeTo = Enum.ActuatorRelativeTo.World
+			local mass = tr.AssemblyMass
+			velocity.MaxForce = (finite(mass) and mass > 0 and mass or 20) * (s.KnockbackForce or 3000)
+			velocity.VectorVelocity = Vector3.new(0, -((TuskConfig.BGCombat or {}).DownslamSpeed or 90), 0)
+			velocity.Parent = attachment
+			Debris:AddItem(attachment, s.KnockbackDuration)
+		end
+		FX:FireAllClients(info.Finisher == "Downslam" and "BGSlam" or "BGUppercut", { Victim = targetCharacter, Attacker = attackerCharacter, Position = tr and tr.Position or info.Position })
+	end
+	if not blocked and Adapter.BGCombat then
+		Adapter.BGCombat.onHitTaken(targetCharacter, damage)
+	end
 
 	FX:FireAllClients("Hit", {
 		Position = info.Position,
@@ -5850,6 +6159,13 @@ function DefenseService.dash(player, state, direction)
 		cancel = true
 	end
 	local t = now()
+	if cancel then
+		local bg = TuskConfig.BGCombat or {}
+		if t - (character:GetAttribute("LastDashCancelAt") or -math.huge) < (bg.DashCancelCooldown or 2.5) then
+			S.tell(player, "Denied", { Reason = "DashCancelCooldown" })
+			return
+		end
+	end
 	local list = chargeList(character)
 	table.sort(list)
 	if list[1] > t then
@@ -5869,6 +6185,9 @@ function DefenseService.dash(player, state, direction)
 		state.LockUntil = os.clock()
 		state.M1LockUntil = nil
 		state.Combo = 0
+		state.BGCount = 0
+		character:SetAttribute("LastDashCancelAt", t)
+		character:SetAttribute("BGFinisherUntil", nil) 
 	end
 	local cooldown = cfg.DashCooldown or 2.2
 	table.remove(list, 1)
@@ -6812,6 +7131,169 @@ function JohnnyOutfit.init()
 end
 
 return JohnnyOutfit
+end
+
+__modules["KillFeedService"] = function()
+
+
+local Players = game:GetService("Players")
+
+local Shared = nil 
+local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
+local Registry = __require("TuskActRegistry")
+local Net = __require("Net")
+local Adapter = __require("CombatAdapter")
+
+local KillFeedService = {}
+local cfg = TuskConfig.BGHud or {}
+local lastHit = setmetatable({}, { __mode = "k" }) 
+local watched = setmetatable({}, { __mode = "k" })
+local streaks = {} 
+local Remote
+
+local function now()
+	return workspace:GetServerTimeNow()
+end
+
+function KillFeedService.prettyMove(name)
+	if type(name) ~= "string" or name == "" then
+		return nil
+	end
+	name = name:gsub("_", " "):gsub("(%l)(%u)", "%1 %2")
+	return name
+end
+
+local function nameOf(model)
+	local humanoid = model:FindFirstChildOfClass("Humanoid")
+	local p = Players:GetPlayerFromCharacter(model)
+	if p then
+		return p.DisplayName ~= "" and p.DisplayName or p.Name
+	end
+	return (humanoid and humanoid.DisplayName ~= "" and humanoid.DisplayName) or model.Name
+end
+
+local function attackerName(a)
+	if typeof(a) == "Instance" and a:IsA("Player") then
+		return a.DisplayName ~= "" and a.DisplayName or a.Name
+	end
+	return type(a) == "table" and tostring(a.Name or "?") or "?"
+end
+
+function KillFeedService.announce(streak)
+	local s = (cfg.Streaks or {})[streak]
+	if s then
+		return s[1], s[2]
+	end
+	return nil
+end
+
+function KillFeedService.onHit(attacker, target, damage, info)
+	if not target or not attacker then
+		return
+	end
+	info = type(info) == "table" and info or {}
+	lastHit[target] = { Attacker = attacker, Move = KillFeedService.prettyMove(info.Name or info.Source or info.Move), T = now() }
+end
+
+function KillFeedService.resolve(model)
+	local credit = (TuskConfig.Bounty and TuskConfig.Bounty.KillCreditTime) or 6
+	local hit = lastHit[model]
+	if hit and now() - hit.T <= credit then
+		return hit
+	end
+	local id = model:GetAttribute("LastAttackerId")
+	local when = model:GetAttribute("LastAttackTime") or -math.huge
+	local p = id and now() - when <= credit and Players:GetPlayerByUserId(id)
+	return p and { Attacker = p } or nil
+end
+
+function KillFeedService.onDeath(model)
+	local victimPlayer = Players:GetPlayerFromCharacter(model)
+	if victimPlayer then
+		streaks[victimPlayer] = 0
+		victimPlayer:SetAttribute("TrailStreak", 0)
+	end
+	local inDummies = model:FindFirstAncestor("SpinTestDummies")
+	if inDummies and not cfg.FeedDummies then
+		return nil
+	end
+	local hit = KillFeedService.resolve(model)
+	if not hit and not victimPlayer then
+		return nil 
+	end
+	local killer = hit and hit.Attacker
+	local entry = { Victim = nameOf(model), VictimId = victimPlayer and victimPlayer.UserId or 0, Move = hit and hit.Move }
+	if killer then
+		entry.Killer = attackerName(killer)
+		local isPlayer = typeof(killer) == "Instance" and killer:IsA("Player")
+		entry.KillerId = isPlayer and killer.UserId or 0
+		if isPlayer and killer ~= victimPlayer then
+			local n = (streaks[killer] or 0) + 1
+			streaks[killer] = n
+			killer:SetAttribute("TrailStreak", n)
+			entry.Streak = n
+			entry.Announce, entry.AnnounceSub = KillFeedService.announce(n)
+			if not entry.Move then
+				local act = killer.Character and killer.Character:GetAttribute("TuskAct")
+				local info = act and Registry.get(act)
+				entry.Move = info and info.Name or nil
+			end
+		end
+	end
+	if Remote then
+		Remote:FireAllClients("KillFeed", entry)
+	end
+	return entry
+end
+
+local function watch(model)
+	local humanoid = model and model:FindFirstChildOfClass("Humanoid")
+	if not humanoid or watched[humanoid] then
+		return
+	end
+	watched[humanoid] = true
+	humanoid.Died:Connect(function()
+		task.wait()
+		KillFeedService.onDeath(model)
+	end)
+end
+
+function KillFeedService.init()
+	if cfg.KillFeed == false then
+		return
+	end
+	Remote = Net.get("WorldFX")
+	Adapter.on("Hit", KillFeedService.onHit)
+	local function onPlayer(p)
+		p:SetAttribute("TrailStreak", 0)
+		p.CharacterAdded:Connect(function(character)
+			character:WaitForChild("Humanoid", 10)
+			watch(character)
+		end)
+		if p.Character then
+			watch(p.Character)
+		end
+	end
+	Players.PlayerAdded:Connect(onPlayer)
+	for _, p in ipairs(Players:GetPlayers()) do
+		onPlayer(p)
+	end
+	Players.PlayerRemoving:Connect(function(p)
+		streaks[p] = nil
+	end)
+	workspace.DescendantAdded:Connect(function(d)
+		if d:IsA("Humanoid") and d.Parent and d.Parent:IsA("Model") and not Players:GetPlayerFromCharacter(d.Parent) then
+			watch(d.Parent)
+		end
+	end)
+	for _, d in ipairs(workspace:GetDescendants()) do
+		if d:IsA("Humanoid") and d.Parent and d.Parent:IsA("Model") and not Players:GetPlayerFromCharacter(d.Parent) then
+			watch(d.Parent)
+		end
+	end
+end
+
+return KillFeedService
 end
 
 __modules["NPCService"] = function()
@@ -18389,6 +18871,7 @@ TuskService.States = states
 local rate = {}
 local actModules = {}
 local Defense 
+local BGCombat 
 local Sneak 
 
 local RATE_LIMIT = 24 
@@ -18952,6 +19435,11 @@ local function onRequest(player, action, a, b, c)
 	elseif action == "Dash" then
 		Defense.dash(player, state, a)
 		return
+	elseif action == "Evasive" then
+		if BGCombat then
+			BGCombat.evasive(player, state)
+		end
+		return
 	end
 	if action == "M1" or action == "Ultimate" or (action == "Ability" and b ~= "Release") then
 		Defense.release(player, state)
@@ -18973,6 +19461,10 @@ local function onRequest(player, action, a, b, c)
 		elseif state.Sneaking then
 			Sneak.ambush(player, state)
 			module.M1(TuskService, player, state, a)
+		elseif BGCombat then
+			BGCombat.m1(player, state, b, function()
+				module.M1(TuskService, player, state, a)
+			end)
 		else
 			module.M1(TuskService, player, state, a)
 		end
@@ -19147,6 +19639,8 @@ function TuskService.init()
 	Defense = __require("DefenseService")
 	Defense.init(TuskService)
 	TuskService.Defense = Defense
+	BGCombat = __require("BGCombat")
+	BGCombat.init(TuskService)
 	local installed, seen = {}, {}
 	for act in pairs(actModules) do
 		local who = Registry.characterOf(act)
@@ -19777,6 +20271,7 @@ __start("EmoteService")
 __start("VoidRescue")
 __start("CrewService")
 __start("QuestService")
+__start("KillFeedService")
 __start("ShopBalls", TuskService)
 __start("RaceService")
 __start("NPCService")

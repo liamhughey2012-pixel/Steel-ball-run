@@ -118,8 +118,26 @@ function TuskController.select(act)
 	Request:FireServer("Select", act)
 end
 
+-- Battlegrounds finishers (the server checks): Space held = "Up" (the 4th
+-- hit is an uppercut), in the air = "Air" (a downslam).
+local function m1Modifier()
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not humanoid then
+		return nil
+	end
+	if UserInputService:IsKeyDown(Enum.KeyCode.Space) or humanoid.Jump then
+		return "Up"
+	end
+	local st = humanoid:GetState()
+	if st == Enum.HumanoidStateType.Freefall or humanoid.FloorMaterial == Enum.Material.Air then
+		return "Air"
+	end
+	return nil
+end
+
 local function m1()
-	Request:FireServer("M1", aim())
+	Request:FireServer("M1", aim(), m1Modifier())
 end
 
 -- Hold / release M1 (the on-screen M1 button uses this, like the mouse).

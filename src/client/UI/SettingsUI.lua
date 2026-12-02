@@ -1,6 +1,7 @@
 --[[
 	SettingsUI  (StarterPlayerScripts.SpinClient.UI.SettingsUI)
-	The small "VFX: MEDIUM" button (top right) that cycles Low / Medium / High,
+	The small "VFX: MEDIUM" button (top right) that cycles Low / Medium / High
+	(and the "HUD: NEW / CLASSIC" button under it, for BattleHUD),
 	in the bounty-board style: a little nailed wooden plank with Bangers
 	parchment-coloured text and a lamp that glows red / gold / green for
 	Low / Medium / High. It bounces on hover and press and pops on change.
@@ -90,6 +91,24 @@ function SettingsUI.init()
 		refresh()
 		UITheme.pop(lamp, 0.4)
 	end)
+
+	-- HUD layout: the battlegrounds hotbar + MENU (BattleHUD) or the Classic
+	-- HUD. Sets the player attribute ClassicHUD, which BattleHUD follows. (A
+	-- side-column button, so in the new layout it sits in the MENU panel.)
+	local player = Players.LocalPlayer
+	local hudCfg = require(Shared.TuskConfig).BGHud or {}
+	if player:GetAttribute("ClassicHUD") == nil then
+		player:SetAttribute("ClassicHUD", hudCfg.ClassicDefault == true)
+	end
+	local hudButton = UITheme.button(gui, "", C.WOOD_LIGHT, { Name = "HUDLayout", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 228), Size = UDim2.fromOffset(130, 30), ZIndex = 30 })
+	local function hudText()
+		hudButton.Text = player:GetAttribute("ClassicHUD") and "HUD: CLASSIC" or "HUD: NEW"
+	end
+	hudText()
+	hudButton.Activated:Connect(function()
+		player:SetAttribute("ClassicHUD", not player:GetAttribute("ClassicHUD"))
+	end)
+	player:GetAttributeChangedSignal("ClassicHUD"):Connect(hudText)
 
 	-- Touch devices start on Low to protect frame rate; players can raise it.
 	if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then
