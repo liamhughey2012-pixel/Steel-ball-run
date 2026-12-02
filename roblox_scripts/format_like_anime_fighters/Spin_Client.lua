@@ -1932,6 +1932,7 @@ local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage
 local Registry = __require("TuskActRegistry")
 local UITheme = __require("UITheme")
 local TuskUI = __require("TuskUI")
+local CharacterCard = __require("CharacterCard")
 local C = UITheme.C
 local F = UITheme.Font
 local new = UITheme.new
@@ -1939,10 +1940,25 @@ local new = UITheme.new
 local BattleHUD = {}
 local player = Players.LocalPlayer
 local cfg = TuskConfig.BGHud or {}
-local SLOT, GAP = cfg.SlotSize or 74, 8
-local WIDTH = SLOT * 5 + GAP * 4
+local SLOT, GAP = cfg.SlotSize or 74, 6
+local WIDTH = SLOT * 4 + GAP * 3
 local EVASIVE = Color3.fromRGB(120, 190, 255)
 local WHITE = Color3.new(1, 1, 1)
+local DARK = Color3.fromRGB(10, 10, 12)
+local GLASS = 0.35 
+local FONT, FONT_BLACK = Enum.Font.GothamBold, Enum.Font.GothamBlack
+local HP_COLOR = Color3.fromRGB(110, 230, 120)
+local ULT_COLOR = Color3.fromRGB(235, 235, 240)
+
+local function line(obj, transparency)
+	local st = Instance.new("UIStroke")
+	st.Color = WHITE
+	st.Thickness = 1
+	st.Transparency = transparency or 0.65
+	st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	st.Parent = obj
+	return st
+end
 
 local gui, root, row, bars, nameLabel, sneakChip
 local hpFill, hpText, ultFill, ultText, evBar, evFill
@@ -1957,16 +1973,14 @@ local function touchOnly()
 end
 
 local function bar(parent, y, h, color)
-	local back = new("Frame", { Position = UDim2.fromOffset(0, y), Size = UDim2.new(1, 0, 0, h), BackgroundColor3 = C.SHADOW, BackgroundTransparency = 0.15 }, parent)
-	UITheme.corner(back, 4)
-	UITheme.stroke(back, C.WOOD_EDGE, 2)
-	local fill = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = color }, back)
-	UITheme.corner(fill, 4)
+	local back = new("Frame", { Position = UDim2.fromOffset(0, y), Size = UDim2.new(1, 0, 0, h), BackgroundColor3 = DARK, BackgroundTransparency = GLASS, BorderSizePixel = 0 }, parent)
+	line(back, 0.75)
+	local fill = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = color, BorderSizePixel = 0 }, back)
 	return back, fill
 end
 
 local function label(parent, props)
-	local l = UITheme.label(parent, { Font = F.Title, TextScaled = false, TextColor3 = C.PAPER, TextStrokeColor3 = C.SHADOW, TextStrokeTransparency = 0.2, ZIndex = 3 })
+	local l = UITheme.label(parent, { Font = FONT, TextScaled = false, TextColor3 = WHITE, TextStrokeColor3 = DARK, TextStrokeTransparency = 0.5, ZIndex = 3 })
 	for k, v in pairs(props) do
 		l[k] = v
 	end
@@ -1974,19 +1988,16 @@ local function label(parent, props)
 end
 
 local function slot(key, order)
-	local b = new("TextButton", { Name = "Slot" .. key, LayoutOrder = order, Size = UDim2.fromOffset(SLOT, SLOT), BackgroundColor3 = C.WOOD_DARK, AutoButtonColor = false, Text = "", ClipsDescendants = true }, row)
-	UITheme.corner(b, 7)
-	local edge = UITheme.stroke(b, C.WOOD_EDGE, 2)
+	local b = new("TextButton", { Name = "Slot" .. key, LayoutOrder = order, Size = UDim2.fromOffset(SLOT, SLOT), BackgroundColor3 = DARK, BackgroundTransparency = GLASS, BorderSizePixel = 0, AutoButtonColor = false, Text = "", ClipsDescendants = true }, row)
+	UITheme.corner(b, 4)
+	local edge = line(b, 0.6)
 	local s = { Button = b, Edge = edge }
-	s.Meter = new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.fromScale(1, 0), BackgroundColor3 = C.GOLD, BackgroundTransparency = 0.45, ZIndex = 2 }, b)
-	s.Stripe = new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 4), BackgroundColor3 = C.GOLD, ZIndex = 3 }, b)
-	local tag = new("Frame", { Position = UDim2.fromOffset(4, 4), Size = UDim2.fromOffset(30, 18), BackgroundColor3 = C.BRASS, ZIndex = 4 }, b)
-	UITheme.corner(tag, 4)
-	s.Key = label(tag, { Size = UDim2.fromScale(1, 1), TextSize = 14, TextColor3 = C.INK, TextStrokeTransparency = 1, Text = key, ZIndex = 5 })
-	s.Name = label(b, { Position = UDim2.fromOffset(4, 24), Size = UDim2.new(1, -8, 1, -30), TextScaled = true, TextWrapped = true, Text = "", ZIndex = 4 })
-	s.Shade = new("Frame", { Size = UDim2.fromScale(1, 0), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.4, ZIndex = 6 }, b)
-	s.Timer = label(b, { Size = UDim2.fromScale(1, 1), TextSize = 26, Text = "", ZIndex = 7 })
-	UITheme.hover(b)
+	s.Meter = new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.fromScale(1, 0), BackgroundColor3 = WHITE, BackgroundTransparency = 0.8, BorderSizePixel = 0, ZIndex = 2 }, b)
+	s.Stripe = new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 2), BackgroundColor3 = WHITE, BorderSizePixel = 0, ZIndex = 3 }, b)
+	s.Key = label(b, { Position = UDim2.fromOffset(5, 3), Size = UDim2.fromOffset(30, 14), TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, TextTransparency = 0.25, Text = key, ZIndex = 5 })
+	s.Name = label(b, { Position = UDim2.fromOffset(5, 18), Size = UDim2.new(1, -10, 1, -24), TextSize = 13, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Center, Text = "", ZIndex = 4 })
+	s.Shade = new("Frame", { Size = UDim2.fromScale(1, 0), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = 6 }, b)
+	s.Timer = label(b, { Size = UDim2.fromScale(1, 1), Font = FONT_BLACK, TextSize = 24, Text = "", ZIndex = 7 })
 	slots[key] = s
 	return s
 end
@@ -1997,7 +2008,6 @@ local function build()
 	new("UIScale", {}, root)
 	row = new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, SLOT), BackgroundTransparency = 1 }, root)
 	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, GAP), SortOrder = Enum.SortOrder.LayoutOrder }, row)
-	slot("M1", 0)
 	for i = 1, 3 do
 		local s = slot(tostring(i), i)
 		s.Button.MouseButton1Down:Connect(function()
@@ -2021,10 +2031,10 @@ local function build()
 	end)
 
 	bars = new("Frame", { Name = "Bars", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -(SLOT + 8)), Size = UDim2.new(1, 0, 0, 64), BackgroundTransparency = 1 }, root)
-	nameLabel = label(bars, { Position = UDim2.fromOffset(2, 0), Size = UDim2.new(0.7, 0, 0, 22), TextSize = 22, TextXAlignment = Enum.TextXAlignment.Left, Text = "" })
-	sneakChip = new("TextButton", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 1), Size = UDim2.fromOffset(92, 20), BackgroundColor3 = C.WOOD_DARK, AutoButtonColor = false, Font = F.Title, TextSize = 15, TextColor3 = C.PAPER, Text = "SNEAK (C)", ZIndex = 3 }, bars)
-	UITheme.corner(sneakChip, 5)
-	UITheme.stroke(sneakChip, C.WOOD_EDGE, 2)
+	nameLabel = label(bars, { Position = UDim2.fromOffset(0, 2), Size = UDim2.new(0.7, 0, 0, 20), Font = FONT_BLACK, TextSize = 18, TextXAlignment = Enum.TextXAlignment.Left, Text = "" })
+	sneakChip = new("TextButton", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 2), Size = UDim2.fromOffset(86, 18), BackgroundColor3 = DARK, BackgroundTransparency = GLASS, BorderSizePixel = 0, AutoButtonColor = false, Font = FONT, TextSize = 12, TextColor3 = WHITE, Text = "SNEAK (C)", ZIndex = 3 }, bars)
+	UITheme.corner(sneakChip, 3)
+	line(sneakChip, 0.7)
 	sneakChip.Activated:Connect(function()
 		local cb = TuskUI.Callbacks
 		if cb and cb.Sneak then
@@ -2032,18 +2042,20 @@ local function build()
 		end
 	end)
 	local hp
-	hp, hpFill = bar(bars, 24, 18, C.GREEN)
-	hpText = label(hp, { Size = UDim2.fromScale(1, 1), TextSize = 15, Text = "", ZIndex = 4 })
-	evBar, evFill = bar(bars, 45, 5, EVASIVE)
+	hp, hpFill = bar(bars, 26, 14, HP_COLOR)
+	hpText = label(hp, { Size = UDim2.fromScale(1, 1), TextSize = 11, Text = "", ZIndex = 4 })
+	evBar, evFill = bar(bars, 43, 3, EVASIVE)
 	evBar.Visible = false
 	local ult
-	ult, ultFill = bar(bars, 53, 11, C.GOLD)
-	ultText = label(ult, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -6, 0.5, 0), Size = UDim2.fromOffset(160, 14), TextSize = 13, TextXAlignment = Enum.TextXAlignment.Right, Text = "", ZIndex = 4 })
+	ult, ultFill = bar(bars, 49, 8, ULT_COLOR)
+	ultText = label(bars, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 58), Size = UDim2.fromOffset(220, 12), TextSize = 11, TextXAlignment = Enum.TextXAlignment.Right, Text = "", ZIndex = 4 })
 
-	menuButton = UITheme.button(gui, "MENU  ▾", C.BURNT, { Name = "Menu", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 12), Size = UDim2.fromOffset(130, 32), Visible = false, ZIndex = 30 })
-	menuPanel = new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 50), Size = UDim2.fromOffset(150, 40), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = C.WOOD_DARK, Visible = false, ZIndex = 29 }, gui)
-	UITheme.corner(menuPanel, 8)
-	UITheme.stroke(menuPanel, C.WOOD_EDGE, 3)
+	menuButton = new("TextButton", { Name = "Menu", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 12), Size = UDim2.fromOffset(120, 30), BackgroundColor3 = DARK, BackgroundTransparency = GLASS, BorderSizePixel = 0, AutoButtonColor = false, Font = FONT_BLACK, TextSize = 14, TextColor3 = WHITE, Text = "MENU  ▾", Visible = false, ZIndex = 30 }, gui)
+	UITheme.corner(menuButton, 4)
+	line(menuButton, 0.55)
+	menuPanel = new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 48), Size = UDim2.fromOffset(150, 40), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = DARK, BackgroundTransparency = GLASS, BorderSizePixel = 0, Visible = false, ZIndex = 29 }, gui)
+	UITheme.corner(menuPanel, 4)
+	line(menuPanel, 0.7)
 	new("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8), PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) }, menuPanel)
 	new("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, menuPanel)
 	menuButton.Activated:Connect(function()
@@ -2063,9 +2075,24 @@ local function collect()
 		if g:IsA("ScreenGui") and g ~= gui then
 			for _, b in ipairs(g:GetChildren()) do
 				if not moved[b] and isSideButton(b) then
-					moved[b] = { Parent = b.Parent, Position = b.Position, LayoutOrder = b.LayoutOrder }
+					moved[b] = { Parent = b.Parent, Position = b.Position, LayoutOrder = b.LayoutOrder, Look = {} }
 					b.LayoutOrder = b.Position.Y.Offset
 					b.Parent = menuPanel
+					local look = moved[b].Look
+					for _, prop in ipairs({ "BackgroundColor3", "BackgroundTransparency", "Font", "TextColor3", "TextSize" }) do
+						local ok, v = pcall(function()
+							return b[prop]
+						end)
+						if ok then
+							look[prop] = v
+						end
+					end
+					pcall(function()
+						b.BackgroundColor3 = Color3.fromRGB(28, 28, 32)
+						b.BackgroundTransparency = 0.2
+						b.Font = FONT
+						b.TextColor3 = WHITE
+					end)
 				end
 			end
 		end
@@ -2078,6 +2105,11 @@ local function release()
 			b.Parent = o.Parent
 			b.Position = o.Position
 			b.LayoutOrder = o.LayoutOrder
+			for prop, v in pairs(o.Look or {}) do
+				pcall(function()
+					b[prop] = v
+				end)
+			end
 		end
 	end
 	moved = {}
@@ -2086,6 +2118,7 @@ end
 local function apply()
 	active = cfg.Enabled ~= false and player:GetAttribute("ClassicHUD") ~= true
 	TuskUI.setHotbarHidden(active)
+	pcall(CharacterCard.setCompact, active)
 	menuButton.Visible = active
 	menuPanel.Visible = false
 	menuButton.Text = "MENU  ▾"
@@ -2126,8 +2159,7 @@ local function step()
 	if act ~= shownAct then
 		shownAct = act
 		nameLabel.Text = info.Name
-		nameLabel.TextColor3 = info.Theme.Primary:Lerp(WHITE, 0.25)
-		slots.M1.Name.Text = info.M1 or "M1"
+		nameLabel.TextColor3 = WHITE
 		for i = 1, 3 do
 			slots[tostring(i)].Name.Text = info.Abilities and info.Abilities[i] or ""
 		end
@@ -2137,12 +2169,12 @@ local function step()
 		end
 		slots.G.Meter.BackgroundColor3 = info.Theme.Primary
 	end
-	local keyOf = { M1 = "M1", ["1"] = "Ability1", ["2"] = "Ability2", ["3"] = "Ability3", G = "Ultimate" }
+	local keyOf = { ["1"] = "Ability1", ["2"] = "Ability2", ["3"] = "Ability3", G = "Ultimate" }
 	for key, s in pairs(slots) do
 		local k = TuskUI.keyName and TuskUI.keyName(keyOf[key]) or ""
 		s.Key.Text = (k ~= "" and k or key):sub(1, 3)
 		local held = TuskUI.keyHeld and TuskUI.keyHeld(keyOf[key])
-		s.Edge.Color = held and C.GOLD or C.WOOD_EDGE
+		s.Edge.Transparency = held and 0 or 0.6
 		local i = tonumber(key)
 		if i then
 			local ends, dur = TuskUI.cooldownInfo(i)
@@ -2167,7 +2199,7 @@ local function step()
 	local hp, maxHp = humanoid and humanoid.Health or 0, humanoid and humanoid.MaxHealth or 100
 	local k = math.clamp(hp / math.max(maxHp, 1), 0, 1)
 	hpFill.Size = UDim2.fromScale(k, 1)
-	hpFill.BackgroundColor3 = k > 0.5 and C.GREEN or (k > 0.25 and C.GOLD or C.RED)
+	hpFill.BackgroundColor3 = k > 0.5 and HP_COLOR or (k > 0.25 and Color3.fromRGB(240, 200, 80) or Color3.fromRGB(235, 70, 70))
 	hpText.Text = math.ceil(hp) .. " / " .. math.ceil(maxHp)
 	local untilT = character and character:GetAttribute("AwakenUntil")
 	local awake = character and character:GetAttribute("Awakened") == true
@@ -2184,10 +2216,12 @@ local function step()
 		local m = math.clamp((player:GetAttribute("TuskUlt") or 0) / max, 0, 1)
 		ultFill.Size = UDim2.fromScale(m, 1)
 		local pulse = m >= 1 and (math.sin(now * 6) + 1) / 2 or 0
-		ultFill.BackgroundColor3 = C.GOLD:Lerp(WHITE, pulse * 0.5)
+		ultFill.BackgroundColor3 = m >= 1 and info.Theme.Primary:Lerp(WHITE, 0.5 + pulse * 0.5) or ULT_COLOR
 		ultText.Text = m >= 1 and ((info.Ultimate or "ULTIMATE") .. " READY (" .. slots.G.Key.Text .. ")") or ("ULTIMATE " .. math.floor(m * 100) .. "%")
 		slots.G.Meter.Size = UDim2.fromScale(1, m)
-		slots.G.Edge.Color = m >= 1 and C.GOLD:Lerp(WHITE, pulse) or slots.G.Edge.Color
+		if m >= 1 then
+			slots.G.Edge.Transparency = 0.6 - pulse * 0.6
+		end
 	end
 	local ev = character and character:GetAttribute("Evasive")
 	evBar.Visible = ev ~= nil
@@ -2197,7 +2231,7 @@ local function step()
 	end
 	local sneaking = character and character:GetAttribute("TuskSneaking") == true
 	sneakChip.Text = sneaking and "HIDDEN" or ("SNEAK (" .. ((TuskUI.keyName and TuskUI.keyName("Sneak") ~= "") and TuskUI.keyName("Sneak") or "C") .. ")")
-	sneakChip.BackgroundColor3 = sneaking and info.Theme.Primary:Lerp(C.SHADOW, 0.3) or C.WOOD_DARK
+	sneakChip.BackgroundColor3 = sneaking and info.Theme.Primary:Lerp(DARK, 0.4) or DARK
 end
 
 local function rescale()
@@ -2218,6 +2252,7 @@ function BattleHUD.init()
 		while gui.Parent do
 			if active then
 				collect()
+				pcall(CharacterCard.setCompact, true) 
 			end
 			task.wait(1)
 		end
@@ -4080,14 +4115,14 @@ function CharacterCard.init()
 			if cardStroke then
 				cardStroke.Color = GOLD
 			end
-			tab.BackgroundColor3 = C.GLOW
+			tab.BackgroundColor3 = compactLook and Color3.fromRGB(40, 40, 46) or C.GLOW
 		end)
 		hit.MouseLeave:Connect(function()
 			tweenTo(scale, UITheme.SOFT, { Scale = 1 })
 			if cardStroke then
 				cardStroke.Color = C.WOOD_EDGE
 			end
-			tab.BackgroundColor3 = GOLD
+			tab.BackgroundColor3 = compactLook and Color3.fromRGB(10, 10, 12) or GOLD
 		end)
 		hit.MouseButton1Down:Connect(function()
 			tweenTo(scale, UITheme.SOFT, { Scale = 0.98 })
@@ -4363,6 +4398,7 @@ function CharacterCard.toggle()
 		return
 	end
 	open = not open
+	game:GetService("Players").LocalPlayer:SetAttribute("CharacterListOpen", open)
 	local rows = #(TuskConfig.Roster or {})
 	local full = HEAD_H + 16 + rows * (ROW_H + 6)
 	local screenH = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize.Y or 600
@@ -4385,6 +4421,43 @@ function CharacterCard.toggle()
 			dropdown.Visible = false
 		end
 	end)
+end
+
+local compactLook
+function CharacterCard.setCompact(on)
+	if not (card and tab and dropdown) then
+		return
+	end
+	if on and not compactLook then
+		compactLook = { TabPos = tab.Position, TabAnchor = tab.AnchorPoint, TabColor = tab.BackgroundColor3, TabTransparency = tab.BackgroundTransparency, ListPos = dropdown.Position, ArrowColor = arrow.TextColor3, ArrowFont = arrow.Font }
+		card.Visible = false
+		tab.AnchorPoint = Vector2.new(0, 0)
+		tab.Position = UDim2.fromOffset(12, 12)
+		tab.BackgroundColor3 = Color3.fromRGB(10, 10, 12)
+		tab.BackgroundTransparency = 0.35
+		arrow.TextColor3 = Color3.new(1, 1, 1)
+		arrow.Font = Enum.Font.GothamBlack
+		local st = tab:FindFirstChildOfClass("UIStroke")
+		if st then
+			compactLook.Stroke = { st.Color, st.Transparency, st.Thickness }
+			st.Color, st.Transparency, st.Thickness = Color3.new(1, 1, 1), 0.55, 1
+		end
+		dropdown.Position = UDim2.fromOffset(12, 42)
+	elseif not on and compactLook then
+		card.Visible = true
+		tab.AnchorPoint = compactLook.TabAnchor
+		tab.Position = compactLook.TabPos
+		tab.BackgroundColor3 = compactLook.TabColor
+		tab.BackgroundTransparency = compactLook.TabTransparency
+		arrow.TextColor3 = compactLook.ArrowColor
+		arrow.Font = compactLook.ArrowFont
+		local st = tab:FindFirstChildOfClass("UIStroke")
+		if st and compactLook.Stroke then
+			st.Color, st.Transparency, st.Thickness = compactLook.Stroke[1], compactLook.Stroke[2], compactLook.Stroke[3]
+		end
+		dropdown.Position = compactLook.ListPos
+		compactLook = nil
+	end
 end
 
 function CharacterCard.pop(color)
@@ -8887,6 +8960,10 @@ local new = UITheme.new
 local KillFeedUI = {}
 local player = Players.LocalPlayer
 local cfg = TuskConfig.BGHud or {}
+local WHITE, DARK = Color3.new(1, 1, 1), Color3.fromRGB(10, 10, 12)
+local ME = Color3.fromRGB(255, 214, 90) 
+local GREY = Color3.fromRGB(170, 170, 178)
+local FONT, FONT_BLACK = Enum.Font.GothamBold, Enum.Font.GothamBlack
 local gui, feed, streakLabel, headline, subline
 local rows = {}
 local seq = 0
@@ -8901,17 +8978,17 @@ end
 
 function KillFeedUI.lineText(e, myId)
 	local function who(name, id)
-		local color = (id and id ~= 0 and id == myId) and C.GOLD or C.PAPER
+		local color = (id and id ~= 0 and id == myId) and ME or WHITE
 		return '<font color="' .. hex(color) .. '">' .. esc(name) .. "</font>"
 	end
 	if e.Line then
-		return '<font color="' .. hex(C.GOLD) .. '">' .. esc(e.Line) .. "</font>"
+		return '<font color="' .. hex(ME) .. '">' .. esc(e.Line) .. "</font>"
 	end
 	if not e.Killer then
-		return who(e.Victim, e.VictimId) .. '  <font color="' .. hex(C.PAPER_DARK) .. '">fell on the trail</font>'
+		return who(e.Victim, e.VictimId) .. '  <font color="' .. hex(GREY) .. '">fell on the trail</font>'
 	end
-	local move = e.Move and ('  <font color="' .. hex(C.BRASS) .. '">[' .. esc(e.Move) .. "]</font>  ") or "  ▸  "
-	local badge = (e.Streak and e.Streak >= 3) and ('  <font color="' .. hex(C.RED:Lerp(C.GOLD, 0.4)) .. '">x' .. e.Streak .. "</font>") or ""
+	local move = e.Move and ('  <font color="' .. hex(GREY) .. '">[' .. esc(e.Move) .. "]</font>  ") or "  ▸  "
+	local badge = (e.Streak and e.Streak >= 3) and ('  <font color="' .. hex(Color3.fromRGB(255, 110, 90)) .. '">x' .. e.Streak .. "</font>") or ""
 	return who(e.Killer, e.KillerId) .. move .. who(e.Victim, e.VictimId) .. badge
 end
 
@@ -8922,10 +8999,14 @@ end
 
 local function push(e)
 	seq = seq - 1 
-	local row = new("Frame", { Size = UDim2.fromOffset(320, 24), BackgroundColor3 = C.SHADOW, BackgroundTransparency = 0.3, LayoutOrder = seq }, feed)
-	UITheme.corner(row, 5)
-	local stroke = UITheme.stroke(row, e.Line and C.GOLD or C.WOOD_EDGE, 1.5)
-	local text = UITheme.label(row, { Position = UDim2.fromOffset(8, 0), Size = UDim2.new(1, -16, 1, 0), Font = F.Heavy, TextScaled = false, TextSize = 13, RichText = true, TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = C.PAPER, TextStrokeTransparency = 0.5, Text = KillFeedUI.lineText(e, player.UserId) })
+	local row = new("Frame", { Size = UDim2.fromOffset(320, 22), BackgroundColor3 = DARK, BackgroundTransparency = 0.4, BorderSizePixel = 0, LayoutOrder = seq }, feed)
+	UITheme.corner(row, 3)
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = e.Line and ME or WHITE
+	stroke.Transparency = 0.75
+	stroke.Thickness = 1
+	stroke.Parent = row
+	local text = UITheme.label(row, { Position = UDim2.fromOffset(8, 0), Size = UDim2.new(1, -16, 1, 0), Font = FONT, TextScaled = false, TextSize = 13, RichText = true, TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = WHITE, TextStrokeTransparency = 1, Text = KillFeedUI.lineText(e, player.UserId) })
 	table.insert(rows, 1, row)
 	while #rows > (cfg.FeedSize or 5) do
 		table.remove(rows):Destroy()
@@ -8997,9 +9078,9 @@ function KillFeedUI.init()
 	gui = new("ScreenGui", { Name = "SpinKillFeed", ResetOnSpawn = false, DisplayOrder = 7, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, player:WaitForChild("PlayerGui"))
 	feed = new("Frame", { AnchorPoint = Vector2.new(1, 0), Size = UDim2.fromOffset(320, 200), BackgroundTransparency = 1 }, gui)
 	new("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Right }, feed)
-	streakLabel = UITheme.label(feed, { LayoutOrder = 1e9, Size = UDim2.fromOffset(160, 24), Font = F.Title, TextScaled = false, TextSize = 22, TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = C.GOLD, TextStrokeColor3 = C.SHADOW, TextStrokeTransparency = 0, Visible = false })
-	headline = UITheme.label(gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.3), Size = UDim2.fromOffset(900, 80), Font = F.Title, TextScaled = false, TextSize = 72, TextColor3 = C.GOLD, TextStrokeColor3 = C.SHADOW, Text = "", Visible = false, ZIndex = 20 })
-	subline = UITheme.label(headline, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, -6), Size = UDim2.fromOffset(700, 26), Font = F.Title, TextScaled = false, TextSize = 24, TextColor3 = C.PAPER, TextStrokeColor3 = C.SHADOW, Text = "", ZIndex = 20 })
+	streakLabel = UITheme.label(feed, { LayoutOrder = 1e9, Size = UDim2.fromOffset(160, 22), Font = FONT_BLACK, TextScaled = false, TextSize = 18, TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = WHITE, TextStrokeColor3 = DARK, TextStrokeTransparency = 0.4, Visible = false })
+	headline = UITheme.label(gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.3), Size = UDim2.fromOffset(900, 80), Font = FONT_BLACK, TextScaled = false, TextSize = 64, TextColor3 = WHITE, TextStrokeColor3 = DARK, Text = "", Visible = false, ZIndex = 20 })
+	subline = UITheme.label(headline, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, -6), Size = UDim2.fromOffset(700, 26), Font = FONT, TextScaled = false, TextSize = 20, TextColor3 = GREY, TextStrokeColor3 = DARK, Text = "", ZIndex = 20 })
 	place()
 	player:GetAttributeChangedSignal("ClassicHUD"):Connect(place)
 	player:GetAttributeChangedSignal("TrailStreak"):Connect(refreshStreak)
@@ -9962,7 +10043,7 @@ local function refreshTracker()
 		return
 	end
 	local q = state and state.Quest
-	if not q or not state.Accepted then
+	if not q or not state.Accepted or player:GetAttribute("CharacterListOpen") == true then
 		tracker.Visible = false
 		return
 	end
@@ -10115,6 +10196,7 @@ function QuestUI.init()
 	Remote = Net.get("Quest")
 	build()
 	Remote.OnClientEvent:Connect(onEvent)
+	player:GetAttributeChangedSignal("CharacterListOpen"):Connect(refreshTracker)
 	local slow = 0
 	RunService.Heartbeat:Connect(function(dt)
 		slow = slow + dt

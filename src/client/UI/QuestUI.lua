@@ -70,7 +70,8 @@ local function refreshTracker()
 		return
 	end
 	local q = state and state.Quest
-	if not q or not state.Accepted then
+	-- Hidden while the character list is open (it drops down over this spot).
+	if not q or not state.Accepted or player:GetAttribute("CharacterListOpen") == true then
 		tracker.Visible = false
 		return
 	end
@@ -226,6 +227,7 @@ function QuestUI.init()
 	Remote = Net.get("Quest")
 	build()
 	Remote.OnClientEvent:Connect(onEvent)
+	player:GetAttributeChangedSignal("CharacterListOpen"):Connect(refreshTracker)
 	-- Walk away and the panel closes; the marker updates when he turns up.
 	local slow = 0
 	RunService.Heartbeat:Connect(function(dt)

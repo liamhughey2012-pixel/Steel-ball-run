@@ -1,7 +1,7 @@
 ---
 tags: [system, server, client, combat, ui]
 status: built
-updated: 2026-12-02
+updated: 2026-12-03
 ---
 # Battlegrounds Update
 The user asked for the game to play like a modern Roblox "battlegrounds" fighter (Jujutsu Shenanigans was the example). Only the genre mechanics came over, in our own Steel Ball Run style; none of that game's characters, names or look.
@@ -24,7 +24,11 @@ Works for every character without editing their modules.
 
 ## Battlegrounds HUD
 Client: `UI/BattleHUD`. Numbers: `TuskConfig.BGHud`.
-- **Hotbar:** bottom centre, M1 + 3 abilities + ultimate with key tags and cooldown timers (clickable). Above it: health, Evasive bar, ultimate meter (shows **AWAKENED Ns** while awakened).
+- **Look (second pass, the user wanted it closer to JJS):** the clean battlegrounds style instead of wood: dark see-through panels, thin white outlines, white Gotham text. The same look for the kill feed, the MENU button and panel (buttons moved into it are restyled, and put back exactly in Classic).
+- **Hotbar:** 1 / 2 / 3 / G only (no M1 slot), the key number in the corner, the move name in white, a thin white line under each, a dark cooldown shade with a big timer.
+- **Top left:** the wooden character card hides (the hotbar already shows name and health); only a small dark **CHARACTERS ▼** button stays in the corner and the list drops from it (`CharacterCard.setCompact`). Classic brings the card back.
+- **Quest tracker vs character list:** the tracker hides while the character list is open (player attribute `CharacterListOpen`), so it no longer covers the list.
+- **Bars:** above the hotbar: health, a thin Evasive bar, the ultimate meter (shows **AWAKENED Ns** while awakened). Slots are clickable.
 - **MENU:** the top-right buttons (OUTFITS, VFX, RAID, POSES, CREW, TUSK ACTS, HUD) fold into one MENU panel.
 - **Classic HUD:** the "HUD: NEW / CLASSIC" button switches back to the old layout (player attribute `ClassicHUD`).
 - **Phones:** the slot row hides (the touch buttons do that job); the bars sit at the top centre.

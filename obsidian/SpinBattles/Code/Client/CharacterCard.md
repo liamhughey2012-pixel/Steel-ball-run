@@ -344,14 +344,14 @@ function CharacterCard.init()
 			if cardStroke then
 				cardStroke.Color = GOLD
 			end
-			tab.BackgroundColor3 = C.GLOW
+			tab.BackgroundColor3 = compactLook and Color3.fromRGB(40, 40, 46) or C.GLOW
 		end)
 		hit.MouseLeave:Connect(function()
 			tweenTo(scale, UITheme.SOFT, { Scale = 1 })
 			if cardStroke then
 				cardStroke.Color = C.WOOD_EDGE
 			end
-			tab.BackgroundColor3 = GOLD
+			tab.BackgroundColor3 = compactLook and Color3.fromRGB(10, 10, 12) or GOLD
 		end)
 		hit.MouseButton1Down:Connect(function()
 			tweenTo(scale, UITheme.SOFT, { Scale = 0.98 })
@@ -645,6 +645,8 @@ function CharacterCard.toggle()
 		return
 	end
 	open = not open
+	-- Things that sit under the list (the quest tracker) hide while it's open.
+	game:GetService("Players").LocalPlayer:SetAttribute("CharacterListOpen", open)
 	local rows = #(TuskConfig.Roster or {})
 	local full = HEAD_H + 16 + rows * (ROW_H + 6)
 	-- About five rows (never more than 60% of the screen); the rest scrolls.
@@ -668,6 +670,47 @@ function CharacterCard.toggle()
 			dropdown.Visible = false
 		end
 	end)
+end
+
+-- Compact mode (the battlegrounds HUD): the bottom hotbar already shows the
+-- name and health, so the wooden card hides and only a small dark
+-- "CHARACTERS" button stays in the top-left corner, with the list dropping
+-- straight down from it. Off = the classic card again.
+local compactLook
+function CharacterCard.setCompact(on)
+	if not (card and tab and dropdown) then
+		return
+	end
+	if on and not compactLook then
+		compactLook = { TabPos = tab.Position, TabAnchor = tab.AnchorPoint, TabColor = tab.BackgroundColor3, TabTransparency = tab.BackgroundTransparency, ListPos = dropdown.Position, ArrowColor = arrow.TextColor3, ArrowFont = arrow.Font }
+		card.Visible = false
+		tab.AnchorPoint = Vector2.new(0, 0)
+		tab.Position = UDim2.fromOffset(12, 12)
+		tab.BackgroundColor3 = Color3.fromRGB(10, 10, 12)
+		tab.BackgroundTransparency = 0.35
+		arrow.TextColor3 = Color3.new(1, 1, 1)
+		arrow.Font = Enum.Font.GothamBlack
+		local st = tab:FindFirstChildOfClass("UIStroke")
+		if st then
+			compactLook.Stroke = { st.Color, st.Transparency, st.Thickness }
+			st.Color, st.Transparency, st.Thickness = Color3.new(1, 1, 1), 0.55, 1
+		end
+		dropdown.Position = UDim2.fromOffset(12, 42)
+	elseif not on and compactLook then
+		card.Visible = true
+		tab.AnchorPoint = compactLook.TabAnchor
+		tab.Position = compactLook.TabPos
+		tab.BackgroundColor3 = compactLook.TabColor
+		tab.BackgroundTransparency = compactLook.TabTransparency
+		arrow.TextColor3 = compactLook.ArrowColor
+		arrow.Font = compactLook.ArrowFont
+		local st = tab:FindFirstChildOfClass("UIStroke")
+		if st and compactLook.Stroke then
+			st.Color, st.Transparency, st.Thickness = compactLook.Stroke[1], compactLook.Stroke[2], compactLook.Stroke[3]
+		end
+		dropdown.Position = compactLook.ListPos
+		compactLook = nil
+	end
 end
 
 function CharacterCard.pop(color)

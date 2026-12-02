@@ -1,8 +1,9 @@
 --[[
 	BattleHUD  (StarterPlayerScripts.SpinClient.UI.BattleHUD)
 
-	The battlegrounds layout (TuskConfig.BGHud), in our own frontier style:
-	  * bottom-centre HOTBAR: M1, 1, 2, 3 and the ULT as numbered wooden
+	The battlegrounds layout (TuskConfig.BGHud), in the clean battlegrounds
+	style: dark see-through panels, thin white outlines, white bold text.
+	  * bottom-centre HOTBAR: 1, 2, 3 and the ULT (G) as numbered dark
 	    slots with the move names (TuskActRegistry), a cooldown shade that
 	    drains with a countdown (TuskUI.cooldownInfo: the same cooldowns the
 	    server sends), a hold-move charge fill, and the ULT slot filling up
@@ -30,6 +31,7 @@ local TuskConfig = require(Shared.TuskConfig)
 local Registry = require(Shared.TuskActRegistry)
 local UITheme = require(script.Parent.UITheme)
 local TuskUI = require(script.Parent.TuskUI)
+local CharacterCard = require(script.Parent.CharacterCard)
 local C = UITheme.C
 local F = UITheme.Font
 local new = UITheme.new
@@ -37,10 +39,26 @@ local new = UITheme.new
 local BattleHUD = {}
 local player = Players.LocalPlayer
 local cfg = TuskConfig.BGHud or {}
-local SLOT, GAP = cfg.SlotSize or 74, 8
-local WIDTH = SLOT * 5 + GAP * 4
+local SLOT, GAP = cfg.SlotSize or 74, 6
+local WIDTH = SLOT * 4 + GAP * 3
 local EVASIVE = Color3.fromRGB(120, 190, 255)
 local WHITE = Color3.new(1, 1, 1)
+-- The clean battlegrounds look.
+local DARK = Color3.fromRGB(10, 10, 12)
+local GLASS = 0.35 -- panel see-through
+local FONT, FONT_BLACK = Enum.Font.GothamBold, Enum.Font.GothamBlack
+local HP_COLOR = Color3.fromRGB(110, 230, 120)
+local ULT_COLOR = Color3.fromRGB(235, 235, 240)
+
+local function line(obj, transparency)
+	local st = Instance.new("UIStroke")
+	st.Color = WHITE
+	st.Thickness = 1
+	st.Transparency = transparency or 0.65
+	st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	st.Parent = obj
+	return st
+end
 
 local gui, root, row, bars, nameLabel, sneakChip
 local hpFill, hpText, ultFill, ultText, evBar, evFill
@@ -55,37 +73,33 @@ local function touchOnly()
 end
 
 local function bar(parent, y, h, color)
-	local back = new("Frame", { Position = UDim2.fromOffset(0, y), Size = UDim2.new(1, 0, 0, h), BackgroundColor3 = C.SHADOW, BackgroundTransparency = 0.15 }, parent)
-	UITheme.corner(back, 4)
-	UITheme.stroke(back, C.WOOD_EDGE, 2)
-	local fill = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = color }, back)
-	UITheme.corner(fill, 4)
+	local back = new("Frame", { Position = UDim2.fromOffset(0, y), Size = UDim2.new(1, 0, 0, h), BackgroundColor3 = DARK, BackgroundTransparency = GLASS, BorderSizePixel = 0 }, parent)
+	line(back, 0.75)
+	local fill = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = color, BorderSizePixel = 0 }, back)
 	return back, fill
 end
 
 local function label(parent, props)
-	local l = UITheme.label(parent, { Font = F.Title, TextScaled = false, TextColor3 = C.PAPER, TextStrokeColor3 = C.SHADOW, TextStrokeTransparency = 0.2, ZIndex = 3 })
+	local l = UITheme.label(parent, { Font = FONT, TextScaled = false, TextColor3 = WHITE, TextStrokeColor3 = DARK, TextStrokeTransparency = 0.5, ZIndex = 3 })
 	for k, v in pairs(props) do
 		l[k] = v
 	end
 	return l
 end
 
--- One wooden hotbar slot: key tag, move name, theme stripe, cooldown shade.
+-- One hotbar slot: a dark see-through square, the key number in the top
+-- left, the move name in white, a thin theme line, a cooldown shade.
 local function slot(key, order)
-	local b = new("TextButton", { Name = "Slot" .. key, LayoutOrder = order, Size = UDim2.fromOffset(SLOT, SLOT), BackgroundColor3 = C.WOOD_DARK, AutoButtonColor = false, Text = "", ClipsDescendants = true }, row)
-	UITheme.corner(b, 7)
-	local edge = UITheme.stroke(b, C.WOOD_EDGE, 2)
+	local b = new("TextButton", { Name = "Slot" .. key, LayoutOrder = order, Size = UDim2.fromOffset(SLOT, SLOT), BackgroundColor3 = DARK, BackgroundTransparency = GLASS, BorderSizePixel = 0, AutoButtonColor = false, Text = "", ClipsDescendants = true }, row)
+	UITheme.corner(b, 4)
+	local edge = line(b, 0.6)
 	local s = { Button = b, Edge = edge }
-	s.Meter = new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.fromScale(1, 0), BackgroundColor3 = C.GOLD, BackgroundTransparency = 0.45, ZIndex = 2 }, b)
-	s.Stripe = new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 4), BackgroundColor3 = C.GOLD, ZIndex = 3 }, b)
-	local tag = new("Frame", { Position = UDim2.fromOffset(4, 4), Size = UDim2.fromOffset(30, 18), BackgroundColor3 = C.BRASS, ZIndex = 4 }, b)
-	UITheme.corner(tag, 4)
-	s.Key = label(tag, { Size = UDim2.fromScale(1, 1), TextSize = 14, TextColor3 = C.INK, TextStrokeTransparency = 1, Text = key, ZIndex = 5 })
-	s.Name = label(b, { Position = UDim2.fromOffset(4, 24), Size = UDim2.new(1, -8, 1, -30), TextScaled = true, TextWrapped = true, Text = "", ZIndex = 4 })
-	s.Shade = new("Frame", { Size = UDim2.fromScale(1, 0), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.4, ZIndex = 6 }, b)
-	s.Timer = label(b, { Size = UDim2.fromScale(1, 1), TextSize = 26, Text = "", ZIndex = 7 })
-	UITheme.hover(b)
+	s.Meter = new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.fromScale(1, 0), BackgroundColor3 = WHITE, BackgroundTransparency = 0.8, BorderSizePixel = 0, ZIndex = 2 }, b)
+	s.Stripe = new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 2), BackgroundColor3 = WHITE, BorderSizePixel = 0, ZIndex = 3 }, b)
+	s.Key = label(b, { Position = UDim2.fromOffset(5, 3), Size = UDim2.fromOffset(30, 14), TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, TextTransparency = 0.25, Text = key, ZIndex = 5 })
+	s.Name = label(b, { Position = UDim2.fromOffset(5, 18), Size = UDim2.new(1, -10, 1, -24), TextSize = 13, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Center, Text = "", ZIndex = 4 })
+	s.Shade = new("Frame", { Size = UDim2.fromScale(1, 0), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = 6 }, b)
+	s.Timer = label(b, { Size = UDim2.fromScale(1, 1), Font = FONT_BLACK, TextSize = 24, Text = "", ZIndex = 7 })
 	slots[key] = s
 	return s
 end
@@ -96,7 +110,6 @@ local function build()
 	new("UIScale", {}, root)
 	row = new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, SLOT), BackgroundTransparency = 1 }, root)
 	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, GAP), SortOrder = Enum.SortOrder.LayoutOrder }, row)
-	slot("M1", 0)
 	for i = 1, 3 do
 		local s = slot(tostring(i), i)
 		s.Button.MouseButton1Down:Connect(function()
@@ -121,10 +134,10 @@ local function build()
 
 	-- The bars (their own frame, so touch screens can move them on their own).
 	bars = new("Frame", { Name = "Bars", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -(SLOT + 8)), Size = UDim2.new(1, 0, 0, 64), BackgroundTransparency = 1 }, root)
-	nameLabel = label(bars, { Position = UDim2.fromOffset(2, 0), Size = UDim2.new(0.7, 0, 0, 22), TextSize = 22, TextXAlignment = Enum.TextXAlignment.Left, Text = "" })
-	sneakChip = new("TextButton", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 1), Size = UDim2.fromOffset(92, 20), BackgroundColor3 = C.WOOD_DARK, AutoButtonColor = false, Font = F.Title, TextSize = 15, TextColor3 = C.PAPER, Text = "SNEAK (C)", ZIndex = 3 }, bars)
-	UITheme.corner(sneakChip, 5)
-	UITheme.stroke(sneakChip, C.WOOD_EDGE, 2)
+	nameLabel = label(bars, { Position = UDim2.fromOffset(0, 2), Size = UDim2.new(0.7, 0, 0, 20), Font = FONT_BLACK, TextSize = 18, TextXAlignment = Enum.TextXAlignment.Left, Text = "" })
+	sneakChip = new("TextButton", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 2), Size = UDim2.fromOffset(86, 18), BackgroundColor3 = DARK, BackgroundTransparency = GLASS, BorderSizePixel = 0, AutoButtonColor = false, Font = FONT, TextSize = 12, TextColor3 = WHITE, Text = "SNEAK (C)", ZIndex = 3 }, bars)
+	UITheme.corner(sneakChip, 3)
+	line(sneakChip, 0.7)
 	sneakChip.Activated:Connect(function()
 		local cb = TuskUI.Callbacks
 		if cb and cb.Sneak then
@@ -132,19 +145,21 @@ local function build()
 		end
 	end)
 	local hp
-	hp, hpFill = bar(bars, 24, 18, C.GREEN)
-	hpText = label(hp, { Size = UDim2.fromScale(1, 1), TextSize = 15, Text = "", ZIndex = 4 })
-	evBar, evFill = bar(bars, 45, 5, EVASIVE)
+	hp, hpFill = bar(bars, 26, 14, HP_COLOR)
+	hpText = label(hp, { Size = UDim2.fromScale(1, 1), TextSize = 11, Text = "", ZIndex = 4 })
+	evBar, evFill = bar(bars, 43, 3, EVASIVE)
 	evBar.Visible = false
 	local ult
-	ult, ultFill = bar(bars, 53, 11, C.GOLD)
-	ultText = label(ult, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -6, 0.5, 0), Size = UDim2.fromOffset(160, 14), TextSize = 13, TextXAlignment = Enum.TextXAlignment.Right, Text = "", ZIndex = 4 })
+	ult, ultFill = bar(bars, 49, 8, ULT_COLOR)
+	ultText = label(bars, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 58), Size = UDim2.fromOffset(220, 12), TextSize = 11, TextXAlignment = Enum.TextXAlignment.Right, Text = "", ZIndex = 4 })
 
 	-- MENU: one button; the side column goes into its panel.
-	menuButton = UITheme.button(gui, "MENU  ▾", C.BURNT, { Name = "Menu", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 12), Size = UDim2.fromOffset(130, 32), Visible = false, ZIndex = 30 })
-	menuPanel = new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 50), Size = UDim2.fromOffset(150, 40), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = C.WOOD_DARK, Visible = false, ZIndex = 29 }, gui)
-	UITheme.corner(menuPanel, 8)
-	UITheme.stroke(menuPanel, C.WOOD_EDGE, 3)
+	menuButton = new("TextButton", { Name = "Menu", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 12), Size = UDim2.fromOffset(120, 30), BackgroundColor3 = DARK, BackgroundTransparency = GLASS, BorderSizePixel = 0, AutoButtonColor = false, Font = FONT_BLACK, TextSize = 14, TextColor3 = WHITE, Text = "MENU  ▾", Visible = false, ZIndex = 30 }, gui)
+	UITheme.corner(menuButton, 4)
+	line(menuButton, 0.55)
+	menuPanel = new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 48), Size = UDim2.fromOffset(150, 40), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = DARK, BackgroundTransparency = GLASS, BorderSizePixel = 0, Visible = false, ZIndex = 29 }, gui)
+	UITheme.corner(menuPanel, 4)
+	line(menuPanel, 0.7)
 	new("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8), PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) }, menuPanel)
 	new("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, menuPanel)
 	menuButton.Activated:Connect(function()
@@ -165,9 +180,25 @@ local function collect()
 		if g:IsA("ScreenGui") and g ~= gui then
 			for _, b in ipairs(g:GetChildren()) do
 				if not moved[b] and isSideButton(b) then
-					moved[b] = { Parent = b.Parent, Position = b.Position, LayoutOrder = b.LayoutOrder }
+					moved[b] = { Parent = b.Parent, Position = b.Position, LayoutOrder = b.LayoutOrder, Look = {} }
 					b.LayoutOrder = b.Position.Y.Offset
 					b.Parent = menuPanel
+					-- Same clean look as the panel while it's in there (put back on release).
+					local look = moved[b].Look
+					for _, prop in ipairs({ "BackgroundColor3", "BackgroundTransparency", "Font", "TextColor3", "TextSize" }) do
+						local ok, v = pcall(function()
+							return b[prop]
+						end)
+						if ok then
+							look[prop] = v
+						end
+					end
+					pcall(function()
+						b.BackgroundColor3 = Color3.fromRGB(28, 28, 32)
+						b.BackgroundTransparency = 0.2
+						b.Font = FONT
+						b.TextColor3 = WHITE
+					end)
 				end
 			end
 		end
@@ -180,6 +211,11 @@ local function release()
 			b.Parent = o.Parent
 			b.Position = o.Position
 			b.LayoutOrder = o.LayoutOrder
+			for prop, v in pairs(o.Look or {}) do
+				pcall(function()
+					b[prop] = v
+				end)
+			end
 		end
 	end
 	moved = {}
@@ -188,6 +224,7 @@ end
 local function apply()
 	active = cfg.Enabled ~= false and player:GetAttribute("ClassicHUD") ~= true
 	TuskUI.setHotbarHidden(active)
+	pcall(CharacterCard.setCompact, active)
 	menuButton.Visible = active
 	menuPanel.Visible = false
 	menuButton.Text = "MENU  ▾"
@@ -230,8 +267,7 @@ local function step()
 	if act ~= shownAct then
 		shownAct = act
 		nameLabel.Text = info.Name
-		nameLabel.TextColor3 = info.Theme.Primary:Lerp(WHITE, 0.25)
-		slots.M1.Name.Text = info.M1 or "M1"
+		nameLabel.TextColor3 = WHITE
 		for i = 1, 3 do
 			slots[tostring(i)].Name.Text = info.Abilities and info.Abilities[i] or ""
 		end
@@ -242,12 +278,12 @@ local function step()
 		slots.G.Meter.BackgroundColor3 = info.Theme.Primary
 	end
 	-- Keys and cooldowns.
-	local keyOf = { M1 = "M1", ["1"] = "Ability1", ["2"] = "Ability2", ["3"] = "Ability3", G = "Ultimate" }
+	local keyOf = { ["1"] = "Ability1", ["2"] = "Ability2", ["3"] = "Ability3", G = "Ultimate" }
 	for key, s in pairs(slots) do
 		local k = TuskUI.keyName and TuskUI.keyName(keyOf[key]) or ""
 		s.Key.Text = (k ~= "" and k or key):sub(1, 3)
 		local held = TuskUI.keyHeld and TuskUI.keyHeld(keyOf[key])
-		s.Edge.Color = held and C.GOLD or C.WOOD_EDGE
+		s.Edge.Transparency = held and 0 or 0.6
 		local i = tonumber(key)
 		if i then
 			local ends, dur = TuskUI.cooldownInfo(i)
@@ -274,7 +310,7 @@ local function step()
 	local hp, maxHp = humanoid and humanoid.Health or 0, humanoid and humanoid.MaxHealth or 100
 	local k = math.clamp(hp / math.max(maxHp, 1), 0, 1)
 	hpFill.Size = UDim2.fromScale(k, 1)
-	hpFill.BackgroundColor3 = k > 0.5 and C.GREEN or (k > 0.25 and C.GOLD or C.RED)
+	hpFill.BackgroundColor3 = k > 0.5 and HP_COLOR or (k > 0.25 and Color3.fromRGB(240, 200, 80) or Color3.fromRGB(235, 70, 70))
 	hpText.Text = math.ceil(hp) .. " / " .. math.ceil(maxHp)
 	-- Ultimate / awakening.
 	local untilT = character and character:GetAttribute("AwakenUntil")
@@ -292,10 +328,12 @@ local function step()
 		local m = math.clamp((player:GetAttribute("TuskUlt") or 0) / max, 0, 1)
 		ultFill.Size = UDim2.fromScale(m, 1)
 		local pulse = m >= 1 and (math.sin(now * 6) + 1) / 2 or 0
-		ultFill.BackgroundColor3 = C.GOLD:Lerp(WHITE, pulse * 0.5)
+		ultFill.BackgroundColor3 = m >= 1 and info.Theme.Primary:Lerp(WHITE, 0.5 + pulse * 0.5) or ULT_COLOR
 		ultText.Text = m >= 1 and ((info.Ultimate or "ULTIMATE") .. " READY (" .. slots.G.Key.Text .. ")") or ("ULTIMATE " .. math.floor(m * 100) .. "%")
 		slots.G.Meter.Size = UDim2.fromScale(1, m)
-		slots.G.Edge.Color = m >= 1 and C.GOLD:Lerp(WHITE, pulse) or slots.G.Edge.Color
+		if m >= 1 then
+			slots.G.Edge.Transparency = 0.6 - pulse * 0.6
+		end
 	end
 	-- Evasive (shown once the attribute exists).
 	local ev = character and character:GetAttribute("Evasive")
@@ -307,7 +345,7 @@ local function step()
 	-- Sneak chip.
 	local sneaking = character and character:GetAttribute("TuskSneaking") == true
 	sneakChip.Text = sneaking and "HIDDEN" or ("SNEAK (" .. ((TuskUI.keyName and TuskUI.keyName("Sneak") ~= "") and TuskUI.keyName("Sneak") or "C") .. ")")
-	sneakChip.BackgroundColor3 = sneaking and info.Theme.Primary:Lerp(C.SHADOW, 0.3) or C.WOOD_DARK
+	sneakChip.BackgroundColor3 = sneaking and info.Theme.Primary:Lerp(DARK, 0.4) or DARK
 end
 
 local function rescale()
@@ -329,6 +367,7 @@ function BattleHUD.init()
 		while gui.Parent do
 			if active then
 				collect()
+				pcall(CharacterCard.setCompact, true) -- (the card may start after us)
 			end
 			task.wait(1)
 		end
