@@ -1044,6 +1044,78 @@ for d in [out] + ([f"{out}/core"] if SPLIT_CORE else []) + [f"{out}/characters"]
             code = code.replace(anchor, anchor + helper, 1)
         open(path, "w").write(code)
 
+# Size: Roblox Studio won't run a script of about 1 MB or more (Spin_Client
+# passed 1,000,000 bytes and stopped running at all: no UI). The shipped
+# Spin_Server / Spin_Client drop their comments and blank lines (the code is
+# unchanged; the commented source is in src/ and in the vault), keeping the
+# header that says where the script goes and the "-- START" marker.
+def strip_comments(src):
+    out, i, n = [], 0, len(src)
+    head = re.match(r'--\[(=*)\[.*?\]\1\]', src, re.S)
+    if head:
+        out.append(head.group(0))
+        i = head.end()
+    while i < n:
+        c = src[i]
+        if c in "\"'":
+            j = i + 1
+            while j < n and src[j] != c:
+                if src[j] == "\\":
+                    j += 1
+                elif src[j] == "\n":
+                    break
+                j += 1
+            out.append(src[i:j + 1])
+            i = j + 1
+        elif c == "[" and re.match(r'\[(=*)\[', src[i:i + 64]):
+            m = re.match(r'\[(=*)\[', src[i:i + 64])
+            close = "]" + m.group(1) + "]"
+            j = src.find(close, i + m.end())
+            j = n if j < 0 else j + len(close)
+            out.append(src[i:j])
+            i = j
+        elif src.startswith("--", i):
+            m = re.match(r'--\[(=*)\[', src[i:i + 64])
+            line_start = src.rfind("\n", 0, i) + 1
+            if m:
+                close = "]" + m.group(1) + "]"
+                j = src.find(close, i + m.end())
+                j = n if j < 0 else j + len(close)
+                out.append("\x00" + ("\n" if "\n" in src[i:j] else " "))
+                i = j
+            else:
+                j = src.find("\n", i)
+                j = n if j < 0 else j
+                text = src[i:j]
+                if (i == line_start and text.startswith("-- START")) or text.startswith("--!"):
+                    out.append(text)
+                else:
+                    out.append("\x00")
+                i = j
+        else:
+            j = i + 1
+            while j < n and src[j] not in "\"'[-":
+                j += 1
+            out.append(src[i:j])
+            i = j
+    # Drop only the lines that held nothing but a comment (blank lines inside
+    # multi-line strings are left exactly as they are).
+    lines = "".join(out).split("\n")
+    kept = [l.replace("\x00", "") for l in lines if not ("\x00" in l and not l.replace("\x00", "").strip())]
+    return "\n".join(kept)
+
+MAX_SCRIPT_BYTES = 950000
+for f in ("Spin_Server.lua", "Spin_Client.lua"):
+    path = os.path.join(out, f)
+    before = open(path).read()
+    after = strip_comments(before)
+    open(path, "w").write(after)
+    print(f"{f}: comments stripped, {len(before.encode()) // 1024} KB -> {len(after.encode()) // 1024} KB")
+for d in [out, f"{out}/characters"]:
+    for f in sorted(os.listdir(d)):
+        if f.endswith(".lua") and os.path.getsize(os.path.join(d, f)) > MAX_SCRIPT_BYTES:
+            raise SystemExit(f"{f} is {os.path.getsize(os.path.join(d, f))} bytes: over {MAX_SCRIPT_BYTES}. Roblox won't run a script that big. Split it or trim it.")
+
 for d in [out] + ([f"{out}/core"] if SPLIT_CORE else []) + [f"{out}/characters"]:
     for f in sorted(os.listdir(d)):
         if f.endswith(".lua"):

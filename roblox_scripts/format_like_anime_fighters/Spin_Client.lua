@@ -11,12 +11,10 @@
 	Works with the Script Spin_Server in ServerScriptService.
 ]]
 
--- Safety check: this code must be in a LocalScript in StarterPlayerScripts.
 if game:GetService("RunService"):IsServer() then
 	error("[Spin] This is the Spin_CLIENT code. It must go in a LocalScript in StarterPlayer > StarterPlayerScripts. Paste Spin_Server.lua into the Script in ServerScriptService instead.")
 end
 
--- Private copies of the built-ins we print with, so nothing loaded later can break them.
 local print, warn = print, warn
 local __modules = {}
 local __withTuskDefaults
@@ -25,10 +23,10 @@ do
 		local TuskConfig = {}
 TuskConfig.Act1 = {
 	M1 = {
-		Interval = 0.3, -- min time between hits
-		ResetAfter = 1.1, -- combo resets after this long without hitting
-		EndLag = 0.9, -- recovery after the 4th hit
-		Windup = 0.11, -- hitbox delay after the swing starts
+		Interval = 0.3, 
+		ResetAfter = 1.1, 
+		EndLag = 0.9, 
+		Windup = 0.11, 
 		HitboxSize = Vector3.new(5, 5, 5.5),
 		HitboxForward = 3.2,
 		MaxTargets = 3,
@@ -41,7 +39,7 @@ TuskConfig.Act1 = {
 	},
 	NailShot = {
 		Cooldown = 4,
-		Startup = 0.35, -- hand up, fingers up, nails whirling... then he levels it and fires
+		Startup = 0.35, 
 		Damage = 8,
 		Speed = 150,
 		Radius = 0.7,
@@ -64,8 +62,8 @@ TuskConfig.Act1 = {
 	},
 	SpinningNail = {
 		Cooldown = 10,
-		FullChargeAt = 1.2, -- seconds to full charge (golden-blue trail)
-		MaxHold = 3, -- auto-release
+		FullChargeAt = 1.2, 
+		MaxHold = 3, 
 		WalkSpeedMultiplier = 0.6,
 		MinDamage = 8,
 		MaxDamage = 19,
@@ -77,14 +75,14 @@ TuskConfig.Act1 = {
 		Stun = 0.55,
 		Knockback = 38,
 	},
-	Ultimate = { -- TUSK AWAKENING -> evolves to Act 2
-		Windup = 1.7, -- cinematic buildup (armored, can't be stunned)
+	Ultimate = { 
+		Windup = 1.7, 
 		Radius = 18,
 		Damage = 15,
 		Stun = 0.6,
 		Knockback = 55,
 		Launch = 25,
-		Duration = 20, -- (Menu mode only) Awakened buff length
+		Duration = 20, 
 		CooldownMultiplier = 0.6,
 		DamageMultiplier = 1.25,
 	},
@@ -103,18 +101,18 @@ TuskConfig.Act4 = {
 	GoldenSpinNail = { Cooldown = 7, Startup = 0.4, Damage = 16, Speed = 175, Radius = 1.4, Range = 210, Stun = 0.5, Knockback = 40, ImpactRadius = 6, ImpactDamage = 5 },
 	InfiniteRotation = {
 		Cooldown = 15, WalkSpeedMultiplier = 0.4, MaxHold = 3.5,
-		Stages = { 0.6, 1.3, 2.0 }, -- seconds of charge for stage 1 / 2 / 3
+		Stages = { 0.6, 1.3, 2.0 }, 
 		Damage = { 12, 20, 30 }, Radius = { 1.6, 2.4, 3.4 }, Speed = { 140, 150, 160 },
 		ImpactRadius = { 6, 10, 16 }, ImpactDamage = { 4, 8, 12 }, Range = 220, Stun = 0.6, Knockback = 55,
 	},
 	GoldenPursuit = { Cooldown = 12, Distance = 32, Hits = 3, HitInterval = 0.13, HitDamage = 4, FinalDamage = 12, Stun = 0.5, Knockback = 65, Launch = 25, FinalRadius = 12 },
-	Ultimate = { -- INFINITE ROTATION (Act 4 stays Act 4)
+	Ultimate = { 
 		Windup = 2.6, ProjectileRadius = 4, Speed = 95, Range = 180, Damage = 32,
 		BlastRadius = 18, BlastDamage = 14, Stun = 0.8, Knockback = 80, Launch = 40,
 	},
 }
 TuskConfig.AnimationIds = {
-	Idle = "", -- replaces the character's idle while Tusk is equipped
+	Idle = "", 
 	Walk = "",
 	Run = "",
 	Sneak = "",
@@ -133,36 +131,24 @@ TuskConfig.AnimationIds = {
 TuskConfig.BlockyModels = true
 TuskConfig.Bounty = {
 	Enabled = true,
-	BoardOffset = Vector3.new(-20, 0, 140), -- from the map origin (the spawn is at 0, 0, 150)
-	BoardFacing = Vector3.new(1, 0, 0.5), -- which way the posters face (towards the spawn)
-	BaseReward = 100, -- Cash for a player
-	StreakReward = 50, -- + this per kill on their current streak
-	NPCReward = 75, -- Cash for a Stand-user NPC
-	KillCreditTime = 6, -- seconds: your hit must be this recent for the kill to count
-	Duration = 300, -- seconds before an accepted bounty runs out
+	BoardOffset = Vector3.new(-20, 0, 140), 
+	BoardFacing = Vector3.new(1, 0, 0.5), 
+	BaseReward = 100, 
+	StreakReward = 50, 
+	NPCReward = 75, 
+	KillCreditTime = 6, 
+	Duration = 300, 
 	MaxPosters = 12,
-	StartingCash = 250, -- every player starts with this (so they can post a bounty or shop straight away)
-	StudioCash = 0, -- testing in Roblox Studio: start with at least this much (0 = no extra)
-	-- PUT A PRICE ON THEIR HEAD: pay to raise another player's bounty. Whoever
-	-- takes them down next gets it (contract or not); it's gone when they die.
+	StartingCash = 250, 
+	StudioCash = 0, 
 	PlaceAmount = 100, PlaceMax = 10000,
-	-- POST A BOUNTY (the POST tab): put your own Cash on anyone in the server
-	-- (yourself too), any Stand-user NPC, or any Saint's Corpse part, for as
-	-- much as you like. Whoever takes them down (or takes the part) is paid
-	-- it, contract or not. A price on a player stays on until someone takes
-	-- them down (dying any other way doesn't clear it). If the target leaves
-	-- or an NPC vanishes without being taken down, everyone who posted gets
-	-- their Cash back.
 	Post = {
-		Min = 25, -- smallest post
-		Max = 5000, -- biggest single post
-		Cap = 10000, -- most that can be on one target at once
-		Quick = { 25, 100, 500 }, -- the +$ buttons
-		Announce = true, -- tell the whole server when a bounty's posted
+		Min = 25, 
+		Max = 5000, 
+		Cap = 10000, 
+		Quick = { 25, 100, 500 }, 
+		Announce = true, 
 	},
-	-- JOBS: a few paid tasks on the board, the same for everyone, swapped for
-	-- new ones every RefreshEvery seconds. Progress counts on its own (no
-	-- need to accept); you're paid the moment one's done.
 	Jobs = {
 		Count = 3, RefreshEvery = 600,
 		Types = {
@@ -175,9 +161,6 @@ TuskConfig.Bounty = {
 			{ Id = "Corpse", Text = "Take %d Saint's Corpse parts", One = "Take a Saint's Corpse part", Goal = { 1, 1 }, PayEach = 150 },
 		},
 	},
-	-- SHOP: spend Cash. Effects last until they run out or you die.
-	-- Category groups them on the shop page; Emoji is the picture on the card;
-	-- Tag is the short effect chip.
 	Shop = {
 		{ Id = "Bandages", Category = "SUPPLIES", Emoji = "🩹", Tag = "+40 HP", Name = "BANDAGES", Price = 60, Text = "Heal 40 health right now", Icon = "+", Heal = 40 },
 		{ Id = "Tonic", Category = "TONICS", Emoji = "🧪", Tag = "+15% SPEED", Name = "SNAKE-OIL TONIC", Price = 90, Text = "+15% speed for 2 minutes", Icon = "~", Speed = 1.15, Time = 120 },
@@ -196,8 +179,6 @@ TuskConfig.Bounty = {
 TuskConfig.Character = {
 	Name = "JOHNNY JOESTAR",
 	Title = "STAND USER",
-	-- Optional: upload a portrait image and paste "rbxassetid://..." here.
-	-- Empty = a live 3D view of your own avatar.
 	PortraitImage = "",
 }
 TuskConfig.Cinematic = {
@@ -206,10 +187,10 @@ TuskConfig.Cinematic = {
 	DepthOfField = true, FarBlur = 0.12,
 	Vignette = true, VignetteStrength = 0.45,
 	Dust = true, DustRate = 14,
-	LowHealth = 0.3, -- below this much health the edges pulse red and colour drains
-	KOCam = true, KOHold = 1.5, KOCooldown = 2.5, KillCredit = 6, -- "TAKEN DOWN" when you finish someone
-	DeathCam = true, -- "YOU WERE TAKEN DOWN · BY ..." until you respawn
-	TitleCards = true, -- big moments (bounties) get a letterboxed title card
+	LowHealth = 0.3, 
+	KOCam = true, KOHold = 1.5, KOCooldown = 2.5, KillCredit = 6, 
+	DeathCam = true, 
+	TitleCards = true, 
 }
 TuskConfig.Colors = {
 	Cyan = Color3.fromRGB(90, 230, 255),
@@ -226,9 +207,7 @@ TuskConfig.Colors = {
 }
 TuskConfig.Corpse = {
 	Enabled = true,
-	DropDespawn = 60, -- a dropped part nobody takes moves to a new spot after this long
-	-- Each part exists once. Buff: Damage / Resist / Cooldown / UltGain (fractions),
-	-- Speed (fraction), MaxHealth (points).
+	DropDespawn = 60, 
 	Parts = {
 		{ Id = "Heart", Name = "HEART", Buff = "MaxHealth", Amount = 25, Text = "+25 max HP" },
 		{ Id = "Head", Name = "HEAD", Buff = "Damage", Amount = 0.12, Text = "+12% damage" },
@@ -239,37 +218,27 @@ TuskConfig.Corpse = {
 		{ Id = "Ears", Name = "EARS", Buff = "UltGain", Amount = 0.25, Text = "+25% ultimate charge" },
 		{ Id = "Legs", Name = "LEGS", Buff = "Speed", Amount = 0.12, Text = "+12% speed" },
 	},
-	-- Where parts can lie (offsets from the map's origin; snapped to the ground).
 	Spots = {
-		-- All on flat open ground: none on the mountain ring round the map, the
-		-- mesas, Headquarters hill, the mine hill or in the river.
 		Vector3.new(-150, 0, -30), Vector3.new(-230, 0, -210), Vector3.new(-190, 0, 245), Vector3.new(150, 0, 232),
 		Vector3.new(300, 0, 20), Vector3.new(40, 0, -262), Vector3.new(150, 0, -290), Vector3.new(210, 0, -190),
 		Vector3.new(310, 0, -110), Vector3.new(-330, 0, 0), Vector3.new(100, 0, -120), Vector3.new(-120, 0, 120),
 	},
-	-- Bounties: holders are worth more; these parts most of all.
-	PartBounty = 40, -- each part adds this to their price
-	BigParts = { Heart = 150, Head = 150 }, -- ...or this, for these
-	-- RETRIEVE contracts on the bounty board: one per part. Paid when you take
-	-- that part (from where it lies, or by taking down whoever holds it).
+	PartBounty = 40, 
+	BigParts = { Heart = 150, Head = 150 }, 
 	RetrieveReward = 120,
 	RetrieveRewards = { Heart = 200, Head = 200 },
-	Move = { Cooldown = 20 }, -- the CORPSE MOVE (each character's own; see CorpseMoves)
-	-- ALL 8 PARTS: the holder glows gold, everyone is told, and V becomes
-	-- THE SAINT'S MIRACLE (one use): can't be hit, healed to full, pillars of
-	-- light strike every enemy in range in waves, a final blast; then the
-	-- corpse leaves them and every part scatters back across the desert.
+	Move = { Cooldown = 20 }, 
 	Miracle = {
 		Windup = 1.5, Range = 70,
 		Waves = 5, WaveEvery = 0.6, Damage = 12, Stun = 0.8,
 		FinalRadius = 22, FinalDamage = 20, FinalKnockback = 60, FinalLaunch = 40,
 	},
-	CompleteBounty = 500, -- extra on the board for whoever holds all of it
+	CompleteBounty = 500, 
 	MoveNames = {
 		Johnny = "GOLDEN SPIN NAIL", Gyro = "GOLDEN RECTANGLE", Diego = "DINOSAUR CRASH", PorkPie = "HOOK HARVEST",
 		Sandman = "SOUND BARRIER", MountainTim = "LASSO CYCLONE", HotPants = "FLESH COCOON", Blackmore = "RAIN CURTAIN",
 		Axl = "GUILT FLOOD", Valentine = "CORPSE BLESSING", DiegoAU = "REVOLVER", Josuke = "PLUNDER: SOUND", Tooru = "UNAVOIDABLE CALAMITY", Jodio = "HEAVY RAINFALL", JohnRod = "ROD SNAP", Ringo = "SECOND HAND", Jotaro = "ORA BARRAGE", Dio = "WRYYY", Joseph = "HAMON BEAT", Polnareff = "SWORD WHIRL", Josuke4 = "DORA BARRAGE", Kira = "CONTACT DETONATION", Okuyasu = "SPACE PULL", Rohan = "OPEN BOOK", Giorno = "LIFE BLOOM", Diavolo = "TIME SKIP", Jolyne = "STRING CAGE", WeatherReport = "THUNDERSTORM", Pucci = "MELTING DREAM",
-		Miracle = "THE SAINT'S MIRACLE", -- with the complete corpse (any character)
+		Miracle = "THE SAINT'S MIRACLE", 
 	},
 }
 TuskConfig.Crews = {
@@ -277,7 +246,7 @@ TuskConfig.Crews = {
 	MaxSize = 4,
 	NameMax = 20,
 	InviteTimeout = 30,
-	Share = 0.25, -- when a crewmate claims a bounty, each other crewmate online gets this much of it too
+	Share = 0.25, 
 	TagDistance = 90,
 	RestoreDelay = 3,
 	Colors = {
@@ -287,87 +256,83 @@ TuskConfig.Crews = {
 }
 TuskConfig.Cutscenes = {
 	Enabled = true,
-	Intro = true, IntroDelay = 2, -- a fly-over of the map when you first spawn (once a session)
-	RaceStages = true, -- a sweep over each Steel Ball Run stage start during its countdown
-	RaceWinner = true, -- circle the overall winner at the end of the race
-	Ultimates = true, -- a quick close-up with your ultimate's name (under a second)
-	CorpseComplete = true, -- a golden orbit when you complete the Saint's Corpse
-	LoveTrain = true, -- Funny Valentine completing the Saint's Corpse: the parts fly into him, the wall of light comes down, D4C -LOVE TRAIN-
-	JohnnyArm = true, -- Johnny taking the Saint's Corpse LEFT ARM: Tusk Act 1's first appearance, out of his palm (the anime clip)
-	RaidLineup = true, -- the raid party lineup shots (start and 'The End?')
-	RaidVictory = true, -- DIO's death in the raid: the sun rises and he turns to dust
-	DevilsPalm = true, -- the Palm's Awakening: a short cinematic for whoever is awakened
-	KarsUlt = true, -- Kars: Shining Blade Storm
-	UltimateLifeform = true, -- the Red Stone of Aja: Kars becomes the Ultimate Lifeform
-	RedStoneBeam = true, -- the Ultimate Lifeform's Red Stone Beam
-	BitesTheDustArrow = true, -- the Requiem Arrow pierces Killer Queen: the clock tower, the loop beginning
-	BitesTheDustUlt = true, -- Another One Bites the Dust: the morning repeating
-	OverHeaven = true, -- DIO reaching Heaven: the corpse parts, the light, The World turning white
-	OverHeavenUlt = true, -- The World Over Heaven's ultimate
-	StarPlatinumTheWorld = true, -- Jotaro's ultimate: his face, Star Platinum's eyes, the world inverts and a clock's hands stop, everything frozen: "THE WORLD!"
-	ZaWarudo = true, -- DIO's ultimate: the same for The World, "ZA WARUDO! TOKI WO TOMARE!"
-	RoadRoller = true, -- DIO's road roller: looking up from the ground as it comes down
-	KingCrimsonFinisher = true, -- Diavolo's Heart Punch killing someone: King Crimson's fist through them, Epitaph, "HAS FALLEN" (for him and for them)
-	KingCrimson = true, -- Diavolo's ultimate: a close-up of King Crimson with Epitaph on its brow, Diavolo behind it, crimson mist
-	ChariotRequiem = true, -- Polnareff taking the Requiem Arrow: the arrow pierces Silver Chariot, its armour shatters into shadow, night falls, Requiem rises
-	GER = true, -- Giorno taking the Requiem Arrow: Gold Experience is pierced and becomes Gold Experience Requiem
-	MadeInHeaven = true, -- C-Moon after the fourteen words: the new moon rises, gravity spirals, MADE IN HEAVEN gallops out of the light
-	MadeInHeavenUlt = true, -- Made in Heaven's ultimate: time races to the end of the universe (the sun streaking across the sky), then the reset
-	CMoon = true, -- Pucci taking in the GREEN BABY (10 s): it crawls to him, melts into green DNA that winds into his chest, Whitesnake sheds its skin of letters, C-MOON emerges, rocks fall into the sky under a green crescent moon
-	CMoonUlt = true, -- C-Moon's ultimate: a short close-up, "NEW MOON"
-	Whitesnake = true, -- Pucci's ultimate: Whitesnake close up with the two discs it just pulled out, "DISC EXTRACTION"
-	HeavyWeather = true, -- Weather Report's ultimate: the sky darkens, the rainbow arcs over him, "HEAVY WEATHER"
-	StoneFree = true, -- Jolyne's ultimate: strings wrapping round her target, Stone Free close up behind her, "ORA ORA ORA"
-	GyroEyes = true, -- Gyro taking the Saint's Eyes: kneeling with the eye, the camera down over his hat, the eye in his cheek
+	Intro = true, IntroDelay = 2, 
+	RaceStages = true, 
+	RaceWinner = true, 
+	Ultimates = true, 
+	CorpseComplete = true, 
+	LoveTrain = true, 
+	JohnnyArm = true, 
+	RaidLineup = true, 
+	RaidVictory = true, 
+	DevilsPalm = true, 
+	KarsUlt = true, 
+	UltimateLifeform = true, 
+	RedStoneBeam = true, 
+	BitesTheDustArrow = true, 
+	BitesTheDustUlt = true, 
+	OverHeaven = true, 
+	OverHeavenUlt = true, 
+	StarPlatinumTheWorld = true, 
+	ZaWarudo = true, 
+	RoadRoller = true, 
+	KingCrimsonFinisher = true, 
+	KingCrimson = true, 
+	ChariotRequiem = true, 
+	GER = true, 
+	MadeInHeaven = true, 
+	MadeInHeavenUlt = true, 
+	CMoon = true, 
+	CMoonUlt = true, 
+	Whitesnake = true, 
+	HeavyWeather = true, 
+	StoneFree = true, 
+	GyroEyes = true, 
 }
 TuskConfig.Defense = {
-	-- BLOCK (hold F): blocked hits do 35% damage, no stun, less knockback.
-	BlockWalkSpeed = 0.45, -- walk speed multiplier while blocking
-	FrontOnly = true, -- only hits from in front are blocked
-	MaxMeter = 100, -- the guard bar
-	MeterPerDamage = 4, -- guard lost per point of (unblocked) damage
-	MeterRegen = 30, RegenDelay = 1.2, -- guard per second, after this long without a blocked hit
-	GuardBreakStun = 1.0, GuardBreakLockout = 3, -- guard runs out: stunned, can't block for a bit
-	-- PERFECT BLOCK: start blocking just before a hit lands.
-	ParryWindow = 0.22, -- seconds
-	ParryStun = 1.0, -- the attacker is stunned
-	ParryRetry = 0.6, -- block spam doesn't count: needs this long since the last release
-	-- DASH (Q): a quick burst in the direction you're moving (forward if standing still).
-	DashCharges = 2, -- dashes stored up: chain them
-	DashCooldown = 2.2, -- seconds for each charge to come back (one at a time)
-	DashGap = 0.3, -- seconds between two dashes in a row
-	DashSpeed = 80, DashTime = 0.21, -- about 17 studs
-	DashIFrames = 0.22, -- can't be hit during the dash
-	DashCancelM1 = true, -- a dash cancels the recovery after an M1 hit
-	-- PERFECT DODGE: an attack that would have hit you lands while you dash.
-	PerfectDodgeWindow = 0.22, -- seconds from the start of the dash
-	PerfectDodgeRefund = true, -- gives the dash charge back
-	PerfectDodgeUlt = 8, -- ultimate meter
-	PerfectDodgeSlow = 0.5, PerfectDodgeSlowTime = 0.8, -- the attacker is slowed
-	CounterTime = 1.5, CounterMultiplier = 1.4, -- your next hit within this long does +40%
+	BlockWalkSpeed = 0.45, 
+	FrontOnly = true, 
+	MaxMeter = 100, 
+	MeterPerDamage = 4, 
+	MeterRegen = 30, RegenDelay = 1.2, 
+	GuardBreakStun = 1.0, GuardBreakLockout = 3, 
+	ParryWindow = 0.22, 
+	ParryStun = 1.0, 
+	ParryRetry = 0.6, 
+	DashCharges = 2, 
+	DashCooldown = 2.2, 
+	DashGap = 0.3, 
+	DashSpeed = 80, DashTime = 0.21, 
+	DashIFrames = 0.22, 
+	DashCancelM1 = true, 
+	PerfectDodgeWindow = 0.22, 
+	PerfectDodgeRefund = true, 
+	PerfectDodgeUlt = 8, 
+	PerfectDodgeSlow = 0.5, PerfectDodgeSlowTime = 0.8, 
+	CounterTime = 1.5, CounterMultiplier = 1.4, 
 }
 TuskConfig.DevilsPalm = {
 	Enabled = true,
-	Every = 480, -- seconds between Palms (8 minutes)
+	Every = 480, 
 	FirstAfter = 120, StudioFirstAfter = 20,
-	Lasts = 240, -- seconds it stays open
-	Radius = 24, -- the basin
-	MinRadius = 150, MaxRadius = 360, -- how far from the map's middle
-	SlowInside = 0.85, -- walk speed inside (deep sand)
+	Lasts = 240, 
+	Radius = 24, 
+	MinRadius = 150, MaxRadius = 360, 
+	SlowInside = 0.85, 
 	RockEvery = 1.4, RockWarn = 1.0, RockRadius = 5, RockDamage = 9,
-	TrialTime = 15, -- seconds inside (alive) to be awakened (once per player per Palm)
-	DrawCorpse = true, -- a Saint's Corpse part lying out in the desert is drawn into its middle
-	Awakening = { -- THE PALM'S AWAKENING
+	TrialTime = 15, 
+	DrawCorpse = true, 
+	Awakening = { 
 		Time = 120, Damage = 1.15, Resist = 0.9, UltGain = 1.4,
-		UltBonus = 50, -- added to the ultimate meter at once
-		TuskAwaken = true, -- Johnny on Tusk Acts 1-3 awakens one Act higher
+		UltBonus = 50, 
+		TuskAwaken = true, 
 	},
 }
 TuskConfig.Emotes = {
 	Enabled = true,
 	Key = Enum.KeyCode.B, Gamepad = Enum.KeyCode.ButtonSelect,
 	Cooldown = 1,
-	List = { -- (clockwise from the top)
+	List = { 
 		{ Id = "Jotaro", Name = "JOTARO", Line = "YARE YARE DAZE", Seq = "EmoteJotaro", Pose = "PoseJotaro", Color = Color3.fromRGB(150, 120, 255) },
 		{ Id = "Josuke4", Name = "JOSUKE (PART 4)", Line = "DON'T TALK ABOUT MY HAIR", Seq = "EmoteJosuke4", Pose = "PoseJosuke4", Color = Color3.fromRGB(150, 110, 220) },
 		{ Id = "Josuke8", Name = "JOSUKE (PART 8)", Line = "WHO AM I?", Seq = "EmoteJosuke8", Pose = "PoseJosuke8", Color = Color3.fromRGB(120, 200, 240) },
@@ -380,8 +345,8 @@ TuskConfig.Emotes = {
 }
 TuskConfig.Horses = {
 	Enabled = true,
-	RideSpeed = 2.8, -- walk speed multiplier on your own horse (races use Race.HorseSpeed)
-	Cooldown = 2, -- seconds between calling / sending away your horse
+	RideSpeed = 2.8, 
+	Cooldown = 2, 
 	Coats = {
 		{ Id = "Bay", Name = "BAY", Price = 0, Body = Color3.fromRGB(120, 76, 44), Mane = Color3.fromRGB(40, 26, 18) },
 		{ Id = "Black", Name = "BLACK", Price = 150, Body = Color3.fromRGB(40, 36, 36), Mane = Color3.fromRGB(18, 16, 16) },
@@ -404,7 +369,6 @@ TuskConfig.Horses = {
 		{ Id = "Pink", Name = "PINK", Price = 80, Color = Color3.fromRGB(230, 130, 170) },
 		{ Id = "Teal", Name = "TEAL", Price = 80, Color = Color3.fromRGB(60, 160, 160) },
 	},
-	-- Mane and tail colour ("Natural" = the coat's own).
 	Manes = {
 		{ Id = "Natural", Name = "NATURAL", Price = 0 },
 		{ Id = "Black", Name = "BLACK", Price = 40, Color = Color3.fromRGB(20, 18, 18) },
@@ -415,7 +379,6 @@ TuskConfig.Horses = {
 		{ Id = "Pink", Name = "PINK", Price = 120, Color = Color3.fromRGB(240, 130, 190) },
 		{ Id = "Gold", Name = "GOLDEN", Price = 200, Color = Color3.fromRGB(240, 196, 70) },
 	},
-	-- Saddle, bridle and reins.
 	Saddles = {
 		{ Id = "Brown", Name = "BROWN", Price = 0, Color = Color3.fromRGB(96, 58, 32) },
 		{ Id = "Black", Name = "BLACK", Price = 60, Color = Color3.fromRGB(28, 26, 26) },
@@ -424,7 +387,6 @@ TuskConfig.Horses = {
 		{ Id = "White", Name = "WHITE", Price = 100, Color = Color3.fromRGB(235, 230, 220) },
 		{ Id = "Silver", Name = "SILVER", Price = 250, Color = Color3.fromRGB(190, 195, 205), Material = "Metal" },
 	},
-	-- Face markings.
 	Markings = {
 		{ Id = "Blaze", Name = "BLAZE", Price = 0, Style = "Blaze" },
 		{ Id = "None", Name = "PLAIN", Price = 0, Style = "None" },
@@ -432,7 +394,6 @@ TuskConfig.Horses = {
 		{ Id = "Stripe", Name = "STRIPE", Price = 40, Style = "Stripe" },
 		{ Id = "Bald", Name = "BALD FACE", Price = 60, Style = "Bald" },
 	},
-	-- White socks.
 	Socks = {
 		{ Id = "Two", Name = "TWO", Price = 0, Style = "Two" },
 		{ Id = "None", Name = "NONE", Price = 0, Style = "None" },
@@ -440,10 +401,10 @@ TuskConfig.Horses = {
 		{ Id = "Back", Name = "BACK", Price = 30, Style = "Back" },
 		{ Id = "Four", Name = "ALL FOUR", Price = 50, Style = "Four" },
 	},
-	NameMaxLength = 20, -- name your horse (filtered); it's shown above it
+	NameMaxLength = 20, 
 }
 TuskConfig.Kars = {
-	M1 = { -- LIGHT MODE COMBO: blades of light from his forearms; the 4th is a rising slash
+	M1 = { 
 		Interval = 0.24, ResetAfter = 1.1, EndLag = 0.8, Windup = 0.06,
 		HitboxSize = Vector3.new(6, 5, 7.5), HitboxForward = 4, MaxTargets = 3,
 		Hits = {
@@ -453,37 +414,36 @@ TuskConfig.Kars = {
 			{ Damage = 7.5, Stun = 0.6, Knockback = 30, Launch = 22, ShockwaveRadius = 7, AoeRadius = 6.5 },
 		},
 	},
-	BladeDash = { -- 1: he's through them in a flash of light: everyone on the line is cut
+	BladeDash = { 
 		Cooldown = 9, Windup = 0.18, Distance = 26, Width = 5,
 		Damage = 11, Stun = 0.8, Knockback = 14,
 	},
-	Absorb = { -- 2: grab the nearest enemy; his flesh absorbs theirs (held, hurt, he heals)
+	Absorb = { 
 		Cooldown = 13, MissCooldown = 3, Windup = 0.2, Range = 8, Cone = 80,
 		Time = 1.5, Tick = 0.3, TickDamage = 3, HealPerDamage = 0.9,
 		EndKnockback = 32, EndStun = 0.6,
 	},
-	Ambush = { -- 3: he melts into the ground and bursts up behind the nearest enemy with an uppercut
+	Ambush = { 
 		Cooldown = 12, MissCooldown = 3, Windup = 0.45, Range = 40, Cone = 80, Behind = 3,
 		Damage = 10, Stun = 0.9, Launch = 26, Knockback = 8,
 	},
-	Ultimate = { -- SHINING BLADE STORM: a whirlwind of light blades round him, then a burst
-		Windup = 2.2, -- (a short cutscene; he's untouchable)
+	Ultimate = { 
+		Windup = 2.2, 
 		Radius = 13, Time = 3, Tick = 0.25, TickDamage = 2.5, Pull = 6,
 		BurstDamage = 14, BurstStun = 1.1, BurstKnockback = 46, BurstLaunch = 18,
 	},
-	Stone = { -- THE RED STONE OF AJA: hidden in Fort Dust; Kars takes it to become the Ultimate Lifeform
-		-- (Made easier 2026-11-29: was a 6 s hold broken by any hit, 2 guardians with 260 HP, back every 4 min.)
+	Stone = { 
 		FirstSpawn = 10, Respawn = 150, CutsceneTime = 8,
-		Channel = 3, -- seconds Kars must hold it (staying close) to take it
+		Channel = 3, 
 		ChannelRange = 14,
-		ChannelSlow = 0.6, -- his walk speed while holding it (x)
-		BreakDamage = 8, -- only a hit this big breaks the hold...
-		BreakByNPCs = false, -- ...and only from a player (guardians and NPCs can't break it)
-		RetryDelay = 2, -- after the hold breaks
-		Guardians = 1, GuardianHealth = 150, -- Hamon guardians that attack Kars players near the stone
+		ChannelSlow = 0.6, 
+		BreakDamage = 8, 
+		BreakByNPCs = false, 
+		RetryDelay = 2, 
+		Guardians = 1, GuardianHealth = 150, 
 		GuardianLeash = 45,
-		Bounty = 300, -- the bounty board's contract on the stone (paid to the Kars who takes it)
-		UltimateBounty = 300, -- the Ultimate Lifeform is worth this much more on the bounty board
+		Bounty = 300, 
+		UltimateBounty = 300, 
 	},
 }
 TuskConfig.Keys = {
@@ -494,28 +454,23 @@ TuskConfig.Keys = {
 	Ultimate = { Keyboard = Enum.KeyCode.G, Gamepad = Enum.KeyCode.DPadUp },
 	Sneak = { Keyboard = Enum.KeyCode.C, Gamepad = Enum.KeyCode.ButtonL1 },
 	ActMenu = { Keyboard = Enum.KeyCode.T, Gamepad = Enum.KeyCode.DPadDown },
-	Block = { Keyboard = Enum.KeyCode.F, Gamepad = Enum.KeyCode.ButtonL2 }, -- hold
+	Block = { Keyboard = Enum.KeyCode.F, Gamepad = Enum.KeyCode.ButtonL2 }, 
 	Dash = { Keyboard = Enum.KeyCode.Q, Gamepad = Enum.KeyCode.ButtonR2 },
-	CorpseMove = { Keyboard = Enum.KeyCode.V, Gamepad = Enum.KeyCode.DPadRight }, -- needs a corpse part
-	ThrowItem = { Keyboard = Enum.KeyCode.X, Gamepad = Enum.KeyCode.ButtonR3 }, -- a Steel Ball or Wrecking Ball bought in the shop
-	Horse = { Keyboard = Enum.KeyCode.M, Gamepad = Enum.KeyCode.DPadLeft }, -- call / send away your horse
-	Gallop = { Keyboard = Enum.KeyCode.LeftShift, Gamepad = Enum.KeyCode.ButtonL3 }, -- (hold) gallop while racing
-	RaceReturn = { Keyboard = Enum.KeyCode.H, Gamepad = Enum.KeyCode.DPadUp }, -- back to your last gate (racing)
+	CorpseMove = { Keyboard = Enum.KeyCode.V, Gamepad = Enum.KeyCode.DPadRight }, 
+	ThrowItem = { Keyboard = Enum.KeyCode.X, Gamepad = Enum.KeyCode.ButtonR3 }, 
+	Horse = { Keyboard = Enum.KeyCode.M, Gamepad = Enum.KeyCode.DPadLeft }, 
+	Gallop = { Keyboard = Enum.KeyCode.LeftShift, Gamepad = Enum.KeyCode.ButtonL3 }, 
+	RaceReturn = { Keyboard = Enum.KeyCode.H, Gamepad = Enum.KeyCode.DPadUp }, 
 }
 TuskConfig.Progression = {
-	-- "Awaken": everyone starts at Act 1; each ULTIMATE awakens Tusk to the
-	--           next Act (1 -> 2 -> 3 -> 4) with a new Stand and new moves.
-	-- "Menu":   any implemented Act can be picked from the Act menu (T).
-	-- "Unlock": only Acts that IsUnlocked(player, act) approves.
-	--           Point IsUnlocked at your existing unlock / quest system.
 	Mode = "Awaken",
-	ResetOnDeath = true, -- Awaken mode: dying sends you back to Act 1
-	StudioMenu = false, -- true: the Act menu (T) works inside Studio for testing (off: awakening is the only way up)
+	ResetOnDeath = true, 
+	StudioMenu = false, 
 	DefaultAct = 1,
-	AutoEquip = true, -- players spawn as Tusk (set false if your game picks movesets elsewhere)
+	AutoEquip = true, 
 	ShowSelectionMenu = true,
-	IsUnlocked = nil, -- function(player, actNumber) -> boolean
-	SwitchCooldown = 3, -- seconds between Act switches
+	IsUnlocked = nil, 
+	SwitchCooldown = 3, 
 }
 TuskConfig.Quests = {
 	Enabled = true,
@@ -549,176 +504,123 @@ TuskConfig.Quests = {
 }
 TuskConfig.Race = {
 	Enabled = true,
-	Every = 600, -- seconds from one race's entry opening to the next (10 minutes)
-	FirstAfter = 120, -- the first race opens this long after the server starts
-	StudioFirstAfter = 20, -- in Studio the first race opens quickly so you can test it
-	EntryTime = 45, -- seconds entry stays open
-	Countdown = 4, -- seconds on the start line before each stage (3, 2, 1, GO!)
-	TimeLimit = 420, -- the race ends after this long no matter what (7 minutes)
-	FinishGrace = 40, -- ...or this long after the winner crosses the line
-	-- The course (offsets from the map's origin; snapped to the ground):
-	-- about 2,900 studs, a lap of the whole map. It starts inside the fenced
-	-- race track behind its START arch, runs south down the track, swings
-	-- west and right up the west side, across the north, down the east
-	-- side, then back up past Headquarters hill to finish by the spawn.
-	Start = Vector3.new(0, 0, 118), -- the front of the starting grid
-	StartFacing = Vector3.new(0, 0, -1), -- down the track
-	GridColumns = 4, GridSpacing = 4.5, GridRowGap = 7, -- riders line up 4 abreast inside the track
+	Every = 600, 
+	FirstAfter = 120, 
+	StudioFirstAfter = 20, 
+	EntryTime = 45, 
+	Countdown = 4, 
+	TimeLimit = 420, 
+	FinishGrace = 40, 
+	Start = Vector3.new(0, 0, 118), 
+	StartFacing = Vector3.new(0, 0, -1), 
+	GridColumns = 4, GridSpacing = 4.5, GridRowGap = 7, 
 	Checkpoints = {
-		Vector3.new(0, 0, -90), -- 1: down the race track
-		Vector3.new(0, 0, -262), -- 2: out past the end of the track
-		Vector3.new(-100, 0, -250), -- 3: south desert, heading west
-		Vector3.new(-200, 0, -170), -- 4: western desert
-		Vector3.new(-290, 0, -90), -- 5: far west
-		Vector3.new(-340, 0, 60), -- 6: up the west side
-		Vector3.new(-320, 0, 200), -- 7: north-west
-		Vector3.new(-260, 0, 330), -- 8: north-west corner
-		Vector3.new(-100, 0, 360), -- 9: across the north
-		Vector3.new(50, 0, 330), -- 10: north
-		Vector3.new(200, 0, 330), -- 11: north-east
-		Vector3.new(330, 0, 300), -- 12: north-east corner
-		Vector3.new(350, 0, 150), -- 13: down the east side
-		Vector3.new(340, 0, -60), -- 14: past the western town
-		Vector3.new(320, 0, -230), -- 15: south-east
-		Vector3.new(200, 0, -190), -- 16: under Headquarters hill
-		Vector3.new(185, 0, -40), -- 17: east desert, outside town
-		Vector3.new(160, 0, 110), -- 18: the north-east flats
-		Vector3.new(130, 0, 165), -- 19: the home stretch
-		Vector3.new(45, 0, 175), -- FINISH, by the spawn
+		Vector3.new(0, 0, -90), 
+		Vector3.new(0, 0, -262), 
+		Vector3.new(-100, 0, -250), 
+		Vector3.new(-200, 0, -170), 
+		Vector3.new(-290, 0, -90), 
+		Vector3.new(-340, 0, 60), 
+		Vector3.new(-320, 0, 200), 
+		Vector3.new(-260, 0, 330), 
+		Vector3.new(-100, 0, 360), 
+		Vector3.new(50, 0, 330), 
+		Vector3.new(200, 0, 330), 
+		Vector3.new(330, 0, 300), 
+		Vector3.new(350, 0, 150), 
+		Vector3.new(340, 0, -60), 
+		Vector3.new(320, 0, -230), 
+		Vector3.new(200, 0, -190), 
+		Vector3.new(185, 0, -40), 
+		Vector3.new(160, 0, 110), 
+		Vector3.new(130, 0, 165), 
+		Vector3.new(45, 0, 175), 
 	},
-	-- THE STAGES, like the real Steel Ball Run: nine stages from San Diego to
-	-- New York, each its own race with a mass start where the last one ended.
-	-- Placings score points (StagePoints); most points after the last stage
-	-- wins. Our desert map stands in for America: each stage is a stretch of
-	-- it, routed round every building, mesa, hill and the mountains, and it
-	-- only crosses the river by the covered bridge. (Offsets from the map's
-	-- origin; snapped to the ground.)
 	Stages = {
-		{ Name = "SAN DIEGO BEACH", Tagline = "The 15 km sprint off the beach", Start = Vector3.new(0, 0, 118), Gates = { Vector3.new(0, 0, -52), Vector3.new(0, 0, -260) } }, -- 1
-		{ Name = "ARIZONA DESERT", Tagline = "Across the desert to Monument Valley", Start = Vector3.new(0, 0, -262), Gates = { Vector3.new(48, 0, -268), Vector3.new(148, 0, -332), Vector3.new(204, 0, -228), Vector3.new(236, 0, -204), Vector3.new(312, 0, -184), Vector3.new(332, 0, -40) } }, -- 2
-		{ Name = "ROCKY MOUNTAINS", Tagline = "Up through the Rockies", Start = Vector3.new(330, 0, -40), Gates = { Vector3.new(308, 0, -80), Vector3.new(252, 0, -104), Vector3.new(180, 0, -120), Vector3.new(96, 0, -204), Vector3.new(52, 0, -208), Vector3.new(32, 0, -252), Vector3.new(-148, 0, -280), Vector3.new(-180, 0, -236), Vector3.new(-228, 0, -172) } }, -- 3
-		{ Name = "GREAT PLAINS", Tagline = "The long flat run across the prairie", Start = Vector3.new(-230, 0, -170), Gates = { Vector3.new(-324, 0, -60), Vector3.new(-332, 0, 132), Vector3.new(-200, 0, 180) } }, -- 4
-		{ Name = "MISSISSIPPI RIVER", Tagline = "Over the bridge and up the far bank", Start = Vector3.new(-200, 0, 180), Gates = { Vector3.new(-60, 0, 228), Vector3.new(-8, 0, 252), Vector3.new(0, 0, 332), Vector3.new(-180, 0, 332) } }, -- 5
-		{ Name = "LAKE MICHIGAN", Tagline = "Along the northern shore", Start = Vector3.new(-180, 0, 330), Gates = { Vector3.new(-60, 0, 348), Vector3.new(60, 0, 356), Vector3.new(172, 0, 344) } }, -- 6
-		{ Name = "PHILADELPHIA", Tagline = "Back over the river and east", Start = Vector3.new(170, 0, 345), Gates = { Vector3.new(0, 0, 336), Vector3.new(0, 0, 252), Vector3.new(120, 0, 184), Vector3.new(348, 0, 140) } }, -- 7
-		{ Name = "NEW JERSEY", Tagline = "Down the east side, almost home", Start = Vector3.new(350, 0, 140), Gates = { Vector3.new(348, 0, -28), Vector3.new(332, 0, -160), Vector3.new(172, 0, -108), Vector3.new(136, 0, -52), Vector3.new(100, 0, 20) } }, -- 8
-		{ Name = "NEW YORK", Tagline = "The final stage: to the finish line", Start = Vector3.new(100, 0, 20), Gates = { Vector3.new(172, 0, 60), Vector3.new(228, 0, 104), Vector3.new(120, 0, 148), Vector3.new(44, 0, 176) } }, -- 9
+		{ Name = "SAN DIEGO BEACH", Tagline = "The 15 km sprint off the beach", Start = Vector3.new(0, 0, 118), Gates = { Vector3.new(0, 0, -52), Vector3.new(0, 0, -260) } }, 
+		{ Name = "ARIZONA DESERT", Tagline = "Across the desert to Monument Valley", Start = Vector3.new(0, 0, -262), Gates = { Vector3.new(48, 0, -268), Vector3.new(148, 0, -332), Vector3.new(204, 0, -228), Vector3.new(236, 0, -204), Vector3.new(312, 0, -184), Vector3.new(332, 0, -40) } }, 
+		{ Name = "ROCKY MOUNTAINS", Tagline = "Up through the Rockies", Start = Vector3.new(330, 0, -40), Gates = { Vector3.new(308, 0, -80), Vector3.new(252, 0, -104), Vector3.new(180, 0, -120), Vector3.new(96, 0, -204), Vector3.new(52, 0, -208), Vector3.new(32, 0, -252), Vector3.new(-148, 0, -280), Vector3.new(-180, 0, -236), Vector3.new(-228, 0, -172) } }, 
+		{ Name = "GREAT PLAINS", Tagline = "The long flat run across the prairie", Start = Vector3.new(-230, 0, -170), Gates = { Vector3.new(-324, 0, -60), Vector3.new(-332, 0, 132), Vector3.new(-200, 0, 180) } }, 
+		{ Name = "MISSISSIPPI RIVER", Tagline = "Over the bridge and up the far bank", Start = Vector3.new(-200, 0, 180), Gates = { Vector3.new(-60, 0, 228), Vector3.new(-8, 0, 252), Vector3.new(0, 0, 332), Vector3.new(-180, 0, 332) } }, 
+		{ Name = "LAKE MICHIGAN", Tagline = "Along the northern shore", Start = Vector3.new(-180, 0, 330), Gates = { Vector3.new(-60, 0, 348), Vector3.new(60, 0, 356), Vector3.new(172, 0, 344) } }, 
+		{ Name = "PHILADELPHIA", Tagline = "Back over the river and east", Start = Vector3.new(170, 0, 345), Gates = { Vector3.new(0, 0, 336), Vector3.new(0, 0, 252), Vector3.new(120, 0, 184), Vector3.new(348, 0, 140) } }, 
+		{ Name = "NEW JERSEY", Tagline = "Down the east side, almost home", Start = Vector3.new(350, 0, 140), Gates = { Vector3.new(348, 0, -28), Vector3.new(332, 0, -160), Vector3.new(172, 0, -108), Vector3.new(136, 0, -52), Vector3.new(100, 0, 20) } }, 
+		{ Name = "NEW YORK", Tagline = "The final stage: to the finish line", Start = Vector3.new(100, 0, 20), Gates = { Vector3.new(172, 0, 60), Vector3.new(228, 0, 104), Vector3.new(120, 0, 148), Vector3.new(44, 0, 176) } }, 
 	},
-	-- THE RACE MAP: a whole separate, giant world just for the race (RaceMap),
-	-- built far from the main map when the server starts: about 12,000 studs of
-	-- trail through the nine stages, each with its own scenery. Riders are
-	-- taken there for the race and brought back to the spawn after. With it
-	-- off, the stages above are run round the main map instead.
 	Map = { Enabled = true, Origin = Vector3.new(6000, 0, 0), GateEvery = 260, WaterSlow = 0.45 },
-	StagePoints = { 100, 70, 50, 40, 30, 25, 20, 15, 10, 5 }, -- by stage placing (riders who don't finish a stage score 0)
-	StageWinnerCash = 50, -- a player who wins a stage
-	StageRest = 6, -- seconds between stages (results, then line up again)
-	StageTimeLimit = 150, -- a stage ends after this long no matter what...
-	StageGrace = 25, -- ...or this long after its winner crosses the line
-	GateWidth = 34, -- studs between the finish arch's posts
-	-- NO CHECKPOINTS: each stage is just its start line and its FINISH line.
-	-- Ride any way you like (take the shortcuts); you finish by crossing the
-	-- finish line once you've ridden at least FinishNeeds of the stage.
+	StagePoints = { 100, 70, 50, 40, 30, 25, 20, 15, 10, 5 }, 
+	StageWinnerCash = 50, 
+	StageRest = 6, 
+	StageTimeLimit = 150, 
+	StageGrace = 25, 
+	GateWidth = 34, 
 	FinishRadius = 24, FinishNeeds = 0.8,
-	-- OBSTACLES on the road (every stage, never on its first stretch):
-	-- BOULDERS, a FALLEN TREE or a BROKEN WAGON over part of the road (ride
-	-- round; hit one and your horse stumbles), and CREEKS right across it (a
-	-- little ramp before each: jump it, or splash through slowly).
-	-- SHORTCUTS cut across the bends: a narrow track with a sign, and a GAP
-	-- to jump off a ramp (fall short into the quicksand and you're slowed).
 	Obstacles = {
-		Seed = 77, Spacing = 160, -- about one obstacle per this many studs of a long stretch (up to 3)
+		Seed = 77, Spacing = 160, 
 		CreekWidth = 44, CreekDepth = 12, CreekSlow = 0.45,
-		ShortcutBend = 22, -- a bend sharper than this (degrees) gets a shortcut, if the way across is clear
+		ShortcutBend = 22, 
 		ShortcutGap = 16, ShortcutHeight = 5, QuicksandSlow = 0.3,
-		OnRoute = 70, -- how far off the road you can be and still count as on it (for positions)
-		JockeyMiss = 0.12, -- NPC jockeys misjudge a creek jump this often
+		OnRoute = 70, 
+		JockeyMiss = 0.12, 
 	},
-	-- Horses
-	HorseSpeed = 3.2, -- walk speed multiplier while racing
-	Coats = { -- NPC jockeys' horses (players ride the horse they set up in the shop)
-		{ Color3.fromRGB(120, 76, 44), Color3.fromRGB(40, 26, 18) }, -- bay
-		{ Color3.fromRGB(40, 36, 36), Color3.fromRGB(18, 16, 16) }, -- black
-		{ Color3.fromRGB(226, 222, 212), Color3.fromRGB(180, 176, 168) }, -- grey / white
-		{ Color3.fromRGB(170, 90, 44), Color3.fromRGB(130, 64, 30) }, -- chestnut
-		{ Color3.fromRGB(214, 176, 110), Color3.fromRGB(245, 236, 210) }, -- palomino
-		{ Color3.fromRGB(150, 110, 80), Color3.fromRGB(240, 238, 230) }, -- paint
+	HorseSpeed = 3.2, 
+	Coats = { 
+		{ Color3.fromRGB(120, 76, 44), Color3.fromRGB(40, 26, 18) }, 
+		{ Color3.fromRGB(40, 36, 36), Color3.fromRGB(18, 16, 16) }, 
+		{ Color3.fromRGB(226, 222, 212), Color3.fromRGB(180, 176, 168) }, 
+		{ Color3.fromRGB(170, 90, 44), Color3.fromRGB(130, 64, 30) }, 
+		{ Color3.fromRGB(214, 176, 110), Color3.fromRGB(245, 236, 210) }, 
+		{ Color3.fromRGB(150, 110, 80), Color3.fromRGB(240, 238, 230) }, 
 	},
-	-- NPC JOCKEYS ride too (they find their way round with pathfinding).
 	NPCRacers = 7,
-	SandmanOnFoot = true, -- Sandman runs the race on his own legs (no horse), exactly as fast as a horse
+	SandmanOnFoot = true, 
 	NPCNames = { "Dusty Pete", "Sandstorm Sally", "Iron Hoof Ike", "Lucky Lou", "Prairie Pat", "Cactus Jack", "Two-Spur Tom", "Rattlesnake Rosa", "Big Sky Hank", "Whiskey Jim" },
-	NPCSkill = { 0.88, 1.0 }, -- their horse speed is HorseSpeed times this (random per jockey): never faster than yours
+	NPCSkill = { 0.88, 1.0 }, 
 	NPCHealth = 120,
 	Prizes = { 500, 250, 150 },
 	FinishPrize = 50,
-	WinnerCorpsePart = true, -- a Saint's Corpse part appears at the finish for the winner (if one is lying out)
-	-- GALLOP: hold Shift (L3, or GALLOP on mobile) while racing to go faster.
-	-- It uses your horse's stamina; run it dry and your horse is WINDED (no
-	-- galloping) until it's got its breath back.
+	WinnerCorpsePart = true, 
 	Gallop = {
-		Speed = 1.35, -- speed multiplier while galloping
-		Drain = 18, -- stamina per second while galloping (out of 100)
-		Regen = 11, -- stamina back per second when not galloping...
-		RegenDelay = 0.8, -- ...this long after you stop
-		WindedUntil = 40, -- winded: no galloping until stamina is back to this
+		Speed = 1.35, 
+		Drain = 18, 
+		Regen = 11, 
+		RegenDelay = 0.8, 
+		WindedUntil = 40, 
 	},
-	-- CARROTS: a crate of carrots on each leg of the course; ride through it
-	-- for stamina and a little burst of speed. It comes back after a while.
-	Carrots = { PerLeg = 1, Every = 320, Radius = 7, Refill = 45, Boost = 1.2, BoostTime = 1.5, Respawn = 10 }, -- PerLeg at least, or one per Every studs of a long leg
-	-- HURDLES: log jumps across the course. Jump them (Space / A); hit one and
-	-- your horse stumbles (slowed, loses stamina).
+	Carrots = { PerLeg = 1, Every = 320, Radius = 7, Refill = 45, Boost = 1.2, BoostTime = 1.5, Respawn = 10 }, 
 	Hurdles = { Every = 2, MinLeg = 70, Spacing = 220, Width = 30, Clearance = 4.2, StumbleSlow = 0.4, StumbleTime = 1.2, StumbleStamina = 20, ClearStamina = 5, JockeyMiss = 0.05 },
-	-- LOST? Press H (D-pad up) to go back to the last gate you passed; you're
-	-- held there ReturnPenalty seconds.
 	ReturnPenalty = 3, ReturnCooldown = 8,
-	-- JOCKEY smarts: they save stamina, sprint the last stretch of a stage,
-	-- turn aside for carrots when they're tired, and a jockey who's fallen
-	-- far behind digs in (CatchUp speed) so the field stays close.
 	Jockey = {
-		-- STAMINA: jockeys' horses tire like yours, only more: galloping drains
-		-- them faster (StaminaDrain x) and they get it back slower (StaminaRegen x).
 		StaminaDrain = 1.3, StaminaRegen = 0.75,
 		GallopAbove = 60, StopBelow = 25,
-		-- The final sprint: only in the last stretch of a stage, and only if
-		-- they've got the breath for it (then they ride it until they're spent).
 		SprintFrom = 0.85, SprintAbove = 40,
 		CarrotBelow = 55, CarrotReach = 35,
-		CatchUpBehind = 250, CatchUp = 1.0, -- (no catch-up speed: they race fair)
-		Lane = 4, -- each jockey keeps to its own lane (studs either side of the road's middle) so they don't bunch up
-		CornerCut = 12, -- near a gate they already aim on towards the next one
-		-- FIGHTING: none in the first stage (no one can hurt anyone, players or
-		-- jockeys). From FightFromStage on it's open:
-		--  * DEFENDERS (the first Defenders jockeys) never start a fight, but
-		--    whoever hits them (you, or another jockey) gets whipped back for
-		--    GrudgeTime seconds
-		--  * BRAWLERS (Brawlers share of the rest) pick fights with other
-		--    JOCKEYS close by, never with players (unless a player hits them)
+		CatchUpBehind = 250, CatchUp = 1.0, 
+		Lane = 4, 
+		CornerCut = 12, 
 		FightFromStage = 2, Defenders = 3, Brawlers = 0.5,
 		GrudgeTime = 25, GrudgeRange = 40,
 		SeekRange = 18, FightRange = 9, FightEvery = { 2.5, 4.5 },
 		Damage = 6, Stun = 0.45, Knockback = 26,
 	},
-	-- RECORDS: your best total time (all 9 stages) and your wins are saved (DataService).
 }
 TuskConfig.Raid = {
 	Enabled = true,
-	PickTime = 10, -- (old flow; the team pose now has no time limit: pick your fighter on it)
-	LaunchCountdown = 3, -- after the leader presses START on the team pose
+	PickTime = 10, 
+	LaunchCountdown = 3, 
 	MaxParty = 12,
 	InviteTimeout = 30,
 	BossName = "VAMPIRE DIO",
-	BossHealth = 900, HealthPerPlayer = 500, -- more players, more health
+	BossHealth = 900, HealthPerPlayer = 500, 
 	BossScale = 1.45,
 	BossWalkSpeed = 17,
-	TimeLimit = 600, -- seconds before the raid fails
-	Minions = { 2, 4 }, -- zombies at phase 2 and phase 3 (plus one per extra player)
+	TimeLimit = 600, 
+	Minions = { 2, 4 }, 
 	MinionHealth = 90,
-	LineupTime = 4, -- the party lineup shot at the start
-	Reward = 400, -- Cash to everyone in the party when DIO falls
-	ArenaOrigin = Vector3.new(-6000, 0, 0), -- the raid's own huge mansion, far off the map
-	TrainOrigin = Vector3.new(-6000, 0, -3000), -- Funny Valentine's sunset railroad, far off the map
-	-- THE RAIDS the leader can pick from on the RAID board (the first is the default).
+	LineupTime = 4, 
+	Reward = 400, 
+	ArenaOrigin = Vector3.new(-6000, 0, 0), 
+	TrainOrigin = Vector3.new(-6000, 0, -3000), 
 	List = {
 		{
 			Id = "Dio", Name = "DIO'S MANSION", Boss = "VAMPIRE DIO", Who = "Dio", Arena = "Mansion",
@@ -731,49 +633,47 @@ TuskConfig.Raid = {
 			Ally = "Gyro", AllyName = "GYRO ZEPPELI", Minion = "Parallel Soldier",
 			Tagline = "DIRTY DEEDS DONE DIRT CHEAP", Reward = 500, Achievement = "Dirty Deeds Done Dirt Cheap",
 			Color = Color3.fromRGB(40, 70, 150), Accent = Color3.fromRGB(255, 170, 70),
-			-- (Made easier 2026-11-29: was 1100 HP, +500 per player, 2/4 minions, ultimate refilled each phase.)
 			Health = 750, HealthPerPlayer = 350, WalkSpeed = 15,
-			Minions = { 1, 2 }, -- Parallel Soldiers at phase 2 and phase 3 (plus one per extra player)
-			ChargeUlt = false, -- a phase change doesn't fill his ultimate
+			Minions = { 1, 2 }, 
+			ChargeUlt = false, 
 		},
 	},
-	SoloAlly = true, -- going alone? Jonathan Joestar fights with you
+	SoloAlly = true, 
 	AllyHealth = 700,
-	Boss = { -- VAMPIRE DIO's own moves (RaidBoss); each is warned first. Cooldowns x EnragedCooldown in phase 3.
-		EyesRange = 70, EyesEvery = 7, EyesWindup = 0.75, EyesLength = 80, EyesWidth = 3, EyesDamage = 28, -- SPACE RIPPER STINGY EYES
-		FreezeRange = 13, FreezeEvery = 9, FreezeWindup = 0.8, FreezeRadius = 14, FreezeDamage = 20, FreezeStun = 1.8, -- VAPORIZATION FREEZING
-		DrainRange = 26, DrainEvery = 11, DrainDamage = 22, DrainHeal = 50, -- BLOOD DRAIN
+	Boss = { 
+		EyesRange = 70, EyesEvery = 7, EyesWindup = 0.75, EyesLength = 80, EyesWidth = 3, EyesDamage = 28, 
+		FreezeRange = 13, FreezeEvery = 9, FreezeWindup = 0.8, FreezeRadius = 14, FreezeDamage = 20, FreezeStun = 1.8, 
+		DrainRange = 26, DrainEvery = 11, DrainDamage = 22, DrainHeal = 50, 
 		EnragedCooldown = 0.65,
 	},
-	Valentine = { -- FUNNY VALENTINE's own moves (RaidBoss); each is warned first
-		-- (Made easier 2026-11-29: weaker, slower moves; one clone; a softer, shorter Love Train.)
-		HopRange = 40, HopEvery = 11, HopWindup = 1.1, HopDamage = 16, -- FLAG HOP: a flag behind you, he steps out of it
-		ClonesEvery = 24, ClonesCount = 1, CloneHealth = 100, -- DOJYAAAN~: parallel-world Valentines
-		LoveTrainEvery = 26, LoveTrainTime = 3, LoveTrainKeep = 0.5, -- LOVE TRAIN (phase 2+): he only takes half the damage
+	Valentine = { 
+		HopRange = 40, HopEvery = 11, HopWindup = 1.1, HopDamage = 16, 
+		ClonesEvery = 24, ClonesCount = 1, CloneHealth = 100, 
+		LoveTrainEvery = 26, LoveTrainTime = 3, LoveTrainKeep = 0.5, 
 		EnragedCooldown = 0.85,
 	},
-	Ally = { -- Jonathan: Hamon punches, plus SUNLIGHT YELLOW OVERDRIVE every few seconds
-		WalkSpeed = 19, OverdriveRange = 9, OverdriveEvery = 4.5, OverdriveDamage = 30, -- (x2 on DIO and his zombies)
+	Ally = { 
+		WalkSpeed = 19, OverdriveRange = 9, OverdriveEvery = 4.5, OverdriveDamage = 30, 
 	},
-	DeathCutscene = 5, -- DIO's death cutscene (the sun rises, he turns to dust) before the victory lineup
-	VictoryStay = 8, -- seconds in the hall after DIO falls before everyone goes back
+	DeathCutscene = 5, 
+	VictoryStay = 8, 
 }
 TuskConfig.RequiemArrow = {
 	Enabled = true,
-	Every = 300, -- seconds between arrows (an untaken one vanishes and a new one turns up elsewhere)
-	FirstAfter = 60, -- the first one, this long after the server starts
-	HoldTime = 1.5, -- hold E this long to take it
-	HighlightTime = 5, -- seconds a purple highlight shows it (through walls) when it turns up; 0 = never
-	Radius = 360, -- how far from the map's centre it can turn up
-	MaxHeight = 10, -- never on high ground (studs above the map's base)
+	Every = 300, 
+	FirstAfter = 60, 
+	HoldTime = 1.5, 
+	HighlightTime = 5, 
+	Radius = 360, 
+	MaxHeight = 10, 
 	Blessing = {
 		Time = 90,
-		Damage = 1.2, -- you hit 20% harder
-		Resist = 0.8, -- you take 20% less
+		Damage = 1.2, 
+		Resist = 0.8, 
 		Speed = 1.15,
 		UltGain = 1.5,
 	},
-	Bounty = 250, -- the bounty board pays this to whoever takes it (with the contract)
+	Bounty = 250, 
 }
 TuskConfig.Roster = {
 	{ Id = "Johnny", Name = "JOHNNY JOESTAR", Stand = "TUSK", Available = true, Color = Color3.fromRGB(90, 230, 255) },
@@ -814,57 +714,51 @@ TuskConfig.Roster = {
 	{ Id = "Paco", Name = "PACO LABURANTES", Stand = "THE HUSTLE", Available = true, Color = Color3.fromRGB(214, 120, 50) },
 }
 TuskConfig.Sneak = {
-	-- SNEAK (C, every character): crouched and slow, but hard to notice.
-	--   * NPCs don't notice you unless you're this close (or you just hit them)
-	--   * other players see you fade out with distance; your name and health bar are hidden
-	--   * bounty hunters' marker and distance read HIDDEN past HiddenFromBounty studs
-	--   * attacking out of sneak: Johnny's Tusk burrows (Sneak Attack, below);
-	--     everyone else AMBUSHES: the first hit within AmbushWindow does extra damage
 	NoticeRange = 12,
-	NoticeMemory = 3, -- seconds an NPC keeps tracking you after it last saw you
+	NoticeMemory = 3, 
 	AmbushMultiplier = 1.5, AmbushWindow = 1.0,
-	FadeStart = 12, FadeEnd = 40, MaxFade = 0.85, -- how see-through you look to others (by distance)
+	FadeStart = 12, FadeEnd = 40, MaxFade = 0.85, 
 	HiddenFromBounty = 30,
 	WalkSpeedMultiplier = 0.45,
-	MaxDuration = 15, -- auto-exit after this long
-	Cooldown = 4, -- after leaving sneak
-	CameraDrop = 1.4, -- studs the camera lowers
-	Attack = { -- press M1 while sneaking
+	MaxDuration = 15, 
+	Cooldown = 4, 
+	CameraDrop = 1.4, 
+	Attack = { 
 		Cooldown = 12,
-		FailCooldown = 2, -- no valid target found
+		FailCooldown = 2, 
 		Range = 35,
-		ConeDegrees = 75, -- target must be within this cone in front
-		BurrowTime = 0.7, -- time underground before emerging
-		WarningTime = 0.45, -- the target sees a warning this long before emergence
-		EmergeDistance = 3.5, -- studs behind the target
-		MaxTargetDrift = 14, -- if the target ran further than this, the attack whiffs
+		ConeDegrees = 75, 
+		BurrowTime = 0.7, 
+		WarningTime = 0.45, 
+		EmergeDistance = 3.5, 
+		MaxTargetDrift = 14, 
 		HitRadius = 7,
 		Damage = 12,
 		Stun = 0.6,
 		Knockback = 18,
-		Launch = 38, -- upward velocity
+		Launch = 38, 
 	},
 }
 TuskConfig.Sounds = {
-	Rain = "", -- a looping rain sound id (optional)
-	Swing = "", -- tusk_swing.ogg
-	Hit = "", -- tusk_hit.ogg
-	Finisher = "", -- tusk_finisher.ogg
-	NailFire = "", -- tusk_nail_fire.ogg
-	NailImpact = "", -- tusk_nail_impact.ogg
-	ChargeLoop = "", -- tusk_charge_loop.ogg
-	ChargeFull = "", -- tusk_charge_full.ogg
-	AwakeningBuild = "", -- tusk_awakening_build.ogg
-	AwakeningBurst = "", -- tusk_awakening_burst.ogg
-	SneakIn = "", -- tusk_sneak_in.ogg
-	Burrow = "", -- tusk_burrow.ogg
-	Warning = "", -- tusk_warning.ogg
-	Emerge = "", -- tusk_emerge.ogg
+	Rain = "", 
+	Swing = "", 
+	Hit = "", 
+	Finisher = "", 
+	NailFire = "", 
+	NailImpact = "", 
+	ChargeLoop = "", 
+	ChargeFull = "", 
+	AwakeningBuild = "", 
+	AwakeningBurst = "", 
+	SneakIn = "", 
+	Burrow = "", 
+	Warning = "", 
+	Emerge = "", 
 }
 TuskConfig.StandModels = {
 	[1] = {
-		AssetId = 0, -- set 8768080824 to use the "Tusk1" store model instead
-		Style = "Model", -- built-in look: "Model" (smooth lilac Tusk from the owner's Studio screenshots), "Classic" (pink star creature from the drawings) or "Mascot" (small blue/cyan toy-like humanoid)
+		AssetId = 0, 
+		Style = "Model", 
 		Height = 3.2,
 		Rotation = Vector3.new(0, 0, 0),
 	},
@@ -874,27 +768,19 @@ TuskConfig.StandModels = {
 }
 TuskConfig.Ultimate = {
 	MaxMeter = 100,
-	GainPerDamage = 0.9, -- meter gained per point of damage dealt with Tusk
-	-- Higher Acts fill the meter slower, so Act 4 takes real effort:
-	-- Act 1 ~110 damage, Act 2 ~160, Act 3 ~220 to awaken the next Act.
+	GainPerDamage = 0.9, 
 	GainByAct = { 1, 0.7, 0.5, 0.45 },
-	-- After switching character or awakening, the ultimate can stay locked
-	-- this long (seconds). 0 = never locked: a full meter is ready at once.
-	-- (Set it to e.g. 45 to stop Johnny chaining straight from Act 1 to Act 4.)
 	MinSecondsPerAct = 0,
-	-- Studio testing helpers (OFF by default; turn on to test every Act quickly):
-	StudioStartFull = false, -- start with a full meter
-	StudioRefill = false, -- refill after each ultimate
-	-- An ultimate's own hits (and anything else for this long after using
-	-- it) give NO meter back, so one ultimate can't pay for the next.
+	StudioStartFull = false, 
+	StudioRefill = false, 
 	NoGainAfterUse = 10,
 }
 TuskConfig.Weather = {
 	Enabled = true,
-	RainEvery = 300, -- seconds between the start of one rain and the next (5 minutes)
-	RainDuration = 60, -- how long each rain lasts
-	FirstRainAfter = 300, -- seconds after the server starts (set lower to test)
-	StudioFirstRainAfter = 15, -- in Studio the first rain comes quickly so you can test it
+	RainEvery = 300, 
+	RainDuration = 60, 
+	FirstRainAfter = 300, 
+	StudioFirstRainAfter = 15, 
 }
 		return TuskConfig
 	end)()
@@ -930,24 +816,13 @@ local function __require(name)
 	return value
 end
 
--- ======================================================================
--- MODULE: Act1
--- ======================================================================
 __modules["Act1"] = function()
---[[
-	TuskActVFX.Act1  (StarterPlayerScripts.SpinClient.TuskActVFX.Act1)
 
-	Client choreography for Tusk Act 1: poses, Stand motion, effects and
-	sounds for each server event. Visual only.
-
-	Every major move follows: startup -> anticipation -> impact frame ->
-	primary shockwave -> secondary particles -> recovery.
-]]
 
 local Players = game:GetService("Players")
 local Fighters = __require("Fighters")
 
-local Shared = nil -- (bundled: modules are inlined)
+local Shared = nil 
 local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local VFXQuality = __require("VFXQuality")
 local VFXLib = __require("VFXLib")
@@ -970,15 +845,11 @@ local function isLocal(character)
 	return character ~= nil and character == localPlayer.Character
 end
 
--- Swipe arc in front of the character (a quick curved ring segment).
 local function swipe(root, side, color)
 	local cf = root.CFrame * CFrame.new(side * 0.3, 0.3, -1.2) * CFrame.Angles(0, 0, side * 0.5)
 	TuskVFX.CreateCrescent(cf, { Radius = 2.2, Width = 0.5, Color = color, Color2 = colors.Ice, Sweep = side * 1.8, Duration = 0.18 })
 end
 
----------------------------------------------------------------------------
--- M1
----------------------------------------------------------------------------
 local function onM1(data)
 	local character = data.Character
 	local root = rootOf(character)
@@ -994,13 +865,11 @@ local function onM1(data)
 	elseif index == 2 then
 		TuskStand.action(character, "Lunge", { Target = CFrame.new(-0.6, 0.4, -3.2), Duration = 0.26 })
 		swipe(root, -1, colors.Ice)
-		-- Nail glint on the strike.
 		VFXLib.burst((root.CFrame * CFrame.new(0, 0.4, -2.6)).Position, { Count = 6, Color = colors.Ice, Speed = 10, Lifetime = 0.2 })
 	elseif index == 3 then
 		TuskStand.action(character, "Lunge", { Target = CFrame.new(0.9, 1, -2.4), Duration = 0.3 })
 	elseif index == 4 then
 		TuskStand.action(character, "Lunge", { Target = CFrame.new(0, 1.4, -3.4), Duration = 0.5 })
-		-- Anticipation: energy gathers above the fist during the wind-up.
 		local gatherAt = (root.CFrame * CFrame.new(0.8, 2.2, -0.6)).Position
 		VFXLib.burst(gatherAt, { Count = 8, Color = colors.Cyan, Speed = 4, Lifetime = 0.15 })
 	end
@@ -1020,9 +889,6 @@ local function onM1Finisher(data)
 	CameraFX.shakeAt(pos, 0.6, 50)
 end
 
----------------------------------------------------------------------------
--- Abilities
----------------------------------------------------------------------------
 local function onAbility(data)
 	local character = data.Character
 	local root = rootOf(character)
@@ -1032,8 +898,6 @@ local function onAbility(data)
 	if data.Move == "NailShot" and data.Phase == "Startup" then
 		TuskAnimation.play(character, "NailShot")
 		TuskStand.action(character, "Lunge", { Target = CFrame.new(1.4, 0.8, -1.2), Duration = data.Startup + 0.25 })
-		-- Anticipation: hand up, fingers up, blue whirls spinning round his
-		-- fingertips; they shoot out with the nail.
 		local whirl = Common.fingerWhirl(character, data.Startup)
 		task.delay(data.Startup, function()
 			whirl:Release(data.Direction)
@@ -1041,7 +905,6 @@ local function onAbility(data)
 	elseif data.Move == "NailBarrage" and data.Phase == "Startup" then
 		TuskAnimation.play(character, "NailBarrage")
 		TuskStand.action(character, "Lunge", { Target = CFrame.new(1.6, 1.2, -1), Duration = data.Startup + data.Count * data.Interval + 0.2 })
-		-- Whirls spin up while his hand is raised, then burst out with each nail.
 		local whirl = Common.fingerWhirl(character, data.Startup)
 		task.delay(data.Startup, function()
 			whirl:Release(data.Direction)
@@ -1068,10 +931,7 @@ local function onAbility(data)
 	end
 end
 
----------------------------------------------------------------------------
--- Hold charge visuals (driven by the replicated TuskCharge attribute)
----------------------------------------------------------------------------
-local charges = {} -- [character] = { Effect, Full, Sound }
+local charges = {} 
 
 local function updateCharges()
 	local seen = {}
@@ -1104,7 +964,6 @@ local function updateCharges()
 					c.Sound.PlaybackSpeed = 0.8 + p * 0.6
 				end
 				if p >= 1 and not c.Full then
-					-- Full charge: rings turn golden-blue, flash, chime.
 					c.Full = true
 					for i, ring in ipairs(c.Effect.Rings) do
 						ring:SetColor(i == 1 and colors.Gold or colors.Cyan)
@@ -1134,9 +993,6 @@ local function updateCharges()
 	end
 end
 
----------------------------------------------------------------------------
--- Awakened aura (driven by the TuskAwakened attribute)
----------------------------------------------------------------------------
 local auras = {}
 
 local function updateAuras()
@@ -1158,17 +1014,7 @@ local function updateAuras()
 	end
 end
 
----------------------------------------------------------------------------
--- Ultimate: TUSK AWAKENING
----------------------------------------------------------------------------
--- TUSK AWAKENING
---   1. the world darkens and drains of colour around Johnny
---   2. three magic circles stack up: feet, waist and above the head
---   3. cyan nails wrapped in Spin whirls orbit him in a widening,
---      accelerating helix while Tusk manifests behind him
---   4. at the burst the nails fly outward, a cyan pillar erupts, the ground
---      cracks and a starburst + impact frame hits everyone nearby
-local orbitNails = setmetatable({}, { __mode = "k" }) -- character -> nail visuals
+local orbitNails = setmetatable({}, { __mode = "k" }) 
 
 local function launchNails(character, root)
 	local nails = orbitNails[character]
@@ -1209,11 +1055,9 @@ local function onUltimate(data)
 		local near = isLocal(character) or TuskVFX.IsNear(root.Position, 120)
 		TuskAnimation.play(character, "Awakening")
 		VFXLib.sound(sounds.AwakeningBuild, root, 0.8, 1)
-		-- 1. darken
 		if near then
 			TuskVFX.ScreenTint(w, { Brightness = -0.18, Saturation = -0.45, Contrast = 0.2, Tint = Color3.fromRGB(200, 235, 255), Release = 0.15 })
 		end
-		-- 2. stacked circles (the feet circle comes from the transformation)
 		TuskVFX.CreateTuskTransformation(character, {
 			Duration = w,
 			Color = colors.Cyan,
@@ -1226,7 +1070,6 @@ local function onUltimate(data)
 		local feet = root.Position - Vector3.new(0, 2.9, 0)
 		TuskVFX.CreateMagicCircle(CFrame.new(feet + Vector3.new(0, 3, 0)), { Radius = 3.6, Color = colors.Ice, Color2 = colors.Cyan, Duration = w + 0.3, RotationSpeed = -2.6, Points = 4 })
 		TuskVFX.CreateMagicCircle(CFrame.new(feet + Vector3.new(0, 7.2, 0)), { Radius = 5.2, Color = colors.Blue, Color2 = colors.Ice, Duration = w + 0.3, RotationSpeed = 1.8, Points = 5 })
-		-- 3. orbiting nails
 		local count = VFXQuality.get().RingSegments > 12 and 8 or 4
 		local nails = {}
 		for i = 1, count do
@@ -1240,9 +1083,9 @@ local function onUltimate(data)
 		local angle = 0
 		VFXLib.animate(w, function(a, dt)
 			if not root.Parent or orbitNails[character] ~= nails then
-				return -- character gone, or the burst already launched these nails
+				return 
 			end
-			local speed = 3 + a * a * 14 -- accelerates into the burst
+			local speed = 3 + a * a * 14 
 			angle = angle + speed * (dt or 0)
 			local radius = 2.4 + a * 2.6
 			local center = root.Position
@@ -1250,7 +1093,6 @@ local function onUltimate(data)
 				local th = angle + n.Phase
 				local y = n.Height + math.sin(th * 2) * 0.6 + a * 1.2
 				local pos = center + Vector3.new(math.cos(th) * radius, y, math.sin(th) * radius)
-				-- Point along the orbit, tilted slightly inward.
 				local tangent = Vector3.new(-math.sin(th), 0.15, math.cos(th))
 				local cf = CFrame.lookAt(pos, pos + tangent - (pos - center).Unit * 0.25)
 				n.Last = cf
@@ -1259,7 +1101,6 @@ local function onUltimate(data)
 		end, function()
 			launchNails(character, root)
 		end)
-		-- Building pulses as the orbit speeds up.
 		for stage = 1, 3 do
 			task.delay(w * stage / 3.6, function()
 				if root.Parent then
@@ -1272,7 +1113,6 @@ local function onUltimate(data)
 			end)
 		end
 		if isLocal(character) then
-			-- Camera transition: slow push-in during the buildup.
 			CameraFX.setFovHold(-14)
 			task.delay(w, function()
 				CameraFX.setFovHold(0)
@@ -1282,7 +1122,7 @@ local function onUltimate(data)
 	elseif data.Phase == "Burst" then
 		local pos = data.Position
 		local radius = data.Radius or 14
-		launchNails(character, root) -- in case the burst beats the windup timer
+		launchNails(character, root) 
 		VFXLib.sound(sounds.AwakeningBurst, pos, 1, 1)
 		TuskVFX.CreateEnergyPillar(pos - Vector3.new(0, 3, 0), { Radius = 7, Height = 70, Color = colors.Ice, Color2 = colors.Cyan, Duration = 0.7 })
 		TuskVFX.CreateGroundCracks(pos, { Radius = radius, Color = colors.Cyan, Duration = 2 })
@@ -1316,18 +1156,10 @@ end
 return Act1
 end
 
--- ======================================================================
--- MODULE: Act2
--- ======================================================================
 __modules["Act2"] = function()
---[[
-	TuskActVFX.Act2  (StarterPlayerScripts.SpinClient.TuskActVFX.Act2)
-	Client choreography for Tusk Act 2 (THE GOLDEN RATIO): golden rectangles
-	and golden spirals open where Act 2 used to open portals; nails fly out
-	of them with gold trails.
-]]
 
-local Shared = nil -- (bundled: modules are inlined)
+
+local Shared = nil 
 local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local VFXLib = __require("VFXLib")
 local CameraFX = __require("CameraFX")
@@ -1346,8 +1178,6 @@ local function onAbility(data)
 	if data.Move == "WormholeNail" and root then
 		TuskAnimation.play(character, "NailShot")
 		TuskStand.action(character, "Lunge", { Target = CFrame.new(1.4, 0.8, -1.2), Duration = data.Startup + 0.25 })
-		-- Whirls spin round his raised fingertips; then a small golden
-		-- rectangle opens there and the nail is fired through it.
 		local whirl = Common.fingerWhirl(character, data.Startup)
 		task.delay(data.Startup, function()
 			whirl:Release(data.Direction)
@@ -1394,7 +1224,7 @@ local function onUltimate(data)
 			Common.golden(pos, center, 3, data.Windup + 1.2, pal, (i - 1) * (data.Windup * 0.5 / #data.Portals))
 		end
 		if Common.isLocal(character) then
-			CameraFX.setFovHold(8) -- pull back to see the storm
+			CameraFX.setFovHold(8) 
 			task.delay(data.Windup + 1.2, function()
 				CameraFX.setFovHold(0)
 			end)
@@ -1436,17 +1266,10 @@ end
 return Act2
 end
 
--- ======================================================================
--- MODULE: Act3
--- ======================================================================
 __modules["Act3"] = function()
---[[
-	TuskActVFX.Act3  (StarterPlayerScripts.SpinClient.TuskActVFX.Act3)
-	Client choreography for Tusk Act 3 (spatial movement): deep-blue
-	layered portals, blue distortion afterimages, a tearing dimensional break.
-]]
 
-local Shared = nil -- (bundled: modules are inlined)
+
+local Shared = nil 
 local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local VFXLib = __require("VFXLib")
 local CameraFX = __require("CameraFX")
@@ -1464,7 +1287,6 @@ local function onStep(data)
 	local up = Vector3.new(0, 1, 0)
 	Common.portal(data.From + up, data.From + up + data.Direction * 5, 2.4, 0.3, pal)
 	Common.portal(data.To + up, data.To + up - data.Direction * 5, 2.4, 0.35, pal, 0.05)
-	-- Blue distortion afterimages along the path.
 	local steps = 5
 	for i = 1, steps do
 		local p = data.From:Lerp(data.To, i / (steps + 1))
@@ -1494,7 +1316,6 @@ local function onAbility(data)
 		local targetRoot = data.Target and data.Target:FindFirstChild("HumanoidRootPart")
 		local center = targetRoot and targetRoot.Position or data.Portals[1]
 		for i, pos in ipairs(data.Portals) do
-			-- Each portal opens on its own beat and keeps its own rotation.
 			Common.portal(pos, center, 2.2, data.OpenTime + (i - 1) * data.Stagger + 0.35, pal, (i - 1) * 0.07)
 		end
 	elseif data.Move == "DimensionalBreak" then
@@ -1518,7 +1339,6 @@ local function onAbility(data)
 				charge:Release(data.Direction)
 			end)
 		elseif data.Phase == "Release" then
-			-- A row of tearing rotational shockwaves races forward.
 			local rings = 6
 			for i = 1, rings do
 				task.delay(i * 0.035, function()
@@ -1577,7 +1397,6 @@ local function onUltimate(data)
 		end
 	elseif data.Phase == "Burst" then
 		local pos = data.Position
-		-- Dimensional collapse: inward flash, then layered shockwaves outward.
 		TuskVFX.CreateDistortion(pos, { Radius = 14, Duration = 0.6 })
 		task.delay(0.08, function()
 			TuskVFX.CreateRotationalShockwave(CFrame.new(pos - Vector3.new(0, 2.8, 0)), { Radius = data.Radius * 1.4, Layers = 4, Color = pal.Main, Color2 = pal.Light, Ground = true, Particles = 3, Width = 1, Duration = 0.8 })
@@ -1614,22 +1433,14 @@ end
 return Act3
 end
 
--- ======================================================================
--- MODULE: Act4
--- ======================================================================
 __modules["Act4"] = function()
---[[
-	TuskActVFX.Act4  (StarterPlayerScripts.SpinClient.TuskActVFX.Act4)
-	Client choreography for Tusk Act 4 (Infinite Rotation): gold and deep
-	blue, giant rotational rings, golden afterimages, distorted air, and the
-	10-step INFINITE ROTATION cinematic.
-]]
+
 
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local Fighters = __require("Fighters")
 
-local Shared = nil -- (bundled: modules are inlined)
+local Shared = nil 
 local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local VFXLib = __require("VFXLib")
 local CameraFX = __require("CameraFX")
@@ -1661,11 +1472,9 @@ local function onAbility(data)
 	local character = data.Character
 	local root = Common.rootOf(character)
 	if data.Move == "GoldenSpinNail" and root then
-		-- A small golden sphere forms, three rings spin up, particles spiral in, release flash.
 		TuskAnimation.play(character, "GoldenSpinNail")
 		TuskStand.action(character, "Lunge", { Target = CFrame.new(1.6, 1.2, -1.6), Duration = data.Startup + 0.3 })
 		local charge = golden(root, CFrame.new(0.9, 0.6, -2), data.Startup, 1)
-		-- Gold-tinged whirls round his raised fingertips.
 		local whirl = Common.fingerWhirl(character, data.Startup, { Color = Color3.fromRGB(255, 214, 110), Light = Color3.fromRGB(150, 210, 255) })
 		VFXLib.sound(sounds.ChargeFull, root, 0.5, 0.8)
 		task.delay(data.Startup, function()
@@ -1692,7 +1501,6 @@ local function onAbility(data)
 			VFXLib.burst(root.Position, { Count = 20, Color = pal.Main, Speed = 8, Lifetime = 0.25 })
 			TuskVFX.CreateSpinRing({ CFrame = CFrame.new(root.Position - Vector3.new(0, 2.6, 0)), Radius = 4, Width = 0.3, Color = pal.Main, RotationSpeed = 9, Duration = 0.35 })
 		elseif data.Phase == "Dash" then
-			-- Golden streak + afterimages along the rush.
 			local length = (data.To - data.From).Magnitude
 			if length > 1 then
 				local streak = VFXLib.part({ Size = Vector3.new(0.6, 0.6, length), CFrame = CFrame.lookAt((data.From + data.To) / 2, data.To), Color = pal.Main, Transparency = 0.2 })
@@ -1723,7 +1531,6 @@ local function onAbility(data)
 	end
 end
 
--- Hold charge for INFINITE ROTATION (stages 1 / 2 / 3).
 local function stageOf(seconds)
 	local stage = 0
 	for i, t in ipairs(cfg.InfiniteRotation.Stages) do
@@ -1760,7 +1567,6 @@ end, function(effect, seconds)
 	if stage > effect.Stage then
 		effect.Stage = stage
 		local pos = effect.Root.Position
-		-- Stage 1: small golden rings · 2: more rotating circles · 3: golden-blue + distortion
 		for i, ring in ipairs(effect.Rings) do
 			ring:SetColor((stage >= 3 and i % 2 == 0) and colors.Cyan or pal.Main)
 			ring:SetWidth(0.08 + stage * 0.05)
@@ -1782,9 +1588,6 @@ end, function(effect, character)
 	TuskAnimation.stopHold(character, "ChargeNail")
 end)
 
----------------------------------------------------------------------------
--- Ultimate: INFINITE ROTATION (cinematic)
----------------------------------------------------------------------------
 local function darken(duration, release)
 	local cc = Instance.new("ColorCorrectionEffect")
 	cc.Name = "TuskInfiniteDarken"
@@ -1815,21 +1618,16 @@ local function onUltimate(data)
 		local isLocal = Common.isLocal(character)
 		local camera = workspace.CurrentCamera
 		local near = camera and (camera.CFrame.Position - root.Position).Magnitude < 140
-		-- 1. camera moves toward Johnny
 		if isLocal then
 			CameraFX.setFovHold(-16)
 		end
-		-- 2. the environment darkens (everyone nearby)
 		if near then
 			darken(w, 0.4)
 		end
-		-- 3. Tusk manifests behind Johnny
 		TuskAnimation.play(character, "Awakening")
 		TuskStand.action(character, "Manifest", { Duration = 0.8 })
 		VFXLib.sound(sounds.AwakeningBuild, root, 1, 0.8)
-		-- 4. golden energy rotates around the player
 		local aura = TuskVFX.CreateGoldenAura(character, { Color = pal.Main, Color2 = pal.Second, Rings = 3, Particles = 2 })
-		-- 5. several massive golden rings
 		local rings = {}
 		for i = 1, 3 do
 			rings[i] = TuskVFX.CreateSpinRing({
@@ -1845,7 +1643,6 @@ local function onUltimate(data)
 			})
 		end
 		TuskVFX.CreateMagicCircle(CFrame.new(root.Position - Vector3.new(0, 2.9, 0)), { Radius = 16, Color = pal.Main, Color2 = colors.Cyan, Duration = w + 0.5, RotationSpeed = 1.2, Points = 8 })
-		-- 6. energy builds in stages
 		for stage = 1, 3 do
 			task.delay(w * stage / 3.5, function()
 				for _, ring in ipairs(rings) do
@@ -1859,18 +1656,15 @@ local function onUltimate(data)
 				end
 			end)
 		end
-		-- 7. Tusk's signature: the giant rotational energy forms in front
 		local charge = golden(root, CFrame.new(0, 2, -4), w, 3.5)
 		task.delay(w, function()
 			charge:Release(data.Direction)
 			aura:Destroy()
 		end)
 	elseif data.Phase == "Release" then
-		-- 8. the giant golden rotational projectile is released (drawn by TuskProjectiles)
 		TuskAnimation.play(character, "SpinningNailRelease")
 		VFXLib.flash(data.Position, pal.Light, 14, 60, 0.5)
 		if Common.isLocal(character) then
-			-- 10. camera returns to normal (with a punch)
 			CameraFX.setFovHold(0)
 			CameraFX.fovPunch(20, 0.7)
 			CameraFX.speedLines(0.6, pal.Light)
@@ -1878,7 +1672,6 @@ local function onUltimate(data)
 	end
 end
 
--- Act 4's Stand carries two slow golden rings at all times.
 local standRings = {}
 local function updateStandRings()
 	local seen = {}
@@ -1927,37 +1720,16 @@ end
 return Act4
 end
 
--- ======================================================================
--- MODULE: Blockify
--- ======================================================================
 __modules["Blockify"] = function()
---[[
-	Blockify  (ReplicatedStorage.SpinShared.Blockify)
 
-	Turns a part-built model into a blocky (classic Roblox) look while
-	keeping each model recognisable:
-	  * small round pieces (eyes, studs, tips) become single boxes
-	  * BIG round pieces (Tusk's egg body, heads, shoulder balls) become a
-	    "voxel-round" shape: a core box plus three crossing boxes, so the
-	    outline is a stepped, pixel-art circle instead of a plain cube
-	  * flat discs (Act 2's rings) stay circular the same stepped way
-	  * long cylinders become square rods
-	Part centres don't move. The extra boxes are welded to the original part,
-	so welds, rigs, fades and animations keep working. Models whose parts are
-	moved one by one (the raptor) pass { Voxel = false } for single boxes.
-	Used by the Tusk Stands and the Scary Monsters raptor when
-	TuskConfig.BlockyModels is true. A part with the attribute KeepRound
-	is left alone.
-]]
 
 local Blockify = {}
 
-local ROUND = 0.82 -- single box vs. sphere diameter (similar silhouette)
-local ROD = 0.88 -- square rod vs. cylinder diameter
-local BIG = 0.7 -- studs: round pieces at least this big get the voxel-round shape
-local CORE, ARM = 0.86, 0.62 -- voxel-round: core box and the thin side of the crossing boxes
+local ROUND = 0.82 
+local ROD = 0.88 
+local BIG = 0.7 
+local CORE, ARM = 0.86, 0.62 
 
--- A box welded on top of `part`, copying its look.
 local function extraBox(part, size)
 	local p = Instance.new("Part")
 	p.Name = part.Name .. "Block"
@@ -1984,7 +1756,6 @@ local function extraBox(part, size)
 	return p
 end
 
--- Stepped round shape for a piece of size s (core + crossing boxes on the axes in `axes`).
 local function voxelRound(part, s, axes)
 	part.Size = s * CORE
 	for _, axis in ipairs(axes) do
@@ -2021,12 +1792,10 @@ local function convert(part, opts)
 				part.Size = s * ROUND
 			end
 		elseif part.Shape == Enum.PartType.Cylinder then
-			-- Cylinder length runs along X; its round face is in Y/Z.
 			part.Shape = Enum.PartType.Block
 			local s = part.Size
 			local diameter = math.min(s.Y, s.Z)
 			if canAdd and diameter >= BIG and s.X < diameter * 0.6 then
-				-- A disc / wheel / ring: keep it round (stepped) in its face.
 				part.Size = Vector3.new(s.X, s.Y * CORE, s.Z * CORE)
 				extraBox(part, Vector3.new(s.X, s.Y, s.Z * ARM))
 				extraBox(part, Vector3.new(s.X, s.Y * ARM, s.Z))
@@ -2037,9 +1806,6 @@ local function convert(part, opts)
 	end
 end
 
--- opts.Voxel = false: single boxes only (for models whose parts are moved one
--- by one, like the raptor rig).
--- opts.KeepRound = { [partName] = true }: signature round pieces left smooth.
 function Blockify.apply(model, opts)
 	opts = opts or {}
 	local parts = {}
@@ -2051,14 +1817,12 @@ function Blockify.apply(model, opts)
 			table.insert(parts, d)
 		end
 	end
-	-- (collected first so the boxes added along the way aren't converted again)
 	for _, p in ipairs(parts) do
 		convert(p, opts)
 	end
 	return model
 end
 
--- True when the game wants blocky models (TuskConfig.BlockyModels, default on).
 function Blockify.enabled(config)
 	return not (config and config.BlockyModels == false)
 end
@@ -2066,41 +1830,14 @@ end
 return Blockify
 end
 
--- ======================================================================
--- MODULE: BountyUI
--- ======================================================================
 __modules["BountyUI"] = function()
---[[
-	BountyUI  (StarterPlayerScripts.SpinClient.UI.BountyUI)
 
-	The bounty board screen (owner's design):
-	  * a framed wooden board (grain, nails, metal corner brackets, a hanging
-	    title sign) that drops in from the top; a header strip with your Cash,
-	    ALL / PLAYERS / NPCS / CORPSE tabs and your current bounty
-	  * CORPSE: "RETRIEVE" contracts, one per Saint's Corpse part: paid when you
-	    take that part; the photo is the relic (or the face of whoever holds it)
-	  * aged parchment WANTED posters with a red pin: face (avatar headshot,
-	    or the NPC's face), name, Stand, "DEAD OR ALIVE", danger pips, a red
-	    reward ribbon and a kill-streak badge
-	  * HOVER a poster: it straightens, lifts, grows, glows gold, "CLICK TO HUNT"
-	  * CLICK it: a BOUNTY CONTRACT card with ACCEPT / DECLINE; accepting
-	    thumps an ACCEPTED stamp on it
-	  * ACCEPT: the board closes and a bounty tracker appears on the left
-	    (target, reward, distance, time left, abandon button), plus a red
-	    TARGET marker over their head that only you can see
-	  * claiming it: a big "BOUNTY CLAIMED! +$350" banner
-	  * POST tab: post your own bounty. Pick who it's on (yourself, any
-	    player, any Stand-user NPC or any Saint's Corpse part), type how
-	    much (or tap +$25 / +$100 / +$500 / MAX) and POST it. The whole
-	    server sees a banner
-	Remote: Net "Bounty" (server: BountyService).
-]]
 
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 
-local Shared = nil -- (bundled: modules are inlined)
+local Shared = nil 
 local Net = __require("Net")
 local Registry = __require("TuskActRegistry")
 local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
@@ -2127,9 +1864,9 @@ local GREEN = Color3.fromRGB(60, 150, 70)
 local GOLD = Color3.fromRGB(255, 205, 90)
 
 local gui, dim, board, grid, confirm, confirmLayer, tracker, banner, marker
-local current -- the active bounty
-local confirmEntry -- the poster the Accept/Decline card is asking about
-local confirmPay, confirmPips -- the reward label and danger pips on the card
+local current 
+local confirmEntry 
+local confirmPay, confirmPips 
 local FAST = TweenInfo.new(0.16, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 local SOFT = TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 
@@ -2154,7 +1891,6 @@ local function label(parent, props)
 	return l
 end
 
--- A live "photo" of a model's face: the character copied into a ViewportFrame.
 local function faceViewport(model, parent)
 	local head = model and model:FindFirstChild("Head")
 	if not head then
@@ -2186,7 +1922,6 @@ local function faceViewport(model, parent)
 	return true
 end
 
--- The Saint's Corpse part lying in the world, or the character carrying it.
 local function corpseRelic(partId)
 	for _, m in ipairs(game:GetService("CollectionService"):GetTagged("SpinCorpse")) do
 		if m.Parent and m:GetAttribute("PartId") == partId then
@@ -2206,7 +1941,6 @@ local function corpseHolder(partId)
 			return p.Character
 		end
 	end
-	-- Stand-user NPCs pick parts up too.
 	for _, m in ipairs(game:GetService("CollectionService"):GetTagged("SpinFighter")) do
 		if m.Parent and holds(m) then
 			return m
@@ -2215,7 +1949,6 @@ local function corpseHolder(partId)
 	return nil
 end
 
--- A small photo of a relic (its parts copied into a viewport).
 local function relicViewport(relic, parent)
 	local view = new("ViewportFrame", { Name = "Face", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Ambient = Color3.fromRGB(200, 180, 150), LightColor = Color3.fromRGB(255, 230, 180), LightDirection = Vector3.new(-0.4, -0.6, -1) }, parent)
 	local model = new("Model", {}, view)
@@ -2237,21 +1970,18 @@ end
 local function photoFor(entry, parent)
 	local photo = new("ImageLabel", { Name = "Photo", BackgroundColor3 = PAPER_DARK, BorderSizePixel = 0, ImageColor3 = Color3.fromRGB(240, 220, 190), ClipsDescendants = true }, parent)
 	if entry.Kind == "Arrow" then
-		-- The Requiem Arrow: a sketch of an arrow on a dark backdrop (no photo: nobody knows where it is).
 		photo.BackgroundColor3 = Color3.fromRGB(60, 44, 70)
 		label(photo, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.48), Size = UDim2.fromScale(0.8, 0.8), Rotation = -35, Text = "➶", Font = Enum.Font.GothamBlack, TextColor3 = GOLD })
 		label(photo, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -2), Size = UDim2.new(1, -6, 0, 14), Text = "?", Font = Enum.Font.Bangers, TextColor3 = PAPER })
 		return photo
 	end
 	if entry.Kind == "Stone" then
-		-- The Red Stone of Aja: a red gem on a dark backdrop.
 		photo.BackgroundColor3 = Color3.fromRGB(50, 20, 24)
 		label(photo, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.48), Size = UDim2.fromScale(0.7, 0.7), Text = "◆", Font = Enum.Font.GothamBlack, TextColor3 = Color3.fromRGB(230, 40, 50) })
 		label(photo, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -2), Size = UDim2.new(1, -6, 0, 14), Text = "FORT DUST", Font = Enum.Font.Bangers, TextColor3 = PAPER })
 		return photo
 	end
 	if entry.Kind == "Corpse" then
-		-- The relic on a gold backdrop, or the face of whoever carries it.
 		photo.BackgroundColor3 = Color3.fromRGB(214, 178, 96)
 		local relic = corpseRelic(entry.Part)
 		local holder = not relic and corpseHolder(entry.Part)
@@ -2270,10 +2000,8 @@ local function photoFor(entry, parent)
 	if entry.Kind == "Player" and entry.UserId then
 		photo.Image = "rbxthumb://type=AvatarHeadShot&id=" .. entry.UserId .. "&w=150&h=150"
 	else
-		-- NPC: their actual face (copied into a viewport), on their Stand's colour.
 		local info = entry.Act and Registry.get(entry.Act)
 		photo.BackgroundColor3 = info and info.Theme.Primary:Lerp(PAPER_DARK, 0.55) or PAPER_DARK
-		-- The NPC may have respawned since the list was sent: find its current body by name.
 		local model = entry.Model
 		if not (model and model.Parent and model:FindFirstChild("Head")) then
 			model = nil
@@ -2285,7 +2013,6 @@ local function photoFor(entry, parent)
 			end
 		end
 		if not faceViewport(model, photo) then
-			-- No body to photograph: their initials on their Stand's colour.
 			local who = (entry.Name or "?"):gsub("^Stand User: ", "")
 			local initials = ""
 			for word in who:gmatch("%S+") do
@@ -2299,23 +2026,20 @@ local function photoFor(entry, parent)
 	return photo
 end
 
----------------------------------------------------------------------------
--- Board
----------------------------------------------------------------------------
 local lastList = {}
 local lastJobs, lastShop, jobsUntil = {}, {}, 0
 local lastStable = { Coats = {}, Blankets = {} }
-local stablePreview -- { Camera, Angle } spinning horse in the STABLE
-local showStable -- (below)
-local fillGrid -- (below)
+local stablePreview 
+local showStable 
+local fillGrid 
 local placeAmount = 100
-local placeButton -- "PUT $100 ON THEIR HEAD" on a player's contract
-local lastTargets = {} -- who you can post a bounty on (POST tab)
+local placeButton 
+local lastTargets = {} 
 local postCfg = { Min = 25, Max = 5000, Cap = 10000, Quick = { 25, 100, 500 } }
-local postPick -- the Key of the target picked in the POST tab
+local postPick 
 local postAmount = 100
-local showBanner -- (defined further down)
-local jobsTimer -- "NEW JOBS IN m:ss"
+local showBanner 
+local jobsTimer 
 local filter = "ALL"
 local tabs = {}
 local cashLabel, huntingLabel, countLabel
@@ -2324,7 +2048,6 @@ local GLOW = Color3.fromRGB(255, 214, 110)
 local BURNT = Color3.fromRGB(120, 78, 40)
 local NAIL = Color3.fromRGB(70, 70, 76)
 
--- "STAND: BALL BREAKER" from the Act a character is playing.
 local function standOf(act)
 	if not act then
 		return nil
@@ -2361,7 +2084,6 @@ local function closeBoard()
 	if not dim or not dim.Visible then
 		return
 	end
-	-- Slide up and away.
 	TweenService:Create(board, SOFT, { Position = UDim2.fromScale(0.5, -0.6) }):Play()
 	TweenService:Create(dim, SOFT, { BackgroundTransparency = 1 }):Play()
 	local token = openToken
@@ -2434,10 +2156,8 @@ local function makePoster(entry, index)
 	local paper = new("TextButton", { Text = "", AutoButtonColor = false, BackgroundColor3 = PAPER, Size = UDim2.fromScale(1, 1), Rotation = tilt }, holder)
 	corner(paper, 3)
 	local scale = new("UIScale", { Scale = 1 }, paper)
-	-- Aged paper: lighter middle, browner edges, a burnt-looking border.
 	new("UIGradient", { Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, PAPER_DARK), ColorSequenceKeypoint.new(0.35, PAPER), ColorSequenceKeypoint.new(1, PAPER_DARK) }), Rotation = 70 }, paper)
 	local edge = new("UIStroke", { Color = BURNT, Thickness = 2, Transparency = 0.25 }, paper)
-	-- Red pin with a shine.
 	local pin = new("Frame", { BackgroundColor3 = RED, Size = UDim2.fromOffset(14, 14), Position = UDim2.new(0.5, -7, 0, -4), ZIndex = 3 }, paper)
 	corner(pin, 99)
 	new("Frame", { BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.4, Size = UDim2.fromOffset(4, 4), Position = UDim2.fromOffset(3, 3), ZIndex = 3 }, pin)
@@ -2459,18 +2179,15 @@ local function makePoster(entry, index)
 	elseif stand then
 		label(paper, { Position = UDim2.fromScale(0.05, 0.71), Size = UDim2.fromScale(0.9, 0.05), Text = "STAND: " .. stand, Font = Enum.Font.GothamBold, TextColor3 = themeOf(entry.Act):Lerp(INK, 0.5) })
 	end
-	-- Danger pips: more pips, more reward.
 	local danger = math.clamp(math.floor(entry.Reward / 75 + 0.5), 1, 5)
 	for i = 1, 5 do
 		local pip = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, (i - 3) * 13, 0.795, 0), Size = UDim2.fromOffset(7, 7), Rotation = 45, BackgroundColor3 = i <= danger and RED or PAPER_DARK }, paper)
 		new("UIStroke", { Color = INK, Thickness = 1, Transparency = 0.4 }, pip)
 	end
-	-- Reward ribbon.
 	local ribbon = new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.84, 0), Size = UDim2.fromScale(0.72, 0.12), BackgroundColor3 = RED }, paper)
 	corner(ribbon, 4)
 	label(ribbon, { Size = UDim2.fromScale(1, 1), Text = "$" .. entry.Reward, Font = Enum.Font.Bangers, TextColor3 = PAPER })
 	if entry.Corpse then
-		-- A gold "SAINT'S CORPSE" tag: they're carrying parts.
 		local tagC = new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, -16), Size = UDim2.fromOffset(120, 18), BackgroundColor3 = GOLD, Rotation = -4, ZIndex = 4 }, paper)
 		corner(tagC, 4)
 		label(tagC, { Size = UDim2.fromScale(1, 1), Text = "SAINT'S CORPSE", Font = Enum.Font.GothamBlack, TextColor3 = INK, TextScaled = true, ZIndex = 4 })
@@ -2485,7 +2202,6 @@ local function makePoster(entry, index)
 		corner(badge, 6)
 		label(badge, { Size = UDim2.fromScale(1, 1), Text = "x" .. entry.Streak .. " KILLS", TextColor3 = GOLD, ZIndex = 3 })
 	end
-	-- "CLICK TO HUNT" tag shown while hovered.
 	local tag = new("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 14), Size = UDim2.fromOffset(110, 20), BackgroundColor3 = INK, BackgroundTransparency = 1, ZIndex = 4 }, paper)
 	corner(tag, 6)
 	local tagText = label(tag, { Size = UDim2.fromScale(1, 1), Text = "CLICK TO HUNT", TextColor3 = GOLD, TextTransparency = 1, ZIndex = 4 })
@@ -2493,7 +2209,6 @@ local function makePoster(entry, index)
 		local stamp = label(paper, { Position = UDim2.fromScale(0.05, 0.34), Size = UDim2.fromScale(0.9, 0.18), Rotation = -18, Text = "HUNTING", Font = Enum.Font.Bangers, TextColor3 = RED, TextTransparency = 0.1, ZIndex = 3 })
 		new("UIStroke", { Color = RED, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Transparency = 0.3 }, stamp)
 	end
-	-- Hover: straighten, lift, grow, glow gold, cast a bigger shadow.
 	paper.MouseEnter:Connect(function()
 		holder.ZIndex = 5
 		TweenService:Create(paper, FAST, { Rotation = 0, Position = UDim2.fromOffset(0, -10) }):Play()
@@ -2513,21 +2228,16 @@ local function makePoster(entry, index)
 		TweenService:Create(tagText, SOFT, { TextTransparency = 1 }):Play()
 	end)
 	paper.Activated:Connect(function()
-		-- A little "tug" when picked.
 		scale.Scale = 1.18
 		TweenService:Create(scale, FAST, { Scale = 1.1 }):Play()
 		showConfirm(entry)
 	end)
-	-- Posters drop onto the board one after another.
 	paper.Position = UDim2.fromOffset(0, -40)
 	task.delay(0.15 + index * 0.05, function()
 		TweenService:Create(paper, FAST, { Position = UDim2.fromOffset(0, 0) }):Play()
 	end)
 end
 
----------------------------------------------------------------------------
--- JOBS and SHOP (drawn in the same space as the posters)
----------------------------------------------------------------------------
 local function paperCard(parent, pos, size, tilt)
 	local card = new("Frame", { Position = pos, Size = size, BackgroundColor3 = PAPER, Rotation = tilt or 0 }, parent)
 	corner(card, 4)
@@ -2545,7 +2255,6 @@ local function showJobs()
 		label(card, { Position = UDim2.fromOffset(16, 8), Size = UDim2.fromOffset(60, 20), Text = "JOB", Font = Enum.Font.Bangers, TextColor3 = RED, TextXAlignment = Enum.TextXAlignment.Left })
 		local text = label(card, { Position = UDim2.fromOffset(16, 28), Size = UDim2.new(1, -170, 0, 24), Text = string.upper(job.Text), TextXAlignment = Enum.TextXAlignment.Left, TextScaled = true })
 		new("UITextSizeConstraint", { MaxTextSize = 18, MinTextSize = 9 }, text)
-		-- Progress bar.
 		local bar = new("Frame", { Position = UDim2.fromOffset(16, 60), Size = UDim2.new(1, -170, 0, 16), BackgroundColor3 = PAPER_DARK }, card)
 		corner(bar, 6)
 		new("UIStroke", { Color = INK, Thickness = 1, Transparency = 0.4 }, bar)
@@ -2569,8 +2278,6 @@ local function showJobs()
 	return #lastJobs
 end
 
--- STABLE: customise your horse (ride it with M): coat, mane & tail,
--- blanket, saddle, marking, socks and its name.
 local STABLE_SECTIONS = {
 	{ List = "Coats", Kind = "Coat", Title = "COAT" },
 	{ List = "Manes", Kind = "Mane", Title = "MANE & TAIL" },
@@ -2604,7 +2311,6 @@ showStable = function(y, cash)
 	corner(head, 6)
 	label(head, { Position = UDim2.fromOffset(10, 0), Size = UDim2.new(1, -20, 1, 0), Text = "STABLE  ·  CUSTOMISE YOUR HORSE  (PRESS M TO RIDE)", Font = Enum.Font.Bangers, TextColor3 = GOLD, TextXAlignment = Enum.TextXAlignment.Left })
 	y = y + 40
-	-- Left: a spinning preview and the name box.
 	local panel = paperCard(grid, UDim2.fromOffset(14, y), UDim2.fromOffset(200, 290), 0)
 	local vp = new("ViewportFrame", { Position = UDim2.fromOffset(6, 6), Size = UDim2.new(1, -12, 0, 190), BackgroundColor3 = Color3.fromRGB(230, 210, 170), Ambient = Color3.fromRGB(200, 190, 170), LightColor = Color3.new(1, 1, 1) }, panel)
 	corner(vp, 4)
@@ -2639,7 +2345,6 @@ showStable = function(y, cash)
 			cam.CFrame = CFrame.lookAt(Vector3.new(math.sin(0.6) * 13, 2, math.cos(0.6) * 13), Vector3.new(0, 0.2, -0.6))
 		end
 	end
-	-- Right: every category as a row of small cards, 3 to a row.
 	local function swatchCard(x, yy, item, key, sec)
 		local card = paperCard(grid, UDim2.fromOffset(x, yy), UDim2.fromOffset(134, 62), 0)
 		local colorA = item.Body or item.Color
@@ -2689,12 +2394,6 @@ showStable = function(y, cash)
 	return math.max(rowY, y + 300)
 end
 
--- The SHOP: a general store. Items are grouped under wooden section signs
--- (SUPPLIES / TONICS / GEAR / THROWABLES / SERVICES); each is a parchment card with a
--- picture medallion, its name, an effect chip and a duration chip, a
--- hanging price tag and a BUY button. Things you've bought and that are
--- still working get a green ACTIVE ribbon and a time-left bar (buy again
--- to top it up); things you can't afford say how much more you need.
 local SHOP_SECTIONS = {
 	{ Id = "SUPPLIES", Title = "SUPPLIES", Sub = "patch up and find your way", Color = Color3.fromRGB(70, 140, 80) },
 	{ Id = "TONICS", Title = "TONICS & LUCK", Sub = "a little something for the road", Color = Color3.fromRGB(150, 70, 140) },
@@ -2702,7 +2401,7 @@ local SHOP_SECTIONS = {
 	{ Id = "THROWABLES", Title = "THROWABLES", Sub = "one throw each · press X", Color = Color3.fromRGB(80, 150, 70) },
 	{ Id = "SERVICES", Title = "SERVICES", Sub = "the sheriff's office", Color = Color3.fromRGB(150, 60, 40) },
 }
-local shopBars = {} -- { Fill, Text, Until, Time } live time-left bars
+local shopBars = {} 
 
 local function sectionSign(y, sec)
 	local sign = new("Frame", { Position = UDim2.fromOffset(14, y), Size = UDim2.new(1, -40, 0, 34), BackgroundColor3 = WOOD_DARK }, grid)
@@ -2730,21 +2429,17 @@ end
 
 local function shopCard(item, x, y, cash, secColor)
 	local card = paperCard(grid, UDim2.fromOffset(x, y), UDim2.fromOffset(300, 140), ((#item.Name * 7) % 5 - 2) * 0.25)
-	-- A coloured band down the left edge (its section).
 	local band = new("Frame", { Position = UDim2.fromOffset(0, 0), Size = UDim2.new(0, 6, 1, 0), BackgroundColor3 = secColor, BorderSizePixel = 0 }, card)
 	corner(band, 4)
-	-- Picture medallion: a gold-rimmed disc with the item's picture.
 	local medal = new("Frame", { Position = UDim2.fromOffset(16, 16), Size = UDim2.fromOffset(62, 62), BackgroundColor3 = secColor:Lerp(WOOD_DARK, 0.45) }, card)
 	corner(medal, 99)
 	new("UIStroke", { Color = GOLD, Thickness = 3 }, medal)
 	new("UIGradient", { Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)), ColorSequenceKeypoint.new(1, Color3.fromRGB(170, 170, 170)) }), Rotation = 90 }, medal)
 	label(medal, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = UDim2.fromScale(0.72, 0.72), Text = item.Emoji or item.Icon or "?", Font = Enum.Font.GothamBlack, TextColor3 = GOLD })
-	-- Name, effect.
 	local name = label(card, { Position = UDim2.fromOffset(88, 12), Size = UDim2.new(1, -170, 0, 24), Text = item.Name, Font = Enum.Font.Bangers, TextXAlignment = Enum.TextXAlignment.Left, TextScaled = true })
 	new("UITextSizeConstraint", { MaxTextSize = 22, MinTextSize = 10 }, name)
 	local desc = label(card, { Position = UDim2.fromOffset(88, 38), Size = UDim2.new(1, -100, 0, 30), Text = item.Text, Font = Enum.Font.GothamMedium, TextWrapped = true, TextScaled = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top })
 	new("UITextSizeConstraint", { MaxTextSize = 13, MinTextSize = 8 }, desc)
-	-- Chips: what it does, how long.
 	local cx = 88
 	if item.Tag then
 		local _, w = chip(card, cx, 72, item.Tag, secColor:Lerp(INK, 0.15))
@@ -2752,7 +2447,6 @@ local function shopCard(item, x, y, cash, secColor)
 	end
 	local t = item.Time
 	chip(card, cx, 72, t and (t >= 60 and string.format("%d:%02d", math.floor(t / 60), t % 60) or (t .. " S")) or "INSTANT", WOOD_DARK)
-	-- The price tag, hanging from a string at the top right.
 	local clean = item.Clean
 	local price = item.Price or 0
 	new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(1, -40, 0, -4), Size = UDim2.fromOffset(2, 12), BackgroundColor3 = BURNT, BorderSizePixel = 0 }, card)
@@ -2760,7 +2454,6 @@ local function shopCard(item, x, y, cash, secColor)
 	corner(tag, 5)
 	new("UIStroke", { Color = BURNT, Thickness = 2 }, tag)
 	label(tag, { Size = UDim2.fromScale(1, 1), Text = clean and "FREE" or ("$" .. price), Font = Enum.Font.Bangers, TextColor3 = (cash >= price or clean) and INK or RED })
-	-- Buy button: green if you can, grey with how much more you need if not.
 	local afford = cash >= price and not clean
 	local activeUntil = item.Active
 	local text = clean and "ALREADY CLEAN" or (afford and ((activeUntil and "TOP UP  $" or "BUY  $") .. price) or ("NEED $" .. (price - cash) .. " MORE"))
@@ -2785,7 +2478,6 @@ local function shopCard(item, x, y, cash, secColor)
 		TweenService:Create(scale, FAST, { Scale = 1 }):Play()
 		Remote:FireServer("Buy", item.Id)
 	end)
-	-- Working right now: a green ribbon and a time-left bar.
 	if activeUntil and activeUntil > workspace:GetServerTimeNow() then
 		local ribbon = new("Frame", { Position = UDim2.fromOffset(10, 84), Size = UDim2.fromOffset(72, 18), Rotation = -6, BackgroundColor3 = GREEN }, card)
 		corner(ribbon, 4)
@@ -2821,7 +2513,6 @@ local function showShop()
 	local cv = ls and ls:FindFirstChild("Cash")
 	cash = cv and cv.Value or 0
 	shopBars = {}
-	-- The store sign.
 	local head = new("Frame", { Position = UDim2.fromOffset(14, 12), Size = UDim2.new(1, -40, 0, 58), BackgroundColor3 = Color3.fromRGB(60, 38, 22) }, grid)
 	corner(head, 8)
 	new("UIStroke", { Color = GOLD, Thickness = 2, Transparency = 0.3 }, head)
@@ -2833,7 +2524,6 @@ local function showShop()
 	label(purse, { Position = UDim2.fromOffset(6, 0), Size = UDim2.fromOffset(34, 38), Text = "💰", Font = Enum.Font.GothamBlack })
 	label(purse, { Position = UDim2.fromOffset(40, 2), Size = UDim2.new(1, -46, 1, -4), Text = "$" .. cash, Font = Enum.Font.Bangers, TextColor3 = INK })
 	local y = 84
-	-- Group the items under their section signs (anything uncategorised last).
 	local placed = {}
 	local sections = {}
 	for _, sec in ipairs(SHOP_SECTIONS) do
@@ -2862,7 +2552,6 @@ local function showShop()
 	return #lastShop
 end
 
--- POST: put your own Cash on someone (or something).
 local function cashNow()
 	local ls = player:FindFirstChild("leaderstats")
 	local cv = ls and ls:FindFirstChild("Cash")
@@ -2880,7 +2569,6 @@ local function showPost()
 		postPick = nil
 	end
 	local cash = cashNow()
-	-- The form.
 	local card = paperCard(grid, UDim2.fromOffset(14, 16), UDim2.new(1, -40, 0, 176), -0.4)
 	label(card, { Position = UDim2.fromOffset(16, 8), Size = UDim2.fromOffset(260, 30), Text = "POST A BOUNTY", Font = Enum.Font.Bangers, TextColor3 = RED, TextXAlignment = Enum.TextXAlignment.Left })
 	local photoBox = new("Frame", { Position = UDim2.fromOffset(16, 46), Size = UDim2.fromOffset(100, 100), BackgroundColor3 = PAPER_DARK }, card)
@@ -2896,7 +2584,6 @@ local function showPost()
 	local who = label(card, { Position = UDim2.fromOffset(128, 44), Size = UDim2.new(1, -144, 0, 26), Text = picked and string.upper((picked.Self and "YOURSELF: " or "ON: ") .. picked.Name) or "PICK WHO IT'S ON BELOW", TextXAlignment = Enum.TextXAlignment.Left, TextScaled = true })
 	new("UITextSizeConstraint", { MaxTextSize = 22, MinTextSize = 10 }, who)
 	label(card, { Position = UDim2.fromOffset(128, 70), Size = UDim2.new(1, -144, 0, 16), Text = picked and ((picked.Posted or 0) > 0 and ((picked.Kind == "Arrow" and "ALREADY ON IT: $" or "ALREADY ON THEM: $") .. picked.Posted) or (picked.Kind == "Arrow" and "NOTHING ON IT YET" or "NOTHING ON THEM YET")) or "", Font = Enum.Font.GothamBold, TextColor3 = (picked and (picked.Posted or 0) > 0) and RED or INK, TextXAlignment = Enum.TextXAlignment.Left })
-	-- Amount: type it, or tap the chips.
 	local box = new("TextBox", { Position = UDim2.fromOffset(128, 94), Size = UDim2.fromOffset(120, 38), BackgroundColor3 = Color3.fromRGB(250, 236, 205), Text = tostring(postAmount), PlaceholderText = "$", ClearTextOnFocus = false, Font = Enum.Font.Bangers, TextScaled = true, TextColor3 = INK }, card)
 	corner(box, 6)
 	new("UIStroke", { Color = WOOD_DARK, Thickness = 2 }, box)
@@ -2946,7 +2633,6 @@ local function showPost()
 	new("UITextSizeConstraint", { MaxTextSize = 13, MinTextSize = 8 }, note)
 	refreshButton()
 	postButton.Activated:Connect(function()
-		-- Always say why nothing happened.
 		if not picked then
 			showBanner("PICK WHO (OR WHAT) IT'S ON FIRST", Color3.fromRGB(255, 160, 140))
 			return
@@ -2960,13 +2646,11 @@ local function showPost()
 		TweenService:Create(sc, FAST, { Scale = 1 }):Play()
 		Remote:FireServer("Post", { Key = picked.Key, Amount = postAmount })
 	end)
-	-- Who it can be on.
 	label(grid, { Position = UDim2.fromOffset(14, 200), Size = UDim2.new(1, -40, 0, 22), Text = "PICK WHO IT'S ON", Font = Enum.Font.Bangers, TextColor3 = PAPER, TextXAlignment = Enum.TextXAlignment.Left }).Name = "PostHeader"
 	local w = 196
 	for i, t in ipairs(lastTargets) do
 		local col, row = (i - 1) % 3, math.floor((i - 1) / 3)
 		local tc = new("TextButton", { Position = UDim2.fromOffset(14 + col * (w + 8), 228 + row * 80), Size = UDim2.fromOffset(w, 70), BackgroundColor3 = t.Key == postPick and Color3.fromRGB(255, 232, 170) or PAPER, Text = "", AutoButtonColor = true }, grid)
-		-- (A Frame-like card so fillGrid clears it.)
 		tc.Name = "PostTarget"
 		corner(tc, 6)
 		new("UIStroke", { Color = t.Key == postPick and GOLD or BURNT, Thickness = t.Key == postPick and 4 or 2 }, tc)
@@ -3016,8 +2700,6 @@ function fillGrid()
 			table.insert(shown, entry)
 		end
 	end
-	-- ALL: corpse contracts are spread out among the other bounties (evenly)
-	-- instead of all sitting together; the CORPSE tab still groups them.
 	if filter == "ALL" then
 		local others, parts = {}, {}
 		for _, entry in ipairs(shown) do
@@ -3026,7 +2708,7 @@ function fillGrid()
 		if #parts > 0 and #others > 0 then
 			local mixed = {}
 			local step = (#others + #parts) / #parts
-			local nextAt = step / 2 -- first one partway in, not at the very top
+			local nextAt = step / 2 
 			local pi = 1
 			for _, entry in ipairs(others) do
 				while pi <= #parts and #mixed + 1 >= nextAt do
@@ -3084,7 +2766,6 @@ local function openBoard(data)
 	local scale = board:FindFirstChildOfClass("UIScale")
 	local view = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
 	scale.Scale = math.min(1, (view.X - 24) / 700, (view.Y - 24) / 560)
-	-- Drop in from the top.
 	openToken = openToken + 1
 	dim.Visible = true
 	dim.BackgroundTransparency = 1
@@ -3096,7 +2777,6 @@ end
 local function buildBoard()
 	dim = new("TextButton", { Text = "", AutoButtonColor = false, BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.4, Size = UDim2.fromScale(1, 1), Visible = false }, gui)
 	dim.Activated:Connect(closeBoard)
-	-- Board: a dark wood frame round plank boards.
 	board = new("TextButton", { Text = "", AutoButtonColor = false, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(700, 560), BackgroundColor3 = WOOD_DARK }, dim)
 	corner(board, 8)
 	new("UIScale", { Scale = 1 }, board)
@@ -3105,7 +2785,6 @@ local function buildBoard()
 	corner(inner, 4)
 	for i = 0, 7 do
 		local plank = new("Frame", { BackgroundColor3 = (i % 3 == 0) and WOOD_LIGHT or (i % 3 == 1 and WOOD or Color3.fromRGB(122, 82, 50)), BorderSizePixel = 0, Position = UDim2.fromOffset(0, i * 68), Size = UDim2.new(1, 0, 0, 66) }, inner)
-		-- Wood grain lines and a seam under each plank.
 		for g = 1, 3 do
 			local line = new("Frame", { BackgroundColor3 = WOOD_DARK, BorderSizePixel = 0, BackgroundTransparency = 0.55, Position = UDim2.new(((i * 7 + g * 13) % 10) / 20, 0, 0, 10 + g * 15 + (i % 2) * 4), Size = UDim2.new(0.5 + ((i + g) % 4) * 0.1, 0, 0, 2) }, plank)
 			new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0), NumberSequenceKeypoint.new(0.7, 0), NumberSequenceKeypoint.new(1, 1) }) }, line)
@@ -3116,10 +2795,8 @@ local function buildBoard()
 			corner(nail, 99)
 		end
 	end
-	-- Dark edges (vignette) over the planks.
 	local shade = new("Frame", { BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0, Size = UDim2.fromScale(1, 1), ZIndex = 2 }, inner)
 	new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(0.15, 1), NumberSequenceKeypoint.new(0.85, 1), NumberSequenceKeypoint.new(1, 0.55) }) }, shade)
-	-- Metal corner brackets.
 	for _, c in ipairs({ { 0, 0 }, { 1, 0 }, { 0, 1 }, { 1, 1 } }) do
 		local bracket = new("Frame", { AnchorPoint = Vector2.new(c[1], c[2]), Position = UDim2.fromScale(c[1], c[2]), Size = UDim2.fromOffset(30, 30), BackgroundColor3 = Color3.fromRGB(90, 92, 100), ZIndex = 3 }, board)
 		corner(bracket, 5)
@@ -3127,7 +2804,6 @@ local function buildBoard()
 		local bolt = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(8, 8), BackgroundColor3 = Color3.fromRGB(170, 172, 180), ZIndex = 3 }, bracket)
 		corner(bolt, 99)
 	end
-	-- Hanging title sign (inside the board, so it never goes off-screen).
 	for _, x in ipairs({ -120, 120 }) do
 		new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, x, 0, 0), Size = UDim2.fromOffset(3, 18), BackgroundColor3 = Color3.fromRGB(200, 170, 110), BorderSizePixel = 0, ZIndex = 4 }, board)
 	end
@@ -3140,14 +2816,13 @@ local function buildBoard()
 	corner(close, 99)
 	new("UIStroke", { Color = Color3.fromRGB(90, 15, 12), Thickness = 2 }, close)
 	close.Activated:Connect(closeBoard)
-	-- Header strip: cash, tabs, current bounty.
 	local strip = new("Frame", { Position = UDim2.fromOffset(22, 78), Size = UDim2.new(1, -44, 0, 34), BackgroundColor3 = Color3.fromRGB(40, 26, 15), BackgroundTransparency = 0.25, ZIndex = 4 }, board)
 	corner(strip, 8)
 	local cashChip = new("Frame", { Position = UDim2.fromOffset(6, 4), Size = UDim2.fromOffset(86, 26), BackgroundColor3 = GOLD, ZIndex = 4 }, strip)
 	corner(cashChip, 6)
 	cashLabel = label(cashChip, { Size = UDim2.fromScale(1, 1), Text = "$0", Font = Enum.Font.Bangers, ZIndex = 4 })
 	for i, name in ipairs({ "ALL", "PLAYERS", "NPCS", "CORPSE", "JOBS", "SHOP", "POST" }) do
-		local x = 98 + (i - 1) * 53 + (i >= 5 and 6 or 0) -- a little gap before JOBS / SHOP / POST
+		local x = 98 + (i - 1) * 53 + (i >= 5 and 6 or 0) 
 		local tab = new("TextButton", { Position = UDim2.fromOffset(x, 4), Size = UDim2.fromOffset(50, 26), BackgroundColor3 = WOOD_DARK, Text = name, Font = Enum.Font.GothamBlack, TextScaled = true, TextColor3 = PAPER, ZIndex = 4 }, strip)
 		corner(tab, 6)
 		new("UIPadding", { PaddingTop = UDim.new(0, 5), PaddingBottom = UDim.new(0, 5) }, tab)
@@ -3162,8 +2837,6 @@ local function buildBoard()
 	grid = new("ScrollingFrame", { Name = "Grid", BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.fromOffset(22, 118), Size = UDim2.new(1, -44, 1, -136), ScrollBarThickness = 6, ScrollBarImageColor3 = PAPER_DARK, CanvasSize = UDim2.new(), ZIndex = 4 }, board)
 	label(grid, { Name = "Empty", Position = UDim2.fromScale(0.08, 0.32), Size = UDim2.fromScale(0.84, 0.14), Text = "", TextColor3 = PAPER, Visible = false, ZIndex = 4 })
 
-	-- The contract card (Accept / Decline) sits on its own layer above the
-	-- board, so nothing on the board can cover it or swallow its clicks.
 	local top = new("ScreenGui", { Name = "BountyConfirm", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 9 }, player:WaitForChild("PlayerGui"))
 	confirmLayer = new("TextButton", { Text = "", AutoButtonColor = false, BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.5, Size = UDim2.fromScale(1, 1), Visible = false }, top)
 	confirmLayer.Activated:Connect(function()
@@ -3174,27 +2847,22 @@ local function buildBoard()
 	new("UIScale", { Scale = 1 }, confirm)
 	new("UIStroke", { Color = BURNT, Thickness = 4 }, confirm)
 	new("UIGradient", { Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, PAPER_DARK), ColorSequenceKeypoint.new(0.4, PAPER), ColorSequenceKeypoint.new(1, PAPER_DARK) }), Rotation = 80 }, confirm)
-	-- Fits small screens too.
 	new("UISizeConstraint", { MaxSize = Vector2.new(380, 470) }, confirm)
 	local body = new("Frame", { Name = "Body", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) }, confirm)
-	-- Header band like a stamped document.
 	local head = new("Frame", { BackgroundColor3 = WOOD_DARK, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 54) }, body)
 	corner(head, 8)
 	new("Frame", { BackgroundColor3 = WOOD_DARK, BorderSizePixel = 0, Position = UDim2.new(0, 0, 1, -8), Size = UDim2.new(1, 0, 0, 8) }, head)
 	label(head, { Position = UDim2.fromOffset(16, 4), Size = UDim2.new(1, -32, 0, 32), Text = "BOUNTY CONTRACT", Font = Enum.Font.Bangers, TextColor3 = GOLD })
 	label(head, { Position = UDim2.fromOffset(16, 34), Size = UDim2.new(1, -32, 0, 14), Text = "WANTED · DEAD OR ALIVE", Font = Enum.Font.GothamBold, TextColor3 = PAPER })
-	-- Danger pips (filled from the reward) under the photo.
 	local pips = new("Frame", { Name = "Pips", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 212), Size = UDim2.fromOffset(100, 12) }, body)
 	confirmPips = {}
 	for i = 1, 5 do
 		confirmPips[i] = new("Frame", { Name = "Pip" .. i, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, (i - 3) * 18, 0.5, 0), Size = UDim2.fromOffset(9, 9), Rotation = 45, BackgroundColor3 = PAPER_DARK }, pips)
 	end
-	-- Name (shrinks to fit, never cut off) and Stand.
 	local who = label(body, { Name = "Who", Position = UDim2.fromOffset(18, 230), Size = UDim2.new(1, -36, 0, 30), Text = "", TextScaled = true })
 	new("UITextSizeConstraint", { MaxTextSize = 26, MinTextSize = 12 }, who)
 	local standLine = label(body, { Name = "Stand", Position = UDim2.fromOffset(18, 260), Size = UDim2.new(1, -36, 0, 16), Text = "", Font = Enum.Font.GothamBold, TextScaled = true })
 	new("UITextSizeConstraint", { MaxTextSize = 14, MinTextSize = 9 }, standLine)
-	-- Reward on a red ribbon.
 	local ribbon = new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 284), Size = UDim2.fromOffset(190, 50), BackgroundColor3 = RED }, body)
 	corner(ribbon, 6)
 	new("UIStroke", { Color = RED:Lerp(Color3.new(0, 0, 0), 0.4), Thickness = 2 }, ribbon)
@@ -3219,7 +2887,6 @@ local function buildBoard()
 		end)
 		return b
 	end
-	-- PUT A PRICE ON THEIR HEAD (players only).
 	placeButton = new("TextButton", { Name = "Place", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 66), Size = UDim2.fromOffset(96, 58), BackgroundColor3 = GOLD, Text = "", AutoButtonColor = true, Visible = false, ZIndex = 3 }, body)
 	corner(placeButton, 8)
 	new("UIStroke", { Color = WOOD_DARK, Thickness = 2 }, placeButton)
@@ -3237,7 +2904,6 @@ local function buildBoard()
 			return
 		end
 		accepting = true
-		-- Thump an ACCEPTED stamp onto the contract, then go.
 		stamp.Visible = true
 		stampScale.Scale = 2.2
 		TweenService:Create(stampScale, FAST, { Scale = 1 }):Play()
@@ -3253,9 +2919,6 @@ local function buildBoard()
 	end)
 end
 
----------------------------------------------------------------------------
--- Tracker, target marker, banner
----------------------------------------------------------------------------
 local function targetModel()
 	if not current then
 		return nil
@@ -3284,7 +2947,6 @@ local function setMarker(model)
 end
 
 local function buildTracker()
-	-- On the right side of the screen (the character card is top-left).
 	tracker = new("Frame", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.42, 0), Size = UDim2.fromOffset(270, 88), BackgroundColor3 = PAPER, Visible = false }, gui)
 	corner(tracker, 8)
 	new("UIStroke", { Color = WOOD_DARK, Thickness = 3 }, tracker)
@@ -3373,18 +3035,15 @@ function BountyUI.step()
 	local theirs = model and (model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart)
 	local left = math.max(0, (current.Expires or 0) - workspace:GetServerTimeNow())
 	local where = (mine and theirs) and (math.floor((theirs.Position - mine.Position).Magnitude) .. " studs") or "respawning..."
-	-- A target sneaking far away is lost: no distance, no marker.
 	local sneak = TuskConfig.Sneak or {}
 	if model and model:GetAttribute("TuskSneaking") and mine and theirs and (theirs.Position - mine.Position).Magnitude > (sneak.HiddenFromBounty or 30) then
 		where = "HIDDEN"
 		marker.Enabled = false
 	end
-	-- The Requiem Arrow: never a marker or a distance.
 	if current.Kind == "Arrow" then
 		where = "SOMEWHERE IN THE DESERT"
 		marker.Enabled = false
 	end
-	-- Smoke bomb (bounty-board shop): no marker, no distance while it lasts.
 	if model and (model:GetAttribute("SmokedUntil") or 0) > workspace:GetServerTimeNow() then
 		where = "LOST IN SMOKE"
 		marker.Enabled = false
@@ -3411,7 +3070,6 @@ function BountyUI.init()
 		elseif kind == "Complete" and data.Price then
 			showBanner((data.Arrow and "THE ARROW'S BOUNTY!  +$" or "PRICE ON THEIR HEAD!  +$") .. tostring(data.Reward), GOLD)
 		elseif kind == "ArrowBounty" then
-			-- A new Requiem Arrow: there's a bounty on it (not where it is).
 			showBanner("NEW BOUNTY: THE REQUIEM ARROW · $" .. tostring(data.Reward) .. " · CHECK THE BOARD", Color3.fromRGB(214, 180, 255))
 		elseif kind == "Complete" then
 			clearActive()
@@ -3462,21 +3120,14 @@ end
 return BountyUI
 end
 
--- ======================================================================
--- MODULE: CameraFX
--- ======================================================================
 __modules["CameraFX"] = function()
---[[
-	CameraFX  (StarterPlayerScripts.SpinClient.CameraFX)
-	Screen-space feedback: camera shake, FOV punch, anime speed lines and
-	short impact frames. All of it respects VFXQuality and cleans up.
-]]
+
 
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
-local Shared = nil -- (bundled: modules are inlined)
+local Shared = nil 
 local VFXQuality = __require("VFXQuality")
 local VFXLib = __require("VFXLib")
 
@@ -3513,7 +3164,6 @@ RunService:BindToRenderStep("SpinCameraFX", Enum.RenderPriority.Camera.Value + 1
 	if offset.Magnitude > 0 then
 		camera.CFrame = camera.CFrame * CFrame.new(offset) * CFrame.Angles(0, 0, offset.X * 0.02)
 	end
-	-- Apply FOV punch as a delta so other systems that set FOV still work.
 	if fovOffset ~= appliedFov then
 		camera.FieldOfView = camera.FieldOfView + (fovOffset - appliedFov)
 		appliedFov = fovOffset
@@ -3528,7 +3178,6 @@ function CameraFX.shake(intensity, duration)
 	table.insert(shakes, { Start = os.clock(), Duration = duration or 0.35, Intensity = intensity, Seed = math.random() * 100 })
 end
 
--- Shake scaled by distance from the camera.
 function CameraFX.shakeAt(position, intensity, radius)
 	local camera = workspace.CurrentCamera
 	if not camera then
@@ -3554,7 +3203,6 @@ function CameraFX.fovPunch(amount, duration)
 	end)
 end
 
--- Held FOV offset (e.g. slight zoom while charging). nil clears.
 function CameraFX.setFovHold(amount)
 	if not VFXQuality.get().ScreenEffects then
 		amount = 0
@@ -3596,14 +3244,12 @@ function CameraFX.speedLines(duration, color)
 		lines[i] = {
 			Frame = line,
 			Angle = (i / count) * math.pi * 2 + math.random() * 0.15,
-			Inner = edge * (0.45 + math.random() * 0.25), -- where the line starts
+			Inner = edge * (0.45 + math.random() * 0.25), 
 			Thickness = math.random(1, 3),
 		}
 	end
 	VFXLib.animate(duration or 0.3, function(a)
 		for _, l in ipairs(lines) do
-			-- Each line runs from its inner radius out past the screen edge,
-			-- creeping inward slightly as the effect plays.
 			local inner = l.Inner * (1 - 0.15 * a)
 			local length = edge * 1.05 - inner
 			local mid = inner + length / 2
@@ -3617,7 +3263,6 @@ function CameraFX.speedLines(duration, color)
 	end)
 end
 
--- Two-frame high-contrast flash. Brief and subtle (photosensitivity-safe).
 function CameraFX.impactFrame(tint)
 	if not VFXQuality.get().ImpactFrames then
 		return
@@ -3641,41 +3286,13 @@ end
 return CameraFX
 end
 
--- ======================================================================
--- MODULE: CharacterCard
--- ======================================================================
 __modules["CharacterCard"] = function()
---[[
-	CharacterCard  (StarterPlayerScripts.SpinClient.UI.CharacterCard)
 
-	Top-left character card, in the bounty-board style, kept clean:
-	  * a framed wooden board (planks, metal corner brackets) that lifts a
-	    little and turns its rim gold when you hover it
-	  * portrait in a parchment mat with a nail on top: your uploaded image
-	    (TuskConfig.Character.PortraitImage), or a live 3D view of your own
-	    avatar, on a backing in your character's Roster colour
-	  * a straight parchment NAME PLATE (Bangers ink)
-	  * the Stand on a dark inset with a strip of the Stand's colour
-	  * Tusk's four Act pips (Johnny only; for everyone else the health bar
-	    moves up into their place)
-	  * a wood-framed HEALTH bar: "HP" on the left, numbers on the right
-	  * a gold "CHARACTERS ▼" tab hanging under the card
-	Pops and flashes the planks in the Act colour when Tusk evolves.
-
-	CHARACTER LIST (tap the card or its tab): a wooden board, "CHOOSE YOUR
-	FIGHTER" and how many there are, a SEARCH box (name or Stand), then one
-	parchment row per character: a strip and a round badge in the
-	character's colour with their initials, their name, their Stand, and a
-	status pill (green PLAYING, red SELECT, grey NOT INSTALLED / IN
-	DEVELOPMENT). Rows lighten, take their character's colour as an outline
-	and lift on hover; the whole row is the button. The one you're playing
-	is pinned to the top.
-]]
 
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 
-local Shared = nil -- (bundled: modules are inlined)
+local Shared = nil 
 local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Registry = __require("TuskActRegistry")
 local VFXLib = __require("VFXLib")
@@ -3693,7 +3310,6 @@ local FADED_INK = Color3.fromRGB(150, 122, 96)
 local CARD_W, CARD_H = 330, 100
 local gui, card, portrait, viewport, photo, nameLabel, standLabel, standStrip, pipRow, pips, hpBar, hpFill, hpText, scale, arrow, flash, cardStroke, tab
 local dropdown, dropdownList, rosterRows, searchBox, countLabel, emptyLabel
--- Declared up here so init() can call them (they are defined further down).
 local buildDropdown, refreshDropdown, applyFilter
 local shownAct
 local open = false
@@ -3744,7 +3360,6 @@ local function tweenTo(obj, info, props)
 	TweenService:Create(obj, info, props):Play()
 end
 
--- Parchment without UITheme.paper's stroke (rows need their own outline).
 local function parchment(f, rotation)
 	f.BackgroundColor3 = C.PAPER
 	f.BackgroundTransparency = 0
@@ -3762,7 +3377,6 @@ local function nail(parent, pos, z)
 	return n
 end
 
--- Live 3D portrait of your own avatar (head and shoulders).
 local function refreshViewport(character)
 	if not viewport then
 		return
@@ -3824,7 +3438,6 @@ local function buildPips(parent)
 	end
 end
 
--- Health sits under the pips (Johnny), or moves up into their place.
 local function layoutHealth(withPips)
 	if hpBar then
 		hpBar.Position = UDim2.fromOffset(102, withPips and 72 or 64)
@@ -3844,7 +3457,6 @@ function CharacterCard.init()
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = player:WaitForChild("PlayerGui")
 
-	-- The card: a framed wooden board with metal corner brackets.
 	card = Instance.new("Frame")
 	card.Name = "Card"
 	card.Position = UDim2.fromOffset(12, 10)
@@ -3854,10 +3466,8 @@ function CharacterCard.init()
 	cardStroke = card:FindFirstChildOfClass("UIStroke")
 	scale = Instance.new("UIScale")
 	scale.Parent = card
-	-- Evolve flash over the planks (see CharacterCard.pop).
 	flash = frame(planks, { Name = "Flash", Size = UDim2.fromScale(1, 1), BackgroundColor3 = GOLD, BackgroundTransparency = 1, ZIndex = 2 })
 
-	-- Portrait: a parchment mat, the picture on a Roster-colour backing.
 	local mat = frame(card, { Name = "Portrait", Position = UDim2.fromOffset(9, 9), Size = UDim2.fromOffset(84, 82) })
 	UITheme.paper(mat, { Radius = 6, Stroke = 2 })
 	photo = frame(mat, { Name = "Photo", Position = UDim2.fromOffset(5, 5), Size = UDim2.new(1, -10, 1, -10), BackgroundColor3 = (TuskConfig.Roster and TuskConfig.Roster[1] and TuskConfig.Roster[1].Color) or GOLD, ClipsDescendants = true })
@@ -3887,21 +3497,19 @@ function CharacterCard.init()
 	end
 	nail(mat, UDim2.new(0.5, 0, 0, 1), 5)
 
-	-- Name plate: a straight parchment strip, the name in Bangers ink.
 	local plate = frame(card, { Name = "NamePlate", Position = UDim2.fromOffset(102, 9), Size = UDim2.new(1, -112, 0, 28) })
 	UITheme.paper(plate, { Radius = 5, Stroke = 2 })
 	nameLabel = label(plate, {
 		Position = UDim2.fromOffset(8, 1),
 		Size = UDim2.new(1, -16, 1, -2),
 		Font = F.Title,
-		TextScaled = true, -- long names shrink to fit
+		TextScaled = true, 
 		TextColor3 = C.INK,
 		TextStrokeTransparency = 1,
 		Text = config.Name,
 	})
 	sizeLimit(nameLabel, 24, 12)
 
-	-- Stand: a dark inset with a strip of the Stand's colour.
 	local inset = frame(card, { Name = "StandInset", Position = UDim2.fromOffset(102, 40), Size = UDim2.new(1, -112, 0, 17), BackgroundColor3 = C.SHADOW, BackgroundTransparency = 0.25 })
 	corner(inset, 4)
 	standStrip = frame(inset, { Size = UDim2.new(0, 4, 1, 0), BackgroundColor3 = Color3.fromRGB(200, 220, 255) })
@@ -3918,7 +3526,6 @@ function CharacterCard.init()
 	sizeLimit(standLabel, 12, 8)
 	buildPips(card)
 
-	-- Health: a wood-framed bar, "HP" on the left and the numbers on the right.
 	hpBar, hpFill = UITheme.bar(card, Color3.fromRGB(90, 220, 120), { Name = "Health", ZIndex = 3 })
 	label(hpBar, { Position = UDim2.fromOffset(8, 0), Size = UDim2.new(0, 30, 1, 0), Font = F.Heavy, TextSize = 11, TextColor3 = Color3.new(1, 1, 1), TextStrokeTransparency = 0.1, Text = "HP", ZIndex = 5 })
 	hpText = label(hpBar, {
@@ -3934,7 +3541,6 @@ function CharacterCard.init()
 	})
 	layoutHealth(true)
 
-	-- A gold tab hanging under the card: opens the character list.
 	tab = frame(gui, { Name = "CharactersTab", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromOffset(12 + CARD_W - 14, 10 + CARD_H - 3), Size = UDim2.fromOffset(122, 22), BackgroundColor3 = GOLD, ZIndex = 2 })
 	corner(tab, 6)
 	stroke(tab, C.WOOD_EDGE, 2)
@@ -3950,7 +3556,6 @@ function CharacterCard.init()
 		ZIndex = 3,
 	})
 
-	-- The whole card (and the tab) open the character list.
 	local function hitbox(parent)
 		local hit = Instance.new("TextButton")
 		hit.Name = "OpenCharacters"
@@ -3997,12 +3602,9 @@ function CharacterCard.init()
 	end
 end
 
----------------------------------------------------------------------------
--- The character list
----------------------------------------------------------------------------
 local LIST_W = 360
 local ROW_H = 52
-local HEAD_H = 84 -- title, count and search box
+local HEAD_H = 84 
 local dropdownHeight = 0
 local ROW_BG = C.PAPER
 local ROW_HOVER = Color3.fromRGB(255, 238, 204)
@@ -4011,7 +3613,6 @@ local RED = C.RED
 local GREY = Color3.fromRGB(128, 112, 96)
 local REST_EDGE = C.BURNT
 
--- "JOHNNY JOESTAR" -> "JJ", "SANDMAN" -> "S".
 local function initials(name)
 	local out = ""
 	for word in string.gmatch(name, "%S+") do
@@ -4028,8 +3629,6 @@ local function tween(duration, step)
 	end)
 end
 
--- A row's outline: burnt parchment edge at rest, the character's colour
--- when hovered or playing.
 local function setOutline(info, on)
 	info.Outline.Color = on and info.Entry.Color or REST_EDGE
 	info.Outline.Thickness = on and 3 or 1.5
@@ -4046,7 +3645,6 @@ function buildDropdown()
 	dropdown.Parent = gui
 	UITheme.wood(dropdown, { Planks = 6, Border = 5, Radius = 10, Nails = true, Brackets = true, BracketSize = 12 })
 
-	-- Header: title, how many, a search box (stays put while the list scrolls).
 	label(dropdown, { Position = UDim2.fromOffset(16, 8), Size = UDim2.new(1, -130, 0, 28), Font = F.Title, TextSize = 26, TextColor3 = C.PAPER, TextStrokeTransparency = 0.2, Text = "CHOOSE YOUR FIGHTER" })
 	local countChip = frame(dropdown, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, 0, 11), Size = UDim2.fromOffset(96, 22), BackgroundColor3 = C.SHADOW, BackgroundTransparency = 0.25 })
 	corner(countChip, 11)
@@ -4101,7 +3699,6 @@ function buildDropdown()
 
 	rosterRows = {}
 	for order, entry in ipairs(TuskConfig.Roster or {}) do
-		-- The whole row is the button: a parchment strip.
 		local row = Instance.new("TextButton")
 		row.Name = entry.Id
 		row.LayoutOrder = order
@@ -4116,11 +3713,9 @@ function buildDropdown()
 		outline.Transparency = 0.35
 		local rowScale = Instance.new("UIScale")
 		rowScale.Parent = row
-		-- A strip of the character's colour down the left edge.
 		local strip = frame(row, { Size = UDim2.new(0, 6, 1, 0), BackgroundColor3 = entry.Color })
 		corner(strip, 8)
 
-		-- Round badge with their initials.
 		local badge = frame(row, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 14, 0.5, 0), Size = UDim2.fromOffset(38, 38), BackgroundColor3 = entry.Color })
 		corner(badge, 99)
 		stroke(badge, C.WOOD_EDGE, 2)
@@ -4130,13 +3725,11 @@ function buildDropdown()
 		shade.Parent = badge
 		label(badge, { Size = UDim2.fromScale(1, 1), Font = F.Title, TextSize = 19, TextColor3 = Color3.new(1, 1, 1), TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.2, Text = initials(entry.Name) })
 
-		-- Name and Stand shrink to fit instead of being cut off.
 		local nameText = label(row, { Position = UDim2.fromOffset(60, 7), Size = UDim2.new(1, -158, 0, 22), Font = F.Title, TextScaled = true, TextStrokeTransparency = 1, TextColor3 = entry.Available and C.INK or FADED_INK, Text = entry.Name })
 		sizeLimit(nameText, 20, 11)
 		local standText = label(row, { Position = UDim2.fromOffset(60, 30), Size = UDim2.new(1, -158, 0, 14), Font = F.Heavy, TextScaled = true, TextStrokeTransparency = 1, TextColor3 = entry.Color:Lerp(Color3.new(0, 0, 0), 0.45), Text = entry.Stand })
 		sizeLimit(standText, 11, 7)
 
-		-- Status pill.
 		local status = label(row, {
 			AnchorPoint = Vector2.new(1, 0.5),
 			Position = UDim2.new(1, -10, 0.5, 0),
@@ -4163,7 +3756,6 @@ function buildDropdown()
 		local info = { Row = row, Order = order, Status = status, StatusStroke = statusStroke, Entry = entry, Outline = outline, Name = nameText, Selectable = false, Playing = false }
 		rosterRows[entry.Id] = info
 
-		-- Hover: the row lightens, lifts, and takes the character's colour as its outline.
 		local function hover(on)
 			local from = row.BackgroundColor3
 			local to = on and ROW_HOVER or ROW_BG
@@ -4183,7 +3775,6 @@ function buildDropdown()
 			if not info.Selectable then
 				return
 			end
-			-- A little press bounce, then ask the server and close.
 			tween(0.15, function(a)
 				status.Size = UDim2.fromOffset(84 - 8 * math.sin(a * math.pi), 24 - 4 * math.sin(a * math.pi))
 			end)
@@ -4198,7 +3789,6 @@ function buildDropdown()
 	applyFilter()
 end
 
--- Search: show only rows whose name or Stand contains the text.
 function applyFilter()
 	if not rosterRows then
 		return
@@ -4222,11 +3812,10 @@ function applyFilter()
 	end
 end
 
--- Which characters the server can play (the others' scripts aren't installed).
 local function installedSet()
 	local text = game:GetService("ReplicatedStorage"):GetAttribute("SpinInstalledCharacters")
 	if type(text) ~= "string" then
-		return nil -- not known yet: treat everyone as installed
+		return nil 
 	end
 	local set = {}
 	for id in string.gmatch(text, "[^,]+") do
@@ -4239,8 +3828,6 @@ function refreshDropdown(act)
 	if not dropdown then
 		return
 	end
-	-- Each row: PLAYING (green), SELECT (red), NOT INSTALLED (grey: that
-	-- character's _Server/_Client scripts aren't in the game) or IN DEVELOPMENT.
 	local current = act and Registry.characterOf(act)
 	local installed = installedSet()
 	for id, row in pairs(rosterRows) do
@@ -4268,7 +3855,6 @@ function CharacterCard.toggle()
 	open = not open
 	local rows = #(TuskConfig.Roster or {})
 	local full = HEAD_H + 16 + rows * (ROW_H + 6)
-	-- About five rows (never more than 60% of the screen); the rest scrolls.
 	local screenH = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize.Y or 600
 	local target = math.min(full, HEAD_H + 16 + 5.4 * (ROW_H + 6), math.max(220, screenH * 0.6))
 	refreshDropdown(shownAct)
@@ -4292,7 +3878,6 @@ function CharacterCard.toggle()
 end
 
 function CharacterCard.pop(color)
-	-- The board bounces and its planks flash in the Act colour.
 	flash.BackgroundColor3 = color
 	if cardStroke then
 		cardStroke.Color = color
@@ -4327,8 +3912,7 @@ function CharacterCard.step()
 		shownAct = act
 		local info = act and Registry.get(act)
 		local who = act ~= nil and Registry.characterOf(act) or "Johnny"
-		local isTusk = who == "Johnny" -- (only Tusk has Act pips / the evolve pop)
-		-- Name plate follows the character (from TuskConfig.Roster).
+		local isTusk = who == "Johnny" 
 		for _, entry in ipairs(TuskConfig.Roster or {}) do
 			if entry.Id == who then
 				nameLabel.Text = entry.Name
@@ -4362,36 +3946,15 @@ end
 return CharacterCard
 end
 
--- ======================================================================
--- MODULE: Cinematic
--- ======================================================================
 __modules["Cinematic"] = function()
---[[
-	Cinematic  (StarterPlayerScripts.SpinClient.Cinematic)
 
-	Makes the whole game feel more like a film. All client-side, and scaled
-	by the VFX setting (Low / Medium / High). Numbers: TuskConfig.Cinematic.
-	  * GRADE: a film look on top of the map's own lighting: a touch more
-	    contrast and warmth; on High, distant things soften (depth of field)
-	  * VIGNETTE: darker screen edges (under the HUD)
-	  * DUST: fine desert dust drifting in the air round the camera (High)
-	  * LOW HEALTH: the edges pulse red, the world drains of colour
-	  * TAKEN DOWN: when you finish someone, letterbox bars slide in, the
-	    picture punches in and "TAKEN DOWN" + their name hits the screen
-	  * DEATH CAM: when you go down, the world fades to grey behind bars:
-	    "YOU WERE TAKEN DOWN · BY <name>" until you respawn
-	  * TITLE CARDS: Cinematic.title(top, main, color) for big moments
-	    (the bounty board uses it: "THE HUNT BEGINS", "BOUNTY CLAIMED")
-	It never takes the camera away from you (cutscenes do that), and it
-	stays out of the way while a cutscene is playing.
-]]
 
 local Players = game:GetService("Players")
 local Lighting = game:GetService("Lighting")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
-local Shared = nil -- (bundled: modules are inlined)
+local Shared = nil 
 local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local VFXQuality = __require("VFXQuality")
 local Net = __require("Net")
@@ -4407,8 +3970,8 @@ local BLOOD = Color3.fromRGB(170, 20, 16)
 
 local grade, dof, dust, dustEmitter
 local gui, vignette, redEdges, bars, cardTop, cardMain, cardSub
-local mood -- a ColorCorrection the moments (KO, death, low health) push on
-local recentHits = setmetatable({}, { __mode = "k" }) -- [victim model] = os.clock() of your last hit on them
+local mood 
+local recentHits = setmetatable({}, { __mode = "k" }) 
 local watching = setmetatable({}, { __mode = "k" })
 local cardToken = 0
 local dead = false
@@ -4437,9 +4000,6 @@ local function new(class, props, parent)
 	return o
 end
 
----------------------------------------------------------------------------
--- Grade, depth of field, dust
----------------------------------------------------------------------------
 local function applyQuality()
 	local lv = level()
 	if grade then
@@ -4460,7 +4020,6 @@ local function buildWorld()
 	grade = new("ColorCorrectionEffect", { Name = "SpinCinematicGrade", Contrast = cfg.Contrast or 0.08, Saturation = cfg.Saturation or 0.06, Brightness = 0, TintColor = cfg.Tint or Color3.fromRGB(255, 247, 234) }, Lighting)
 	mood = new("ColorCorrectionEffect", { Name = "SpinCinematicMood", Contrast = 0, Saturation = 0, Brightness = 0, TintColor = Color3.new(1, 1, 1) }, Lighting)
 	dof = new("DepthOfFieldEffect", { Name = "SpinCinematicDOF", FarIntensity = cfg.FarBlur or 0.12, NearIntensity = 0, FocusDistance = 70, InFocusRadius = 90 }, Lighting)
-	-- Dust drifting round the camera (a local part, so only you see yours).
 	dust = new("Part", { Name = "SpinDust", Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, Transparency = 1, Size = Vector3.new(50, 18, 50) }, workspace.CurrentCamera or workspace)
 	dustEmitter = new("ParticleEmitter", {
 		Name = "Dust",
@@ -4482,10 +4041,6 @@ local function buildWorld()
 	end)
 end
 
----------------------------------------------------------------------------
--- Screen: vignette, red edges, letterbox and title cards
----------------------------------------------------------------------------
--- Four soft edges of one colour (a vignette).
 local function edges(parent, color, depth, name)
 	local frame = new("Frame", { Name = name, BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) }, parent)
 	local sides = {
@@ -4503,7 +4058,6 @@ end
 
 local function buildScreen()
 	local pg = player:WaitForChild("PlayerGui")
-	-- The vignette sits under the HUD.
 	local back = new("ScreenGui", { Name = "SpinCinematicBack", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = -5 }, pg)
 	vignette = edges(back, Color3.new(0, 0, 0), 0.22, "Vignette")
 	vignette.BackgroundTransparency = 1
@@ -4514,7 +4068,6 @@ local function buildScreen()
 	for _, f in ipairs(redEdges:GetChildren()) do
 		f.BackgroundTransparency = 1
 	end
-	-- Letterbox and title cards sit above most things.
 	gui = new("ScreenGui", { Name = "SpinCinematic", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 15 }, pg)
 	bars = {}
 	for i, y in ipairs({ 0, 1 }) do
@@ -4548,8 +4101,6 @@ local function hideCard(token)
 	end
 end
 
--- A title card: letterbox bars, a small line on top, a big slammed word,
--- a line under it. `hold` nil keeps it up until the next card / clear.
 local function card(top, main, sub, color, hold, barSize)
 	if not gui then
 		return
@@ -4576,7 +4127,6 @@ local function card(top, main, sub, color, hold, barSize)
 	return token
 end
 
--- Push the mood colour for a moment (or hold it with `hold` = nil).
 local function moodTo(props, time)
 	if not mood then
 		return
@@ -4588,9 +4138,6 @@ local function moodClear(time)
 	moodTo({ Contrast = 0, Saturation = 0, Brightness = 0, TintColor = Color3.new(1, 1, 1) }, time or 0.6)
 end
 
----------------------------------------------------------------------------
--- Public: title cards for other systems
----------------------------------------------------------------------------
 function Cinematic.title(top, main, color, sub, hold)
 	if not on("TitleCards") or cutscenePlaying() or dead then
 		return
@@ -4598,9 +4145,6 @@ function Cinematic.title(top, main, color, sub, hold)
 	card(top, main, sub, color, hold or 2.2, 0.08)
 end
 
----------------------------------------------------------------------------
--- TAKEN DOWN / death cam
----------------------------------------------------------------------------
 local function nameOf(model)
 	local p = Players:GetPlayerFromCharacter(model)
 	if p then
@@ -4676,9 +4220,6 @@ local function onCharacter(character)
 	end
 end
 
----------------------------------------------------------------------------
--- Every frame: dust follows the camera; low-health pulse
----------------------------------------------------------------------------
 local lowOn = false
 local function step()
 	local cam = workspace.CurrentCamera
@@ -4688,7 +4229,6 @@ local function step()
 		end
 		dust.CFrame = CFrame.new(cam.CFrame.Position + cam.CFrame.LookVector * 14)
 	end
-	-- Low health: red edges pulse, the colour drains.
 	local character = player.Character
 	local h = character and character:FindFirstChildOfClass("Humanoid")
 	local k = 0
@@ -4716,7 +4256,6 @@ local function step()
 	end
 end
 
----------------------------------------------------------------------------
 function Cinematic.init()
 	if cfg.Enabled == false then
 		return
@@ -4729,7 +4268,6 @@ function Cinematic.init()
 	buildScreen()
 	applyQuality()
 	VFXQuality.Changed:Connect(applyQuality)
-	-- Your hits (to know when YOU took someone down).
 	Net.get("SpinFX").OnClientEvent:Connect(function(name, data)
 		if name == "Hit" and typeof(data) == "table" and data.AttackerId == player.UserId and typeof(data.Victim) == "Instance" then
 			recentHits[data.Victim] = os.clock()
@@ -4746,33 +4284,12 @@ end
 return Cinematic
 end
 
--- ======================================================================
--- MODULE: CombatUI
--- ======================================================================
 __modules["CombatUI"] = function()
---[[
-	CombatUI  (StarterPlayerScripts.SpinClient.UI.CombatUI)
 
-	Battlegrounds-style fight feedback, in the bounty-board style:
-	  * TARGET BAR: hit someone and a nailed wooden plank pops in at the top
-	    of the screen with their name in Bangers and a wood-framed health
-	    meter (green -> gold -> red). The meter drains smoothly, with a white
-	    "chunk" that catches up a moment later so big hits read. Shrinks
-	    away after a few seconds.
-	  * DAMAGE EDGES: the screen edges flash red when you get hit, and pulse
-	    while your health is low.
-	  * GUARD BAR: a small wood-framed meter under your character while you
-	    block (or while it refills); it turns red as it runs out and shows
-	    GUARD BROKEN after a guard break.
-	  * DASH / BLOCK chips (bottom right): little wooden planks with a brass
-	    key cap; the dash cooldown sweeps back as a dark shadow, and the
-	    BLOCK plank glows steel-blue while you block.
-	Driven by the shared "Hit" event (CombatAdapter).
-]]
 
 local Players = game:GetService("Players")
 
-local Shared = nil -- (bundled: modules are inlined)
+local Shared = nil 
 local Net = __require("Net")
 local UITheme = __require("UITheme")
 local C = UITheme.C
@@ -4785,13 +4302,13 @@ local RED = Color3.fromRGB(230, 50, 60)
 local BLOCK_BLUE = Color3.fromRGB(110, 180, 255)
 
 local gui, bar, barScale, nameLabel, fill, chunk, hpText, edges
-local target -- the model shown in the bar
+local target 
 local shownUntil = 0
 local fillValue, chunkValue = 1, 1
 local hurtFlash = 0
 local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local guardGui, guardFill, guardText, chips
-local stepDefense -- (defined further down)
+local stepDefense 
 
 local function corner(p, r)
 	return UITheme.corner(p, r)
@@ -4831,7 +4348,6 @@ local function build()
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = player:WaitForChild("PlayerGui")
 
-	-- Target bar (top centre): a nailed wooden plank.
 	bar = Instance.new("Frame")
 	bar.Name = "TargetBar"
 	bar.AnchorPoint = Vector2.new(0.5, 0)
@@ -4868,7 +4384,6 @@ local function build()
 		Size = UDim2.new(1, -24, 0, 17),
 		ZIndex = 3,
 	})
-	-- The white "chunk" sits under the fill, inside the meter's well.
 	chunk = Instance.new("Frame")
 	chunk.Name = "Chunk"
 	chunk.BorderSizePixel = 0
@@ -4884,7 +4399,6 @@ local function build()
 		end
 	end
 
-	-- Red damage edges (four gradients round the screen).
 	edges = {}
 	local sides = {
 		{ UDim2.fromScale(0, 0), UDim2.new(1, 0, 0.18, 0), 90 },
@@ -4924,7 +4438,6 @@ local function showTarget(model)
 		bar.Visible = true
 		UITheme.pop(bar, 0.7)
 	elseif barScale.Scale < 0.99 then
-		-- Hit again while it was shrinking away: bounce back up.
 		UITheme.pop(bar, barScale.Scale)
 	end
 end
@@ -4935,12 +4448,10 @@ function CombatUI.step(dt)
 	end
 	dt = dt or 1 / 60
 	local now = os.clock()
-	-- Target bar.
 	local humanoid = target and target.Parent and target:FindFirstChildOfClass("Humanoid")
 	if humanoid and now < shownUntil then
 		local k = humanoid.MaxHealth > 0 and math.clamp(humanoid.Health / humanoid.MaxHealth, 0, 1) or 0
 		fillValue = fillValue + (k - fillValue) * math.min(dt * 18, 1)
-		-- The white chunk waits a moment, then catches up.
 		if chunkValue > fillValue then
 			chunkValue = math.max(fillValue, chunkValue - dt * 0.6)
 		else
@@ -4950,7 +4461,6 @@ function CombatUI.step(dt)
 		chunk.Size = UDim2.fromScale(chunkValue, 1)
 		fill.BackgroundColor3 = k > 0.5 and Color3.fromRGB(90, 220, 110):Lerp(GOLD, (1 - k) * 2) or GOLD:Lerp(RED, (0.5 - k) * 2)
 		hpText.Text = humanoid.Health <= 0 and "K.O." or (math.ceil(humanoid.Health) .. " / " .. math.floor(humanoid.MaxHealth))
-		-- Shrinks away over its last 0.4 s (a fade would mean fading every plank).
 		local fade = math.clamp((shownUntil - now) / 0.4, 0, 1)
 		if fade < 1 then
 			barScale.Scale = 0.6 + 0.4 * fade
@@ -4959,7 +4469,6 @@ function CombatUI.step(dt)
 	else
 		bar.Visible = false
 	end
-	-- Damage edges: a flash when hit, a slow pulse while health is low.
 	hurtFlash = math.max(0, hurtFlash - dt * 2.5)
 	local mine = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 	local low = 0
@@ -4983,7 +4492,6 @@ local function chip(name, key, order)
 	f.Parent = gui
 	local planks = UITheme.wood(f, { Planks = 1, Border = 3, Radius = 7, Nails = false, Stroke = 2 })
 	local edge = f:FindFirstChildOfClass("UIStroke")
-	-- Steel-blue glow while blocking.
 	local tint = Instance.new("Frame")
 	tint.Name = "Tint"
 	tint.BorderSizePixel = 0
@@ -4992,7 +4500,6 @@ local function chip(name, key, order)
 	tint.BackgroundTransparency = 1
 	tint.ZIndex = 2
 	tint.Parent = planks
-	-- Cooldown: a dark shadow that sweeps back.
 	local sweep = Instance.new("Frame")
 	sweep.Name = "Sweep"
 	sweep.BorderSizePixel = 0
@@ -5001,7 +4508,6 @@ local function chip(name, key, order)
 	sweep.BackgroundTransparency = 0.35
 	sweep.ZIndex = 2
 	sweep.Parent = planks
-	-- Brass key cap.
 	local keyLabel = text(f, {
 		Name = "Key",
 		BackgroundTransparency = 0,
@@ -5068,7 +4574,6 @@ function stepDefense()
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	local d = TuskConfig.Defense or {}
 	local t = workspace:GetServerTimeNow()
-	-- Dash chip: a pip per charge; grey sweep while the next one comes back.
 	local maxCharges = d.DashCharges or 1
 	local readyAt = character and character:GetAttribute("DashReadyAt") or 0
 	local fullAt = character and character:GetAttribute("DashFullAt") or readyAt
@@ -5096,7 +4601,6 @@ function stepDefense()
 		dashChip.Label.Text = "COUNTER!"
 		dashChip.Label.TextColor3 = Color3.fromRGB(255, 210, 80)
 	end
-	-- Block chip + guard bar.
 	local blockingNow = character and character:GetAttribute("Blocking") == true
 	local broken = character and (character:GetAttribute("GuardBrokenUntil") or 0) > t
 	local meter = character and character:GetAttribute("BlockMeter")
@@ -5140,37 +4644,15 @@ end
 return CombatUI
 end
 
--- ======================================================================
--- MODULE: CorpseClient
--- ======================================================================
 __modules["CorpseClient"] = function()
---[[
-	CorpseClient  (StarterPlayerScripts.SpinClient.CorpseClient)
 
-	Client side of the SAINT'S CORPSE (server: CorpseService, CorpseMoves).
-	  * the relics float, turn and bob (tag "SpinCorpse")
-	  * a panel in the bottom-left corner while you hold parts, in the bounty
-	    board's style (UI.UITheme): a framed wooden board with steel corner
-	    brackets, a parchment strip per part with its boost, and your chunky
-	    red CORPSE MOVE button (V / D-pad right, or tap it; bounces on hover)
-	    with its cooldown shade
-	  * announcements: you took a part (big outlined gold Bangers), someone
-	    else took one or a part fell where someone died (a nailed parchment
-	    ribbon at the top)
-	  * the relic compass's distance sits on a little wooden plaque
-	  * the visuals for every character's corpse move, with its name popping
-	    up over the caster
-	  * the COMPLETE corpse: a server-wide announcement, a gold halo over the
-	    holder, the board's frame turns gold and V is THE SAINT'S MIRACLE (golden sky,
-	    a giant halo, pillars of light on every enemy, a final blast)
-]]
 
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
 local CollectionService = game:GetService("CollectionService")
 
-local Shared = nil -- (bundled: modules are inlined)
+local Shared = nil 
 local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Registry = __require("TuskActRegistry")
 local Net = __require("Net")
@@ -5188,16 +4670,13 @@ local cfg
 local T = UITheme.C
 local GOLD = T.GOLD
 local INK = T.INK
-local MOVE_RED = T.RED -- the corpse move button
-local MOVE_GOLD = Color3.fromRGB(226, 182, 70) -- ... once the corpse is complete
+local MOVE_RED = T.RED 
+local MOVE_GOLD = Color3.fromRGB(226, 182, 70) 
 local partInfo = {}
 
 local gui, panel, panelTitle, list, moveButton, moveName, moveFill, moveTime, feed, feedText, banner
-local shown = "" -- the parts string the panel was built for
+local shown = "" 
 
----------------------------------------------------------------------------
--- Small UI helpers
----------------------------------------------------------------------------
 local function new(class, props, parent)
 	local i = Instance.new(class)
 	for k, v in pairs(props or {}) do
@@ -5219,8 +4698,6 @@ local function label(parent, props)
 	return l
 end
 
--- A chunky dark outline round text (UIStroke on the glyphs) with a
--- light-to-shade gradient, like the bounty board's banners.
 local function inkOutline(l, thickness)
 	l.TextStrokeTransparency = 1
 	local stroke = new("UIStroke", { Color = T.WOOD_EDGE, Thickness = thickness or 2, LineJoinMode = Enum.LineJoinMode.Round }, l)
@@ -5228,7 +4705,6 @@ local function inkOutline(l, thickness)
 	return stroke
 end
 
--- Recolour a chunky button (fill + its darker edge).
 local function tintButton(b, color)
 	b.BackgroundColor3 = color
 	local edge = b:FindFirstChildOfClass("UIStroke")
@@ -5273,9 +4749,6 @@ local function useMove()
 	Net.get("TuskRequest"):FireServer("CorpseMove", aim())
 end
 
----------------------------------------------------------------------------
--- The panel (left side, while you hold parts)
----------------------------------------------------------------------------
 local PANEL_W = 200
 local HINT_TEXT = "Hover a part for its boost"
 local panelHint
@@ -5292,8 +4765,6 @@ local function rebuildPanel(parts)
 	end
 	for i, id in ipairs(ids) do
 		local info = partInfo[id]
-		-- Each part: a small parchment tag with a brass relic diamond (two
-		-- columns). Hover / tap it to see its boost on the line under the title.
 		local row = new("TextButton", { LayoutOrder = i, Text = "", AutoButtonColor = false, ZIndex = 3 }, list)
 		UITheme.paper(row, { Radius = 3, Stroke = 1.5 })
 		local icon = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(10, 10), Size = UDim2.fromOffset(9, 9), BackgroundColor3 = T.BRASS, Rotation = 45, ZIndex = 4 }, row)
@@ -5326,7 +4797,6 @@ local function rebuildPanel(parts)
 		who = "Miracle"
 	end
 	moveName.Text = (cfg.MoveNames and who and cfg.MoveNames[who]) or "CORPSE MOVE"
-	-- The complete corpse: the board's frame and edge turn gold.
 	panel.BackgroundColor3 = complete and T.BRASS or T.WOOD_DARK
 	local edge = panel:FindFirstChildOfClass("UIStroke")
 	if edge then
@@ -5339,8 +4809,6 @@ end
 
 local function buildUI()
 	gui = new("ScreenGui", { Name = "CorpseHUD", ResetOnSpawn = false, DisplayOrder = 4, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, player:WaitForChild("PlayerGui"))
-	-- Bottom-left corner (lifted above the thumbstick on touch screens): a
-	-- framed wooden board, a parchment strip per part, the move button.
 	local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 	panel = new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 12, 1, touch and -230 or -12), Size = UDim2.fromOffset(PANEL_W, 104), Visible = false }, gui)
 	UITheme.wood(panel, { Planks = 3, Border = 4, Brackets = true, BracketSize = 11 })
@@ -5348,8 +4816,6 @@ local function buildUI()
 	panelHint = label(panel, { Position = UDim2.fromOffset(11, 23), Size = UDim2.new(1, -22, 0, 11), Text = HINT_TEXT, Font = Enum.Font.GothamBold, TextColor3 = T.PAPER_DARK, ZIndex = 3 })
 	list = new("Frame", { Name = "List", Position = UDim2.fromOffset(8, 38), Size = UDim2.new(1, -16, 1, -82), BackgroundTransparency = 1, ZIndex = 3 }, panel)
 	new("UIGridLayout", { CellSize = UDim2.new(0.5, -2, 0, 19), CellPadding = UDim2.fromOffset(4, 3), SortOrder = Enum.SortOrder.LayoutOrder }, list)
-	-- The corpse move: a chunky button (bounces on hover / press) with a
-	-- cooldown shade sweeping over it.
 	moveButton = new("TextButton", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 10, 1, -8), Size = UDim2.new(1, -20, 0, 32), BackgroundColor3 = MOVE_RED, Text = "", AutoButtonColor = false, ClipsDescendants = false, ZIndex = 3 }, panel)
 	corner(moveButton, 8)
 	new("UIStroke", { Color = MOVE_RED:Lerp(Color3.new(0, 0, 0), 0.45), Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, moveButton)
@@ -5357,7 +4823,6 @@ local function buildUI()
 	UITheme.hover(moveButton, 1.04)
 	moveFill = new("Frame", { BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.45, Size = UDim2.fromScale(0, 1), BorderSizePixel = 0, ZIndex = 4 }, moveButton)
 	corner(moveFill, 8)
-	-- The key: a little dark plank with a gold V.
 	local key = new("Frame", { Position = UDim2.fromOffset(5, 5), Size = UDim2.fromOffset(22, 22), BackgroundColor3 = T.WOOD_DARK, ZIndex = 5 }, moveButton)
 	corner(key, 6)
 	new("UIStroke", { Color = GOLD, Thickness = 1.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, key)
@@ -5366,7 +4831,6 @@ local function buildUI()
 	new("UITextSizeConstraint", { MaxTextSize = 18, MinTextSize = 9 }, moveName)
 	moveTime = label(moveButton, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 5), Size = UDim2.fromOffset(34, 22), Text = "", Font = UITheme.Font.Title, TextColor3 = GOLD, TextStrokeColor3 = T.WOOD_EDGE, TextStrokeTransparency = 0.2, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 5 })
 	moveButton.Activated:Connect(useMove)
-	-- Announcements: a parchment ribbon at the top that fits its line...
 	feed = new("Frame", { Name = "Feed", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 118), Size = UDim2.fromOffset(0, 26), AutomaticSize = Enum.AutomaticSize.X, Visible = false }, gui)
 	UITheme.paper(feed, { Radius = 4 })
 	new("UISizeConstraint", { MaxSize = Vector2.new(560, 26) }, feed)
@@ -5377,7 +4841,6 @@ local function buildUI()
 	end
 	feedText = label(feed, { Size = UDim2.fromScale(0, 1), AutomaticSize = Enum.AutomaticSize.X, TextScaled = false, TextSize = 15, Text = "", Font = Enum.Font.GothamBold, TextColor3 = T.INK, TextXAlignment = Enum.TextXAlignment.Center, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 2 })
 	new("UISizeConstraint", { MaxSize = Vector2.new(516, 26) }, feedText)
-	-- ... and a big outlined gold banner.
 	banner = label(gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.34), Size = UDim2.fromOffset(620, 70), Text = "", Font = UITheme.Font.Title, TextColor3 = GOLD, TextXAlignment = Enum.TextXAlignment.Center, Visible = false })
 	inkOutline(banner, 3)
 end
@@ -5429,10 +4892,7 @@ local function stepPanel()
 	end
 end
 
----------------------------------------------------------------------------
--- Relics: float, turn and bob
----------------------------------------------------------------------------
-local relicBase = setmetatable({}, { __mode = "k" }) -- [part] = original CFrame
+local relicBase = setmetatable({}, { __mode = "k" }) 
 
 local function stepRelics(now)
 	for _, model in ipairs(CollectionService:GetTagged("SpinCorpse")) do
@@ -5450,15 +4910,11 @@ local function stepRelics(now)
 	end
 end
 
----------------------------------------------------------------------------
--- Corpse move visuals
----------------------------------------------------------------------------
 local function paletteOf(who)
 	local act = Registry.StartAct[who] or 1
 	return Common.palette(act)
 end
 
--- The move's name pops up over the caster.
 local function callout(character, who)
 	local head = character and character:FindFirstChild("Head")
 	if not head then
@@ -5496,12 +4952,7 @@ local function streak(from, to, color, width, time)
 	end)
 end
 
--- A shell round someone for a while (cocoon / light).
----------------------------------------------------------------------------
--- Diego's six-shooter: a proper revolver, built in gun space (origin at the
--- grip, barrel along -Z, top along +Y) and held in his right hand.
----------------------------------------------------------------------------
-local revolvers = setmetatable({}, { __mode = "k" }) -- [character] = gun while it's out
+local revolvers = setmetatable({}, { __mode = "k" }) 
 local drawRevolver
 local STEEL = Color3.fromRGB(64, 66, 76)
 local STEEL_LIGHT = Color3.fromRGB(150, 154, 166)
@@ -5520,23 +4971,19 @@ local function buildRevolver()
 		table.insert(pieces, { Part = p, Offset = cf, Cylinder = cylinderPart })
 		return p
 	end
-	local alongZ = CFrame.Angles(0, math.pi / 2, 0) -- turns a cylinder's axis from X onto Z
-	-- Grip: curved wood with darker panels and a steel butt cap.
+	local alongZ = CFrame.Angles(0, math.pi / 2, 0) 
 	add(Vector3.new(0.24, 0.62, 0.32), CFrame.new(0, -0.06, 0.14) * CFrame.Angles(-0.32, 0, 0), WOOD, Enum.Material.Wood)
 	for _, side in ipairs({ -1, 1 }) do
 		add(Vector3.new(0.03, 0.46, 0.22), CFrame.new(side * 0.13, -0.08, 0.15) * CFrame.Angles(-0.32, 0, 0), WOOD_DARK, Enum.Material.Wood)
 	end
 	add(Vector3.new(0.26, 0.08, 0.34), CFrame.new(0, -0.38, 0.26) * CFrame.Angles(-0.32, 0, 0), STEEL)
-	-- Frame, top strap, hammer with its spur.
 	add(Vector3.new(0.22, 0.36, 0.62), CFrame.new(0, 0.36, -0.12), STEEL)
 	add(Vector3.new(0.16, 0.08, 0.78), CFrame.new(0, 0.6, -0.36), STEEL_LIGHT)
 	add(Vector3.new(0.08, 0.2, 0.1), CFrame.new(0, 0.64, 0.16) * CFrame.Angles(-0.5, 0, 0), STEEL)
 	add(Vector3.new(0.1, 0.05, 0.14), CFrame.new(0, 0.74, 0.24) * CFrame.Angles(-0.2, 0, 0), STEEL_LIGHT)
-	-- Trigger and trigger guard.
 	add(Vector3.new(0.05, 0.16, 0.05), CFrame.new(0, 0.12, -0.2) * CFrame.Angles(0.3, 0, 0), BRASS)
 	add(Vector3.new(0.07, 0.05, 0.38), CFrame.new(0, -0.03, -0.22), STEEL)
 	add(Vector3.new(0.07, 0.22, 0.05), CFrame.new(0, 0.07, -0.42), STEEL)
-	-- The cylinder: a fat drum with six chambers on its face and flutes.
 	add(Vector3.new(0.5, 0.5, 0.5), CFrame.new(CYL_CENTER) * alongZ, STEEL_LIGHT, Enum.Material.Metal, Enum.PartType.Cylinder, true)
 	add(Vector3.new(0.52, 0.42, 0.42), CFrame.new(CYL_CENTER) * alongZ, STEEL, Enum.Material.Metal, Enum.PartType.Cylinder, true)
 	for k = 0, 5 do
@@ -5546,8 +4993,6 @@ local function buildRevolver()
 		local flute = Vector3.new(math.cos(a + math.pi / 6) * 0.25, math.sin(a + math.pi / 6) * 0.25, 0)
 		add(Vector3.new(0.05, 0.05, 0.36), CFrame.new(CYL_CENTER + flute), STEEL, Enum.Material.Metal, nil, true)
 	end
-	-- An octagonal barrel (two square bars, one turned 45 degrees), the
-	-- ejector rod under it, a front sight and a dark muzzle.
 	add(Vector3.new(0.16, 0.16, 1.3), CFrame.new(0, 0.5, -1.38), STEEL)
 	add(Vector3.new(0.16, 0.16, 1.3), CFrame.new(0, 0.5, -1.38) * CFrame.Angles(0, 0, math.pi / 4), STEEL)
 	add(Vector3.new(0.06, 0.06, 0.95), CFrame.new(0, 0.34, -1.2), STEEL_LIGHT)
@@ -5573,17 +5018,13 @@ drawRevolver = function(character, data)
 	local total = data.Time or (twirlAt + 0.5)
 	local function gunCF()
 		local t = os.clock() - gun.Start
-		-- Held by the grip, barrel along the hand's pointing direction.
 		local grip = (hand.Name == "Right Arm") and hand.CFrame * CFrame.new(0, -hand.Size.Y / 2 + 0.1, 0) or hand.CFrame
 		local cf = grip * CFrame.Angles(-math.pi / 2, 0, 0) * CFrame.new(0, 0.1, 0.05)
-		-- Drawn: it swings up from pointing down.
 		if t < drawT then
 			cf = cf * CFrame.Angles(-(1 - t / drawT) * 1.6, 0, 0)
 		end
-		-- Recoil: the barrel kicks up and settles.
 		local k = math.max(0, 1 - (os.clock() - gun.Kick) / 0.1)
 		cf = cf * CFrame.Angles(k * 0.35, 0, 0)
-		-- Twirl round the trigger guard, then it's holstered.
 		if t > twirlAt then
 			local a = math.min((t - twirlAt) / 0.4, 1)
 			cf = cf * CFrame.new(0, 0.05, -0.3) * CFrame.Angles(a * math.pi * 4, 0, 0) * CFrame.new(0, -0.05, 0.3)
@@ -5636,10 +5077,7 @@ local function shell(character, color, material, time)
 	end)
 end
 
----------------------------------------------------------------------------
--- The complete corpse: a gold halo over whoever holds all of it
----------------------------------------------------------------------------
-local halos = {} -- [character] = { Ring, Light }
+local halos = {} 
 
 local function stepHalos(now)
 	local seen = {}
@@ -5681,14 +5119,12 @@ local function stepHalos(now)
 	end
 end
 
--- THE SAINT'S MIRACLE.
 local function onMiracle(data)
 	local character = data.Character
 	local local_ = character == player.Character
 	if data.Phase == "Start" then
 		callout(character, "Miracle")
 		local at = data.Position
-		-- A giant halo forms high over them and a column of light falls.
 		local halo = VFXLib.part({ Size = Vector3.new(0.6, 1, 1), Color = GOLD, Material = Enum.Material.Neon, Transparency = 0.2, Shape = Enum.PartType.Cylinder })
 		local column = VFXLib.part({ Size = Vector3.new(80, 8, 8), Color = Color3.fromRGB(255, 244, 200), Material = Enum.Material.Neon, Transparency = 0.5, Shape = Enum.PartType.Cylinder })
 		VFXLib.animate(data.Time or 4.5, function(a)
@@ -5702,7 +5138,6 @@ local function onMiracle(data)
 			column:Destroy()
 		end)
 		VFXLib.burst(at, { Count = 40, Color = GOLD, Speed = 20, Lifetime = 1, Direction = Vector3.new(0, 1, 0), Spread = 60 })
-		-- The sky turns gold for everyone in range.
 		local me = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 		if me and (me.Position - at).Magnitude <= (data.Range or 70) + 20 then
 			TuskVFX.ScreenTint(data.Time or 4.5, { Tint = Color3.fromRGB(255, 236, 190), Saturation = 0.15, Brightness = 0.08 })
@@ -5750,7 +5185,6 @@ local function onMove(data)
 		end
 	end
 	if who == "Gyro" and data.Phase == "Cast" then
-		-- Golden rings spinning down the line.
 		for i = 1, 6 do
 			task.delay(i * 0.05, function()
 				local at = data.Position + data.Direction * (i * (data.Length or 34) / 6)
@@ -5778,7 +5212,6 @@ local function onMove(data)
 			CameraFX.shakeAt(data.Position, 0.8, 40)
 		end
 	elseif who == "PorkPie" and data.Phase == "Cast" then
-		-- Hooks fly out in every direction and yank back in.
 		for i = 1, 10 do
 			local a = i / 10 * math.pi * 2
 			local out = data.Position + Vector3.new(math.cos(a), 0.3, math.sin(a)) * (data.Radius or 20)
@@ -5794,7 +5227,6 @@ local function onMove(data)
 			TuskVFX.CreateImpactStar(data.Position + Vector3.new(0, 1, 0), { Size = 7, Rays = 10, Color = pal.Main, Color2 = GOLD, Duration = 0.2 })
 		end
 	elseif who == "MountainTim" and data.Phase == "Spin" then
-		-- A lasso loop spinning round him, closing in.
 		local loop = {}
 		for i = 1, 16 do
 			loop[i] = VFXLib.part({ Size = Vector3.new(0.3, 0.3, 2.4), Color = Color3.fromRGB(205, 170, 110), Material = Enum.Material.Fabric })
@@ -5821,7 +5253,6 @@ local function onMove(data)
 			VFXLib.burst(data.Position, { Count = 24, Color = Color3.fromRGB(236, 150, 170), Speed = 18, Lifetime = 0.45 })
 		end
 	elseif who == "Blackmore" and data.Phase == "Curtain" then
-		-- Frozen drops fly out in a cone.
 		for i = 1, 24 do
 			local ang = math.rad((math.random() - 0.5) * (data.Cone or 70))
 			local dir = (CFrame.lookAt(Vector3.new(), data.Direction) * CFrame.Angles(0, ang, 0)).LookVector
@@ -5845,10 +5276,9 @@ local function onMove(data)
 		local muzzle = gun and gun.Muzzle and gun.Muzzle() or data.Position
 		if gun then
 			gun.Kick = os.clock()
-			gun.Spin = gun.Spin + math.pi / 3 -- the cylinder turns one chamber
+			gun.Spin = gun.Spin + math.pi / 3 
 		end
 		if muzzle then
-			-- Muzzle flash (a bright star), a puff of smoke.
 			local dir = data.Direction or Vector3.new(0, 0, -1)
 			local flash = VFXLib.part({ Size = Vector3.new(0.9, 0.9, 0.9), CFrame = CFrame.new(muzzle), Color = Color3.fromRGB(255, 220, 120), Material = Enum.Material.Neon, Shape = Enum.PartType.Ball })
 			local cone = VFXLib.part({ Size = Vector3.new(0.5, 0.5, data.Last and 2.4 or 1.6), CFrame = CFrame.lookAt(muzzle, muzzle + dir) * CFrame.new(0, 0, -0.8), Color = Color3.fromRGB(255, 190, 80), Material = Enum.Material.Neon })
@@ -5860,14 +5290,12 @@ local function onMove(data)
 				cone:Destroy()
 			end)
 			VFXLib.burst(muzzle, { Count = data.Last and 10 or 5, Color = Color3.fromRGB(200, 196, 190), Speed = 4, Lifetime = 0.45 })
-			-- A spent glint pops out sideways.
 			VFXLib.burst(muzzle, { Count = 1, Color = Color3.fromRGB(220, 180, 90), Speed = 10, Lifetime = 0.3, Direction = Vector3.new(0, 1, 0), Spread = 60 })
 		end
 		if local_ then
 			CameraFX.shake(data.Last and 0.3 or 0.15, 0.06)
 		end
 	elseif who == "Josuke" and data.Phase == "Silence" and data.Position then
-		-- A ring of bubbles bursts out; the sound goes with them.
 		ring(data.Position, data.Radius or 20, Color3.fromRGB(170, 220, 255), 0.5)
 		for k = 1, 16 do
 			local a = k / 16 * math.pi * 2
@@ -5882,22 +5310,16 @@ local function onMove(data)
 			end)
 		end
 	elseif who == "Jodio" then
-		-- (November Rain's cloud and crush are drawn by JodioVFX.)
 	elseif who == "Polnareff" and data.Phase == "Whirl" and data.Position then
-		-- SWORD WHIRL: a silver ring of blade.
 		ring(data.Position, data.Radius or 14, Color3.fromRGB(220, 230, 250), 0.4)
 	elseif who == "Joseph" and data.Phase == "Hamon" and data.Position then
-		-- HAMON BEAT: a golden ripple across the ground.
 		ring(data.Position, data.Radius or 16, Color3.fromRGB(255, 214, 80), 0.5)
 	elseif who == "Dio" and data.Phase == "Drain" and data.Position then
-		-- WRYYY: a blood-red ring pulling in.
 		ring(data.Position, data.Radius or 18, Color3.fromRGB(190, 20, 30), 0.6)
 	elseif who == "Rohan" and data.Phase == "Books" and data.Position then
-		-- OPEN BOOK: a ring of pages.
 		ring(data.Position, data.Radius or 18, Color3.fromRGB(250, 246, 232), 0.5)
 		VFXLib.burst(data.Position + Vector3.new(0, 2, 0), { Count = 16, Color = Color3.fromRGB(250, 246, 232), Speed = 14, Lifetime = 0.6 })
 	elseif who == "Diavolo" and data.Phase == "Skip" and data.From and data.To then
-		-- TIME SKIP: a crimson streak where the moment was erased.
 		local mid = (data.From + data.To) / 2
 		local streak = VFXLib.part({ Size = Vector3.new(0.4, 3, (data.To - data.From).Magnitude), CFrame = CFrame.lookAt(mid, data.To), Color = Color3.fromRGB(220, 50, 85), Material = Enum.Material.Neon, Transparency = 0.3 })
 		VFXLib.animate(0.5, function(a)
@@ -5906,7 +5328,6 @@ local function onMove(data)
 			streak:Destroy()
 		end)
 	elseif who == "Giorno" and data.Phase == "Bloom" and data.Position then
-		-- LIFE BLOOM: a ring of gold, then flowers bursting up.
 		ring(data.Position, data.Radius or 18, Color3.fromRGB(255, 214, 90), 0.5)
 		for k = 1, 14 do
 			local a = k / 14 * math.pi * 2
@@ -5914,7 +5335,6 @@ local function onMove(data)
 			VFXLib.burst(p, { Count = 4, Color = k % 2 == 0 and Color3.fromRGB(255, 120, 170) or Color3.fromRGB(110, 210, 90), Speed = 8, Lifetime = 0.6 })
 		end
 	elseif who == "Pucci" and data.Phase == "Dream" and data.Position then
-		-- MELTING DREAM: a lavender ring and drips of melting colour.
 		ring(data.Position, data.Radius or 18, Color3.fromRGB(190, 170, 230), 0.6)
 		for _, target in ipairs(data.Targets or {}) do
 			local tr = typeof(target) == "Instance" and target:FindFirstChild("HumanoidRootPart")
@@ -5923,7 +5343,6 @@ local function onMove(data)
 			end
 		end
 	elseif who == "WeatherReport" and data.Phase == "Storm" and data.Position then
-		-- THUNDERSTORM: a grey ring, and a bolt down onto everyone it hit.
 		ring(data.Position, data.Radius or 20, Color3.fromRGB(200, 215, 240), 0.5)
 		for _, target in ipairs(data.Targets or {}) do
 			local tr = typeof(target) == "Instance" and target:FindFirstChild("HumanoidRootPart")
@@ -5937,7 +5356,6 @@ local function onMove(data)
 			end
 		end
 	elseif who == "Jolyne" and data.Phase == "Cage" and data.Position then
-		-- STRING CAGE: strands of blue string snap down round her in a ring.
 		ring(data.Position, data.Radius or 16, Color3.fromRGB(120, 200, 245), 0.5)
 		local r = data.Radius or 16
 		for k = 1, 16 do
@@ -5952,23 +5370,17 @@ local function onMove(data)
 			end)
 		end
 	elseif who == "Okuyasu" and data.Phase == "Pull" and data.Position then
-		-- SPACE PULL: a dark ring snapping inward.
 		ring(data.Position, data.Radius or 26, Color3.fromRGB(150, 200, 255), 0.4)
 	elseif who == "Kira" and data.Phase == "Blast" and data.Position then
-		-- CONTACT DETONATION: a ring of fire round him.
 		ring(data.Position, data.Radius or 15, Color3.fromRGB(255, 150, 60), 0.5)
 		VFXLib.burst(data.Position + Vector3.new(0, 2, 0), { Count = 18, Color = Color3.fromRGB(255, 150, 60), Speed = 18, Lifetime = 0.6 })
 	elseif who == "Josuke4" and data.Phase == "Barrage" and data.Position then
-		-- DORA BARRAGE: a pink ring of punches spreading out round him.
 		ring(data.Position, data.Radius or 16, Color3.fromRGB(255, 130, 200), data.Time or 0.5)
 	elseif who == "Jotaro" and data.Phase == "Barrage" and data.Position then
-		-- ORA BARRAGE: a violet ring of punches spreading out round him.
 		ring(data.Position, data.Radius or 16, Color3.fromRGB(150, 120, 255), data.Time or 0.5)
 	elseif who == "Ringo" and data.Phase == "Rewind" and data.Position then
-		-- SECOND HAND: a pink ring sweeps out; everyone in it loses 6 seconds.
 		ring(data.Position, data.Radius or 20, Color3.fromRGB(240, 130, 180), 0.6)
 	elseif who == "Tooru" and data.Phase == "Calamity" and data.Position then
-		-- A dark maroon ring sweeps out: misfortune finds everyone in it.
 		ring(data.Position, data.Radius or 24, Color3.fromRGB(150, 40, 50), 0.6)
 		VFXLib.burst(data.Position + Vector3.new(0, 2, 0), { Count = 18, Color = Color3.fromRGB(120, 90, 60), Speed = 14, Lifetime = 0.8 })
 	elseif who == "Valentine" then
@@ -5983,11 +5395,6 @@ local function onMove(data)
 	end
 end
 
----------------------------------------------------------------------------
--- CORPSE COMPASS (bounty board shop): while it lasts, a gold arrow floats
--- ahead of you pointing at the nearest part lying out in the desert, with
--- how far it is.
----------------------------------------------------------------------------
 local compass
 local function stepCompass()
 	local character = player.Character
@@ -6025,7 +5432,6 @@ local function stepCompass()
 		bb.AlwaysOnTop = true
 		bb.LightInfluence = 0
 		bb.Adornee = shaft
-		-- A little nailed wooden plaque with the part and distance.
 		local board = new("Frame", { Size = UDim2.fromScale(1, 1) }, bb)
 		UITheme.wood(board, { Planks = 1, Border = 2, Radius = 5 })
 		local label = Instance.new("TextLabel")
@@ -6052,7 +5458,6 @@ local function stepCompass()
 	compass.Label.Text = string.format("%s  %dm", string.upper(best:GetAttribute("PartId") or "PART"), math.floor(bestD))
 end
 
----------------------------------------------------------------------------
 function CorpseClient.init()
 	cfg = TuskConfig.Corpse
 	if not cfg or cfg.Enabled == false then
@@ -6112,27 +5517,12 @@ end
 return CorpseClient
 end
 
--- ======================================================================
--- MODULE: CrewUI
--- ======================================================================
 __modules["CrewUI"] = function()
---[[
-	CrewUI  (StarterPlayerScripts.SpinClient.UI.CrewUI)
 
-	CREWS on screen (server: CrewService, remote "Crew").
-	  * a CREW button at the top right (right under POSES)
-	  * NO CREW YET: type a name, pick one of 8 colours, MAKE CREW
-	  * IN A CREW: the crew's name in its colour; YOUR CREW (the leader ♛,
-	    who's online, X to kick for the leader); IN THE SERVER with INVITE
-	    (for the leader, while there's room); LEAVE CREW; and CREW CHAT (a
-	    message list and a box: Enter sends)
-	  * an invite card: "<name> invited you to [CREW]" with ACCEPT / DECLINE
-	  * a toast when a crewmate's bounty pays you a share
-]]
 
 local Players = game:GetService("Players")
 
-local Shared = nil -- (bundled: modules are inlined)
+local Shared = nil 
 local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Net = __require("Net")
 local UITheme = __require("UITheme")
@@ -6149,7 +5539,7 @@ local Remote
 local gui, openButton, panel, makePage, crewPage
 local nameBox, swatches, crewTitle, memberList, lobbyList, leaveButton, chatList, chatBox, status
 local inviteCard, toast
-local crew -- the last "Crew" state (nil: not in one)
+local crew 
 local pickedColor = 1
 local isOpen = false
 local messages = {}
@@ -6192,9 +5582,6 @@ local function showStatus(text, color)
 	end
 end
 
----------------------------------------------------------------------------
--- Refresh
----------------------------------------------------------------------------
 local function refresh()
 	if not panel then
 		return
@@ -6281,9 +5668,6 @@ local function setOpen(v)
 	end
 end
 
----------------------------------------------------------------------------
--- Build
----------------------------------------------------------------------------
 local function buildPanel()
 	panel = new("Frame", { Name = "CrewPanel", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(620, 450), Visible = false, ZIndex = 40 }, gui)
 	UITheme.wood(panel, { Planks = 6, Border = 6, Radius = 10, Nails = true })
@@ -6294,7 +5678,6 @@ local function buildPanel()
 	end)
 	status = UITheme.label(panel, { Position = UDim2.new(0, 18, 1, -32), Size = UDim2.new(1, -36, 0, 22), Text = "", Font = F.Body, TextColor3 = C.PAPER, ZIndex = 42 })
 
-	-- MAKE A CREW
 	makePage = new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 41 }, panel)
 	UITheme.label(makePage, { Position = UDim2.fromOffset(18, 56), Size = UDim2.new(1, -36, 0, 30), Text = "MAKE A CREW", Font = F.Title, TextColor3 = GOLDEN, ZIndex = 42 })
 	nameBox = new("TextBox", { Position = UDim2.new(0.5, -200, 0, 100), Size = UDim2.fromOffset(400, 44), BackgroundColor3 = C.PAPER, Text = "", PlaceholderText = "CREW NAME (3-20 LETTERS)", Font = F.Title, TextScaled = true, TextColor3 = C.INK, ClearTextOnFocus = false, ZIndex = 42 }, makePage)
@@ -6319,7 +5702,6 @@ local function buildPanel()
 	end)
 	UITheme.label(makePage, { Position = UDim2.fromOffset(18, 350), Size = UDim2.new(1, -36, 0, 40), Text = "CREWMATES CAN'T HURT EACH OTHER · WHEN ONE CLAIMS A BOUNTY, THE REST GET A SHARE · YOUR CREW IS SAVED", Font = F.Body, TextWrapped = true, TextColor3 = C.PAPER, ZIndex = 42 })
 
-	-- YOUR CREW
 	crewPage = new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Visible = false, ZIndex = 41 }, panel)
 	crewTitle = UITheme.label(crewPage, { Position = UDim2.fromOffset(18, 44), Size = UDim2.new(1, -36, 0, 34), Text = "", Font = F.Title, TextColor3 = GOLDEN, TextStrokeTransparency = 0.2, ZIndex = 42 })
 	UITheme.label(crewPage, { Position = UDim2.fromOffset(18, 80), Size = UDim2.fromOffset(190, 22), Text = "YOUR CREW", Font = F.Title, TextColor3 = GOLDEN, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 42 })
@@ -6383,9 +5765,6 @@ local function showToast(text)
 	end)
 end
 
----------------------------------------------------------------------------
--- Events
----------------------------------------------------------------------------
 local function onEvent(kind, data)
 	data = typeof(data) == "table" and data or {}
 	if kind == "Crew" then
@@ -6425,7 +5804,6 @@ function CrewUI.init()
 	end
 	Remote = Net.get("Crew")
 	gui = new("ScreenGui", { Name = "SpinCrew", ResetOnSpawn = false, DisplayOrder = 10 }, player:WaitForChild("PlayerGui"))
-	-- Top right, right under POSES.
 	openButton = UITheme.button(gui, "CREW", Color3.fromRGB(60, 110, 170), { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 156), Size = UDim2.fromOffset(130, 30), ZIndex = 30 })
 	openButton.MouseButton1Click:Connect(function()
 		setOpen(not isOpen)
@@ -6452,43 +5830,8 @@ end
 return CrewUI
 end
 
--- ======================================================================
--- MODULE: Cutscenes
--- ======================================================================
 __modules["Cutscenes"] = function()
---[[
-	Cutscenes  (StarterPlayerScripts.SpinClient.Cutscenes)
 
-	Short cinematic camera moves, with black letterbox bars and a title card
-	in the bounty board's style (Bangers on a nailed wooden sign). Every
-	cutscene can be skipped (SKIP button, Enter, or the controller's Select).
-	Settings: TuskConfig.Cutscenes (each one can be turned off).
-
-	The cutscenes:
-	  * WELCOME (once per session, when you first spawn): a fly-over of the
-	    desert, the ghost town and the race track, then down to you
-	  * STEEL BALL RUN STAGE INTROS: during each stage's countdown, the camera
-	    sweeps from high over the stage start down to behind your horse, with
-	    "STAGE 3 · ROCKY MOUNTAINS" and its tagline
-	  * RACE WINNER: at the end of the race the camera circles the overall
-	    winner ("WINNER", their name and points)
-	  * ULTIMATES: a quick close-up push-in on you with your ultimate's name
-	    (under a second, so you're never out of the fight for long)
-	  * THE COMPLETE SAINT'S CORPSE: a slow golden orbit round you
-
-	Engine: Cutscenes.play(shots, opts). A shot is { From, To, Time, FOV =
-	{ start, finish }, Title, Subtitle, Color }; From / To are CFrames or
-	functions returning one (to follow something that moves). opts.Priority:
-	a cutscene only interrupts a lower-priority one. The camera always goes
-	back to exactly what it was following before (you, a horse, John Rod...).
-
-	SHIFT LOCK: with shift lock on, Roblox turns your character to face
-	wherever the camera looks, so an orbiting cutscene camera used to spin
-	you round and round. While a cutscene plays, shift lock is switched off
-	(and the mouse freed); it's switched back on afterwards if you had it on.
-	The camera is moved after Roblox's own camera each frame, so it doesn't
-	fight it (no jitter).
-]]
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -6497,7 +5840,7 @@ local ContextActionService = game:GetService("ContextActionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
-local Shared = nil -- (bundled: modules are inlined)
+local Shared = nil 
 local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Registry = __require("TuskActRegistry")
 local Net = __require("Net")
@@ -6509,7 +5852,7 @@ local cfg = TuskConfig.Cutscenes or {}
 local C = UITheme.C
 
 local gui, topBar, bottomBar, titleSign, titleText, subText, skipButton
-local playing -- the cutscene running now
+local playing 
 
 local function enabled(kind)
 	return cfg.Enabled ~= false and (kind == nil or cfg[kind] ~= false)
@@ -6527,9 +5870,6 @@ local function resolve(cf)
 	return cf
 end
 
----------------------------------------------------------------------------
--- The overlay: letterbox bars, a title sign, a skip button
----------------------------------------------------------------------------
 local function buildUI()
 	gui = UITheme.new("ScreenGui", { Name = "SpinCutscene", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 60, Enabled = false }, player:WaitForChild("PlayerGui"))
 	topBar = UITheme.new("Frame", { BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0, Size = UDim2.fromScale(1, 0) }, gui)
@@ -6541,7 +5881,6 @@ local function buildUI()
 	subText = UITheme.label(titleSign, { Position = UDim2.fromOffset(14, 48), Size = UDim2.new(1, -28, 0, 18), Text = "", Font = UITheme.Font.Body, TextColor3 = C.PAPER, ZIndex = 4 })
 	UITheme.new("UIScale", { Scale = 1 }, titleSign)
 	skipButton = UITheme.button(gui, "SKIP  ▶", C.WOOD_LIGHT, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -18, 1, -16), Size = UDim2.fromOffset(110, 38), ZIndex = 5 })
-	-- Bigger for a thumb on phones and tablets.
 	if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then
 		skipButton.Size = UDim2.fromOffset(150, 56)
 		skipButton.Position = UDim2.new(1, -24, 1, -24)
@@ -6572,9 +5911,6 @@ local function bars(on)
 	TweenService:Create(bottomBar, info, { Size = size }):Play()
 end
 
----------------------------------------------------------------------------
--- The engine
----------------------------------------------------------------------------
 local function restoreCamera(saved)
 	local camera = workspace.CurrentCamera
 	if not camera then
@@ -6586,8 +5922,6 @@ local function restoreCamera(saved)
 	if not (subject and subject.Parent) then
 		subject = hum
 	end
-	-- Hand back from behind your character (not wherever the last shot
-	-- ended, e.g. facing you), so the normal camera picks up naturally.
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	if root and subject == hum then
 		local behind = (root.CFrame * CFrame.new(0, 3, 11)).Position
@@ -6598,7 +5932,6 @@ local function restoreCamera(saved)
 	camera.FieldOfView = saved.FOV or 70
 end
 
--- Shift lock off for the cutscene (it would turn you to face the camera).
 local gameSettings
 pcall(function()
 	gameSettings = UserSettings():GetService("UserGameSettings")
@@ -6632,11 +5965,8 @@ local function restoreMouseLock(run)
 			player.DevEnableMouseLock = run.MouseLock
 		end)
 	end
-	-- Shift lock was on: turn it back on (the camera scripts' own toggle).
 	if run.WasLocked and run.MouseLock then
 		task.defer(function()
-			-- (Only if Roblox's PlayerModule is there: a custom camera setup may
-			-- not have one, and require(nil) stops Studio's debugger.)
 			local scripts = player:FindFirstChild("PlayerScripts")
 			local module = scripts and scripts:FindFirstChild("PlayerModule")
 			if not module or not module:IsA("ModuleScript") then
@@ -6731,7 +6061,6 @@ function Cutscenes.play(shots, opts)
 		showTitle(shot.Title, shot.Subtitle, shot.Color)
 	end
 	begin(1)
-	-- After Roblox's own camera each frame, so nothing fights the move.
 	RunService:BindToRenderStep("SpinCutscene", Enum.RenderPriority.Camera.Value + 2, function()
 		if playing ~= run then
 			return
@@ -6763,9 +6092,6 @@ function Cutscenes.play(shots, opts)
 	return true
 end
 
----------------------------------------------------------------------------
--- The cutscenes
----------------------------------------------------------------------------
 local function myRoot()
 	local c = player.Character
 	return c and c:FindFirstChild("HumanoidRootPart")
@@ -6775,7 +6101,6 @@ local function look(fromPos, atPos)
 	return CFrame.lookAt(fromPos, atPos)
 end
 
--- Welcome: a fly-over of the main map, then down to you.
 local function intro()
 	local map = workspace:FindFirstChild("SBRMap")
 	local root = myRoot()
@@ -6802,7 +6127,6 @@ local function intro()
 	}, { Priority = 1 })
 end
 
--- A stage of the Steel Ball Run: high over the start, down to behind your horse.
 local function stageIntro(data)
 	local root = myRoot()
 	local course = workspace:FindFirstChild("SteelBallRunCourse")
@@ -6829,7 +6153,6 @@ local function stageIntro(data)
 	}, { Priority = 3 })
 end
 
--- The race winner: circle them.
 local function winnerOrbit(row)
 	local target
 	if row.UserId and row.UserId > 0 then
@@ -6859,7 +6182,6 @@ local function winnerOrbit(row)
 	}, { Priority = 4 })
 end
 
--- Your ultimate: a quick close-up push-in with its name.
 local lastUlt = -math.huge
 local function ultimateCloseUp(character, act)
 	if os.clock() - lastUlt < 4 then
@@ -6887,7 +6209,6 @@ local function ultimateCloseUp(character, act)
 	}, { Priority = 2, Skippable = true })
 end
 
--- The complete Saint's Corpse: a slow golden orbit.
 local function corpseOrbit()
 	local root = myRoot()
 	if not root then
@@ -6909,7 +6230,6 @@ end
 
 function Cutscenes.init()
 	buildUI()
-	-- Welcome, once a session, a moment after you first spawn.
 	if enabled("Intro") then
 		task.spawn(function()
 			local character = player.Character or player.CharacterAdded:Wait()
@@ -6918,14 +6238,12 @@ function Cutscenes.init()
 			intro()
 		end)
 	end
-	-- The race.
 	local racing = false
 	Net.get("Race").OnClientEvent:Connect(function(kind, data)
 		data = typeof(data) == "table" and data or {}
 		if kind == "Stage" and player:GetAttribute("RaceEntered") then
 			racing = true
 			if enabled("RaceStages") then
-				-- (The riders are being lined up: start a beat later.)
 				task.delay(0.25, function()
 					stageIntro(data)
 				end)
@@ -6940,19 +6258,16 @@ function Cutscenes.init()
 			racing = false
 		end
 	end)
-	-- Your ultimate.
 	Net.get("TuskFX").OnClientEvent:Connect(function(name, data)
 		if name == "Ultimate" and typeof(data) == "table" and data.Character and data.Character == player.Character and data.Act and enabled("Ultimates") then
 			ultimateCloseUp(data.Character, data.Act)
 		end
 	end)
-	-- The complete Saint's Corpse.
 	Net.get("WorldFX").OnClientEvent:Connect(function(name, data)
 		if name == "CorpseComplete" and typeof(data) == "table" and data.Player == player.UserId and enabled("CorpseComplete") then
 			corpseOrbit()
 		end
 	end)
-	-- Respawning mid-cutscene: just stop it.
 	player.CharacterAdded:Connect(function()
 		Cutscenes.stop()
 	end)
@@ -6961,41 +6276,14 @@ end
 return Cutscenes
 end
 
--- ======================================================================
--- MODULE: DefenseClient
--- ======================================================================
 __modules["DefenseClient"] = function()
---[[
-	DefenseClient  (StarterPlayerScripts.SpinClient.DefenseClient)
 
-	Block and Dash on the client, for every character:
-	  * input: hold F (controller L2) to block, Q (controller R2) to dash,
-	    on-screen buttons on mobile. Intents only: the server decides.
-	  * DASH: when the server grants it, this client moves its own character
-	    (smooth, and it replicates). Everyone sees a dust burst, a wind ring,
-	    body-shaped afterimages in the character's colour, wind streaks, a
-	    landing puff and a dash pose (forward / back / left / right); speed
-	    lines for the dasher. A dash that cancels an attack flashes white.
-	  * PERFECT DODGE: a gold ghost and "PERFECT DODGE", a blue slowed-down
-	    flash and COUNTER READY for the dodger.
-	  * BLOCK: anyone blocking braces into a guard pose (and sags into a weak
-	    guard when the guard bar is low). A curved barrier of glowing tiles in
-	    their character's colour builds in front of them; it shimmers, its
-	    tiles darken, flicker and crack red as the guard bar drains, and it
-	    scatters away on release. A blocked hit makes them recoil, lights the
-	    tile it struck, sends a ripple across the barrier and throws sparks.
-	  * PERFECT BLOCK: gold flash and "PERFECT!" on the defender, the attacker
-	    reels. GUARD BREAK: the shield shatters, "GUARD BREAK" and a stagger.
-	  * the popup words are in the bounty board's style (UI.UITheme): tilted
-	    Bangers with a chunky dark-wood outline. The mobile BLOCK / DASH
-	    buttons are ContextActionService's own.
-]]
 
 local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
-local Shared = nil -- (bundled: modules are inlined)
+local Shared = nil 
 local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Net = __require("Net")
 local VFXLib = __require("VFXLib")
@@ -7014,12 +6302,9 @@ local SHIELD_LIGHT = Color3.fromRGB(210, 235, 255)
 local GOLD = Color3.fromRGB(255, 210, 80)
 
 local Request
-local blocking = {} -- [character] = { Shield, Previous hold }
+local blocking = {} 
 local blockHeld = false
 
----------------------------------------------------------------------------
--- Input
----------------------------------------------------------------------------
 local function moveDirection()
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -7050,9 +6335,6 @@ local function onDashInput(_, state)
 	return Enum.ContextActionResult.Sink
 end
 
----------------------------------------------------------------------------
--- Dash
----------------------------------------------------------------------------
 local function dashPose(root, direction)
 	local look, right = root.CFrame.LookVector, root.CFrame.RightVector
 	local f, r = direction:Dot(look), direction:Dot(right)
@@ -7070,7 +6352,6 @@ local function dashColour(character)
 	return pal and pal.Main or SHIELD_LIGHT, pal and pal.Light or Color3.new(1, 1, 1)
 end
 
--- A see-through copy of the body (every limb), in a colour, fading out.
 local function bodyGhost(character, color, life, startT)
 	if not VFXLib.acquire() then
 		return
@@ -7117,15 +6398,12 @@ local function onDashFX(data)
 	local time = data.Time or 0.21
 	TuskAnimation.play(character, dashPose(root, dir))
 	local feet = root.Position - Vector3.new(0, 2.6, 0)
-	-- Kick-off: a dust burst behind, a wind ring at the feet.
 	VFXLib.burst(feet, { Count = 14, Texture = VFXLib.Textures.Smoke, Color = Color3.fromRGB(215, 190, 150), LightEmission = 0, Speed = 16, Lifetime = 0.6, Spread = 60, Direction = -dir })
 	groundRing(feet + Vector3.new(0, 0.1, 0), 3.2, light, 0.28)
 	VFXLib.sound(sounds.Swing, root, 0.5, 0.8)
 	if data.Cancel then
-		-- Dash-cancelled out of an attack: a sharp white flash.
 		TuskVFX.CreateImpactStar(root.Position, { Size = 2.4, Rays = 6, Color = Color3.new(1, 1, 1), Color2 = color, Duration = 0.1 })
 	end
-	-- Coloured body afterimages along the way, and wind streaks.
 	local steps = 5
 	for i = 0, steps - 1 do
 		task.delay(i * time / steps, function()
@@ -7151,7 +6429,6 @@ local function onDashFX(data)
 			streak:Destroy()
 		end)
 	end
-	-- Landing: a puff where the dash ends.
 	task.delay(time, function()
 		if root.Parent then
 			VFXLib.burst(root.Position - Vector3.new(0, 2.6, 0), { Count = 8, Texture = VFXLib.Textures.Smoke, Color = Color3.fromRGB(215, 190, 150), LightEmission = 0, Speed = 8, Lifetime = 0.5, Spread = 80, Direction = dir })
@@ -7160,7 +6437,6 @@ local function onDashFX(data)
 	if character ~= player.Character then
 		return
 	end
-	-- Our own character: move it ourselves (we own its physics).
 	local speed = data.Speed or 80
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	VFXLib.animate(time, function()
@@ -7179,10 +6455,6 @@ local function onDashFX(data)
 	CameraFX.speedLines(time + 0.15, light)
 end
 
--- Popup words (PERFECT DODGE, COUNTER READY, PERFECT!, GUARD BREAK) in the
--- bounty board's style: Bangers with a chunky dark-wood outline, a soft
--- light-to-shade gradient and a slight comic tilt. Returns the label and a
--- function that fades it (0 = solid, 1 = gone).
 local function popupLabel(parent, text, color)
 	local label = Instance.new("TextLabel")
 	label.BackgroundTransparency = 1
@@ -7209,8 +6481,6 @@ local function popupLabel(parent, text, color)
 	end
 end
 
--- PERFECT DODGE: a gold ghost left where the attack landed, the word over
--- their head; for the dodger a flash of slowed-down blue and COUNTER READY.
 local function floatingText(character, text, color)
 	local head = character and character:FindFirstChild("Head")
 	if not head then
@@ -7255,11 +6525,6 @@ local function onPerfectDodge(data)
 	end
 end
 
----------------------------------------------------------------------------
--- Block visuals
----------------------------------------------------------------------------
--- A curved barrier of glowing tiles (5 across, 4 high) in front of the body,
--- in the character's colour. Each tile: { Part, Offset, Col, Row }.
 local COLS, ROWS = 5, 4
 local TILE_W, TILE_H, GAP = 0.78, 0.9, 0.08
 local CRACK = Color3.fromRGB(255, 80, 70)
@@ -7280,7 +6545,6 @@ local function makeShield(character)
 		for row = 1, ROWS do
 			local x = (col - (COLS + 1) / 2)
 			local y = (row - (ROWS + 1) / 2)
-			-- Curve round the body: outer columns angle back.
 			local yaw = -x * 0.32
 			local offset = CFrame.new(0, 0.3 + y * (TILE_H + GAP), 0) * CFrame.Angles(0, yaw, 0) * CFrame.new(0, 0, -2.3)
 			local p = VFXLib.part({ Material = Enum.Material.ForceField, Color = color, Size = Vector3.new(TILE_W, TILE_H, 0.12), Transparency = 0.1 })
@@ -7288,7 +6552,6 @@ local function makeShield(character)
 			table.insert(tiles, { Part = p, Offset = offset, Col = col, Row = row, Seed = math.random() * 10, Flash = 0 })
 		end
 	end
-	-- A brighter rim along the top and bottom edges.
 	local rims = {}
 	for _, y in ipairs({ -1, 1 }) do
 		for col = 1, COLS do
@@ -7305,16 +6568,13 @@ end
 local function placeShield(entry, root, t)
 	local maxMeter = (TuskConfig.Defense and TuskConfig.Defense.MaxMeter) or 100
 	local k = math.clamp((entry.Character:GetAttribute("BlockMeter") or maxMeter) / maxMeter, 0, 1)
-	-- It builds in from the middle over the first moment.
 	local build = math.clamp((t - entry.Born) / 0.16, 0, 1)
-	local ripple = entry.Ripple -- { At = time, Col, Row }
+	local ripple = entry.Ripple 
 	for i, tile in ipairs(entry.Tiles) do
 		local p = tile.Part
-		-- How "broken" this tile is: as the guard drains, tiles fail from the edges in.
 		local edge = math.abs(tile.Col - (COLS + 1) / 2) / ((COLS - 1) / 2) * 0.5 + (tile.Row == 1 and 0.3 or 0)
 		local broken = math.clamp((1 - k) * 1.6 - (1 - edge) * 0.7, 0, 1)
 		local gone = broken > 0.85 and (math.floor(t * 10 + tile.Seed) % 3 == 0)
-		-- Ripple from a blocked hit travels across the tiles.
 		local wave = 0
 		if ripple then
 			local dist = math.sqrt((tile.Col - ripple.Col) ^ 2 + (tile.Row - ripple.Row) ^ 2)
@@ -7330,7 +6590,6 @@ local function placeShield(entry, root, t)
 		p.Transparency = gone and 1 or math.clamp(shimmer + broken * 0.35 - tile.Flash * 0.3, 0, 0.9)
 		local color = entry.Color:Lerp(CRACK, broken)
 		p.Color = color:Lerp(Color3.new(1, 1, 1), math.max(tile.Flash, wave * 0.6))
-		-- A cracked tile jitters.
 		if broken > 0.5 then
 			p.CFrame = p.CFrame * CFrame.new((math.random() - 0.5) * 0.06, (math.random() - 0.5) * 0.06, 0)
 		end
@@ -7340,7 +6599,6 @@ local function placeShield(entry, root, t)
 		rim.Part.Size = Vector3.new((TILE_W + GAP) * build, 0.08, 0.14)
 		rim.Part.Color = entry.Color:Lerp(CRACK, 1 - k):Lerp(Color3.new(1, 1, 1), 0.4)
 	end
-	-- Low guard: sag into a weak, shaky stance (and back up when it refills).
 	local weak = k < 0.35
 	if weak ~= entry.Weak then
 		entry.Weak = weak
@@ -7362,7 +6620,6 @@ local function startBlock(character)
 	return entry
 end
 
--- Release: the tiles scatter outward and fade.
 local function scatterTiles(entry, speed, life, color)
 	local root = entry.Character:FindFirstChild("HumanoidRootPart")
 	local center = root and (root.CFrame * CFrame.new(0, 0.3, -2)).Position
@@ -7400,12 +6657,10 @@ local function stopBlock(character, entry)
 	end
 	TuskAnimation.stopHold(character, entry.Weak and "BlockWeak" or "BlockPose")
 	if entry.Previous and entry.Previous ~= "BlockPose" and entry.Previous ~= "BlockWeak" and character.Parent then
-		TuskAnimation.hold(character, entry.Previous) -- back to the character's stance
+		TuskAnimation.hold(character, entry.Previous) 
 	end
 end
 
--- A hit lands on someone's block: they recoil, the struck tile lights up,
--- a ripple runs across the barrier and sparks fly off it.
 local function onBlockedHit(data)
 	local victim = data.Victim
 	local entry = victim and blocking[victim]
@@ -7416,7 +6671,6 @@ local function onBlockedHit(data)
 	TuskAnimation.play(victim, (entry and entry.Weak) and "BlockHitWeak" or "BlockHit")
 	local at = data.Position or (root.CFrame * CFrame.new(0, 0.3, -2.3)).Position
 	if entry then
-		-- The tile nearest the impact.
 		local best, bestD
 		for _, tile in ipairs(entry.Tiles) do
 			local d = (tile.Part.Position - at).Magnitude
@@ -7440,7 +6694,6 @@ local function onBlockedHit(data)
 	end
 end
 
--- Who's blocking: start / stop their barrier.
 local function stepBlocks()
 	local t = os.clock()
 	local seen = {}
@@ -7520,12 +6773,10 @@ local function onGuardBreak(data)
 	TuskAnimation.play(victim, "GuardBreak")
 	local entry = blocking[victim]
 	if entry and not entry.Shattered then
-		-- The barrier's tiles shatter and fly.
 		entry.Shattered = true
 		scatterTiles(entry, 14, 0.7, Color3.fromRGB(255, 120, 100))
 	end
 	local pos = (root.CFrame * CFrame.new(0, 0.5, -1.8)).Position
-	-- The shield shatters into blue shards.
 	VFXLib.burst(pos, { Count = 30, Color = SHIELD, Speed = 35, Lifetime = 0.6, Acceleration = Vector3.new(0, -40, 0) })
 	VFXLib.burst(pos, { Count = 10, Color = SHIELD_LIGHT, Speed = 12, Lifetime = 0.25, Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.4), NumberSequenceKeypoint.new(1, 0) }) })
 	popText(root.Position, "GUARD BREAK", Color3.fromRGB(255, 90, 80))
@@ -7535,7 +6786,6 @@ local function onGuardBreak(data)
 	end
 end
 
----------------------------------------------------------------------------
 function DefenseClient.init()
 	Request = Net.get("TuskRequest")
 	local keys = TuskConfig.Keys
@@ -7586,30 +6836,14 @@ end
 return DefenseClient
 end
 
--- ======================================================================
--- MODULE: DevilsPalmClient
--- ======================================================================
 __modules["DevilsPalmClient"] = function()
---[[
-	DevilsPalmClient  (StarterPlayerScripts.SpinClient.DevilsPalmClient)
 
-	THE DEVIL'S PALM, on screen (server: DevilsPalmService, WorldFX
-	"DevilsPalm"):
-	  * a title card when it opens ("THE DEVIL'S PALM HAS APPEARED") and a
-	    tall column of swirling violet dust over it, so it can be found from
-	    far away
-	  * inside: the world tints violet and dusty
-	  * falling rocks: a red warning circle, then a boulder drops and bursts
-	  * THE TRIAL: "THE TRIAL 7 / 15" at the bottom of the screen
-	  * AWAKENED: a short orbit round you (TuskConfig.Cutscenes.DevilsPalm),
-	    a title card, and a violet glow; everyone near hears about it
-]]
 
 local Players = game:GetService("Players")
 local Lighting = game:GetService("Lighting")
 local RunService = game:GetService("RunService")
 
-local Shared = nil -- (bundled: modules are inlined)
+local Shared = nil 
 local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Net = __require("Net")
 local VFXLib = __require("VFXLib")
@@ -7626,7 +6860,7 @@ local DUST = Color3.fromRGB(150, 110, 170)
 local ROCK = Color3.fromRGB(110, 86, 68)
 local RED = Color3.fromRGB(230, 60, 50)
 
-local current -- { Position, Radius, Column = {parts}, Tint }
+local current 
 local gui, trialLabel
 
 local function myRoot()
@@ -7660,7 +6894,6 @@ local function label(adornee, text, color, duration, size)
 	end)
 end
 
--- A tall column of swirling dust over the Palm.
 local function makeColumn(at, lasts)
 	local parts = {}
 	for k = 1, 8 do
@@ -7777,7 +7010,6 @@ local function onWorld(kind, data)
 	end
 end
 
--- Inside: a violet, dusty tint; and a glint round anyone awakened.
 local tint
 local nextGlint = 0
 local function step()
@@ -7827,32 +7059,14 @@ end
 return DevilsPalmClient
 end
 
--- ======================================================================
--- MODULE: EmoteClient
--- ======================================================================
 __modules["EmoteClient"] = function()
---[[
-	EmoteClient  (StarterPlayerScripts.SpinClient.UI.EmoteClient)
 
-	THE JOJO POSE EMOTE WHEEL (server: EmoteService, remote "Emote";
-	the poses: TuskConfig.Emotes.List, TuskAnimation "Pose..." / "KarsRise").
-	  * hold B (or tap POSES at the top right; ButtonSelect on a gamepad):
-	    a wheel of 8 poses: JOTARO, JOSUKE (PART 4), JOSUKE (PART 8), JOSEPH,
-	    KARS RISES, GIORNO, DIO, PUCCI. Point at one and let go (or click /
-	    tap it)
-	  * the pose plays on your character for everyone: a snap into the pose
-	    with an overshoot. KARS RISES is the whole clip: face down on the
-	    ground, pushing up, kneeling, standing tall, head back
-	  * ゴゴゴゴ letters float round whoever is posing, and their line shows
-	    over their head ("YARE YARE DAZE")
-	  * moving, jumping or attacking ends it (their old stance comes back)
-]]
 
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
 
-local Shared = nil -- (bundled: modules are inlined)
+local Shared = nil 
 local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Net = __require("Net")
 local UITheme = __require("UITheme")
@@ -7871,7 +7085,7 @@ local gui, wheel, centerName, centerLine, button
 local slots = {}
 local hovered
 local wheelOpen = false
-local posing = {} -- [character] = { Entry, Prev, Start, Letters, Root }
+local posing = {} 
 
 local function entryOf(id)
 	for _, e in ipairs(cfg.List or {}) do
@@ -7882,9 +7096,6 @@ local function entryOf(id)
 	return nil
 end
 
----------------------------------------------------------------------------
--- Posing (on every client, for every character)
----------------------------------------------------------------------------
 local function stopPose(character)
 	local p = posing[character]
 	if not p then
@@ -7986,7 +7197,6 @@ local function stepPoses()
 		if not character.Parent or not root.Parent then
 			stopPose(character)
 		else
-			-- The letters fade in (after the rise for Kars) and throb.
 			local since = t - p.Start
 			local delay = p.Entry.Rise and 3.4 or 0.2
 			local show = math.clamp((since - delay) / 0.5, 0, 1)
@@ -7995,7 +7205,6 @@ local function stepPoses()
 				l.Label.TextStrokeTransparency = 1 - show
 				l.Label.Position = UDim2.new(l.Base[1], 0, l.Base[2], math.sin(t * 3 + k) * 6)
 			end
-			-- Moving or jumping ends it (after a moment, so the pose can start).
 			local v = root.AssemblyLinearVelocity
 			if since > 0.4 and (Vector3.new(v.X, 0, v.Z).Magnitude > 2.5 or v.Y > 6) then
 				stopPose(character)
@@ -8004,9 +7213,6 @@ local function stepPoses()
 	end
 end
 
----------------------------------------------------------------------------
--- The wheel
----------------------------------------------------------------------------
 local function setHover(i)
 	hovered = i
 	for k, s in ipairs(slots) do
@@ -8061,7 +7267,6 @@ local function buildWheel()
 	end
 end
 
--- Hold B: point with the mouse; let go to pose.
 local function stepWheel()
 	if not wheelOpen or not UserInputService.KeyboardEnabled then
 		return
@@ -8090,7 +7295,6 @@ function EmoteClient.init()
 	end
 	Remote = Net.get("Emote")
 	gui = UITheme.new("ScreenGui", { Name = "SpinPoses", ResetOnSpawn = false, DisplayOrder = 11 }, player:WaitForChild("PlayerGui"))
-	-- Top right, under OUTFITS, VFX and RAID.
 	button = UITheme.button(gui, "POSES (B)", Color3.fromRGB(110, 50, 150), { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 120), Size = UDim2.fromOffset(130, 30), ZIndex = 30 })
 	button.MouseButton1Click:Connect(function()
 		openWheel(not wheelOpen)
@@ -8118,7 +7322,6 @@ function EmoteClient.init()
 			startPose(data.Character, data.Id)
 		end
 	end)
-	-- Any move (M1, ability, ultimate) by someone posing ends their pose.
 	Net.get("TuskFX").OnClientEvent:Connect(function(_, data)
 		if typeof(data) == "table" and typeof(data.Character) == "Instance" and posing[data.Character] then
 			stopPose(data.Character)
@@ -8133,18 +7336,8 @@ end
 return EmoteClient
 end
 
--- ======================================================================
--- MODULE: Fighters
--- ======================================================================
 __modules["Fighters"] = function()
---[[
-	Fighters  (StarterPlayerScripts.SpinClient.Fighters)
 
-	Everyone who can use a Stand: the players plus the Stand-user NPCs
-	(StandBots, tagged "SpinFighter" on the server). Returned in the same
-	shape as Players:GetPlayers() ({ Character = model }), so visual code
-	that loops over players draws the NPCs' Stands and effects too.
-]]
 
 local Players = game:GetService("Players")
 local CollectionService = game:GetService("CollectionService")
@@ -8168,21 +7361,12 @@ end
 return Fighters
 end
 
--- ======================================================================
--- MODULE: HitFX
--- ======================================================================
 __modules["HitFX"] = function()
---[[
-	HitFX  (StarterPlayerScripts.SpinClient.HitFX)
-	Feedback for every hit in the game (any character):
-	  * victim flash (white, or blue when blocked) + camera shake for the victim
-	  * floating damage numbers for the attacker
-	Driven by the shared "Hit" / "Damage" events from CombatAdapter.
-]]
+
 
 local Players = game:GetService("Players")
 
-local Shared = nil -- (bundled: modules are inlined)
+local Shared = nil 
 local Net = __require("Net")
 local VFXLib = __require("VFXLib")
 local CameraFX = __require("CameraFX")
@@ -8214,7 +7398,6 @@ local function onHit(data)
 	end, function()
 		highlight:Destroy()
 	end)
-	-- Starburst coloured by who landed it: cyan for Johnny, green for Gyro, blue for Diego, bamboo green for Pork Pie Hat Kid.
 	local source = tostring(data.Source or "")
 	local starColor = Color3.fromRGB(90, 230, 255)
 	if source:sub(1, 4) == "Gyro" then
@@ -8289,7 +7472,6 @@ local function onHit(data)
 	end
 	if data.Position and not data.Blocked then
 		TuskVFX.CreateImpactStar(data.Position, { Size = 2.2 + (data.Level or 1) * 0.9, Rays = 6 + (data.Level or 1), Color = starColor, Color2 = Color3.new(1, 1, 1), Duration = 0.18 + (data.Level or 1) * 0.03 })
-		-- Sparks thrown away from the attacker, a quick shock ring, a white pop.
 		local away
 		local attacker = data.AttackerId and Players:GetPlayerByUserId(data.AttackerId)
 		local ar = attacker and attacker.Character and attacker.Character:FindFirstChild("HumanoidRootPart")
@@ -8301,7 +7483,6 @@ local function onHit(data)
 		VFXLib.burst(data.Position, { Count = 4, Color = Color3.new(1, 1, 1), Speed = 6, Lifetime = 0.12, Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.6), NumberSequenceKeypoint.new(1, 0) }) })
 		local look = workspace.CurrentCamera and workspace.CurrentCamera.CFrame.Position or data.Position + Vector3.new(0, 0, 1)
 		TuskVFX.CreateRotationalShockwave(CFrame.lookAt(data.Position, look) * CFrame.Angles(math.pi / 2, 0, 0), { Radius = 2.6, Layers = 1, Color = starColor, Color2 = Color3.new(1, 1, 1), Particles = 0, Width = 0.12, Duration = 0.18 })
-		-- Your own hits kick the camera a little.
 		if data.AttackerId == localPlayer.UserId then
 			CameraFX.shake(0.12 + (data.Level or 1) * 0.05, 0.12)
 		end
@@ -8317,7 +7498,6 @@ local function onHit(data)
 	end
 end
 
--- Floating damage number, only for the attacker.
 local function onDamage(data)
 	local carrier = VFXLib.anchor(CFrame.new(data.Position + Vector3.new(math.random() - 0.5, 2, math.random() - 0.5)), 1.2)
 	local billboard = Instance.new("BillboardGui")
@@ -8338,7 +7518,6 @@ local function onDamage(data)
 	label.Parent = billboard
 	local start = carrier.Position
 	local drift = Vector3.new((math.random() - 0.5) * 2, 0, (math.random() - 0.5) * 2)
-	-- Bigger hits get bigger, redder numbers.
 	local amount = tonumber(data.Amount) or 0
 	local big = math.clamp((amount - 4) / 10, 0, 1)
 	if not data.Blocked and not data.Perfect then
@@ -8367,36 +7546,12 @@ end
 return HitFX
 end
 
--- ======================================================================
--- MODULE: HorseModel
--- ======================================================================
 __modules["HorseModel"] = function()
---[[
-	HorseModel  (ReplicatedStorage.SpinShared.HorseModel)
 
-	A blocky racehorse for the Steel Ball Run, built from parts (no uploads):
-	a long body, an arched neck with a mane, a head with a white blaze, ears
-	and a dark muzzle, a swishing tail, four legs with white socks and
-	hooves, and full tack: a red saddle blanket, a brown saddle with a horn,
-	stirrups and reins.
-
-	HorseModel.build(coat, mane, opts) -> model (PrimaryPart "Body", facing
-	-Z, body centre at the origin, hooves 3.85 studs below it, the top of
-	the saddle SaddleTop above it). opts (all optional):
-	  Width     body width (default 1.9: slim, so a rider's legs go round it)
-	  Blanket   saddle blanket colour      Saddle  saddle / tack colour
-	  Material  coat material (e.g. Metal for the Golden Steed)
-	  Socks     sock colour (false: no socks)
-	The server builds race and ride horses; the shop builds a preview. Every limb is
-	joined to the body with a Weld; clients animate the gallop by changing
-	those welds' C0 (RaceClient). Each animated part carries attributes:
-	  Joint (Vector3, where it pivots on the body) and Drop (studs from the
-	  pivot down to the part's centre).
-]]
 
 local HorseModel = {}
-HorseModel.HoofDepth = 3.85 -- studs from the body centre down to the ground
-HorseModel.SaddleTop = 1.37 -- studs from the body centre up to the top of the saddle
+HorseModel.HoofDepth = 3.85 
+HorseModel.SaddleTop = 1.37 
 
 local function part(model, name, size, color, material)
 	local p = Instance.new("Part")
@@ -8428,7 +7583,6 @@ local function weld(model, parent, name, size, color, cf, material)
 	return p, w
 end
 
--- A part that swings round a joint on the body (legs, tail, neck).
 local function jointed(model, body, name, size, color, joint, drop, angle)
 	local p, w = weld(model, body, name, size, color, CFrame.new(joint) * CFrame.Angles(angle or 0, 0, 0) * CFrame.new(0, -drop, 0))
 	p:SetAttribute("Joint", joint)
@@ -8442,7 +7596,7 @@ function HorseModel.build(coat, mane, opts)
 	coat = coat or Color3.fromRGB(120, 76, 44)
 	mane = mane or Color3.fromRGB(40, 26, 18)
 	local W = opts.Width or 1.9
-	local k = W / 2.2 -- how much narrower than the old 2.2-wide body
+	local k = W / 2.2 
 	local shade = coat:Lerp(Color3.new(0, 0, 0), 0.2)
 	local white = opts.SockColor or (typeof(opts.Socks) == "Color3" and opts.Socks) or Color3.fromRGB(240, 238, 232)
 	local sockStyle = opts.SockStyle or (opts.Socks == false and "None" or "Two")
@@ -8459,7 +7613,6 @@ function HorseModel.build(coat, mane, opts)
 	local body = part(model, "Body", Vector3.new(W, 2.0, 5.0), coat, coatMaterial)
 	body.CFrame = CFrame.new()
 	model.PrimaryPart = body
-	-- Rounded barrel: chest and rump blocks, a belly.
 	weld(model, body, "Chest", Vector3.new(W + 0.1, 2.1, 1.2), coat, CFrame.new(0, 0.05, -2.3))
 	weld(model, body, "Rump", Vector3.new(W + 0.1, 2.1, 1.3), coat, CFrame.new(0, 0.12, 2.2))
 	weld(model, body, "Belly", Vector3.new(W - 0.3, 0.4, 3.8), shade, CFrame.new(0, -1.05, 0))
@@ -8471,12 +7624,10 @@ function HorseModel.build(coat, mane, opts)
 		end
 	end
 
-	-- Neck (arched forward), mane along its top, head.
 	local neck = jointed(model, body, "Neck", Vector3.new(1.1, 2.6, 1.3), coat, Vector3.new(0, 0.6, -2.6), -1.1, -0.55)
 	weld(model, neck, "Mane", Vector3.new(0.35, 2.6, 0.5), mane, CFrame.new(0, 0.05, 0.6))
 	local head = weld(model, neck, "Head", Vector3.new(1.0, 1.0, 2.1), coat, CFrame.new(0, 1.35, -0.75) * CFrame.Angles(-0.35, 0, 0))
 	weld(model, head, "Muzzle", Vector3.new(0.92, 0.75, 0.6), shade, CFrame.new(0, -0.12, -1.2))
-	-- Face marking.
 	local faceWhite = Color3.fromRGB(240, 238, 232)
 	if marking == "Blaze" then
 		weld(model, head, "Blaze", Vector3.new(0.3, 0.06, 1.6), faceWhite, CFrame.new(0, 0.52, -0.3))
@@ -8493,16 +7644,13 @@ function HorseModel.build(coat, mane, opts)
 		weld(model, head, "Ear", Vector3.new(0.2, 0.5, 0.22), coat, CFrame.new(side * 0.32, 0.72, 0.75) * CFrame.Angles(0, 0, side * -0.2))
 		weld(model, head, "Eye", Vector3.new(0.06, 0.16, 0.16), Color3.fromRGB(20, 16, 14), CFrame.new(side * 0.51, 0.18, -0.1))
 		weld(model, head, "Nostril", Vector3.new(0.06, 0.12, 0.12), Color3.fromRGB(30, 22, 18), CFrame.new(side * 0.47, -0.2, -1.42))
-		-- Bridle straps.
 		weld(model, head, "Bridle", Vector3.new(0.04, 0.9, 0.08), leather, CFrame.new(side * 0.52, 0.1, 0.1), leatherMaterial)
 	end
 	weld(model, head, "Noseband", Vector3.new(1.0, 0.1, 0.1), leather, CFrame.new(0, -0.05, -0.85), leatherMaterial)
 
-	-- Tail.
 	local tail = jointed(model, body, "Tail", Vector3.new(0.5, 2.3, 0.5), mane, Vector3.new(0, 0.7, 2.85), 1.1, -0.55)
 	weld(model, tail, "TailTip", Vector3.new(0.6, 0.6, 0.6), mane, CFrame.new(0, -1.2, 0.05))
 
-	-- Legs: thigh-to-hoof, socks by style, hooves.
 	local socksOn = {
 		None = {},
 		Two = { LegFL = true, LegBR = true },
@@ -8526,7 +7674,6 @@ function HorseModel.build(coat, mane, opts)
 		weld(model, leg, "Hoof", Vector3.new(0.62, 0.32, 0.7), hoof, CFrame.new(0, -1.5, -0.04))
 	end
 
-	-- Tack: blanket, saddle with a horn, stirrups, reins.
 	weld(model, body, "Blanket", Vector3.new(W + 0.2, 0.14, 2.3), blanket, CFrame.new(0, 1.04, -0.1))
 	weld(model, body, "BlanketEdge", Vector3.new(W + 0.3, 0.6, 0.1), blanket:Lerp(Color3.new(1, 1, 1), 0.2), CFrame.new(0, 0.8, -1.25))
 	for _, side in ipairs({ -1, 1 }) do
@@ -8543,10 +7690,6 @@ function HorseModel.build(coat, mane, opts)
 	return model
 end
 
--- The horse a stable selection describes (used by the server and the shop's
--- preview, so they always match). cat = TuskConfig.Horses; sel = { Coat,
--- Mane, Blanket, Saddle, Marking, Socks }.
--- Returns coat colour, mane colour, opts for HorseModel.build.
 local function pick(list, id)
 	for _, item in ipairs(list or {}) do
 		if item.Id == id then
@@ -8556,8 +7699,6 @@ local function pick(list, id)
 	return (list or {})[1]
 end
 
--- A player's stable selection, from their attributes (HorseCoat, HorseMane,
--- HorseBlanket, HorseSaddle, HorseMarking, HorseSocks).
 function HorseModel.selectionOf(player)
 	return {
 		Coat = player and player:GetAttribute("HorseCoat"),
@@ -8593,38 +7734,12 @@ end
 return HorseModel
 end
 
--- ======================================================================
--- MODULE: JohnnyArmCutscene
--- ======================================================================
 __modules["JohnnyArmCutscene"] = function()
---[[
-	JohnnyArmCutscene  (StarterPlayerScripts.SpinClient.JohnnyArmCutscene)
 
-	TUSK ACT 1: FIRST APPEARANCE. When YOU, playing Johnny, pick up the
-	Saint's Corpse LEFT ARM, a cutscene follows the user's anime clip shot
-	for shot (13.4 s, skippable; TuskConfig.Cutscenes.JohnnyArm). Johnny sits
-	on the ground (his legs out in front, his left forearm across his lap),
-	and a SMALL Tusk (forearm-sized, as in the anime: the real Tusk Act 1
-	model, built small just for this) is animated by hand:
-	  1. close above his forearm, a green glow behind: light slices along it
-	     and Tusk climbs up OUT OF HIS ARM, legs kicking (the heart feet),
-	     ears and arms flapping, face up to us
-	  2. from Johnny's eyes: Tusk floating over his lap, wobbling and
-	     drifting closer, a burst of teal light behind it
-	  3. over Tusk's back (right up at his face): Johnny's eyes go wide
-	  4. close: Tusk turns and pokes its golden nail at his cheek; he winces,
-	     eyes squeezed shut, sweating
-	  5. Tusk's face, close, in a pink haze, its head tilting:
-	     "TUSK ACT 1 · FIRST APPEARANCE"
-	Johnny's own animations: TuskAnimation "JohnnyFirstTusk" (sit, look
-	up, shock, wince). His normal Stand is hidden while it plays. Everything
-	it adds is local to you and removed when it ends or is skipped. It won't
-	replay within 20 s.
-]]
 
 local Players = game:GetService("Players")
 
-local Shared = nil -- (bundled: modules are inlined)
+local Shared = nil 
 local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Registry = __require("TuskActRegistry")
 local Net = __require("Net")
@@ -8637,16 +7752,15 @@ local Cutscenes = __require("Cutscenes")
 
 local JohnnyArmCutscene = {}
 local player = Players.LocalPlayer
-local last -- os.clock() of the last one (nil: never)
+local last 
 
 local TEAL = Color3.fromRGB(80, 230, 210)
 local GREEN = Color3.fromRGB(60, 210, 120)
 local PINK = Color3.fromRGB(255, 150, 210)
 local PURPLE = Color3.fromRGB(150, 90, 220)
 
--- Shot lengths (the clip's 4.0 / 5.4 / 4.6 / 2.6 / 3.7 s, tightened).
 local T = { 3.0, 3.2, 2.8, 1.8, 2.6 }
-local TUSK_SCALE = 0.4 -- about forearm-sized, as in the anime
+local TUSK_SCALE = 0.4 
 
 local function newPart(holder, name, size, color, material, transparency)
 	local p = Instance.new("Part")
@@ -8681,7 +7795,6 @@ local function weldOn(parent, holder, name, size, color, cf, material, ellipse)
 	return p
 end
 
--- Light slicing along his forearm as Tusk tears out of it.
 local function armSlices(arm, time)
 	local nextAt = 0
 	VFXLib.animate(time, function()
@@ -8704,7 +7817,6 @@ local function armSlices(arm, time)
 	end)
 end
 
--- A soft glow of colour (puffs) round a point, for the backgrounds.
 local function haze(getAt, color, count, spread, time, size)
 	for _ = 1, count do
 		local off = Vector3.new((math.random() - 0.5) * spread, (math.random() - 0.5) * spread * 0.5, (math.random() - 0.5) * spread)
@@ -8720,7 +7832,6 @@ local function haze(getAt, color, count, spread, time, size)
 	end
 end
 
--- A burst of teal light behind something (a glowing disc and rays).
 local function lightBurst(getAt, getFace, time)
 	local disc = newPart(VFXLib.Folder, "Burst", Vector3.new(0.05, 3, 3), TEAL, Enum.Material.Neon, 1)
 	disc.Shape = Enum.PartType.Cylinder
@@ -8748,8 +7859,6 @@ local function lightBurst(getAt, getFace, time)
 	end)
 end
 
--- Johnny's face: wide teal eyes and an open mouth, or (wincing) eyes
--- squeezed shut; sweat running down.
 local function shockFace(character)
 	local head = character:FindFirstChild("Head")
 	if not head then
@@ -8764,7 +7873,6 @@ local function shockFace(character)
 		table.insert(open, weldOn(head, holder, "EyeWhite", Vector3.new(0.24, 0.22, 0.04) * s, Color3.new(1, 1, 1), CFrame.new(side * 0.21 * s, 0.08 * s, f), nil, true))
 		table.insert(open, weldOn(head, holder, "Iris", Vector3.new(0.1, 0.1, 0.045) * s, Color3.fromRGB(70, 220, 210), CFrame.new(side * 0.21 * s, 0.08 * s, f - 0.006 * s), Enum.Material.Neon, true))
 		table.insert(open, weldOn(head, holder, "Pupil", Vector3.new(0.035, 0.035, 0.05) * s, Color3.fromRGB(10, 20, 30), CFrame.new(side * 0.21 * s, 0.08 * s, f - 0.01 * s), nil, true))
-		-- Squeezed shut: two creased lines.
 		for k = -1, 1, 2 do
 			local line = weldOn(head, holder, "Shut", Vector3.new(0.2, 0.025, 0.04) * s, Color3.fromRGB(30, 26, 34), CFrame.new(side * 0.21 * s, 0.08 * s + k * 0.02 * s, f - 0.004 * s) * CFrame.Angles(0, 0, side * k * 0.25))
 			line.Transparency = 1
@@ -8805,8 +7913,6 @@ local function shockFace(character)
 	return ctl
 end
 
--- The small Tusk for the cutscene: the real Act 1 model, built small, posed
--- and animated here (ears, arms, legs, head) every frame.
 local function makeTusk()
 	local ok, model, rig = pcall(TuskStandModels.build, 1, TUSK_SCALE)
 	if not ok or not model then
@@ -8828,7 +7934,6 @@ local function makeTusk()
 	end
 	model.Parent = VFXLib.Folder
 	local tusk = { Model = model, Rig = rig or { Joints = {} }, Body = body }
-	-- mood: how wildly it moves (1 = climbing out, 0 = calm).
 	function tusk.pose(cf, mood, headTurn)
 		model:PivotTo(cf)
 		local t = os.clock()
@@ -8846,7 +7951,6 @@ local function makeTusk()
 		for i = 1, 4 do
 			local leg = j["Leg" .. i]
 			if leg then
-				-- Kicking (the little heart feet), faster while it struggles out.
 				local kick = math.sin(t * (6 + 12 * mood) + i * 1.6) * (0.3 + 0.6 * mood)
 				leg.Weld.C0 = leg.Base * CFrame.Angles(kick, 0, math.sin(t * 3 + i) * 0.12) * (leg.Offset or CFrame.new())
 			end
@@ -8858,7 +7962,6 @@ local function makeTusk()
 	return tusk
 end
 
--- Hide (or show again) the real Stand on this screen.
 local function hideRealStand(character, hidden)
 	local stand = TuskStand.get(character)
 	if stand and stand.Model then
@@ -8870,8 +7973,6 @@ local function hideRealStand(character, hidden)
 	end
 end
 
--- The colour, shot by shot: dark with green, bright teal, violet, violet,
--- pink haze.
 local GRADES = {
 	{ Tint = Color3.fromRGB(150, 220, 190), Brightness = -0.12, Saturation = 0.15, Contrast = 0.2 },
 	{ Tint = Color3.fromRGB(170, 255, 240), Brightness = 0.05, Saturation = 0.3, Contrast = 0.15 },
@@ -8917,38 +8018,32 @@ function JohnnyArmCutscene.play(character)
 	local function cheekAt()
 		return (head.CFrame * CFrame.new(-head.Size.X * 0.45, -0.1, -head.Size.Z * 0.35)).Position
 	end
-	local t0 -- (set when it starts)
+	local t0 
 	local function now()
 		return t0 and os.clock() - t0 or 0
 	end
-	-- Where Tusk is, shot by shot (each shot cuts, as the anime does).
 	local function tuskCF()
 		local t = now()
 		if t < starts[2] then
-			-- 1. Climbing up out of his forearm, face up to the camera.
 			local k = math.clamp((t - 0.3) / 1.9, 0, 1)
 			local e = 1 - (1 - k) * (1 - k)
 			local base = armAt() + up * (-0.25 + 0.95 * e)
 			local cam = armAt() + fwd() * 1.0 + up * 2.4
 			return CFrame.lookAt(base, cam) * CFrame.Angles(0, 0, math.sin(t * 9) * 0.12 * (1 - e)), 1 - 0.6 * e, 0
 		elseif t < starts[3] then
-			-- 2. Floating over his lap, drifting closer, wobbling.
 			local k = (t - starts[2]) / T[2]
 			local p = chestAt() + fwd() * (1.5 - 0.35 * k) + up * (0.15 + math.sin(t * 2.4) * 0.08)
 			return CFrame.lookAt(p, headAt()) * CFrame.Angles(0, 0, math.sin(t * 1.8) * 0.15), 0.25, 0
 		elseif t < starts[4] then
-			-- 3. Right up at his face.
 			local p = headAt() + fwd() * 1.05 - up * 0.45 + Vector3.new(0, math.sin(t * 2.2) * 0.05, 0)
 			return CFrame.lookAt(p, headAt()), 0.2, 0
 		elseif t < starts[5] then
-			-- 4. By his cheek, poking its nail at it (two little jabs).
 			local k = (t - starts[4]) / T[4]
 			local jab = math.max(0, math.sin(k * math.pi * 4)) * 0.18
 			local away = (headAt() + fwd() * 0.75 - right() * 0.45)
 			local p = away:Lerp(cheekAt(), 0.35 + jab)
 			return CFrame.lookAt(p, cheekAt()), 0.35, 0
 		end
-		-- 5. In front of his face, head tilting.
 		local p = headAt() + fwd() * 1.6 - up * 0.2
 		return CFrame.lookAt(p, headAt()) * CFrame.Angles(0, 0, math.sin(now() * 1.4) * 0.18), 0.15, math.sin(now() * 1.1) * 0.25
 	end
@@ -8958,19 +8053,16 @@ function JohnnyArmCutscene.play(character)
 		return cf.Position
 	end
 	local shots = {
-		-- 1. Close above his forearm.
 		{ From = function()
 			return root.Parent and CFrame.lookAt(armAt() + fwd() * 1.1 + up * 2.3 - right() * 0.2, armAt() + fwd() * 0.15 + up * 0.1) or nil
 		end, To = function()
 			return root.Parent and CFrame.lookAt(armAt() + fwd() * 1.0 + up * 2.4 - right() * 0.15, armAt() + fwd() * 0.1 + up * 0.5) or nil
 		end, Time = T[1], FOV = { 44, 42 } },
-		-- 2. From his eyes, down at Tusk over his lap.
 		{ From = function()
 			return root.Parent and CFrame.lookAt(headAt() + fwd() * 0.2, tuskAt()) or nil
 		end, To = function()
 			return root.Parent and CFrame.lookAt(headAt() + fwd() * 0.35 - up * 0.05, tuskAt()) or nil
 		end, Time = T[2], FOV = { 50, 46 } },
-		-- 3. Over Tusk's back at his face.
 		{ From = function()
 			local p = tuskAt()
 			return root.Parent and CFrame.lookAt(p + (p - headAt()).Unit * 1.3 + up * 0.55 + right() * 0.55, headAt() - right() * 0.15) or nil
@@ -8978,7 +8070,6 @@ function JohnnyArmCutscene.play(character)
 			local p = tuskAt()
 			return root.Parent and CFrame.lookAt(p + (p - headAt()).Unit * 1.15 + up * 0.5 + right() * 0.5, headAt() - right() * 0.15) or nil
 		end, Time = T[3], FOV = { 46, 44 }, Linear = true },
-		-- 4. Close: the nail at his cheek.
 		{ From = function()
 			local mid = tuskAt():Lerp(cheekAt(), 0.5)
 			return root.Parent and CFrame.lookAt(headAt() + fwd() * 2.0 - right() * 1.5 + up * 0.15, mid + right() * 0.5) or nil
@@ -8986,7 +8077,6 @@ function JohnnyArmCutscene.play(character)
 			local mid = tuskAt():Lerp(cheekAt(), 0.5)
 			return root.Parent and CFrame.lookAt(headAt() + fwd() * 1.8 - right() * 1.35 + up * 0.12, mid + right() * 0.5) or nil
 		end, Time = T[4], FOV = { 42, 40 }, Linear = true },
-		-- 5. Tusk's face close, in a pink haze.
 		{ From = function()
 			return root.Parent and CFrame.lookAt(headAt() + fwd() * 0.1 - up * 0.15, tuskAt() + up * 0.1) or nil
 		end, To = function()
@@ -8997,7 +8087,6 @@ function JohnnyArmCutscene.play(character)
 	local made = {}
 	local look = Instance.new("ColorCorrectionEffect")
 	look.Name = "TuskFirstAppearance"
-	-- (Fades in from dark, like the clip's first frame.)
 	look.TintColor = GRADES[1].Tint
 	look.Brightness = -0.5
 	look.Saturation = 0
@@ -9029,7 +8118,6 @@ function JohnnyArmCutscene.play(character)
 	end
 	t0 = os.clock()
 	TuskAnimation.play(character, "JohnnyFirstTusk")
-	-- Every frame: the small Tusk, the grade, and the real Stand kept hidden.
 	VFXLib.animate(acc + 0.3, function()
 		if ended then
 			return
@@ -9059,7 +8147,6 @@ function JohnnyArmCutscene.play(character)
 			end
 		end)
 	end
-	-- 1. A green glow behind; light slicing along his arm as Tusk tears out.
 	haze(function()
 		return armAt() - fwd() * 1.2 - up * 0.6
 	end, GREEN, 10, 3, T[1], 1.4)
@@ -9067,13 +8154,11 @@ function JohnnyArmCutscene.play(character)
 		armSlices(arm, 2.2)
 		CameraFX.shake(0.25, 0.6)
 	end)
-	-- 2. Teal light bursting behind Tusk.
 	at(starts[2], function()
 		lightBurst(function()
 			return tuskAt() - (headAt() - tuskAt()).Unit * 0.8
 		end, headAt, T[2])
 	end)
-	-- 3-5. Johnny's face: shock, then the wince at the poke.
 	at(starts[3], function()
 		face = shockFace(character)
 		if face then
@@ -9085,7 +8170,6 @@ function JohnnyArmCutscene.play(character)
 		if face then
 			face.wince(true)
 		end
-		-- A glint off the nail.
 		local glint = newPart(VFXLib.Folder, "Glint", Vector3.new(0.05, 0.05, 0.6), Color3.new(1, 1, 1), Enum.Material.Neon, 0.1)
 		VFXLib.animate(0.3, function(x)
 			glint.CFrame = CFrame.lookAt(cheekAt() - fwd() * 0.1, cheekAt() - fwd() * 0.1 + Vector3.new(1, 1, 0)) * CFrame.Angles(0, 0, x * 3)
@@ -9103,7 +8187,6 @@ function JohnnyArmCutscene.play(character)
 	return true
 end
 
--- Johnny = Tusk Acts 1-4.
 local function playingJohnny(character)
 	local act = character and character:GetAttribute("TuskAct")
 	return act ~= nil and Registry.characterOf(act) == "Johnny"
@@ -9124,20 +8207,8 @@ end
 return JohnnyArmCutscene
 end
 
--- ======================================================================
--- MODULE: JointCache
--- ======================================================================
 __modules["JointCache"] = function()
---[[
-	JointCache  (StarterPlayerScripts.SpinClient.JointCache)
-	Reads and writes a joint's offset for the pose system, and remembers
-	each joint's original offset the first time it is touched.
 
-	Works with both kinds of Roblox character joints:
-	  * Motor6D              -> offset is joint.C0
-	  * AnimationConstraint  -> offset is joint.Attachment0.CFrame
-	    (newer places using the "Avatar Joint Upgrade")
-]]
 
 local JointCache = {}
 local originals = setmetatable({}, { __mode = "k" })
@@ -9179,46 +8250,15 @@ end
 return JointCache
 end
 
--- ======================================================================
--- MODULE: MobileControls
--- ======================================================================
 __modules["MobileControls"] = function()
---[[
-	MobileControls  (StarterPlayerScripts.SpinClient.UI.MobileControls)
 
-	Touch controls for phones and tablets, plus aim assist for touch.
-	Started by TuskController (MobileControls.init(callbacks)), stepped every
-	frame by it (MobileControls.step(dt, act)).
-
-	THE LAYOUT (around the right thumb, clear of Roblox's jump button):
-	  * a big M1 button (hold to keep attacking)
-	  * 1 / 2 / 3 in an arc round it, with the move names from
-	    TuskActRegistry and a cooldown shade + countdown (from TuskUI)
-	  * G: the ultimate, its meter filling up from the bottom, glowing when
-	    it's ready
-	  * R: the Special, only for an act that has one (C-Moon's remote)
-	  * BLOCK (hold) and DASH
-	  * V: the corpse move, only while you carry a Saint's Corpse part
-	  * T: the character menu (when the game allows it)
-	Buttons call the SAME functions the keyboard keys do (TuskController's
-	ability / ultimate / M1, and the same server requests DefenseClient,
-	CorpseClient and CMoonVFX send), so "Hold" abilities get Press on touch
-	and Release on lift, exactly like a held key. Roblox's own auto-made touch
-	buttons for those actions are hidden while this layout is up.
-
-	AIM ASSIST (touch only): skillshots aim at the nearest enemy within
-	CONFIG.AssistRange in a cone in front of the camera (with line of sight);
-	otherwise straight where the camera looks.
-
-	All tunables are in CONFIG below.
-]]
 
 local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local CollectionService = game:GetService("CollectionService")
 
-local Shared = nil -- (bundled: modules are inlined)
+local Shared = nil 
 local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Registry = __require("TuskActRegistry")
 
@@ -9226,13 +8266,8 @@ local MobileControls = {}
 
 local CONFIG = {
 	Enabled = true,
-	ForceTouch = false, -- show the layout even with a keyboard (testing in Studio)
-	-- Size: everything scales with the short side of the screen.
+	ForceTouch = false, 
 	BaseShortSide = 400, MinScale = 0.82, MaxScale = 1.5,
-	-- Button centres, as offsets from the bottom-right corner at scale 1,
-	-- and their diameters. Roblox's jump button lives in the far corner
-	-- (x -95..-25, y -90..-20 on phones; x -170..-50, y -210..-90 on
-	-- tablets), so nothing goes there.
 	Layout = {
 		M1 = { -175, -78, 90 },
 		Ability1 = { -272, -62, 62 },
@@ -9244,13 +8279,11 @@ local CONFIG = {
 		Block = { -350, -52, 54 },
 		Dash = { -352, -128, 54 },
 	},
-	Menu = { -14, 232, 44 }, -- the T button: from the TOP-right corner (under OUTFITS, VFX, RAID, POSES, TUSK ACTS and CREW)
-	-- Aim assist (touch only).
+	Menu = { -14, 232, 44 }, 
 	AssistTouch = true,
 	AssistGamepad = false,
-	AssistRange = 60, -- studs
-	AssistCone = 35, -- degrees either side of the camera's look
-	-- Look.
+	AssistRange = 60, 
+	AssistCone = 35, 
 	Colors = {
 		Plate = Color3.fromRGB(34, 26, 22),
 		Ring = Color3.fromRGB(240, 210, 150),
@@ -9263,23 +8296,19 @@ local CONFIG = {
 		Menu = Color3.fromRGB(196, 150, 96),
 	},
 	PlateTransparency = 0.28,
-	-- Roblox's auto-made touch buttons this layout replaces.
 	HideActions = { "TuskM1", "SpinBlock", "SpinDash", "CMoonSpecial" },
 }
 MobileControls.CONFIG = CONFIG
 
 local player = Players.LocalPlayer
-local cb -- callbacks from TuskController
+local cb 
 local gui, cluster, menuButton
-local buttons = {} -- [key] = { Button, Name, Label, Shade, Timer, Fill, Stroke, Size }
+local buttons = {} 
 local shownAct
 local scale = 1
 local hideTimer = 0
 local pulse = 0
 
----------------------------------------------------------------------------
--- When to show it
----------------------------------------------------------------------------
 function MobileControls.isTouchMode()
 	if not CONFIG.Enabled then
 		return false
@@ -9290,9 +8319,6 @@ function MobileControls.isTouchMode()
 	return UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 end
 
----------------------------------------------------------------------------
--- Aim assist
----------------------------------------------------------------------------
 local function enemyRoots(myCharacter)
 	local out = {}
 	local seen = {}
@@ -9317,7 +8343,6 @@ local function enemyRoots(myCharacter)
 	return out
 end
 
--- The aim direction for a touch (or, if allowed, gamepad) skillshot, or nil.
 function MobileControls.assistAim(origin)
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
@@ -9341,7 +8366,6 @@ function MobileControls.assistAim(origin)
 				params.FilterDescendantsInstances = { character, target.Parent }
 				local wall = workspace:Raycast(origin, offset, params)
 				if not wall then
-					-- Prefer close and centred.
 					local score = (1 - dot) * 2 + dist / CONFIG.AssistRange
 					if not bestScore or score < bestScore then
 						best, bestScore = dir, score
@@ -9353,7 +8377,6 @@ function MobileControls.assistAim(origin)
 	return best
 end
 
--- Should this input type use aim assist?
 function MobileControls.wantsAssist(lastInputType)
 	if lastInputType == Enum.UserInputType.Touch then
 		return CONFIG.AssistTouch
@@ -9364,9 +8387,6 @@ function MobileControls.wantsAssist(lastInputType)
 	return false
 end
 
----------------------------------------------------------------------------
--- Building the buttons
----------------------------------------------------------------------------
 local function corner(parent, r)
 	local c = Instance.new("UICorner")
 	c.CornerRadius = r or UDim.new(1, 0)
@@ -9390,8 +8410,6 @@ local function label(parent, props)
 	return t
 end
 
--- Calls down(input) when a finger (or click) goes down on the button and
--- up() when THAT input ends, wherever the finger is by then.
 local function track(button, down, up)
 	button.InputBegan:Connect(function(input)
 		local t = input.UserInputType
@@ -9409,7 +8427,6 @@ local function track(button, down, up)
 			end
 		end)
 		button:SetAttribute("Held", true)
-		-- (some inputs end without a Changed event on the object: InputEnded backs it up)
 		local endConn
 		endConn = button.InputEnded:Connect(function(ended)
 			if ended == input and not done then
@@ -9444,7 +8461,6 @@ local function makeButton(key, text, color, onDown, onUp)
 	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	stroke.Parent = b
 	local entry = { Button = b, Stroke = stroke, Spec = spec, Color = color or CONFIG.Colors.Ring }
-	-- Ultimate meter: rises from the bottom.
 	if key == "Ultimate" then
 		local fill = Instance.new("Frame")
 		fill.Name = "Fill"
@@ -9459,7 +8475,6 @@ local function makeButton(key, text, color, onDown, onUp)
 		fill.Parent = b
 		entry.Fill = fill
 	end
-	-- Cooldown shade (drains from the top) and countdown.
 	local shade = Instance.new("Frame")
 	shade.Name = "Shade"
 	shade.BackgroundColor3 = CONFIG.Colors.Shade
@@ -9537,11 +8552,11 @@ function MobileControls.build()
 	gui = Instance.new("ScreenGui")
 	gui.Name = "SpinMobileControls"
 	gui.ResetOnSpawn = false
-	gui.IgnoreGuiInset = false -- (stays below the top bar)
+	gui.IgnoreGuiInset = false 
 	gui.DisplayOrder = 5
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	pcall(function()
-		gui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets -- clear of notches
+		gui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets 
 	end)
 	gui.Enabled = false
 	cluster = Instance.new("Frame")
@@ -9588,7 +8603,6 @@ function MobileControls.build()
 	buttons.Dash.Label.Size = UDim2.fromScale(0.74, 0.34)
 	buttons.Dash.Label.Position = UDim2.fromScale(0.13, 0.33)
 
-	-- T: the character menu, a small pill at the top right.
 	menuButton = Instance.new("TextButton")
 	menuButton.Name = "MobileMenu"
 	menuButton.AnchorPoint = Vector2.new(1, 0)
@@ -9617,9 +8631,6 @@ function MobileControls.build()
 	return gui
 end
 
----------------------------------------------------------------------------
--- Every frame
----------------------------------------------------------------------------
 local function setAct(act)
 	shownAct = act
 	local info = act and Registry.get(act)
@@ -9662,7 +8673,6 @@ local function stepCooldown(entry, slot, now)
 	end
 end
 
--- Hide Roblox's auto-made touch buttons for the actions this layout covers.
 local function hideAutoButtons()
 	for _, name in ipairs(CONFIG.HideActions) do
 		local ok, b = pcall(function()
@@ -9704,7 +8714,6 @@ function MobileControls.step(dt, act)
 	for i = 1, 3 do
 		stepCooldown(buttons["Ability" .. i], i, now)
 	end
-	-- Ultimate meter and ready glow.
 	local max = TuskConfig.Ultimate.MaxMeter
 	local meter = player:GetAttribute("TuskUlt") or 0
 	local ult = buttons.Ultimate
@@ -9718,9 +8727,7 @@ function MobileControls.step(dt, act)
 		ult.Stroke.Thickness = 2
 		ult.Stroke.Transparency = 0.45
 	end
-	-- V only while carrying a corpse part.
 	buttons.Corpse.Button.Visible = character ~= nil and character:GetAttribute("CorpseParts") ~= nil
-	-- Pressed look.
 	for _, entry in pairs(buttons) do
 		entry.Button.BackgroundTransparency = entry.Down and 0.05 or CONFIG.PlateTransparency
 	end
@@ -9738,20 +8745,8 @@ MobileControls._buttons = buttons
 return MobileControls
 end
 
--- ======================================================================
--- MODULE: NailModel
--- ======================================================================
 __modules["NailModel"] = function()
---[[
-	NailModel  (ReplicatedStorage.SpinShared.NailModel)
 
-	Procedural fingernail-bullet used by every Tusk nail attack: a metal
-	shaft, a flat head at the back and a tapered tip at the front.
-	The nail points down its Core's LookVector (-Z).
-
-	NailModel.build(length) -> Model (PrimaryPart = "Core")
-	  Core attachments: "Tip" (front), "Tail" (back), "Center".
-]]
 
 local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 
@@ -9788,7 +8783,6 @@ function NailModel.build(length)
 	local model = Instance.new("Model")
 	model.Name = "TuskNail"
 
-	-- Shaft: Cylinder axis is X, so turn it to run along Z.
 	local core = part(model, {
 		Name = "Core",
 		Shape = Enum.PartType.Cylinder,
@@ -9798,7 +8792,6 @@ function NailModel.build(length)
 		Massless = false,
 	})
 	core.CFrame = CFrame.Angles(0, math.pi / 2, 0)
-	-- Pivot frame faces -Z, so Model:PivotTo(cf) points the tip down cf.LookVector.
 	core.PivotOffset = CFrame.Angles(0, -math.pi / 2, 0)
 	model.PrimaryPart = core
 
@@ -9824,8 +8817,6 @@ function NailModel.build(length)
 	tip.CFrame = CFrame.new(0, 0, -length * 0.35)
 	weld(core, tip)
 
-	-- Attachments are placed in the core's (rotated) local space:
-	-- the core's local X axis runs along world Z here.
 	local function att(name, z)
 		local a = Instance.new("Attachment")
 		a.Name = name
@@ -9843,25 +8834,8 @@ end
 return NailModel
 end
 
--- ======================================================================
--- MODULE: Net
--- ======================================================================
 __modules["Net"] = function()
---[[
-	Net  (ReplicatedStorage.SpinShared.Net)
 
-	Creates (server) or waits for (client) the RemoteEvents used by the
-	Spin system. All remotes live in ReplicatedStorage.SpinRemotes.
-
-	SpinRequest : client -> server  ("Start" | "Release", aimDirection | "Cancel")
-	SpinFX      : server -> client  (eventName, payloadTable)
-	              Also carries shared events: ProjectileSpawn/End, Hit, Damage.
-	TuskRequest : client -> server  (action, ...)  see TuskService
-	TuskFX      : server -> client  (eventName, payloadTable)
-	WorldFX     : server -> client  map / NPC events (NPCSay)
-	Bounty      : both ways         bounty board (open / accept / tracker)
-	Race        : both ways         the Steel Ball Run horse race (join / leave / standings)
-]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -9902,25 +8876,13 @@ end
 return Net
 end
 
--- ======================================================================
--- MODULE: OutfitClient
--- ======================================================================
 __modules["OutfitClient"] = function()
---[[
-	OutfitClient  (StarterPlayerScripts.SpinClient.UI.OutfitClient)
 
-	THE WARDROBE: an "OUTFITS" button at the top right (above VFX) opens a
-	board with every look for the character you're playing (SpinShared.
-	OutfitVariants): a swatch, its name, and either WEAR / WEARING or how
-	many KOs it still needs ("12 / 15 KOs"). Wearing one asks the server
-	(remote "Outfit"); OutfitService checks it's unlocked. When a KO
-	unlocks a new look you get a banner.
-]]
 
 local Players = game:GetService("Players")
 local HttpService = game:GetService("HttpService")
 
-local Shared = nil -- (bundled: modules are inlined)
+local Shared = nil 
 local Net = __require("Net")
 local Registry = __require("TuskActRegistry")
 local Variants = __require("OutfitVariants")
@@ -10004,7 +8966,6 @@ end
 
 function OutfitClient.init()
 	gui = UITheme.new("ScreenGui", { Name = "SpinOutfits", ResetOnSpawn = false, DisplayOrder = 8 }, player:WaitForChild("PlayerGui"))
-	-- Top right, above VFX (it used to sit on the left, over the character list).
 	openButton = UITheme.button(gui, "OUTFITS", C.BURNT, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 12), Size = UDim2.fromOffset(130, 30), ZIndex = 30 })
 	openButton.MouseButton1Click:Connect(function()
 		setOpen(not isOpen)
@@ -10018,7 +8979,6 @@ function OutfitClient.init()
 	end)
 	list = UITheme.new("ScrollingFrame", { Name = "List", BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 44), Size = UDim2.new(1, -24, 1, -56), CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 4, BorderSizePixel = 0, ZIndex = 31 }, board)
 	UITheme.new("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, list)
-	-- Keep it current.
 	player:GetAttributeChangedSignal("OutfitKOs"):Connect(function()
 		if isOpen then
 			refresh()
@@ -10040,7 +9000,6 @@ function OutfitClient.init()
 		watchCharacter(player.Character)
 	end
 	player.CharacterAdded:Connect(watchCharacter)
-	-- A new look unlocked.
 	Net.get("WorldFX").OnClientEvent:Connect(function(name, data)
 		if name == "OutfitUnlocked" and typeof(data) == "table" then
 			Cinematic.title("NEW OUTFIT UNLOCKED", tostring(data.Name or "?"), C.GOLD, string.upper(tostring(data.Who or "")) .. " · OPEN OUTFITS TO WEAR IT", 2.6)
@@ -10051,26 +9010,8 @@ end
 return OutfitClient
 end
 
--- ======================================================================
--- MODULE: OutfitVariants
--- ======================================================================
 __modules["OutfitVariants"] = function()
---[[
-	OutfitVariants  (ReplicatedStorage.SpinShared.OutfitVariants)
 
-	ALTERNATE OUTFITS. Every character's outfit can be worn in other looks,
-	unlocked by knockouts with that character (OutfitService counts them
-	and saves them):
-	  CLASSIC   the normal look (always)
-	  MIDNIGHT  dark navy and steel               5 KOs
-	  (a hand-made look for some characters)     10 KOs
-	  GILDED    gold and ivory                    15 KOs
-	  REQUIEM   violet and silver                 30 KOs
-	How it works: an outfit module builds from its colour table C; while it
-	builds, OutfitVariants.push(C, who, character) swaps C's colours for the
-	chosen look (skin, eyes and lips stay) and the returned function puts
-	them back. The look chosen is the character attribute "OutfitVariant".
-]]
 
 local OutfitVariants = {}
 
@@ -10082,7 +9023,6 @@ OutfitVariants.Generic = {
 }
 
 local rgb = Color3.fromRGB
--- Hand-made looks: only the listed colours change.
 OutfitVariants.Special = {
 	Johnny = { Id = "Jockey", Name = "JOCKEY SILKS", Need = 10, Swatch = rgb(220, 40, 50), Colors = {
 		Suit = rgb(222, 44, 56), SuitShade = rgb(170, 28, 40), Cap = rgb(246, 246, 246), CapShade = rgb(210, 210, 214), Scarf = rgb(30, 60, 150), Star = rgb(250, 210, 60) } },
@@ -10113,7 +9053,6 @@ local function skipped(key)
 	return false
 end
 
--- Every look for a character, in unlock order.
 function OutfitVariants.list(who)
 	local out = {}
 	for _, v in ipairs(OutfitVariants.Generic) do
@@ -10135,7 +9074,6 @@ function OutfitVariants.find(who, id)
 	return nil
 end
 
--- A hue near `target`, keeping a little of the original's variety.
 local function aroundHue(h, target)
 	return (target + ((h * 7) % 1 - 0.5) * 0.05) % 1
 end
@@ -10145,24 +9083,23 @@ function OutfitVariants.transform(kind, c)
 	local white = v > 0.78 and s < 0.25
 	if kind == "midnight" then
 		if white then
-			return Color3.fromHSV(0.6, 0.12, 0.72) -- whites become steel
+			return Color3.fromHSV(0.6, 0.12, 0.72) 
 		end
 		return Color3.fromHSV(aroundHue(h, 0.62), math.clamp(s * 0.5 + 0.35, 0, 1), math.clamp(v * 0.45 + 0.08, 0, 1))
 	elseif kind == "gilded" then
 		if white then
-			return Color3.fromHSV(0.12, 0.12, 0.97) -- whites become ivory
+			return Color3.fromHSV(0.12, 0.12, 0.97) 
 		end
 		return Color3.fromHSV(aroundHue(h, 0.12), math.clamp(s * 0.5 + 0.4, 0, 1), math.clamp(v * 0.7 + 0.28, 0, 1))
 	elseif kind == "requiem" then
 		if white then
-			return Color3.fromHSV(0.7, 0.05, 0.86) -- whites become silver
+			return Color3.fromHSV(0.7, 0.05, 0.86) 
 		end
 		return Color3.fromHSV(aroundHue(h, 0.76), math.clamp(s * 0.6 + 0.3, 0, 1), math.clamp(v * 0.8 + 0.05, 0, 1))
 	end
 	return c
 end
 
--- Swap C's colours for the chosen look; returns the function that puts them back.
 function OutfitVariants.push(C, who, character)
 	local id = character and character:GetAttribute("OutfitVariant")
 	local variant = id and OutfitVariants.find(who, id)
@@ -10189,28 +9126,13 @@ end
 return OutfitVariants
 end
 
--- ======================================================================
--- MODULE: QuestUI
--- ======================================================================
 __modules["QuestUI"] = function()
---[[
-	QuestUI  (StarterPlayerScripts.SpinClient.UI.QuestUI)
 
-	SPEEDWAGON'S QUESTS on screen (server: QuestService, remote "Quest").
-	  * talk to him (E) -> his dialogue panel at the bottom: his name plate,
-	    what he says (typed out), the quest (name, goal, reward, which
-	    number of how many) and ACCEPT / TURN IN / GOODBYE
-	  * a quest tracker on the left while you have one: the quest, the goal
-	    and a progress bar; "RETURN TO SPEEDWAGON" when it's done
-	  * toasts: quest accepted, quest complete, reward
-	  * the marker over his head is yours: "!" (a quest for you), "?" (hand
-	    one in), nothing while you're on one or when you've done them all
-]]
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
-local Shared = nil -- (bundled: modules are inlined)
+local Shared = nil 
 local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Net = __require("Net")
 local UITheme = __require("UITheme")
@@ -10246,7 +9168,6 @@ local function showToast(text, color)
 	end)
 end
 
--- Type a line out like he's saying it.
 local function say(text)
 	typing = text
 	speech.Text = ""
@@ -10277,7 +9198,6 @@ local function refreshTracker()
 	tStatus.TextColor3 = state.Ready and C.GREEN or GOLD
 end
 
--- The marker over Speedwagon's head, for this player.
 local function refreshMarker()
 	local sw = workspace:FindFirstChild("Speedwagon")
 	local mark = sw and sw:FindFirstChild("QuestMarker", true)
@@ -10342,7 +9262,6 @@ end
 
 local function build()
 	gui = new("ScreenGui", { Name = "SpinQuests", ResetOnSpawn = false, DisplayOrder = 12 }, player:WaitForChild("PlayerGui"))
-	-- The dialogue panel.
 	panel = new("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -24), Size = UDim2.fromOffset(720, 210), Visible = false, ZIndex = 50 }, gui)
 	UITheme.wood(panel, { Planks = 4, Border = 6, Radius = 10, Nails = true })
 	local plate = new("Frame", { Position = UDim2.fromOffset(16, -18), Size = UDim2.fromOffset(330, 40), BackgroundColor3 = BROWN, ZIndex = 52 }, panel)
@@ -10369,7 +9288,6 @@ local function build()
 		panel.Visible = false
 		typing = nil
 	end)
-	-- The tracker.
 	tracker = new("Frame", { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 12, 0.5, -150), Size = UDim2.fromOffset(250, 78), BackgroundColor3 = C.WOOD_DARK, BackgroundTransparency = 0.15, Visible = false, ZIndex = 40 }, gui)
 	UITheme.corner(tracker, 8)
 	UITheme.stroke(tracker, GOLD, 2)
@@ -10421,7 +9339,6 @@ function QuestUI.init()
 	Remote = Net.get("Quest")
 	build()
 	Remote.OnClientEvent:Connect(onEvent)
-	-- Walk away and the panel closes; the marker updates when he turns up.
 	local slow = 0
 	RunService.Heartbeat:Connect(function(dt)
 		slow = slow + dt
@@ -10448,48 +9365,8 @@ end
 return QuestUI
 end
 
--- ======================================================================
--- MODULE: RaceClient
--- ======================================================================
 __modules["RaceClient"] = function()
---[[
-	RaceClient  (StarterPlayerScripts.SpinClient.RaceClient)
 
-	STAGES: a big "STAGE 3: ROCKY MOUNTAINS" banner (with its tagline) at
-	each stage start; the race card shows the stage, your points and, between
-	stages, the countdown to the next; a STAGE RESULTS board (placings,
-	times, points scored, then the overall points) between stages and a
-	FINAL STANDINGS board (points, total time, prizes) at the end.
-	RACING EXTRAS: hold Shift (L3 / GALLOP button) to gallop; a STAMINA meter
-	(WINDED! when it runs dry); a PROGRESS STRIP across the top with every
-	rider on it (you in gold); "JUMP!" when a log hurdle is ahead; H (D-pad
-	up / BACK button) to go back to your last gate; split times at each
-	gate; NEW RECORD! and your best time and wins at the finish; a results
-	board at the end; dust behind galloping horses; carrot crates bob; a
-	whip cracking when a jockey lashes a rival ("WHIPPED BY ...!" if it's you).
-
-	The Steel Ball Run on the client (RaceService runs it):
-	  * Look: the bounty board's style (UI.UITheme) - dark wood boards with
-	    planks, nails and steel corner brackets, pinned parchment, Bangers
-	    titles, chunky buttons that bounce on hover/press.
-	  * ENTRY: a wooden board at the top with a pinned parchment notice,
-	    "THE STEEL BALL RUN · ENTRY OPEN 0:38", a JOIN button (LEAVE once
-	    you're in) and how many riders have entered. A minute before entry
-	    opens, a small nailed plank counts down to it
-	  * COUNTDOWN: a big outlined gold 3, 2, 1, GO!
-	  * RACING (riders): a framed race card top-right (a parchment sheet with
-	    your position, gate x / N, the time, the top five) with a LEAVE
-	    button; a tall golden beacon (with a wooden distance plaque)
-	    on your next gate with its number and distance, and a gold arrow
-	    ahead of your horse pointing at it
-	  * the winner and the results for everyone
-	  * horse names float over them on little wooden plaques
-	  * every horse gallops: legs in a four-beat stride that speeds up with
-	    the horse, the neck nods, the tail streams out, the body bobs; riders
-	    (and NPC jockeys) sit astride, legs round its sides, hands on the reins
-	  * M (controller D-pad left, or the HORSE button on mobile): call your
-	    own horse and ride it anywhere; press again to get off
-]]
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -10498,7 +9375,7 @@ local CollectionService = game:GetService("CollectionService")
 local TweenService = game:GetService("TweenService")
 local ContextActionService = game:GetService("ContextActionService")
 
-local Shared = nil -- (bundled: modules are inlined)
+local Shared = nil 
 local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Net = __require("Net")
 local VFXLib = __require("VFXLib")
@@ -10547,15 +9424,12 @@ local function label(parent, props)
 	return UITheme.label(parent, props)
 end
 
--- A chunky dark outline round text (a UIStroke on the glyphs, thicker and
--- cleaner than TextStroke), plus a light-to-shade gradient for depth.
 local function inkOutline(l, thickness, color)
 	l.TextStrokeTransparency = 1
 	new("UIStroke", { Color = color or C.WOOD_EDGE, Thickness = thickness or 2, LineJoinMode = Enum.LineJoinMode.Round }, l)
 	new("UIGradient", { Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(215, 205, 190)), Rotation = 90 }, l)
 end
 
--- A red map pin with a shine (as on the bounty posters).
 local function pin(parent, position)
 	local p = new("Frame", { BackgroundColor3 = C.RED, Size = UDim2.fromOffset(12, 12), Position = position, ZIndex = (parent.ZIndex or 1) + 2 }, parent)
 	corner(p, 99)
@@ -10563,7 +9437,6 @@ local function pin(parent, position)
 	return p
 end
 
--- A small nailed wooden plaque filling a BillboardGui, with Bangers text.
 local function plaque(bb, color)
 	local f = new("Frame", { Name = "Plaque", Size = UDim2.fromScale(1, 1) }, bb)
 	UITheme.wood(f, { Planks = 1, Border = 2, Radius = 5 })
@@ -10600,14 +9473,8 @@ local function showBanner(text, color, time)
 	end)
 end
 
----------------------------------------------------------------------------
--- UI
----------------------------------------------------------------------------
 local function buildUI()
-	-- (Same top-bar inset as the button column at the top right, so the race
-	-- card lines up under it instead of riding up over the buttons.)
 	gui = new("ScreenGui", { Name = "SteelBallRun", ResetOnSpawn = false, IgnoreGuiInset = false, DisplayOrder = 7, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, player:WaitForChild("PlayerGui"))
-	-- Entry banner: a wooden board with a parchment notice and a JOIN button.
 	entryPanel = new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 64), Size = UDim2.fromOffset(420, 92), Visible = false }, gui)
 	UITheme.wood(entryPanel, { Planks = 2, Border = 5, Brackets = true, BracketSize = 14 })
 	new("UISizeConstraint", { MaxSize = Vector2.new(420, 92) }, entryPanel)
@@ -10623,17 +9490,12 @@ local function buildUI()
 	entryButton.Activated:Connect(function()
 		Remote:FireServer(entered and "Leave" or "Join")
 	end)
-	-- "STEEL BALL RUN IN 0:45": a small nailed plank.
 	soonChip = new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 64), Size = UDim2.fromOffset(230, 28), Visible = false }, gui)
 	UITheme.wood(soonChip, { Planks = 1, Border = 3, Radius = 6 })
 	label(soonChip, { Name = "Text", Position = UDim2.fromOffset(12, 3), Size = UDim2.new(1, -24, 1, -6), Text = "", TextColor3 = C.GOLD, Font = UITheme.Font.Title, ZIndex = 3 })
-	-- Countdown: huge gold Bangers with a chunky dark outline.
 	countdownLabel = label(gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.35), Size = UDim2.fromOffset(400, 150), Text = "", Font = UITheme.Font.Title, TextColor3 = C.GOLD, Visible = false })
 	inkOutline(countdownLabel, 5)
 	new("UIScale", { Scale = 1 }, countdownLabel)
-	-- Race card (top right): a framed board with a parchment standings sheet.
-	-- Under the whole top-right column (OUTFITS, VFX, RAID, POSES, TUSK ACTS,
-	-- CREW) and the phone menu button.
 	card = new("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 284), Size = UDim2.fromOffset(230, 200), Visible = false }, gui)
 	UITheme.wood(card, { Planks = 4, Border = 5, Brackets = true, BracketSize = 14 })
 	label(card, { Name = "Title", Position = UDim2.fromOffset(12, 6), Size = UDim2.new(1, -84, 0, 22), Text = "STEEL BALL RUN", Font = UITheme.Font.Title, TextColor3 = C.GOLD, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3 })
@@ -10649,31 +9511,24 @@ local function buildUI()
 		Remote:FireServer("Leave")
 	end)
 	label(card, { Name = "Hint", Position = UDim2.new(0, 14, 1, -28), Size = UDim2.new(1, -28, 0, 13), Text = "Ride through the gates in order", Font = UITheme.Font.Plain, TextColor3 = C.INK:Lerp(C.PAPER, 0.35), ZIndex = 3 })
-	-- Big banner: Bangers with a chunky dark outline (like the bounty banner).
 	banner = label(gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.24), Size = UDim2.fromOffset(640, 70), Text = "", Font = UITheme.Font.Title, TextColor3 = C.GOLD, Visible = false })
 	inkOutline(banner, 3)
 	new("UIScale", { Scale = 1 }, banner)
-	-- Stamina: a nailed plank with a wood-framed meter (bottom middle).
 	staminaPanel = new("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -110), Size = UDim2.fromOffset(260, 46), Visible = false }, gui)
 	UITheme.wood(staminaPanel, { Planks = 1, Border = 3, Radius = 6 })
 	staminaText = label(staminaPanel, { Position = UDim2.fromOffset(10, 3), Size = UDim2.new(1, -20, 0, 16), Text = "STAMINA  ·  SHIFT: GALLOP", Font = UITheme.Font.Title, TextColor3 = C.GOLD, ZIndex = 3 })
 	local _, fill = UITheme.bar(staminaPanel, GREEN, { Position = UDim2.fromOffset(10, 22), Size = UDim2.new(1, -20, 0, 16), ZIndex = 3 })
 	staminaFill = fill
-	-- Progress strip: a plank across the top with a track, gate ticks, a finish
-	-- flag and every rider as a dot (you in gold).
 	raceStrip = new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 10), Size = UDim2.fromOffset(460, 34), Visible = false }, gui)
 	UITheme.wood(raceStrip, { Planks = 1, Border = 3, Radius = 6 })
 	stripTrack = new("Frame", { Position = UDim2.fromOffset(20, 15), Size = UDim2.new(1, -52, 0, 4), BackgroundColor3 = C.PAPER_DARK, BorderSizePixel = 0, ZIndex = 3 }, raceStrip)
 	corner(stripTrack, 2)
 	label(raceStrip, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -6, 0.5, 0), Size = UDim2.fromOffset(24, 22), Text = "🏁", Font = UITheme.Font.Heavy, TextColor3 = C.WHITE, ZIndex = 3 })
 	stripDots = new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 4 }, stripTrack)
-	-- "JUMP!" over the middle of the screen when a hurdle's coming.
 	jumpLabel = label(gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.62), Size = UDim2.fromOffset(260, 60), Text = "JUMP!", Font = UITheme.Font.Title, TextColor3 = C.GOLD, Visible = false })
 	inkOutline(jumpLabel, 3)
 end
 
--- A results board: a wooden board with a parchment list. mode "stage"
--- (time and points scored this stage) or "final" (total points and time).
 local function showResults(list, reason, title, subtitle, mode, seconds)
 	if resultsBoard then
 		resultsBoard:Destroy()
@@ -10716,7 +9571,6 @@ local function showResults(list, reason, title, subtitle, mode, seconds)
 	end)
 end
 
--- The progress strip: every rider as a dot along the track.
 local function fillStrip()
 	for _, c in ipairs(stripDots:GetChildren()) do
 		c:Destroy()
@@ -10773,9 +9627,6 @@ local function fillStandings()
 	end
 end
 
----------------------------------------------------------------------------
--- The next gate: a beacon on it and an arrow ahead of your horse
----------------------------------------------------------------------------
 local function gatePosition(index)
 	local course = workspace:FindFirstChild("SteelBallRunCourse")
 	if not course then
@@ -10849,17 +9700,11 @@ local function stepGuide()
 	arrow.Head.CFrame = cf * CFrame.new(0, 0, -1.5) * CFrame.Angles(0, math.pi / 4, 0)
 end
 
----------------------------------------------------------------------------
--- Horses gallop, riders sit astride
----------------------------------------------------------------------------
--- Where each leg is in the stride. Slow: a TROT (diagonal pairs together).
--- Fast: a GALLOP (each pair nearly together, the back pair half a stride
--- behind the front), blended by speed.
 local TROT_PHASE = { LegFL = 0, LegBR = 0.02, LegFR = 0.5, LegBL = 0.52 }
 local GALLOP_PHASE = { LegFL = 0, LegFR = 0.12, LegBL = 0.5, LegBR = 0.62 }
 local LEG_PHASE = GALLOP_PHASE
-local horses = setmetatable({}, { __mode = "k" }) -- [horse] = { Phase, Joints, Weld, Base }
-local riders = setmetatable({}, { __mode = "k" }) -- [character] = previous hold
+local horses = setmetatable({}, { __mode = "k" }) 
+local riders = setmetatable({}, { __mode = "k" }) 
 
 local function horseState(horse)
 	local h = horses[horse]
@@ -10871,9 +9716,6 @@ local function horseState(horse)
 	return h
 end
 
--- Find the horse's jointed parts (legs, neck, tail). Done again until all
--- four legs are found: online, a horse can show up before its legs have
--- finished loading, and caching an empty list left it frozen mid-stride.
 local function findJoints(horse, h)
 	if h.Legs >= 4 and h.Weld and h.Weld.Parent then
 		return
@@ -10921,12 +9763,10 @@ local function stepHorses(dt)
 			findJoints(horse, h)
 			local v = root.AssemblyLinearVelocity
 			local speed = Vector3.new(v.X, 0, v.Z).Magnitude
-			-- Smoothed, so the legs ease in and out of a stride.
 			h.Speed = (h.Speed or 0) + (speed - (h.Speed or 0)) * math.min(1, dt * 6)
 			local s = h.Speed
 			local amp = math.clamp(s / 30, 0, 1)
-			local gallop = math.clamp((s - 18) / 14, 0, 1) -- 0 = trotting, 1 = full gallop
-			-- Faster strides the faster it goes (about 2.3 a second at a full gallop).
+			local gallop = math.clamp((s - 18) / 14, 0, 1) 
 			h.Phase = (h.Phase + dt * (s > 1 and (1.1 + s * 0.028) or 0)) % 1
 			local swing = (0.45 + 0.4 * gallop) * amp
 			for _, j in ipairs(h.Joints) do
@@ -10936,18 +9776,15 @@ local function stepHorses(dt)
 				if LEG_PHASE[name] then
 					local ph = TROT_PHASE[name] + (GALLOP_PHASE[name] - TROT_PHASE[name]) * gallop
 					local c = (h.Phase + ph) * math.pi * 2
-					-- Reach forward, sweep back; the leg tucks up as it swings forward.
 					a = a + math.sin(c) * swing
 					drop = drop - math.max(0, math.cos(c)) * 0.35 * amp
 				elseif name == "Neck" then
-					-- The head pumps with the stride (harder at a gallop).
 					a = a + math.sin(h.Phase * math.pi * 2 + 0.6) * (0.05 + 0.12 * gallop) * amp
 				elseif name == "Tail" then
 					a = a - 0.7 * amp + math.sin(os.clock() * (3 + s * 0.15) + h.Phase) * (0.12 + 0.1 * amp)
 				end
 				j.Weld.C0 = CFrame.new(j.Joint) * CFrame.Angles(a, 0, 0) * CFrame.new(0, -drop, 0)
 			end
-			-- Hoofbeats kick up a little sand when it really runs.
 			if s > 22 then
 				local beat = math.floor(h.Phase * 2)
 				if beat ~= h.LastBeat then
@@ -10971,7 +9808,6 @@ local function stepHorses(dt)
 					game:GetService("Debris"):AddItem(puff, 0.6)
 				end
 			end
-			-- Its name, over its head.
 			local name = horse:GetAttribute("HorseName")
 			if name and h.PlateName ~= name then
 				h.PlateName = name
@@ -10996,8 +9832,6 @@ local function stepHorses(dt)
 				h.Plate:Destroy()
 				h.Plate, h.PlateName = nil, nil
 			end
-			-- Other riders' stamina: a little bar over their horse while racing
-			-- (green, gold, red; WINDED shows red and empty), so you can see who's spent.
 			local stamina = character:GetAttribute("HorseStamina")
 			if stamina and character ~= player.Character then
 				local headPart = horse:FindFirstChild("Head")
@@ -11022,11 +9856,8 @@ local function stepHorses(dt)
 				h.Stam:Destroy()
 				h.Stam, h.StamFill = nil, nil
 			end
-			-- Body bob, always from where the server put the horse (BodyY),
-			-- never from last frame's position (so it can't creep).
 			local bodyY = horse:GetAttribute("BodyY")
 			if h.Weld and bodyY then
-				-- Bobs twice a stride trotting; at a gallop one big bound, rocking nose-up then nose-down.
 				local c = h.Phase * math.pi * 2
 				local gallopK = math.clamp(((h.Speed or 0) - 18) / 14, 0, 1)
 				local bob = (math.abs(math.sin(c)) * (1 - gallopK) + (0.5 + 0.5 * math.sin(c)) * gallopK) * (0.18 + 0.2 * gallopK) * amp
@@ -11037,7 +9868,6 @@ local function stepHorses(dt)
 	end
 end
 
--- SANDMAN runs the race on foot: sand kicks up behind him as he sprints.
 local dustNext = {}
 local function stepRunners()
 	local t = os.clock()
@@ -11086,7 +9916,6 @@ local function stepRiders()
 				riders[character] = TuskAnimation.currentHold(character) or false
 				TuskAnimation.hold(character, "Ride")
 			end
-			-- Up onto the saddle (the server says how high), camera too.
 			local lift = character:GetAttribute("RideLift") or 2.4
 			if TuskAnimation.setLift then
 				TuskAnimation.setLift(character, lift)
@@ -11097,7 +9926,6 @@ local function stepRiders()
 					hum.CameraOffset = Vector3.new(0, lift, 0)
 				end
 			end
-			-- Hide the walk / run animation's legs while riding.
 			local humanoid = character:FindFirstChildOfClass("Humanoid")
 			local animator = humanoid and humanoid:FindFirstChildOfClass("Animator")
 			if animator then
@@ -11131,11 +9959,7 @@ local function stepRiders()
 	end
 end
 
----------------------------------------------------------------------------
--- Every frame: entry banner, countdown, race card
----------------------------------------------------------------------------
 local lastCount = nil
--- Dust behind galloping horses (everyone sees it); your view widens when you gallop.
 local dustAt = 0
 local fovOn = false
 local function stepGallop()
@@ -11161,7 +9985,6 @@ local function stepGallop()
 	end
 end
 
--- Gallop (hold) and back-to-last-gate: bound only while you're racing.
 function RaceClient.bindControls(on)
 	if on == controlsBound then
 		return
@@ -11201,7 +10024,6 @@ end
 local function stepUI()
 	local t = workspace:GetServerTimeNow()
 	local phase = ReplicatedStorage:GetAttribute("SpinRacePhase")
-	-- Entry.
 	if phase == "Entry" then
 		entryPanel.Visible = true
 		soonChip.Visible = false
@@ -11215,7 +10037,6 @@ local function stepUI()
 			soonChip:FindFirstChild("Text").Text = "STEEL BALL RUN IN " .. mmss(left)
 		end
 	end
-	-- Countdown: 3, 2, 1, GO!
 	local goAt = ReplicatedStorage:GetAttribute("SpinRaceGoAt")
 	if entered and goAt and (phase == "Countdown" or (phase == "Racing" and t - goAt < 0.8)) then
 		local left = goAt - t
@@ -11234,7 +10055,6 @@ local function stepUI()
 	else
 		countdownLabel.Visible = false
 	end
-	-- Racing extras: stamina, the strip, "JUMP!", gallop / return controls.
 	local racing = entered and phase == "Racing" and nextGate <= totalGates
 	RaceClient.bindControls(racing)
 	raceStrip.Visible = entered and (phase == "Countdown" or phase == "Racing")
@@ -11251,7 +10071,6 @@ local function stepUI()
 			or (character:GetAttribute("Galloping") and (onFoot and "SPRINTING!" or "GALLOPING!") or (onFoot and "ON FOOT  ·  SHIFT: SPRINT  ·  H: LAST GATE" or "STAMINA  ·  SHIFT: GALLOP  ·  H: LAST GATE"))
 		staminaText.TextColor3 = winded and RED or C.GOLD
 	end
-	-- A hurdle just ahead?
 	local showJump = false
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	if racing and root then
@@ -11273,7 +10092,6 @@ local function stepUI()
 			UITheme.pop(jumpLabel, 0.6)
 		end
 	end
-	-- Race card.
 	card.Visible = entered and (phase == "Countdown" or phase == "Racing" or phase == "Rest")
 	if card.Visible then
 		card:FindFirstChild("Title").Text = stageIndex > 0 and ("STAGE " .. stageIndex .. "/" .. stageCount .. ": " .. stageName) or "STEEL BALL RUN"
@@ -11303,7 +10121,6 @@ function RaceClient.init()
 	end
 	Remote = Net.get("Race")
 	buildUI()
-	-- M: call your horse / get off it.
 	if horses.Enabled ~= false then
 		local keys = TuskConfig.Keys and TuskConfig.Keys.Horse
 		ContextActionService:BindAction("SpinHorse", function(_, state)
@@ -11383,7 +10200,6 @@ function RaceClient.init()
 				showBanner(string.upper(data.Name or "SOMEONE") .. " WINS STAGE " .. tostring(data.Stage or stageIndex) .. "!", GOLD, 2.5)
 			end
 		elseif kind == "JockeyWhip" and data.From and data.To then
-			-- A jockey lashes a rival: a whip cracks between them.
 			local from, to = data.From + Vector3.new(0, 2, 0), data.To + Vector3.new(0, 2, 0)
 			local mid = (from + to) / 2 + Vector3.new(0, 2.5, 0)
 			for k, seg in ipairs({ { from, mid }, { mid, to } }) do
@@ -11468,47 +10284,13 @@ end
 return RaceClient
 end
 
--- ======================================================================
--- MODULE: RaidUI
--- ======================================================================
 __modules["RaidUI"] = function()
---[[
-	RaidUI  (StarterPlayerScripts.SpinClient.UI.RaidUI)
 
-	BOSS RAIDS, on screen (server: RaidService, remote "Raid").
-	  * WHICH RAID: a card per raid at the top of the board (DIO'S MANSION,
-	    THE PRESIDENT'S TRAIN); the leader picks, everyone sees it. The
-	    train raid tints your screen to a sunset while you're in it.
-	  * a RAID button at the top right (under OUTFITS and VFX)
-	  * THE RAID BOARD: YOUR PARTY (everyone in it, the leader crowned, X to
-	    kick for the leader) and IN THE LOBBY (everyone else in the server
-	    with INVITE). The leader starts it: GO ALONE, or START RAID · n
-	    PLAYERS. LEAVE PARTY. It says if the Mansion is busy.
-	  * an invite card: "<name> invited you to raid DIO's Mansion" with
-	    ACCEPT / DECLINE (it goes away after a while)
-	  * THE TEAM POSE (START RAID): nobody is sent anywhere yet. The whole
-	    party is shown posed together, like the crusaders: the back row
-	    standing, the front row sitting on desert rocks, a blue sky behind
-	    (their real characters, copied into a 3D view). Going alone, JONATHAN
-	    JOESTAR stands with you. CHANGE FIGHTER tucks it away so you can
-	    pick someone else (the pose updates for everyone). The leader presses
-	    START -> a countdown -> characters lock and the party goes to the
-	    raid's own mansion. BACK returns to the board.
-	  * the LINEUP: the party stood in two rows in the mansion's court (the
-	    front row kneeling), shot from low in front, like the crusaders at
-	    the end of their journey (TuskConfig.Cutscenes.RaidLineup)
-	  * in the raid: VAMPIRE DIO's health bar at the top (phase pips), the
-	    party down the left with their health
-	  * DIO's death (the victory cutscene): he screams, the sun breaks
-	    through the hall, and he crumbles into dust ("IT'S OVER, DIO!")
-	  * the end: the lineup again in the hall, an "Achievement Made! /
-	    The End?" toast, and the reward; or "THE RAID FAILED"
-]]
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
-local Shared = nil -- (bundled: modules are inlined)
+local Shared = nil 
 local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Net = __require("Net")
 local UITheme = __require("UITheme")
@@ -11528,11 +10310,10 @@ local gui, openButton, board, partyList, lobbyList, startButton, leaveButton, st
 local inviteCard, pickBanner, bossBar, bossFill, bossName, bossPips, partyHud, toast
 local poseScreen, poseView, poseWorld, poseCam, poseNames, poseStart, poseWait, poseBack, poseCount, poseTab
 local poseData, poseCountEnds, poseClock
-local lobby -- the last "Lobby" state
+local lobby 
 local raidTabs, poseSub
-local currentRaid = "Dio" -- (the raid under way, for titles)
+local currentRaid = "Dio" 
 
--- The raids (TuskConfig.Raid.List) and one by id.
 local function raidList()
 	local list = (TuskConfig.Raid or {}).List
 	if type(list) ~= "table" or #list == 0 then
@@ -11565,9 +10346,6 @@ local function clear(frame)
 	end
 end
 
----------------------------------------------------------------------------
--- The board
----------------------------------------------------------------------------
 local function memberRow(parent, order, info, canKick)
 	local row = new("Frame", { LayoutOrder = order, BackgroundColor3 = C.PAPER, Size = UDim2.new(1, -6, 0, 34), ZIndex = 42 }, parent)
 	UITheme.corner(row, 6)
@@ -11667,7 +10445,6 @@ local function buildBoard()
 	board = new("Frame", { Name = "RaidBoard", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(600, 500), Visible = false, ZIndex = 40 }, gui)
 	UITheme.wood(board, { Planks = 6, Border = 6, Radius = 10, Nails = true })
 	UITheme.sign(board, "BOSS RAIDS", "PICK A RAID · GATHER A PARTY", { Position = UDim2.new(0.5, 0, 0, -18), Size = UDim2.fromOffset(380, 52), ZIndex = 44 })
-	-- WHICH RAID: one card per raid; the leader picks.
 	raidTabs = {}
 	local list = raidList()
 	for i, d in ipairs(list) do
@@ -11708,9 +10485,6 @@ local function buildBoard()
 	end)
 end
 
----------------------------------------------------------------------------
--- Invite card, pick countdown, raid HUD, achievement toast
----------------------------------------------------------------------------
 local function showInvite(data)
 	if inviteCard then
 		inviteCard:Destroy()
@@ -11814,9 +10588,6 @@ local function stepHud()
 	end
 end
 
----------------------------------------------------------------------------
--- The lineup shots
----------------------------------------------------------------------------
 local function lineup(data, victory)
 	local cc = TuskConfig.Cutscenes or {}
 	if cc.Enabled == false or cc.RaidLineup == false or not data.Center then
@@ -11825,7 +10596,6 @@ local function lineup(data, victory)
 	local center = data.Center
 	local facing = data.Facing or Vector3.new(0, 0, 1)
 	local time = victory and 6 or (data.Time or 4)
-	-- The front row kneels.
 	local kneeling = {}
 	for _, m in ipairs(data.Members or {}) do
 		local p = Players:GetPlayerByUserId(m.UserId)
@@ -11848,18 +10618,13 @@ local function lineup(data, victory)
 	local out = facing.Unit
 	local side = Vector3.new(out.Z, 0, -out.X)
 	Cutscenes.play({
-		-- Low and wide in front of them, pushing in.
 		{ From = CFrame.lookAt(mid + out * 22 + Vector3.new(0, -1.2, 0), mid + Vector3.new(0, 2.2, 0)), To = CFrame.lookAt(mid + out * 15 + Vector3.new(0, -0.8, 0), mid + Vector3.new(0, 2, 0)), Time = time * 0.55, FOV = { 58, 52 },
 			Title = victory and (data.Raid == "Valentine" and "DIRTY DEEDS DONE DIRT CHEAP" or "THE END?") or string.upper(tostring(data.RaidName or defOf(data.Raid).Name)), Subtitle = table.concat(names, " · "), Color = victory and Color3.new(1, 1, 1) or GOLDEN },
-		-- Across their faces.
 		{ From = CFrame.lookAt(mid + out * 9 + side * 7 + Vector3.new(0, 0.6, 0), mid + side * 2 + Vector3.new(0, 1.5, 0)), To = CFrame.lookAt(mid + out * 9 - side * 7 + Vector3.new(0, 0.6, 0), mid - side * 2 + Vector3.new(0, 1.5, 0)), Time = time * 0.45, FOV = { 50, 50 },
 			Title = victory and (string.upper(tostring(data.Boss or defOf(data.Raid).Boss)) .. " HAS FALLEN") or (string.upper(tostring(data.Boss or "VAMPIRE DIO")) .. " AWAITS"), Color = victory and GOLDEN or RED },
 	}, { Priority = 3, Skippable = true })
 end
 
----------------------------------------------------------------------------
--- The team pose
----------------------------------------------------------------------------
 local SAND = Color3.fromRGB(214, 176, 120)
 local ROCK = Color3.fromRGB(150, 116, 86)
 local MESA = Color3.fromRGB(186, 120, 76)
@@ -11881,7 +10646,6 @@ local function scenePart(size, cf, color, material, shape)
 	return p
 end
 
--- A still copy of someone's character for the pose.
 local function copyCharacter(character)
 	local was = character.Archivable
 	character.Archivable = true
@@ -11908,12 +10672,10 @@ local function copyCharacter(character)
 	return clone
 end
 
--- Jonathan, for a raider going alone (the same look as the server's NPC).
 local function jonathanFigure(gyro)
 	local desc = Instance.new("HumanoidDescription")
 	local skin, top, legs = Color3.fromRGB(234, 196, 160), Color3.fromRGB(30, 38, 70), Color3.fromRGB(34, 32, 44)
 	if gyro then
-		-- (Gyro, for the President's Train: purple top, cowboy hat.)
 		skin, top, legs = Color3.fromRGB(226, 186, 146), Color3.fromRGB(120, 86, 150), Color3.fromRGB(88, 70, 110)
 	end
 	desc.HeadColor, desc.LeftArmColor, desc.RightArmColor = skin, skin, skin
@@ -11991,7 +10753,6 @@ local function buildPose(data)
 		local gyro = data.Ally == "Gyro"
 		table.insert(members, { Jonathan = true, Gyro = gyro, Name = gyro and "Gyro Zeppeli" or "Jonathan Joestar", Row = "Back" })
 	end
-	-- Two rows: half standing at the back, the rest on rocks in front.
 	local n = #members
 	local backN = math.ceil(n / 2)
 	if data.Solo then
@@ -12032,7 +10793,6 @@ local function buildPose(data)
 		end
 		table.insert(names, (m.Leader and "♛ " or "") .. string.upper(tostring(m.Name)))
 	end
-	-- The desert: sand, rocks, mesas far off.
 	scenePart(Vector3.new(400, 1, 400), CFrame.new(0, -0.5, -80), SAND)
 	for k = -4, 4 do
 		local h = 12 + (k % 3) * 9
@@ -12043,7 +10803,6 @@ local function buildPose(data)
 		scenePart(Vector3.new(2 + k % 3, 1.4 + k % 2, 2.2), CFrame.new(x, 0.6, -2 + (k % 4) * 2) * CFrame.Angles(0, k, 0.1), ROCK, Enum.Material.Slate)
 	end
 	scenePart(Vector3.new(width + 14, 0.4, 14), CFrame.new(0, 0.05, 1.5), Color3.fromRGB(200, 160, 108))
-	-- The camera: low in front, looking up a little at them.
 	local dist = math.max(15, width * 1.15 + 6)
 	poseClock = os.clock()
 	poseCam.FieldOfView = 46
@@ -12062,7 +10821,6 @@ local function showPose(data)
 	if poseSub then
 		poseSub.Text = "BOSS RAID · " .. string.upper(def.Name) .. " · " .. string.upper(tostring(def.Tagline or ""))
 	end
-	-- The sky behind the pose: blue for the Mansion, a sunset for the train.
 	local sky = poseScreen:FindFirstChild("Sky")
 	if sky then
 		if data.Raid == "Valentine" then
@@ -12101,7 +10859,6 @@ RaidUI.hidePose = hidePose
 
 local function buildPoseScreen()
 	poseScreen = new("Frame", { Name = "TeamPose", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(60, 130, 220), BorderSizePixel = 0, Visible = false, ZIndex = 70 }, gui)
-	-- The blue sky: deep at the top, pale at the horizon.
 	local grad = Instance.new("UIGradient")
 	grad.Name = "Sky"
 	grad.Rotation = 90
@@ -12135,7 +10892,6 @@ local function buildPoseScreen()
 	end)
 	local change = UITheme.button(poseScreen, "CHANGE FIGHTER", C.GREEN, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -20, 1, -24), Size = UDim2.fromOffset(190, 44), ZIndex = 74 })
 	change.MouseButton1Click:Connect(function()
-		-- Tuck it away so the character list can be used; the tab brings it back.
 		poseScreen.Visible = false
 		poseTab.Visible = true
 	end)
@@ -12159,7 +10915,6 @@ end
 
 local function stepPose()
 	if poseScreen and poseScreen.Visible and poseClock then
-		-- A slow push-in.
 		local dist = poseCam:GetAttribute("Dist") or 16
 		local t = math.min(1, (os.clock() - poseClock) / 6)
 		local e = 1 - (1 - t) ^ 3
@@ -12172,17 +10927,6 @@ local function stepPose()
 	end
 end
 
----------------------------------------------------------------------------
--- DIO's death: the victory cutscene (before the lineup)
---   1. close and low on his face as he screams, head thrown back, red
---      light flaring: "WRYYYYYYYY—!"
---   2. wide: a shaft of golden sunlight breaks through the hall and hits
---      him; he goes grey and crumbles into ash, piece by piece:
---      "THE SUN RISES" / "VAMPIRE DIO TURNS TO DUST"
---   3. the dust settling where he stood: "IT'S OVER, DIO!"
--- Everything here is on this client only (a copy of DIO; the real one is
--- hidden), so it's the same for everyone and costs the server nothing.
----------------------------------------------------------------------------
 local SUN = Color3.fromRGB(255, 226, 140)
 local ASH = Color3.fromRGB(120, 112, 108)
 
@@ -12220,7 +10964,6 @@ local function deathCutscene(data)
 		return
 	end
 	local total = data.Time or 5
-	-- A copy of DIO to pose and crumble; the real one is hidden here.
 	local copy
 	if typeof(boss) == "Instance" and boss.Parent then
 		local was = boss.Archivable
@@ -12255,7 +10998,6 @@ local function deathCutscene(data)
 					end)
 				end
 			end
-			-- Head back, arms flung wide: the scream.
 			pcall(TuskAnimation.poseClone, copy, boss, "PoseDio")
 		end
 	end
@@ -12267,11 +11009,9 @@ local function deathCutscene(data)
 	look = look.Magnitude > 0.01 and look.Unit or Vector3.new(0, 0, 1)
 	local side = Vector3.new(look.Z, 0, -look.X)
 
-	-- 1. The scream: red flare round him.
 	local flare = fxPart({ Shape = Enum.PartType.Ball, Size = Vector3.new(4, 4, 4), CFrame = CFrame.new(face), Color = Color3.fromRGB(255, 30, 40), Transparency = 0.4 }, 1.6)
 	tween(flare, 1.5, { Size = Vector3.new(22, 22, 22), Transparency = 1 })
 
-	-- 2. The sun breaks in, and he crumbles.
 	local t2 = total * 0.32
 	task.delay(t2, function()
 		local top = pos + Vector3.new(0, 70, 30)
@@ -12288,7 +11028,6 @@ local function deathCutscene(data)
 		if not copy then
 			return
 		end
-		-- He goes grey...
 		local pieces = {}
 		for _, d in ipairs(copy:GetDescendants()) do
 			if d:IsA("BasePart") and d.Name ~= "HumanoidRootPart" then
@@ -12301,7 +11040,6 @@ local function deathCutscene(data)
 				d:Destroy()
 			end
 		end
-		-- ...then crumbles from the top down, piece by piece.
 		table.sort(pieces, function(a, b)
 			return a.Position.Y > b.Position.Y
 		end)
@@ -12330,22 +11068,16 @@ local function deathCutscene(data)
 		return
 	end
 	Cutscenes.play({
-		-- Close and low on his face, pushing in.
 		{ From = CFrame.lookAt(face + look * 7 - Vector3.new(0, 2, 0), face), To = CFrame.lookAt(face + look * 4.5 - Vector3.new(0, 1.4, 0), face), Time = total * 0.32, FOV = { 50, 42 },
 			Title = "WRYYYYYYYY—!", Subtitle = string.upper(tostring(data.Name or "VAMPIRE DIO")), Color = Color3.fromRGB(255, 60, 60) },
-		-- Wide from the side as the sunlight hits him.
 		{ From = CFrame.lookAt(pos + side * 26 + look * 8 + Vector3.new(0, 6, 0), pos + Vector3.new(0, 3, 0)), To = CFrame.lookAt(pos + side * 20 + look * 10 + Vector3.new(0, 4, 0), pos + Vector3.new(0, 2, 0)), Time = total * 0.46, FOV = { 60, 56 },
 			Title = "THE SUN RISES", Subtitle = "VAMPIRE DIO TURNS TO DUST", Color = SUN },
-		-- The dust settling.
 		{ From = CFrame.lookAt(pos + look * 10 + Vector3.new(0, 3, 0), pos - Vector3.new(0, 1, 0)), To = CFrame.lookAt(pos + look * 8 + Vector3.new(0, 2, 0), pos - Vector3.new(0, 1.5, 0)), Time = total * 0.22, FOV = { 55, 55 },
 			Title = "IT'S OVER, DIO!", Color = Color3.new(1, 1, 1) },
 	}, { Priority = 3, Skippable = true })
 end
 RaidUI.deathCutscene = deathCutscene
 
----------------------------------------------------------------------------
--- THE PRESIDENT'S TRAIN: a sunset (on this client only, while you're in it)
----------------------------------------------------------------------------
 local sunsetFX
 local function setSunset(on)
 	local Lighting = game:GetService("Lighting")
@@ -12372,11 +11104,6 @@ local function setSunset(on)
 end
 RaidUI.setSunset = setSunset
 
--- FUNNY VALENTINE's death (before the lineup):
---   1. close on his face: "MY... LOVE TRAIN..."
---   2. a huge Stars and Stripes drops over him; when it lifts, he's gone,
---      pulled into another world: "THE PRESIDENT HAS FALLEN"
---   3. wide on the train at sunset: "THE CORPSE IS FREE"
 local function valentineDeath(data)
 	local boss = data.Boss
 	local pos = typeof(data.Position) == "Vector3" and data.Position or nil
@@ -12394,7 +11121,6 @@ local function valentineDeath(data)
 	local RED_ = Color3.fromRGB(196, 32, 44)
 	local WHITE_ = Color3.fromRGB(244, 244, 240)
 	local BLUE_ = Color3.fromRGB(34, 56, 132)
-	-- 2. The flag falls over him, and he's gone.
 	local t2 = total * 0.3
 	task.delay(t2, function()
 		local stripes = {}
@@ -12406,7 +11132,6 @@ local function valentineDeath(data)
 		for _, sp in ipairs(stripes) do
 			tween(sp, 0.7, { CFrame = sp.CFrame - Vector3.new(0, 11, 0) }, Enum.EasingStyle.Bounce)
 		end
-		-- Under the flag, he fades out of this world.
 		task.delay(0.8, function()
 			if typeof(boss) == "Instance" then
 				for _, d in ipairs(boss:GetDescendants()) do
@@ -12443,16 +11168,13 @@ local function valentineDeath(data)
 end
 RaidUI.valentineDeath = valentineDeath
 
----------------------------------------------------------------------------
--- Events
----------------------------------------------------------------------------
 local function onEvent(kind, data)
 	data = typeof(data) == "table" and data or {}
 	if kind == "Lobby" then
 		lobby = data
 		refresh()
 		if data.Phase == "Lobby" and poseData then
-			hidePose() -- (the leader went BACK to the board)
+			hidePose() 
 			setOpen(true)
 		end
 		if data.InRaid and not inRaid then
@@ -12475,7 +11197,7 @@ local function onEvent(kind, data)
 		if poseScreen.Visible or not poseTab.Visible then
 			showPose(data)
 		else
-			poseData = data -- (tucked away: the tab brings back the new pose)
+			poseData = data 
 		end
 	elseif kind == "Countdown" then
 		poseCountEnds = os.clock() + (data.Time or 3)
@@ -12569,7 +11291,6 @@ function RaidUI.init()
 	end
 	Remote = Net.get("Raid")
 	gui = new("ScreenGui", { Name = "SpinRaid", ResetOnSpawn = false, DisplayOrder = 10 }, player:WaitForChild("PlayerGui"))
-	-- Top right, under OUTFITS and VFX.
 	openButton = UITheme.button(gui, "RAID", RED, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 84), Size = UDim2.fromOffset(130, 30), ZIndex = 30 })
 	openButton.MouseButton1Click:Connect(function()
 		setOpen(not isOpen)
@@ -12599,28 +11320,13 @@ end
 return RaidUI
 end
 
--- ======================================================================
--- MODULE: RequiemClient
--- ======================================================================
 __modules["RequiemClient"] = function()
---[[
-	RequiemClient  (StarterPlayerScripts.SpinClient.RequiemClient)
 
-	Client side of THE REQUIEM ARROW (server: ArrowService).
-	  * when one turns up: a wooden sign drops in at the top of everyone's
-	    screen ("A REQUIEM ARROW HAS APPEARED · SOMEWHERE IN THE DESERT")
-	    and a letterboxed title card. Where it is is never shown.
-	  * when someone takes it, everyone hears who
-	  * POLNAREFF: an arrow streaks down out of the sky into Silver Chariot,
-	    a dark violet burst, "SILVER CHARIOT REQUIEM"
-	  * anyone else: "THE ARROW'S BLESSING", and a gold glint round them
-	    for as long as it lasts (everyone can see it)
-]]
 
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 
-local Shared = nil -- (bundled: modules are inlined)
+local Shared = nil 
 local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Net = __require("Net")
 local VFXLib = __require("VFXLib")
@@ -12648,7 +11354,6 @@ local function buildUI()
 	signSub = UITheme.label(sign, { Position = UDim2.fromOffset(14, 42), Size = UDim2.new(1, -28, 0, 18), Text = "", Font = UITheme.Font.Body, TextColor3 = C.PAPER, ZIndex = 4 })
 end
 
--- A sign drops in at the top of the screen for a few seconds.
 local function announce(title, sub, color, hold)
 	if not sign then
 		return
@@ -12674,7 +11379,6 @@ local function announce(title, sub, color, hold)
 end
 RequiemClient.announce = announce
 
--- An arrow streaks down out of the sky into Silver Chariot.
 local function pierce(character)
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	if not root then
@@ -12729,8 +11433,6 @@ local function onEvent(data)
 		if typeof(data.Character) == "Instance" then
 			pierce(data.Character)
 		end
-		-- (Giorno's and Polnareff's own transformations are full cutscenes, in
-		-- GERVFX / ChariotRequiemVFX; the title only shows if theirs is off.)
 		local cuts = TuskConfig.Cutscenes or {}
 		local cutKey = data.Who == "Giorno" and "GER" or (data.Who == "Polnareff" and "ChariotRequiem" or (data.Who == "Kira" and "BitesTheDustArrow" or nil))
 		local hasCutscene = cutKey ~= nil and cuts.Enabled ~= false and cuts[cutKey] ~= false
@@ -12757,7 +11459,6 @@ local function onEvent(data)
 	end
 end
 
--- The blessing: a gold glint round whoever has it.
 local nextGlint = 0
 local function step()
 	local t = os.clock()
@@ -12791,23 +11492,13 @@ end
 return RequiemClient
 end
 
--- ======================================================================
--- MODULE: SettingsUI
--- ======================================================================
 __modules["SettingsUI"] = function()
---[[
-	SettingsUI  (StarterPlayerScripts.SpinClient.UI.SettingsUI)
-	The small "VFX: MEDIUM" button (top right) that cycles Low / Medium / High,
-	in the bounty-board style: a little nailed wooden plank with Bangers
-	parchment-coloured text and a lamp that glows red / gold / green for
-	Low / Medium / High. It bounces on hover and press and pops on change.
-	Phones start on Low to keep the frame rate smooth.
-]]
+
 
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 
-local Shared = nil -- (bundled: modules are inlined)
+local Shared = nil 
 local VFXQuality = __require("VFXQuality")
 local UITheme = __require("UITheme")
 local C = UITheme.C
@@ -12822,17 +11513,14 @@ function SettingsUI.init()
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 
-	-- VFX quality toggle (top right, small): a wooden plank button.
 	local qualityButton = Instance.new("TextButton")
 	qualityButton.Name = "VFXQuality"
 	qualityButton.AnchorPoint = Vector2.new(1, 0)
-	qualityButton.Position = UDim2.new(1, -12, 0, 48) -- (under OUTFITS; RAID is under it)
+	qualityButton.Position = UDim2.new(1, -12, 0, 48) 
 	qualityButton.Size = UDim2.fromOffset(130, 30)
 	qualityButton.AutoButtonColor = false
 	qualityButton.Font = UITheme.Font.Title
 	qualityButton.TextSize = 15
-	-- The planks cover the button's own text, so a label on top shows it;
-	-- .Text is still kept up to date.
 	qualityButton.TextTransparency = 1
 	qualityButton.Parent = gui
 	UITheme.wood(qualityButton, { Planks = 1, Border = 3, Radius = 7, Nails = true, Stroke = 2 })
@@ -12888,7 +11576,6 @@ function SettingsUI.init()
 		UITheme.pop(lamp, 0.4)
 	end)
 
-	-- Touch devices start on Low to protect frame rate; players can raise it.
 	if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then
 		VFXQuality.set("Low")
 	end
@@ -12897,30 +11584,14 @@ end
 return SettingsUI
 end
 
--- ======================================================================
--- MODULE: ShopBallClient
--- ======================================================================
 __modules["ShopBallClient"] = function()
---[[
-	ShopBallClient  (StarterPlayerScripts.SpinClient.ShopBallClient)
 
-	Client side of the bounty board's THROWABLES (server: ShopBalls).
-	  * whoever is holding one (character attribute "HeldThrowable") has the
-	    ball in their right hand: a green Zeppeli steel ball or an orange
-	    wrecking ball, seen by everyone
-	  * your own: a small wooden chip at the bottom of the screen, "STEEL
-	    BALL · PRESS X TO THROW"; X (or R3 on a controller) throws it at the
-	    mouse / where the camera looks
-	  * Gyro's SPIN BOOST: a faint green spiral round him while it lasts
-	  * the wrecking ball's burst: an orange blast ring and debris
-	The ball in flight is the "GyroBall" projectile, drawn by Gyro.lua.
-]]
 
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
 
-local Shared = nil -- (bundled: modules are inlined)
+local Shared = nil 
 local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Net = __require("Net")
 local VFXLib = __require("VFXLib")
@@ -12936,8 +11607,8 @@ local player = Players.LocalPlayer
 local ORANGE = Color3.fromRGB(255, 150, 60)
 local GREEN = Color3.fromRGB(110, 220, 90)
 
-local held = {} -- [character] = { Kind, Model }
-local boosts = {} -- [character] = spiral part
+local held = {} 
+local boosts = {} 
 local chip, chipText
 
 local function aim()
@@ -12970,9 +11641,6 @@ local function throw()
 	Net.get("TuskRequest"):FireServer("ThrowItem", aim())
 end
 
----------------------------------------------------------------------------
--- The chip on your screen
----------------------------------------------------------------------------
 local function buildChip()
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "ShopBall"
@@ -13006,14 +11674,10 @@ local function buildChip()
 	pad.PaddingTop = UDim.new(0, 6)
 	pad.PaddingBottom = UDim.new(0, 6)
 	pad.Parent = chipText
-	-- Tap it to throw (touch screens).
 	chip.Activated:Connect(throw)
 	gui.Parent = player:WaitForChild("PlayerGui")
 end
 
----------------------------------------------------------------------------
--- The ball in the hand, and Gyro's boost spiral
----------------------------------------------------------------------------
 local function handOf(character)
 	return character:FindFirstChild("RightHand") or character:FindFirstChild("Right Arm")
 end
@@ -13026,7 +11690,6 @@ local function dropHeld(character)
 	end
 end
 
--- The ball models come with Gyro's pack; without it, a plain ball.
 local models = {}
 local function ballModel(kind)
 	local name = kind == "Wrecking" and "WreckingBallModel" or "SteelBallModel"
@@ -13089,7 +11752,6 @@ local function step()
 			elseif not kind and h then
 				dropHeld(character)
 			end
-			-- Gyro's Spin boost: a faint green spiral.
 			local boosted = (character:GetAttribute("SpinBoostUntil") or 0) > t
 			local root = character:FindFirstChild("HumanoidRootPart")
 			if boosted and root and not boosts[character] then
@@ -13116,7 +11778,6 @@ local function step()
 			boosts[character] = nil
 		end
 	end
-	-- Your own chip.
 	local mine = player.Character and player.Character:GetAttribute("HeldThrowable")
 	if chip then
 		chip.Visible = mine ~= nil
@@ -13160,7 +11821,6 @@ function ShopBallClient.init()
 		for _, r in pairs(boosts) do
 			ring = r
 		end
-		-- (Spirals move every frame; the rest is checked ten times a second.)
 		if timer >= 0.1 or ring then
 			if timer >= 0.1 then
 				timer = 0
@@ -13173,28 +11833,13 @@ end
 return ShopBallClient
 end
 
--- ======================================================================
--- MODULE: TuskActCommon
--- ======================================================================
 __modules["TuskActCommon"] = function()
---[[
-	TuskActCommon  (StarterPlayerScripts.SpinClient.TuskActCommon)
 
-	Shared client choreography used by every Act's visual module:
-	  Palette(act)          each Act's colour identity
-	  m1(data, palette)     poses, Stand lunges, swipes, mini-portals
-	  finisher(data, pal)   combo-ender shockwave
-	  portal(...)           wormhole that opens, holds and collapses
-	  golden(...)           golden rectangle + spiral (Act 2), same arguments
-	  portalNail(...)       portals for nails fired through them
-	  evolve(data)          the "next Act" transformation + banner
-	  charge helpers        attribute-driven hold charges
-]]
 
 local Players = game:GetService("Players")
 local Fighters = __require("Fighters")
 
-local Shared = nil -- (bundled: modules are inlined)
+local Shared = nil 
 local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Registry = __require("TuskActRegistry")
 local VFXLib = __require("VFXLib")
@@ -13213,58 +11858,51 @@ Common.Palettes = {
 	[2] = { Main = Color3.fromRGB(80, 210, 255), Second = Color3.fromRGB(110, 70, 255), Light = colors.Ice },
 	[3] = { Main = Color3.fromRGB(70, 130, 255), Second = Color3.fromRGB(30, 20, 120), Light = Color3.fromRGB(190, 210, 255) },
 	[4] = { Main = colors.Gold, Second = colors.DeepBlue, Light = colors.GoldLight },
-	[5] = { Main = Color3.fromRGB(120, 225, 95), Second = Color3.fromRGB(40, 120, 50), Light = Color3.fromRGB(225, 255, 205) }, -- Gyro
-	[6] = { Main = Color3.fromRGB(80, 210, 220), Second = Color3.fromRGB(35, 60, 190), Light = Color3.fromRGB(215, 255, 250) }, -- Diego
-	[7] = { Main = Color3.fromRGB(165, 215, 80), Second = Color3.fromRGB(95, 105, 125), Light = Color3.fromRGB(225, 232, 245) }, -- Pork Pie Hat Kid (bamboo green + steel)
-	[8] = { Main = Color3.fromRGB(245, 185, 80), Second = Color3.fromRGB(50, 140, 160), Light = Color3.fromRGB(255, 240, 205) }, -- Sandman (sand + turquoise)
-	[9] = { Main = Color3.fromRGB(214, 156, 84), Second = Color3.fromRGB(96, 62, 38), Light = Color3.fromRGB(255, 232, 196) }, -- Mountain Tim (leather + rope)
-	[10] = { Main = Color3.fromRGB(242, 140, 172), Second = Color3.fromRGB(120, 60, 92), Light = Color3.fromRGB(255, 220, 230) }, -- Hot Pants (Cream Starter pink)
-	[11] = { Main = Color3.fromRGB(110, 180, 255), Second = Color3.fromRGB(40, 50, 90), Light = Color3.fromRGB(225, 245, 255) }, -- Blackmore (rain blue)
-	[12] = { Main = Color3.fromRGB(214, 60, 70), Second = Color3.fromRGB(226, 196, 110), Light = Color3.fromRGB(255, 200, 200) }, -- Axl RO (Civil War red)
-	[13] = { Main = Color3.fromRGB(120, 170, 255), Second = Color3.fromRGB(236, 120, 170), Light = Color3.fromRGB(240, 246, 255) }, -- Funny Valentine (D4C blue + pink)
-	[14] = { Main = Color3.fromRGB(236, 196, 70), Second = Color3.fromRGB(70, 170, 160), Light = Color3.fromRGB(255, 244, 200) }, -- Diego from another world (The World gold + teal)
-	[15] = { Main = Color3.fromRGB(120, 190, 240), Second = Color3.fromRGB(240, 200, 90), Light = Color3.fromRGB(235, 248, 255) }, -- Josuke (Soft & Wet bubble blue + gold)
-	[16] = { Main = Color3.fromRGB(150, 40, 50), Second = Color3.fromRGB(240, 196, 60), Light = Color3.fromRGB(255, 236, 200) }, -- Tooru (Wonder of U maroon + scarf gold)
-	[17] = { Main = Color3.fromRGB(90, 170, 240), Second = Color3.fromRGB(240, 120, 190), Light = Color3.fromRGB(225, 240, 255) }, -- Jodio (November Rain blue + strap pink)
-	[18] = { Main = Color3.fromRGB(220, 228, 240), Second = Color3.fromRGB(120, 200, 255), Light = Color3.fromRGB(255, 255, 255) }, -- John Rod (bright metal + blue)
-	[24] = { Main = Color3.fromRGB(150, 110, 220), Second = Color3.fromRGB(240, 200, 90), Light = Color3.fromRGB(230, 220, 255) }, -- Silver Chariot Requiem
-	[28] = { Main = Color3.fromRGB(120, 200, 130), Second = Color3.fromRGB(240, 226, 180), Light = Color3.fromRGB(240, 255, 236) }, -- Rohan (Heaven's Door green + paper)
-	[33] = { Main = Color3.fromRGB(255, 236, 170), Second = Color3.fromRGB(236, 120, 170), Light = Color3.fromRGB(255, 252, 235) }, -- D4C -Love Train- (light + D4C pink)
-	[32] = { Main = Color3.fromRGB(220, 50, 85), Second = Color3.fromRGB(235, 235, 245), Light = Color3.fromRGB(255, 215, 225) }, -- Diavolo (King Crimson crimson + white)
-	[38] = { Main = Color3.fromRGB(240, 236, 226), Second = Color3.fromRGB(80, 200, 220), Light = Color3.fromRGB(255, 252, 240) }, -- Made in Heaven (white + sky cyan)
-	[37] = { Main = Color3.fromRGB(120, 200, 90), Second = Color3.fromRGB(220, 220, 236), Light = Color3.fromRGB(220, 255, 200) }, -- C-Moon (green + white)
-	[36] = { Main = Color3.fromRGB(176, 172, 200), Second = Color3.fromRGB(220, 170, 70), Light = Color3.fromRGB(236, 232, 250) }, -- Pucci (Whitesnake grey-lavender + gold)
-	[35] = { Main = Color3.fromRGB(170, 200, 235), Second = Color3.fromRGB(240, 240, 250), Light = Color3.fromRGB(235, 245, 255) }, -- Weather Report (sky blue + cloud white)
-	[34] = { Main = Color3.fromRGB(110, 190, 240), Second = Color3.fromRGB(110, 200, 110), Light = Color3.fromRGB(215, 240, 255) }, -- Jolyne (Stone Free blue + Jolyne green)
-	[30] = { Main = Color3.fromRGB(245, 200, 70), Second = Color3.fromRGB(180, 90, 210), Light = Color3.fromRGB(255, 246, 210) }, -- Giorno (Gold Experience gold + purple)
-	[31] = { Main = Color3.fromRGB(255, 222, 110), Second = Color3.fromRGB(150, 80, 230), Light = Color3.fromRGB(255, 250, 230) }, -- Gold Experience Requiem (bright gold + violet)
-	[29] = { Main = Color3.fromRGB(120, 220, 95), Second = Color3.fromRGB(240, 196, 70), Light = Color3.fromRGB(230, 255, 210) }, -- Gyro with the Saint's Eyes (green + gold)
-	[27] = { Main = Color3.fromRGB(100, 140, 230), Second = Color3.fromRGB(236, 190, 70), Light = Color3.fromRGB(220, 236, 255) }, -- Okuyasu (The Hand blue + gold)
-	[26] = { Main = Color3.fromRGB(230, 150, 215), Second = Color3.fromRGB(120, 70, 150), Light = Color3.fromRGB(250, 228, 250) }, -- Kira (Killer Queen pink + dark purple)
-	[25] = { Main = Color3.fromRGB(240, 120, 190), Second = Color3.fromRGB(150, 220, 240), Light = Color3.fromRGB(255, 226, 242) }, -- Josuke (Part 4: Crazy Diamond pink + pale blue)
-	[23] = { Main = Color3.fromRGB(196, 206, 222), Second = Color3.fromRGB(110, 170, 230), Light = Color3.fromRGB(240, 246, 255) }, -- Polnareff (Silver Chariot)
-	[22] = { Main = Color3.fromRGB(150, 80, 200), Second = Color3.fromRGB(255, 214, 80), Light = Color3.fromRGB(255, 246, 200) }, -- Joseph (Hermit Purple + Hamon gold)
-	[43] = { Main = Color3.fromRGB(255, 200, 70), Second = Color3.fromRGB(255, 150, 40), Light = Color3.fromRGB(255, 246, 200) }, -- young Joseph (Hamon gold)
-	[44] = { Main = Color3.fromRGB(150, 220, 240), Second = Color3.fromRGB(240, 130, 180), Light = Color3.fromRGB(235, 250, 255) }, -- Caesar (bubbles + Hamon pink)
-	[45] = { Main = Color3.fromRGB(80, 210, 200), Second = Color3.fromRGB(240, 200, 90), Light = Color3.fromRGB(220, 255, 250) }, -- Paisley Park (teal + guide gold)
-	[46] = { Main = Color3.fromRGB(220, 60, 60), Second = Color3.fromRGB(230, 230, 236), Light = Color3.fromRGB(255, 240, 240) }, -- Born This Way (racer red + wind white)
-	[47] = { Main = Color3.fromRGB(234, 192, 72), Second = Color3.fromRGB(255, 246, 214), Light = Color3.fromRGB(255, 240, 190) }, -- Smooth Operators (gold + cream)
-	[48] = { Main = Color3.fromRGB(214, 120, 50), Second = Color3.fromRGB(170, 178, 190), Light = Color3.fromRGB(255, 226, 190) }, -- The Hustle (rust orange + steel)
-	[21] = { Main = Color3.fromRGB(240, 196, 50), Second = Color3.fromRGB(60, 160, 110), Light = Color3.fromRGB(255, 244, 200) }, -- DIO (The World gold + green)
-	[20] = { Main = Color3.fromRGB(130, 110, 220), Second = Color3.fromRGB(240, 196, 70), Light = Color3.fromRGB(230, 225, 255) }, -- Jotaro (Star Platinum violet + gold)
-	[19] = { Main = Color3.fromRGB(230, 120, 170), Second = Color3.fromRGB(246, 204, 40), Light = Color3.fromRGB(255, 236, 220) }, -- Ringo (Mandom pink + watch-hand gold)
+	[5] = { Main = Color3.fromRGB(120, 225, 95), Second = Color3.fromRGB(40, 120, 50), Light = Color3.fromRGB(225, 255, 205) }, 
+	[6] = { Main = Color3.fromRGB(80, 210, 220), Second = Color3.fromRGB(35, 60, 190), Light = Color3.fromRGB(215, 255, 250) }, 
+	[7] = { Main = Color3.fromRGB(165, 215, 80), Second = Color3.fromRGB(95, 105, 125), Light = Color3.fromRGB(225, 232, 245) }, 
+	[8] = { Main = Color3.fromRGB(245, 185, 80), Second = Color3.fromRGB(50, 140, 160), Light = Color3.fromRGB(255, 240, 205) }, 
+	[9] = { Main = Color3.fromRGB(214, 156, 84), Second = Color3.fromRGB(96, 62, 38), Light = Color3.fromRGB(255, 232, 196) }, 
+	[10] = { Main = Color3.fromRGB(242, 140, 172), Second = Color3.fromRGB(120, 60, 92), Light = Color3.fromRGB(255, 220, 230) }, 
+	[11] = { Main = Color3.fromRGB(110, 180, 255), Second = Color3.fromRGB(40, 50, 90), Light = Color3.fromRGB(225, 245, 255) }, 
+	[12] = { Main = Color3.fromRGB(214, 60, 70), Second = Color3.fromRGB(226, 196, 110), Light = Color3.fromRGB(255, 200, 200) }, 
+	[13] = { Main = Color3.fromRGB(120, 170, 255), Second = Color3.fromRGB(236, 120, 170), Light = Color3.fromRGB(240, 246, 255) }, 
+	[14] = { Main = Color3.fromRGB(236, 196, 70), Second = Color3.fromRGB(70, 170, 160), Light = Color3.fromRGB(255, 244, 200) }, 
+	[15] = { Main = Color3.fromRGB(120, 190, 240), Second = Color3.fromRGB(240, 200, 90), Light = Color3.fromRGB(235, 248, 255) }, 
+	[16] = { Main = Color3.fromRGB(150, 40, 50), Second = Color3.fromRGB(240, 196, 60), Light = Color3.fromRGB(255, 236, 200) }, 
+	[17] = { Main = Color3.fromRGB(90, 170, 240), Second = Color3.fromRGB(240, 120, 190), Light = Color3.fromRGB(225, 240, 255) }, 
+	[18] = { Main = Color3.fromRGB(220, 228, 240), Second = Color3.fromRGB(120, 200, 255), Light = Color3.fromRGB(255, 255, 255) }, 
+	[24] = { Main = Color3.fromRGB(150, 110, 220), Second = Color3.fromRGB(240, 200, 90), Light = Color3.fromRGB(230, 220, 255) }, 
+	[28] = { Main = Color3.fromRGB(120, 200, 130), Second = Color3.fromRGB(240, 226, 180), Light = Color3.fromRGB(240, 255, 236) }, 
+	[33] = { Main = Color3.fromRGB(255, 236, 170), Second = Color3.fromRGB(236, 120, 170), Light = Color3.fromRGB(255, 252, 235) }, 
+	[32] = { Main = Color3.fromRGB(220, 50, 85), Second = Color3.fromRGB(235, 235, 245), Light = Color3.fromRGB(255, 215, 225) }, 
+	[38] = { Main = Color3.fromRGB(240, 236, 226), Second = Color3.fromRGB(80, 200, 220), Light = Color3.fromRGB(255, 252, 240) }, 
+	[37] = { Main = Color3.fromRGB(120, 200, 90), Second = Color3.fromRGB(220, 220, 236), Light = Color3.fromRGB(220, 255, 200) }, 
+	[36] = { Main = Color3.fromRGB(176, 172, 200), Second = Color3.fromRGB(220, 170, 70), Light = Color3.fromRGB(236, 232, 250) }, 
+	[35] = { Main = Color3.fromRGB(170, 200, 235), Second = Color3.fromRGB(240, 240, 250), Light = Color3.fromRGB(235, 245, 255) }, 
+	[34] = { Main = Color3.fromRGB(110, 190, 240), Second = Color3.fromRGB(110, 200, 110), Light = Color3.fromRGB(215, 240, 255) }, 
+	[30] = { Main = Color3.fromRGB(245, 200, 70), Second = Color3.fromRGB(180, 90, 210), Light = Color3.fromRGB(255, 246, 210) }, 
+	[31] = { Main = Color3.fromRGB(255, 222, 110), Second = Color3.fromRGB(150, 80, 230), Light = Color3.fromRGB(255, 250, 230) }, 
+	[29] = { Main = Color3.fromRGB(120, 220, 95), Second = Color3.fromRGB(240, 196, 70), Light = Color3.fromRGB(230, 255, 210) }, 
+	[27] = { Main = Color3.fromRGB(100, 140, 230), Second = Color3.fromRGB(236, 190, 70), Light = Color3.fromRGB(220, 236, 255) }, 
+	[26] = { Main = Color3.fromRGB(230, 150, 215), Second = Color3.fromRGB(120, 70, 150), Light = Color3.fromRGB(250, 228, 250) }, 
+	[25] = { Main = Color3.fromRGB(240, 120, 190), Second = Color3.fromRGB(150, 220, 240), Light = Color3.fromRGB(255, 226, 242) }, 
+	[23] = { Main = Color3.fromRGB(196, 206, 222), Second = Color3.fromRGB(110, 170, 230), Light = Color3.fromRGB(240, 246, 255) }, 
+	[22] = { Main = Color3.fromRGB(150, 80, 200), Second = Color3.fromRGB(255, 214, 80), Light = Color3.fromRGB(255, 246, 200) }, 
+	[43] = { Main = Color3.fromRGB(255, 200, 70), Second = Color3.fromRGB(255, 150, 40), Light = Color3.fromRGB(255, 246, 200) }, 
+	[44] = { Main = Color3.fromRGB(150, 220, 240), Second = Color3.fromRGB(240, 130, 180), Light = Color3.fromRGB(235, 250, 255) }, 
+	[45] = { Main = Color3.fromRGB(80, 210, 200), Second = Color3.fromRGB(240, 200, 90), Light = Color3.fromRGB(220, 255, 250) }, 
+	[46] = { Main = Color3.fromRGB(220, 60, 60), Second = Color3.fromRGB(230, 230, 236), Light = Color3.fromRGB(255, 240, 240) }, 
+	[47] = { Main = Color3.fromRGB(234, 192, 72), Second = Color3.fromRGB(255, 246, 214), Light = Color3.fromRGB(255, 240, 190) }, 
+	[48] = { Main = Color3.fromRGB(214, 120, 50), Second = Color3.fromRGB(170, 178, 190), Light = Color3.fromRGB(255, 226, 190) }, 
+	[21] = { Main = Color3.fromRGB(240, 196, 50), Second = Color3.fromRGB(60, 160, 110), Light = Color3.fromRGB(255, 244, 200) }, 
+	[20] = { Main = Color3.fromRGB(130, 110, 220), Second = Color3.fromRGB(240, 196, 70), Light = Color3.fromRGB(230, 225, 255) }, 
+	[19] = { Main = Color3.fromRGB(230, 120, 170), Second = Color3.fromRGB(246, 204, 40), Light = Color3.fromRGB(255, 236, 220) }, 
 }
 
----------------------------------------------------------------------------
--- FINGER WHIRLS (Johnny's nail shots, from the art): blue rings spinning
--- round his fingertips while his hand is up, following the hand; on
--- Release(direction) they shoot out along the shot, spreading and fading.
----------------------------------------------------------------------------
 local WHIRL = Color3.fromRGB(120, 200, 255)
 local WHIRL_LIGHT = Color3.fromRGB(200, 236, 255)
 
--- Where his fingertips are, and the way they point (a CFrame whose
--- UpVector runs along the fingers).
 local function fingertips(character)
 	local hand = character:FindFirstChild("RightHand") or character:FindFirstChild("Right Arm")
 	local root = character:FindFirstChild("HumanoidRootPart")
@@ -13284,7 +11922,7 @@ function Common.fingerWhirl(character, duration, opts)
 	opts = opts or {}
 	local color, light = opts.Color or WHIRL, opts.Light or WHIRL_LIGHT
 	local rings = {}
-	local spec = { { 0.32, 0, 9 }, { 0.55, 0.14, -7 }, { 0.8, 0.28, 5 } } -- radius, along the fingers, spin speed
+	local spec = { { 0.32, 0, 9 }, { 0.55, 0.14, -7 }, { 0.8, 0.28, 5 } } 
 	for i, sp in ipairs(spec) do
 		local ring = VFXLib.ring({ Radius = 0.05, Width = i == 1 and 0.12 or 0.09, Color = i % 2 == 1 and color or light, Transparency = 0.1, Segments = 14 })
 		rings[i] = { Ring = ring, Radius = sp[1], Along = sp[2], Spin = sp[3], Angle = math.random() * math.pi * 2 }
@@ -13333,7 +11971,6 @@ function Common.fingerWhirl(character, duration, opts)
 		local dir = (direction and direction.Magnitude > 1e-3) and direction.Unit or cf.UpVector
 		local from = cf.Position
 		local axis = CFrame.lookAt(from, from + dir) * CFrame.Angles(-math.pi / 2, 0, 0)
-		-- The whirls fly out along the shot, spinning, spreading and fading.
 		for i, r in ipairs(rings) do
 			local base = r.Radius
 			VFXLib.animate(0.32, function(a)
@@ -13348,7 +11985,6 @@ function Common.fingerWhirl(character, duration, opts)
 		VFXLib.flash(from, color, 4, 10, 0.1)
 		VFXLib.burst(from, { Count = 8, Color = light, Speed = 12, Lifetime = 0.25 })
 	end
-	-- Never left behind if nobody releases it.
 	task.delay(math.max(duration, 0.05) + 0.6, function()
 		handle:Release(nil)
 	end)
@@ -13370,8 +12006,6 @@ end
 function Common.swipe(root, side, color, scale)
 	scale = scale or 1
 	local cf = root.CFrame * CFrame.new(side * 0.3, 0.3, -1.2) * CFrame.Angles(0, 0, side * 0.5)
-	-- A thick coloured arc, a thin bright inner arc a beat later, and sparks
-	-- flung off the tip of the swing.
 	TuskVFX.CreateCrescent(cf, { Radius = 2.4 * scale, Width = 0.6 * scale, Color = color, Color2 = Color3.new(1, 1, 1), Sweep = side * 1.9, Duration = 0.2 })
 	task.delay(0.03, function()
 		if root.Parent then
@@ -13382,10 +12016,6 @@ function Common.swipe(root, side, color, scale)
 	VFXLib.burst(tip, { Count = 5, Color = color, Speed = 18, Lifetime = 0.22, Spread = 50, Direction = root.CFrame.RightVector * -side, Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(1, 0) }) })
 end
 
----------------------------------------------------------------------------
--- Portals
----------------------------------------------------------------------------
--- A wormhole facing `lookAt`. Opens, holds `duration`, collapses.
 function Common.portal(position, lookAt, radius, duration, palette, delay)
 	palette = palette or Common.palette(2)
 	local function open()
@@ -13407,9 +12037,6 @@ function Common.portal(position, lookAt, radius, duration, palette, delay)
 	end
 end
 
--- Golden ratio (Act 2): a Golden Rectangle with its spiral facing `lookAt`,
--- a spinning golden spiral in front and a soft gold flash. Same arguments
--- as Common.portal so the two can be swapped.
 function Common.golden(position, lookAt, radius, duration, palette, delay)
 	palette = palette or Common.palette(2)
 	local function open()
@@ -13427,9 +12054,6 @@ function Common.golden(position, lookAt, radius, duration, palette, delay)
 	end
 end
 
----------------------------------------------------------------------------
--- M1
----------------------------------------------------------------------------
 local LUNGES = {
 	CFrame.new(0.4, 0.6, -3),
 	CFrame.new(-0.6, 0.4, -3.2),
@@ -13450,7 +12074,6 @@ function Common.m1(data, palette, opts)
 	TuskStand.action(character, "Lunge", { Target = LUNGES[index], Duration = index == 4 and 0.5 or 0.26 })
 	Common.swipe(root, index % 2 == 1 and 1 or -1, index % 2 == 1 and palette.Main or palette.Light, opts.Scale)
 	if data.Portal then
-		-- Short portal (or golden rectangle) flash beside the strike.
 		local pos = (root.CFrame * CFrame.new(index % 2 == 1 and 1.6 or -1.6, 1, -2.6)).Position
 		local open = opts.Golden and Common.golden or Common.portal
 		open(pos, (root.CFrame * CFrame.new(0, 1, -6)).Position, 1.1, 0.18, palette)
@@ -13493,9 +12116,6 @@ function Common.finisher(data, palette, opts)
 	CameraFX.shakeAt(pos, opts.Shake or 0.6, 50)
 end
 
----------------------------------------------------------------------------
--- Evolution: Act N -> Act N+1
----------------------------------------------------------------------------
 function Common.evolve(data)
 	local character = data.Character
 	local root = Common.rootOf(character)
@@ -13518,11 +12138,7 @@ function Common.evolve(data)
 	end
 end
 
----------------------------------------------------------------------------
--- Hold-charge visuals (shared driver)
----------------------------------------------------------------------------
---[[ Common.chargeDriver(act, move, makeEffect(character, root) -> effect,
-     update(effect, progress, character), finish(effect, character)) ]]
+
 function Common.chargeDriver(act, move, makeEffect, update, finish)
 	local active = {}
 	return function()
@@ -13559,22 +12175,8 @@ end
 return Common
 end
 
--- ======================================================================
--- MODULE: TuskActRegistry
--- ======================================================================
 __modules["TuskActRegistry"] = function()
---[[
-	TuskActRegistry  (ReplicatedStorage.SpinShared.TuskActRegistry)
 
-	The list of Tusk Acts: names, slot labels, themes and whether each
-	Act is implemented. The server refuses to equip an Act whose
-	Implemented flag is false, and the menu shows it as IN DEVELOPMENT
-	(locked, not a fake button).
-
-	To add an Act: create ServerScriptService.SpinServer.TuskActs.TuskActN,
-	add its client choreography in SpinClient.TuskActVFX.ActN, then set
-	Implemented = true here.
-]]
 
 local TuskActRegistry = {}
 
@@ -13586,9 +12188,9 @@ TuskActRegistry.Acts = {
 		Theme = { Primary = Color3.fromRGB(90, 230, 255), Secondary = Color3.fromRGB(40, 120, 255) },
 		M1 = "NAIL COMBO",
 		Abilities = { "NAIL SHOT", "NAIL BARRAGE", "SPINNING NAIL" },
-		AbilityKinds = { "Press", "Press", "Hold" }, -- Hold = charge on press, fire on release
+		AbilityKinds = { "Press", "Press", "Hold" }, 
 		Ultimate = "AWAKEN: INFINITE ROTATION",
-		Next = 2, -- the ultimate awakens Tusk to this Act
+		Next = 2, 
 	},
 	[2] = {
 		Name = "TUSK ACT 2",
@@ -13621,9 +12223,8 @@ TuskActRegistry.Acts = {
 		Abilities = { "GOLDEN SPIN NAIL", "INFINITE ROTATION", "GOLDEN PURSUIT" },
 		AbilityKinds = { "Press", "Hold", "Press" },
 		Ultimate = "INFINITE ROTATION",
-		Next = nil, -- final form
+		Next = nil, 
 	},
-	-- Gyro Zeppeli: a separate character that reuses the same ability system.
 	[5] = {
 		Name = "GYRO ZEPPELI",
 		Character = "Gyro",
@@ -13635,11 +12236,10 @@ TuskActRegistry.Acts = {
 		AbilityKinds = { "Press", "Press", "Press" },
 		Ultimate = "BALL BREAKER",
 		Next = nil,
-		Module = "GyroZeppeli", -- server moves
-		ClientModule = "Gyro", -- client visuals (TuskActVFX.Gyro)
+		Module = "GyroZeppeli", 
+		ClientModule = "Gyro", 
 		CardTitle = "STAND  ·  BALL BREAKER",
 	},
-	-- Diego Brando: Scary Monsters (dinosaur Stand). Same ability system.
 	[6] = {
 		Name = "SCARY MONSTERS",
 		Character = "Diego",
@@ -13651,16 +12251,14 @@ TuskActRegistry.Acts = {
 		AbilityKinds = { "Press", "Press", "Press" },
 		Ultimate = "RAPTOR PACK",
 		Next = nil,
-		Module = "DiegoBrando", -- server moves
-		ClientModule = "Diego", -- client visuals (TuskActVFX.Diego)
+		Module = "DiegoBrando", 
+		ClientModule = "Diego", 
 		CardTitle = "STAND  ·  SCARY MONSTERS",
-		-- The HUD shows a timer on these slots while the attribute (server time) is in the future.
 		Buffs = {
 			{ Slot = 3, Attribute = "DinoModeUntil", Text = "ACTIVE" },
 			{ Slot = 2, Attribute = "ThrallUntil", Text = "COMMAND" },
 		},
 	},
-	-- Pork Pie Hat Kid: WIRED (fish hooks and steel cables from a winch in his mouth).
 	[7] = {
 		Name = "WIRED",
 		Character = "PorkPie",
@@ -13672,15 +12270,13 @@ TuskActRegistry.Acts = {
 		AbilityKinds = { "Press", "Press", "Press" },
 		Ultimate = "WIRED WINCH",
 		Next = nil,
-		Module = "PorkPieHatKid", -- server moves
-		ClientModule = "PorkPie", -- client visuals (TuskActVFX.PorkPie)
+		Module = "PorkPieHatKid", 
+		ClientModule = "PorkPie", 
 		CardTitle = "STAND  ·  WIRED",
 		Buffs = {
 			{ Slot = 2, Attribute = "BaitPanUntil", Text = "BAITED" },
 		},
 	},
-	-- Sandman (Soundman): IN A SILENT WAY (sounds written as solid words that
-	-- cut, burn and explode when touched).
 	[8] = {
 		Name = "IN A SILENT WAY",
 		Character = "Sandman",
@@ -13692,13 +12288,11 @@ TuskActRegistry.Acts = {
 		AbilityKinds = { "Press", "Press", "Press" },
 		Ultimate = "SILENT SYMPHONY",
 		Next = nil,
-		Module = "Sandman", -- server moves
-		WalkSpeed = 1.25, -- he's a runner: 25% faster than everyone else
-		ClientModule = "SandmanVFX", -- client visuals (TuskActVFX.SandmanVFX)
+		Module = "Sandman", 
+		WalkSpeed = 1.25, 
+		ClientModule = "SandmanVFX", 
 		CardTitle = "STAND  ·  IN A SILENT WAY",
 	},
-	-- Mountain Tim: OH! LONESOME ME (splits his body into pieces that slide
-	-- along his lasso rope).
 	[9] = {
 		Name = "OH! LONESOME ME",
 		Character = "MountainTim",
@@ -13710,12 +12304,10 @@ TuskActRegistry.Acts = {
 		AbilityKinds = { "Press", "Press", "Press" },
 		Ultimate = "LONESOME ROUNDUP",
 		Next = nil,
-		Module = "MountainTim", -- server moves
-		ClientModule = "MountainTimVFX", -- client visuals (TuskActVFX.MountainTimVFX)
+		Module = "MountainTim", 
+		ClientModule = "MountainTimVFX", 
 		CardTitle = "STAND  ·  OH! LONESOME ME",
 	},
-	-- Hot Pants: CREAM STARTER (a spray can that sprays flesh: seals wounds,
-	-- coats and smothers enemies).
 	[10] = {
 		Name = "CREAM STARTER",
 		Character = "HotPants",
@@ -13727,15 +12319,13 @@ TuskActRegistry.Acts = {
 		AbilityKinds = { "Press", "Press", "Press" },
 		Ultimate = "FLESH STORM",
 		Next = nil,
-		Module = "HotPants", -- server moves
-		ClientModule = "HotPantsVFX", -- client visuals (TuskActVFX.HotPantsVFX)
+		Module = "HotPants", 
+		ClientModule = "HotPantsVFX", 
 		CardTitle = "STAND  ·  CREAM STARTER",
 		Buffs = {
 			{ Slot = 3, Attribute = "FleshMendUntil", Text = "HEALING" },
 		},
 	},
-	-- Blackmore: CATCH THE RAINBOW (freezes raindrops in mid-air: cuts with
-	-- them, walks on them, scatters into them).
 	[11] = {
 		Name = "CATCH THE RAINBOW",
 		Character = "Blackmore",
@@ -13747,13 +12337,10 @@ TuskActRegistry.Acts = {
 		AbilityKinds = { "Press", "Press", "Press" },
 		Ultimate = "CATCH THE RAINBOW",
 		Next = nil,
-		Module = "Blackmore", -- server moves
-		ClientModule = "BlackmoreVFX", -- client visuals (TuskActVFX.BlackmoreVFX)
+		Module = "Blackmore", 
+		ClientModule = "BlackmoreVFX", 
 		CardTitle = "STAND  ·  CATCH THE RAINBOW",
 	},
-	-- Axl RO: CIVIL WAR (makes a target's guilt real: specters and the things
-	-- they abandoned rise up and engulf them in a crushing membrane; water,
-	-- like the rain, washes it away).
 	[12] = {
 		Name = "CIVIL WAR",
 		Character = "Axl",
@@ -13765,14 +12352,11 @@ TuskActRegistry.Acts = {
 		AbilityKinds = { "Press", "Press", "Press" },
 		Ultimate = "CIVIL WAR",
 		Next = nil,
-		Module = "Axl", -- server moves
-		ClientModule = "AxlVFX", -- client visuals (TuskActVFX.AxlVFX)
+		Module = "Axl", 
+		ClientModule = "AxlVFX", 
 		CardTitle = "STAND  ·  CIVIL WAR",
 		Passive = "GUILT: your hits mark them; your moves feed on it",
 	},
-	-- Funny Valentine: D4C (Dirty Deeds Done Dirt Cheap): slips between
-	-- parallel worlds when sandwiched between things (a flag), brings
-	-- people from other worlds, and Love Train turns misfortune away.
 	[13] = {
 		Name = "D4C",
 		Character = "Valentine",
@@ -13784,14 +12368,13 @@ TuskActRegistry.Acts = {
 		AbilityKinds = { "Press", "Press", "Press" },
 		Ultimate = "D4C LOVE TRAIN",
 		Next = nil,
-		Module = "Valentine", -- server moves
-		ClientModule = "ValentineVFX", -- client visuals (TuskActVFX.ValentineVFX)
+		Module = "Valentine", 
+		ClientModule = "ValentineVFX", 
 		CardTitle = "STAND  ·  D4C",
 		Buffs = {
 			{ Slot = 2, Attribute = "ParallelCloneUntil", Text = "PARALLEL" },
 		},
 	},
-	-- Diego Brando from another world (AU): THE WORLD (stops time).
 	[14] = {
 		Name = "THE WORLD",
 		Character = "DiegoAU",
@@ -13803,15 +12386,13 @@ TuskActRegistry.Acts = {
 		AbilityKinds = { "Press", "Press", "Press" },
 		Ultimate = "THE WORLD: TIME STOP",
 		Next = nil,
-		Module = "DiegoAU", -- server moves
-		ClientModule = "DiegoAUVFX", -- client visuals (TuskActVFX.DiegoAUVFX)
+		Module = "DiegoAU", 
+		ClientModule = "DiegoAUVFX", 
 		CardTitle = "STAND  ·  THE WORLD",
 		Buffs = {
 			{ Slot = 2, Attribute = "WorldBarrageUntil", Text = "MUDA" },
 		},
 	},
-	-- Josuke Higashikata (JoJolion): SOFT & WET (plunder bubbles that steal
-	-- things from what they touch: friction, sight, sound...).
 	[15] = {
 		Name = "SOFT & WET",
 		Character = "Josuke",
@@ -13823,12 +12404,10 @@ TuskActRegistry.Acts = {
 		AbilityKinds = { "Press", "Press", "Press" },
 		Ultimate = "GO BEYOND",
 		Next = nil,
-		Module = "Josuke", -- server moves
-		ClientModule = "JosukeVFX", -- client visuals (TuskActVFX.JosukeVFX)
+		Module = "Josuke", 
+		ClientModule = "JosukeVFX", 
 		CardTitle = "STAND  ·  SOFT & WET",
 	},
-	-- Tooru (JoJolion): WONDER OF U. The "calamity": whoever pursues him is
-	-- struck by misfortune (falling debris, trips, accidents).
 	[16] = {
 		Name = "WONDER OF U",
 		Character = "Tooru",
@@ -13840,12 +12419,10 @@ TuskActRegistry.Acts = {
 		AbilityKinds = { "Press", "Press", "Press" },
 		Ultimate = "THE FLOW OF CALAMITY",
 		Next = nil,
-		Module = "Tooru", -- server moves
-		ClientModule = "TooruVFX", -- client visuals (TuskActVFX.TooruVFX)
+		Module = "Tooru", 
+		ClientModule = "TooruVFX", 
 		CardTitle = "STAND  ·  WONDER OF U",
 	},
-	-- Jodio Joestar (The JOJOLands): NOVEMBER RAIN. Heavy raindrops that
-	-- strike with crushing pressure.
 	[17] = {
 		Name = "NOVEMBER RAIN",
 		Character = "Jodio",
@@ -13857,12 +12434,10 @@ TuskActRegistry.Acts = {
 		AbilityKinds = { "Press", "Press", "Press" },
 		Ultimate = "NOVEMBER RAIN: TORRENT",
 		Next = nil,
-		Module = "Jodio", -- server moves
-		ClientModule = "JodioVFX", -- client visuals (TuskActVFX.JodioVFX)
+		Module = "Jodio", 
+		ClientModule = "JodioVFX", 
 		CardTitle = "STAND  ·  NOVEMBER RAIN",
 	},
-	-- JOHN ROD: a Stand that is a single bent metal rod tracing the outline
-	-- of a man. Its user can send it off and steer it from far away.
 	[18] = {
 		Name = "JOHN ROD",
 		Character = "JohnRod",
@@ -13874,12 +12449,10 @@ TuskActRegistry.Acts = {
 		AbilityKinds = { "Press", "Press", "Press" },
 		Ultimate = "OUTLINE CAGE",
 		Next = nil,
-		Module = "JohnRod", -- server moves
-		ClientModule = "JohnRodVFX", -- client visuals (TuskActVFX.JohnRodVFX)
+		Module = "JohnRod", 
+		ClientModule = "JohnRodVFX", 
 		CardTitle = "STAND  ·  JOHN ROD",
 	},
-	-- RINGO ROADAGAIN: MANDOM. Turning his watch rewinds time by exactly 6
-	-- seconds, and only he remembers.
 	[19] = {
 		Name = "MANDOM",
 		Character = "Ringo",
@@ -13891,11 +12464,10 @@ TuskActRegistry.Acts = {
 		AbilityKinds = { "Press", "Press", "Press" },
 		Ultimate = "THE PATH OF JUSTICE",
 		Next = nil,
-		Module = "Ringo", -- server moves
-		ClientModule = "RingoVFX", -- client visuals (TuskActVFX.RingoVFX)
+		Module = "Ringo", 
+		ClientModule = "RingoVFX", 
 		CardTitle = "STAND  ·  MANDOM",
 	},
-	-- JOTARO KUJO: STAR PLATINUM. Precision, speed and power; stops time.
 	[20] = {
 		Name = "STAR PLATINUM",
 		Character = "Jotaro",
@@ -13907,11 +12479,10 @@ TuskActRegistry.Acts = {
 		AbilityKinds = { "Press", "Press", "Press" },
 		Ultimate = "STAR PLATINUM: THE WORLD",
 		Next = nil,
-		Module = "Jotaro", -- server moves
-		ClientModule = "JotaroVFX", -- client visuals (TuskActVFX.JotaroVFX)
+		Module = "Jotaro", 
+		ClientModule = "JotaroVFX", 
 		CardTitle = "STAND  ·  STAR PLATINUM",
 	},
-	-- DIO: THE WORLD (Part 3; not Diego's). A vampire; knives; a road roller.
 	[21] = {
 		Name = "THE WORLD",
 		Character = "Dio",
@@ -13923,11 +12494,10 @@ TuskActRegistry.Acts = {
 		AbilityKinds = { "Press", "Press", "Press" },
 		Ultimate = "ZA WARUDO: ROAD ROLLER",
 		Next = nil,
-		Module = "Dio", -- server moves
-		ClientModule = "DioVFX", -- client visuals (TuskActVFX.DioVFX)
+		Module = "Dio", 
+		ClientModule = "DioVFX", 
 		CardTitle = "STAND  ·  THE WORLD",
 	},
-	-- JOSEPH JOESTAR: HERMIT PURPLE. Thorny vines, Hamon through them, and running away.
 	[22] = {
 		Name = "HERMIT PURPLE",
 		Character = "Joseph",
@@ -13939,11 +12509,10 @@ TuskActRegistry.Acts = {
 		AbilityKinds = { "Press", "Press", "Press" },
 		Ultimate = "HERMIT WEB OVERDRIVE",
 		Next = nil,
-		Module = "Joseph", -- server moves
-		ClientModule = "JosephVFX", -- client visuals (TuskActVFX.JosephVFX)
+		Module = "Joseph", 
+		ClientModule = "JosephVFX", 
 		CardTitle = "STAND  ·  HERMIT PURPLE",
 	},
-	-- JEAN PIERRE POLNAREFF: SILVER CHARIOT. A knight with a rapier.
 	[23] = {
 		Name = "SILVER CHARIOT",
 		Character = "Polnareff",
@@ -13955,12 +12524,10 @@ TuskActRegistry.Acts = {
 		AbilityKinds = { "Press", "Press", "Press" },
 		Ultimate = "AFTERIMAGE STORM",
 		Next = nil,
-		Module = "Polnareff", -- server moves
-		ClientModule = "PolnareffVFX", -- client visuals (TuskActVFX.PolnareffVFX)
+		Module = "Polnareff", 
+		ClientModule = "PolnareffVFX", 
 		CardTitle = "STAND  ·  SILVER CHARIOT",
 	},
-	-- SILVER CHARIOT REQUIEM: Silver Chariot pierced by the Requiem Arrow
-	-- (Polnareff only, from the arrow; back to Act 23 when he goes down).
 	[24] = {
 		Name = "SILVER CHARIOT REQUIEM",
 		Character = "Polnareff",
@@ -13972,11 +12539,10 @@ TuskActRegistry.Acts = {
 		AbilityKinds = { "Press", "Press", "Press" },
 		Ultimate = "SOUL REVERSAL",
 		Next = nil,
-		Module = "ChariotRequiem", -- server moves
-		ClientModule = "ChariotRequiemVFX", -- client visuals (TuskActVFX.ChariotRequiemVFX)
+		Module = "ChariotRequiem", 
+		ClientModule = "ChariotRequiemVFX", 
 		CardTitle = "STAND  ·  SILVER CHARIOT REQUIEM",
 	},
-	-- JOSUKE HIGASHIKATA (Part 4): CRAZY DIAMOND. Breaks things and restores them.
 	[25] = {
 		Name = "CRAZY DIAMOND",
 		Character = "Josuke4",
@@ -13988,11 +12554,10 @@ TuskActRegistry.Acts = {
 		AbilityKinds = { "Press", "Press", "Press" },
 		Ultimate = "WHAT DID YOU SAY ABOUT MY HAIR?!",
 		Next = nil,
-		Module = "Josuke4", -- server moves
-		ClientModule = "Josuke4VFX", -- client visuals (TuskActVFX.Josuke4VFX)
+		Module = "Josuke4", 
+		ClientModule = "Josuke4VFX", 
 		CardTitle = "STAND  ·  CRAZY DIAMOND",
 	},
-	-- YOSHIKAGE KIRA: KILLER QUEEN. Anything it touches becomes a bomb.
 	[26] = {
 		Name = "KILLER QUEEN",
 		Character = "Kira",
@@ -14004,11 +12569,10 @@ TuskActRegistry.Acts = {
 		AbilityKinds = { "Press", "Press", "Press" },
 		Ultimate = "TOTAL DETONATION",
 		Next = nil,
-		Module = "Kira", -- server moves
-		ClientModule = "KiraVFX", -- client visuals (TuskActVFX.KiraVFX)
+		Module = "Kira", 
+		ClientModule = "KiraVFX", 
 		CardTitle = "STAND  ·  KILLER QUEEN",
 	},
-	-- OKUYASU NIJIMURA: THE HAND. Its right palm erases space.
 	[27] = {
 		Name = "THE HAND",
 		Character = "Okuyasu",
@@ -14020,13 +12584,10 @@ TuskActRegistry.Acts = {
 		AbilityKinds = { "Press", "Press", "Press" },
 		Ultimate = "ZA HANDO: GREAT ERASURE",
 		Next = nil,
-		Module = "Okuyasu", -- server moves
-		ClientModule = "OkuyasuVFX", -- client visuals (TuskActVFX.OkuyasuVFX)
+		Module = "Okuyasu", 
+		ClientModule = "OkuyasuVFX", 
 		CardTitle = "STAND  ·  THE HAND",
 	},
-	-- GYRO WITH THE SAINT'S EYES (Gyro only: while he holds the corpse's Eyes;
-	-- back to Act 5 when he loses them). Act 28 is Rohan.
-	-- ROHAN KISHIBE: HEAVEN'S DOOR. People become books; he writes in them.
 	[28] = {
 		Name = "HEAVEN'S DOOR",
 		Character = "Rohan",
@@ -14038,8 +12599,8 @@ TuskActRegistry.Acts = {
 		AbilityKinds = { "Press", "Press", "Press" },
 		Ultimate = "EVERYONE IS A BOOK",
 		Next = nil,
-		Module = "Rohan", -- server moves
-		ClientModule = "RohanVFX", -- client visuals (TuskActVFX.RohanVFX)
+		Module = "Rohan", 
+		ClientModule = "RohanVFX", 
 		CardTitle = "STAND  ·  HEAVEN'S DOOR",
 	},
 	[29] = {
@@ -14053,11 +12614,10 @@ TuskActRegistry.Acts = {
 		AbilityKinds = { "Press", "Press", "Press" },
 		Ultimate = "SCAN: GOLDEN SPIN",
 		Next = nil,
-		Module = "GyroEyes", -- server moves
-		ClientModule = "GyroEyesVFX", -- client visuals (TuskActVFX.GyroEyesVFX)
+		Module = "GyroEyes", 
+		ClientModule = "GyroEyesVFX", 
 		CardTitle = "STAND  ·  BALL BREAKER (SAINT'S EYES)",
 	},
-	-- GIORNO GIOVANNA (Part 5): GOLD EXPERIENCE. Gives life to what it touches.
 	[30] = {
 		Name = "GOLD EXPERIENCE",
 		Character = "Giorno",
@@ -14069,12 +12629,10 @@ TuskActRegistry.Acts = {
 		AbilityKinds = { "Press", "Press", "Press" },
 		Ultimate = "LIFE BURST",
 		Next = nil,
-		Module = "Giorno", -- server moves
-		ClientModule = "GiornoVFX", -- client visuals (TuskActVFX.GiornoVFX)
+		Module = "Giorno", 
+		ClientModule = "GiornoVFX", 
 		CardTitle = "STAND  ·  GOLD EXPERIENCE",
 	},
-	-- GOLD EXPERIENCE REQUIEM: Gold Experience pierced by the Requiem Arrow
-	-- (Giorno only, from the arrow; back to Act 30 when he goes down).
 	[31] = {
 		Name = "GOLD EXPERIENCE REQUIEM",
 		Character = "Giorno",
@@ -14086,11 +12644,10 @@ TuskActRegistry.Acts = {
 		AbilityKinds = { "Press", "Press", "Press" },
 		Ultimate = "INFINITE DEATH",
 		Next = nil,
-		Module = "GoldExperienceRequiem", -- server moves
-		ClientModule = "GERVFX", -- client visuals (TuskActVFX.GERVFX)
+		Module = "GoldExperienceRequiem", 
+		ClientModule = "GERVFX", 
 		CardTitle = "STAND  ·  GOLD EXPERIENCE REQUIEM",
 	},
-	-- DIAVOLO (Part 5): KING CRIMSON. Erases time; Epitaph sees the future.
 	[32] = {
 		Name = "KING CRIMSON",
 		Character = "Diavolo",
@@ -14102,12 +12659,10 @@ TuskActRegistry.Acts = {
 		AbilityKinds = { "Press", "Press", "Press" },
 		Ultimate = "ONLY THE RESULT REMAINS",
 		Next = nil,
-		Module = "Diavolo", -- server moves
-		ClientModule = "DiavoloVFX", -- client visuals (TuskActVFX.DiavoloVFX)
+		Module = "Diavolo", 
+		ClientModule = "DiavoloVFX", 
 		CardTitle = "STAND  ·  KING CRIMSON",
 	},
-	-- D4C -LOVE TRAIN-: D4C while Valentine holds the COMPLETE Saint's Corpse
-	-- (back to Act 13 the moment he doesn't).
 	[33] = {
 		Name = "D4C -LOVE TRAIN-",
 		Character = "Valentine",
@@ -14119,11 +12674,10 @@ TuskActRegistry.Acts = {
 		AbilityKinds = { "Press", "Press", "Press" },
 		Ultimate = "LOVE TRAIN: THE CHOSEN ONE",
 		Next = nil,
-		Module = "LoveTrain", -- server moves
-		ClientModule = "LoveTrainVFX", -- client visuals (TuskActVFX.LoveTrainVFX)
+		Module = "LoveTrain", 
+		ClientModule = "LoveTrainVFX", 
 		CardTitle = "STAND  ·  D4C -LOVE TRAIN-",
 	},
-	-- JOLYNE CUJOH (Part 6): STONE FREE. Her body unravels into string.
 	[34] = {
 		Name = "STONE FREE",
 		Character = "Jolyne",
@@ -14135,11 +12689,10 @@ TuskActRegistry.Acts = {
 		AbilityKinds = { "Press", "Press", "Press" },
 		Ultimate = "ORA ORA STRING RUSH",
 		Next = nil,
-		Module = "Jolyne", -- server moves
-		ClientModule = "JolyneVFX", -- client visuals (TuskActVFX.JolyneVFX)
+		Module = "Jolyne", 
+		ClientModule = "JolyneVFX", 
 		CardTitle = "STAND  ·  STONE FREE",
 	},
-	-- WEATHER REPORT (Part 6): the Stand WEATHER REPORT. Controls the weather.
 	[35] = {
 		Name = "WEATHER REPORT",
 		Character = "WeatherReport",
@@ -14151,11 +12704,10 @@ TuskActRegistry.Acts = {
 		AbilityKinds = { "Press", "Press", "Press" },
 		Ultimate = "HEAVY WEATHER",
 		Next = nil,
-		Module = "WeatherReport", -- server moves
-		ClientModule = "WeatherReportVFX", -- client visuals (TuskActVFX.WeatherReportVFX)
+		Module = "WeatherReport", 
+		ClientModule = "WeatherReportVFX", 
 		CardTitle = "STAND  ·  WEATHER REPORT",
 	},
-	-- ENRICO PUCCI (Part 6): WHITESNAKE. Steals Stand and memory discs.
 	[36] = {
 		Name = "WHITESNAKE",
 		Character = "Pucci",
@@ -14167,12 +12719,10 @@ TuskActRegistry.Acts = {
 		AbilityKinds = { "Press", "Press", "Press" },
 		Ultimate = "DISC EXTRACTION",
 		Next = nil,
-		Module = "Pucci", -- server moves
-		ClientModule = "PucciVFX", -- client visuals (TuskActVFX.PucciVFX)
+		Module = "Pucci", 
+		ClientModule = "PucciVFX", 
 		CardTitle = "STAND  ·  WHITESNAKE",
 	},
-	-- C-MOON: Whitesnake after Pucci takes in the Green Baby (back to Act 36
-	-- when he goes down).
 	[37] = {
 		Name = "C-MOON",
 		Character = "Pucci",
@@ -14185,12 +12735,10 @@ TuskActRegistry.Acts = {
 		Special = "REMOTE CONTROL (R)",
 		Ultimate = "NEW MOON",
 		Next = nil,
-		Module = "CMoon", -- server moves
-		ClientModule = "CMoonVFX", -- client visuals (TuskActVFX.CMoonVFX)
+		Module = "CMoon", 
+		ClientModule = "CMoonVFX", 
 		CardTitle = "STAND  ·  C-MOON",
 	},
-	-- MADE IN HEAVEN: C-Moon after the fourteen words at Pucci's gravity
-	-- point (back to Act 36 when he goes down).
 	[38] = {
 		Name = "MADE IN HEAVEN",
 		Character = "Pucci",
@@ -14202,12 +12750,10 @@ TuskActRegistry.Acts = {
 		AbilityKinds = { "Press", "Press", "Press" },
 		Ultimate = "UNIVERSE RESET",
 		Next = nil,
-		Module = "MadeInHeaven", -- server moves
-		ClientModule = "MadeInHeavenVFX", -- client visuals (TuskActVFX.MadeInHeavenVFX)
+		Module = "MadeInHeaven", 
+		ClientModule = "MadeInHeavenVFX", 
 		CardTitle = "STAND  ·  MADE IN HEAVEN",
 	},
-	-- THE WORLD OVER HEAVEN: DIO's The World after he gathers enough of the
-	-- Saint's Corpse (back to Act 21 when he goes down).
 	[39] = {
 		Name = "THE WORLD OVER HEAVEN",
 		Character = "Dio",
@@ -14219,12 +12765,10 @@ TuskActRegistry.Acts = {
 		AbilityKinds = { "Press", "Press", "Press" },
 		Ultimate = "OVER HEAVEN",
 		Next = nil,
-		Module = "OverHeaven", -- server moves
-		ClientModule = "OverHeavenVFX", -- client visuals (TuskActVFX.OverHeavenVFX)
+		Module = "OverHeaven", 
+		ClientModule = "OverHeavenVFX", 
 		CardTitle = "STAND  ·  THE WORLD OVER HEAVEN",
 	},
-	-- KILLER QUEEN: BITES THE DUST: the Requiem Arrow pierces Kira's Killer
-	-- Queen (back to Act 26 when he goes down).
 	[40] = {
 		Name = "KILLER QUEEN: BITES THE DUST",
 		Character = "Kira",
@@ -14236,11 +12780,10 @@ TuskActRegistry.Acts = {
 		AbilityKinds = { "Press", "Press", "Press" },
 		Ultimate = "ANOTHER ONE BITES THE DUST",
 		Next = nil,
-		Module = "BitesTheDust", -- server moves
-		ClientModule = "BitesTheDustVFX", -- client visuals (TuskActVFX.BitesTheDustVFX)
+		Module = "BitesTheDust", 
+		ClientModule = "BitesTheDustVFX", 
 		CardTitle = "STAND  ·  BITES THE DUST",
 	},
-	-- KARS (Part 2): the Pillar Man. No Stand: blades of light.
 	[41] = {
 		Name = "LIGHT MODE",
 		Character = "Kars",
@@ -14252,12 +12795,10 @@ TuskActRegistry.Acts = {
 		AbilityKinds = { "Press", "Press", "Press" },
 		Ultimate = "SHINING BLADE STORM",
 		Next = nil,
-		Module = "Kars", -- server moves (and the Red Stone of Aja)
-		ClientModule = "KarsVFX", -- client visuals (TuskActVFX.KarsVFX)
+		Module = "Kars", 
+		ClientModule = "KarsVFX", 
 		CardTitle = "PILLAR MAN  ·  KARS",
 	},
-	-- THE ULTIMATE LIFEFORM: Kars with the Red Stone of Aja (back to Act 41
-	-- when he goes down).
 	[42] = {
 		Name = "ULTIMATE LIFEFORM",
 		Character = "Kars",
@@ -14269,11 +12810,10 @@ TuskActRegistry.Acts = {
 		AbilityKinds = { "Press", "Press", "Press" },
 		Ultimate = "RED STONE BEAM",
 		Next = nil,
-		Module = "UltimateKars", -- server moves
-		ClientModule = "UltimateKarsVFX", -- client visuals (TuskActVFX.UltimateKarsVFX)
+		Module = "UltimateKars", 
+		ClientModule = "UltimateKarsVFX", 
 		CardTitle = "ULTIMATE LIFEFORM  ·  KARS",
 	},
-	-- JOSEPH JOESTAR (PART 2): young Joseph, no Stand, Hamon and tricks.
 	[43] = {
 		Name = "HAMON",
 		Character = "YoungJoseph",
@@ -14285,11 +12825,10 @@ TuskActRegistry.Acts = {
 		AbilityKinds = { "Press", "Press", "Press" },
 		Ultimate = "I'M CRASHING THIS PLANE!",
 		Next = nil,
-		Module = "YoungJoseph", -- server moves (and the plane)
-		ClientModule = "YoungJosephVFX", -- client visuals (TuskActVFX.YoungJosephVFX)
+		Module = "YoungJoseph", 
+		ClientModule = "YoungJosephVFX", 
 		CardTitle = "HAMON  ·  JOSEPH JOESTAR (PART 2)",
 	},
-	-- CAESAR ZEPPELI: no Stand, Hamon through soap bubbles.
 	[44] = {
 		Name = "BUBBLE HAMON",
 		Character = "Caesar",
@@ -14301,11 +12840,10 @@ TuskActRegistry.Acts = {
 		AbilityKinds = { "Press", "Press", "Press" },
 		Ultimate = "BUBBLE LENS",
 		Next = nil,
-		Module = "Caesar", -- server moves
-		ClientModule = "CaesarVFX", -- client visuals (TuskActVFX.CaesarVFX)
+		Module = "Caesar", 
+		ClientModule = "CaesarVFX", 
 		CardTitle = "BUBBLE HAMON  ·  CAESAR ZEPPELI",
 	},
-	-- YASUHO HIROSE: PAISLEY PARK (Part 8).
 	[45] = {
 		Name = "PAISLEY PARK",
 		Character = "Yasuho",
@@ -14317,11 +12855,10 @@ TuskActRegistry.Acts = {
 		AbilityKinds = { "Press", "Press", "Press" },
 		Ultimate = "PAISLEY PARK NAVIGATION",
 		Next = nil,
-		Module = "PaisleyPark", -- server moves
-		ClientModule = "PaisleyParkVFX", -- client visuals (TuskActVFX.PaisleyParkVFX)
+		Module = "PaisleyPark", 
+		ClientModule = "PaisleyParkVFX", 
 		CardTitle = "PAISLEY PARK  ·  YASUHO HIROSE",
 	},
-	-- OJIRO SASAME: BORN THIS WAY (Part 8).
 	[46] = {
 		Name = "BORN THIS WAY",
 		Character = "Ojiro",
@@ -14333,11 +12870,10 @@ TuskActRegistry.Acts = {
 		AbilityKinds = { "Press", "Press", "Press" },
 		Ultimate = "BORN THIS WAY RAMPAGE",
 		Next = nil,
-		Module = "BornThisWay", -- server moves
-		ClientModule = "BornThisWayVFX", -- client visuals (TuskActVFX.BornThisWayVFX)
+		Module = "BornThisWay", 
+		ClientModule = "BornThisWayVFX", 
 		CardTitle = "BORN THIS WAY  ·  OJIRO SASAME",
 	},
-	-- DRAGONA JOESTAR: SMOOTH OPERATORS (Part 9).
 	[47] = {
 		Name = "SMOOTH OPERATORS",
 		Character = "Dragona",
@@ -14349,11 +12885,10 @@ TuskActRegistry.Acts = {
 		AbilityKinds = { "Press", "Press", "Press" },
 		Ultimate = "OPERATORS SWARM",
 		Next = nil,
-		Module = "SmoothOperators", -- server moves
-		ClientModule = "SmoothOperatorsVFX", -- client visuals (TuskActVFX.SmoothOperatorsVFX)
+		Module = "SmoothOperators", 
+		ClientModule = "SmoothOperatorsVFX", 
 		CardTitle = "SMOOTH OPERATORS  ·  DRAGONA JOESTAR",
 	},
-	-- PACO LABURANTES: THE HUSTLE (Part 9).
 	[48] = {
 		Name = "THE HUSTLE",
 		Character = "Paco",
@@ -14365,19 +12900,17 @@ TuskActRegistry.Acts = {
 		AbilityKinds = { "Press", "Press", "Press" },
 		Ultimate = "THE HUSTLE",
 		Next = nil,
-		Module = "TheHustle", -- server moves
-		ClientModule = "TheHustleVFX", -- client visuals (TuskActVFX.TheHustleVFX)
+		Module = "TheHustle", 
+		ClientModule = "TheHustleVFX", 
 		CardTitle = "THE HUSTLE  ·  PACO LABURANTES",
 	},
 }
 
--- Which character an Act belongs to ("Johnny" for Tusk Acts 1-4).
 function TuskActRegistry.characterOf(act)
 	local info = TuskActRegistry.Acts[act]
 	return info and info.Character or "Johnny"
 end
 
--- The Act a character starts on.
 TuskActRegistry.StartAct = { Johnny = 1, Gyro = 5, Diego = 6, PorkPie = 7, Sandman = 8, MountainTim = 9, HotPants = 10, Blackmore = 11, Axl = 12, Valentine = 13, DiegoAU = 14, Josuke = 15, Tooru = 16, Jodio = 17, JohnRod = 18, Ringo = 19, Jotaro = 20, Dio = 21, Joseph = 22, Polnareff = 23, Josuke4 = 25, Kira = 26, Okuyasu = 27, Rohan = 28, Giorno = 30, Diavolo = 32, Jolyne = 34, WeatherReport = 35, Pucci = 36, Kars = 41, YoungJoseph = 43, Caesar = 44, Yasuho = 45, Ojiro = 46, Dragona = 47, Paco = 48 }
 
 function TuskActRegistry.get(act)
@@ -14392,44 +12925,12 @@ end
 return TuskActRegistry
 end
 
--- ======================================================================
--- MODULE: TuskAnimation
--- ======================================================================
 __modules["TuskAnimation"] = function()
---[[
-	TuskAnimation  (StarterPlayerScripts.SpinClient.TuskAnimation)
-	("TuskAnimationController" in the design doc)
 
-	Plays Johnny / Gyro move animations on ANY character, on every client.
-	Two layers per character:
-	  * Hold   : a sustained pose (Sneak, Charge, Gyro's ball stance) with a
-	             breathing idle on top, until stopped
-	  * Action : a keyframed move (M1 hits, throws...) that plays on top,
-	             then settles back to the Hold pose or rest
-
-	Default = procedural poses built from Motor6D C0 offsets (no uploads
-	needed, works on R15 and R6). If TuskConfig.AnimationIds[name] holds
-	an uploaded animation id, that real animation plays instead.
-
-	Pose values: degrees {X, Y, Z} rotation in the parent part's space,
-	optional 4th value = vertical offset (studs), optional 5th (Root only)
-	= forward lunge (studs).
-	  Arms:  +X raises the arm forward, +Z (right) / -Z (left) lifts it out.
-	  Waist / Root: -X bends forward, -Y turns the right shoulder forward.
-	  Hips:  +X lifts the thigh forward.   Knees: -X bends the knee.
-	Mirror("Pose") makes the left-handed version of a pose.
-
-	Keyframes: { Time, Pose, Ease, Shake }
-	  Ease : "Out" (default), "Snap" (fast strike), "Back" (overshoot and
-	         settle), "In" (slow then fast: anticipation), "Sine", "Linear"
-	  Shake: impact jitter in degrees, fading over 0.16 s from that key
-	Every move follows: anticipation -> strike (snap/overshoot + impact
-	shake) -> follow-through -> settle.
-]]
 
 local Players = game:GetService("Players")
 
-local Shared = nil -- (bundled: modules are inlined)
+local Shared = nil 
 local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local VFXLib = __require("VFXLib")
 local JointCache = __require("JointCache")
@@ -14461,7 +12962,6 @@ local JOINTS = {
 }
 
 TuskAnimation.Poses = {
-	-- JOJO POSES (the emote wheel, EmoteClient)
 	EmoteWind = { Root = { 0, 0, 0, -0.3 }, Waist = { -12, 0, 0 }, Neck = { -14, 0, 0 }, RightArm = { 24, 0, -12 }, RightElbow = { 70, 0, 0 }, LeftArm = { 24, 0, 12 }, LeftElbow = { 70, 0, 0 }, RightHip = { 16, 0, 0 }, RightKnee = { -26, 0, 0 }, LeftHip = { 16, 0, 0 }, LeftKnee = { -26, 0, 0 } },
 	PoseJotaro = { Root = { 0, -28, 0, -0.1 }, Waist = { 6, 14, 0 }, Neck = { -8, 18, 0 }, RightArm = { 92, 22, 14 }, RightElbow = { 4, 0, 0 }, LeftArm = { 150, 0, -24 }, LeftElbow = { 122, 0, 0 }, RightHip = { -10, 0, 14 }, RightKnee = { -6, 0, 0 }, LeftHip = { 18, 0, -16 }, LeftKnee = { -18, 0, 0 } },
 	PoseJosuke4 = { Root = { 0, -22, 0, -0.15 }, Waist = { -4, -14, 12 }, Neck = { -6, 22, -6 }, RightArm = { 162, 0, 34 }, RightElbow = { 124, 0, 0 }, LeftArm = { 74, 0, -46 }, LeftElbow = { 38, 0, 0 }, RightHip = { 20, 0, 6 }, RightKnee = { -28, 0, 0 }, LeftHip = { -12, 0, -20 }, LeftKnee = { -6, 0, 0 } },
@@ -14470,7 +12970,6 @@ TuskAnimation.Poses = {
 	PoseGiorno = { Root = { 0, -32, 0, -0.1 }, Waist = { 4, -22, 8 }, Neck = { 10, 26, -8 }, RightArm = { 122, 0, -62 }, RightElbow = { 112, 0, 0 }, LeftArm = { 166, 0, -34 }, LeftElbow = { 70, 0, 0 }, LeftHip = { 18, 0, 16 }, LeftKnee = { -22, 0, 0 }, RightHip = { -6, 0, 4 } },
 	PoseDio = { Root = { 8, 12, 0, -0.2 }, Waist = { 22, 0, -6 }, Neck = { 34, 0, 0 }, RightArm = { 142, 0, 62 }, RightElbow = { 30, 0, 0 }, LeftArm = { 62, 0, -82 }, LeftElbow = { 40, 0, 0 }, RightHip = { 16, 0, 12 }, RightKnee = { -34, 0, 0 }, LeftHip = { -16, 0, -16 }, LeftKnee = { -4, 0, 0 } },
 	PosePucci = { Root = { 0, 16, 0 }, Waist = { 8, 8, 0 }, Neck = { 30, 10, 0 }, RightArm = { 176, 0, 14 }, RightElbow = { 8, 0, 0 }, LeftArm = { 82, 0, 32 }, LeftElbow = { 112, 0, 0 }, RightHip = { -4, 0, 8 }, LeftHip = { 10, 0, -6 }, LeftKnee = { -16, 0, 0 } },
-	-- Kars rising from the ground (KarsRise below): face down, pushing up, kneeling, standing, head back.
 	KarsProne = { Root = { -86, 0, 0, -2.3, 0.3 }, Waist = { -4, 0, 0 }, Neck = { 30, 0, 0 }, RightArm = { 40, 0, 70 }, RightElbow = { 20, 0, 0 }, LeftArm = { 40, 0, -70 }, LeftElbow = { 20, 0, 0 }, RightHip = { 0, 0, 0 }, LeftHip = { 0, 0, 0 } },
 	KarsPushUp = { Root = { -55, 0, 0, -1.7, 0.2 }, Waist = { -10, 0, 0 }, Neck = { 26, 0, 0 }, RightArm = { 70, 0, 18 }, RightElbow = { 30, 0, 0 }, LeftArm = { 70, 0, -18 }, LeftElbow = { 30, 0, 0 }, RightHip = { 70, 0, 0 }, RightKnee = { -100, 0, 0 }, LeftHip = { 40, 0, 0 }, LeftKnee = { -90, 0, 0 } },
 	KarsKneelUp = { Root = { -10, 0, 0, -1.1, 0.1 }, Waist = { -16, 0, 0 }, Neck = { -10, 0, 0 }, RightArm = { 20, 0, 20 }, RightElbow = { 40, 0, 0 }, LeftArm = { 20, 0, -20 }, LeftElbow = { 40, 0, 0 }, RightHip = { 92, 0, 0 }, RightKnee = { -95, 0, 0 }, LeftHip = { -12, 0, 0 }, LeftKnee = { -100, 0, 0 } },
@@ -14485,13 +12984,10 @@ TuskAnimation.Poses = {
 	Sneak = { Root = { 0, 0, 0, -0.65 }, Waist = { -26, 0, 0 }, Neck = { 22, 0, 0 }, RightHip = { 50, 0, 0 }, LeftHip = { 50, 0, 0 }, RightKnee = { -85, 0, 0 }, LeftKnee = { -85, 0, 0 }, RightArm = { 25, 0, 8 }, LeftArm = { 25, 0, -8 } },
 	Emerge = { Root = { 6, 0, 0, 0.2 }, RightArm = { 150, 0, 15 }, LeftArm = { 40, 0, -40 }, Waist = { 15, 0, 0 }, Neck = { 12, 0, 0 } },
 
-	-- JOHNNY: finger-gun nail shots, fired from a low, steady stance.
 	FlickRWind = { Root = { 0, 12, 0 }, Waist = { 2, 16, 0 }, RightArm = { 62, 0, -28 }, RightElbow = { 55, 0, 0 }, LeftArm = { 28, 0, -20 }, Neck = { 0, -10, 0 }, LeftHip = { 10, 0, 0 }, LeftKnee = { -10, 0, 0 } },
 	FlickR = { Root = { 0, -18, 0, -0.05, 0.2 }, RightArm = { 96, -8, 6 }, RightElbow = { 0, 0, 0 }, LeftArm = { 38, 0, -22 }, LeftElbow = { 40, 0, 0 }, Waist = { 0, -22, 0 }, Neck = { 0, 16, 0 }, RightHip = { 18, 0, 0 }, RightKnee = { -16, 0, 0 }, LeftHip = { -10, 0, 0 } },
 	FlickRFollow = { Root = { -2, -22, 0, -0.08, 0.15 }, RightArm = { 84, -14, 2 }, RightElbow = { 12, 0, 0 }, LeftArm = { 34, 0, -24 }, LeftElbow = { 40, 0, 0 }, Waist = { -4, -26, 0 }, Neck = { 0, 18, 0 }, RightHip = { 14, 0, 0 }, RightKnee = { -14, 0, 0 } },
 	FingerGun = { Root = { 0, -14, 0, -0.08 }, RightArm = { 95, 0, 5 }, LeftArm = { 62, 0, -38 }, LeftElbow = { 50, 0, 0 }, Waist = { 0, -22, 0 }, Neck = { 0, 16, 0 }, RightHip = { 12, 0, 0 }, RightKnee = { -14, 0, 0 }, LeftHip = { -10, 0, 0 }, LeftKnee = { -6, 0, 0 } },
-	-- NAIL SHOT start-up (Johnny): his right hand comes up in front of him,
-	-- fingers pointing up, the nails spinning (then he levels it and fires).
 	NailRaise = { Root = { 0, -16, 0, -0.06 }, Waist = { -2, -18, 0 }, Neck = { 4, 14, 0 }, RightArm = { 118, 0, 10 }, RightElbow = { 62, 0, 0 }, LeftArm = { 40, 0, -26 }, LeftElbow = { 60, 0, 0 }, RightHip = { 10, 0, 0 }, RightKnee = { -12, 0, 0 }, LeftHip = { -8, 0, 0 } },
 	FingerGunRecoil = { Root = { 8, -10, 0, -0.04, -0.15 }, RightArm = { 120, 0, 6 }, RightElbow = { 14, 0, 0 }, LeftArm = { 56, 0, -36 }, LeftElbow = { 50, 0, 0 }, Waist = { 8, -16, 0 }, Neck = { 6, 12, 0 }, RightHip = { 8, 0, 0 }, RightKnee = { -10, 0, 0 } },
 	SlamWindup = { Root = { 10, 16, 0, -0.1 }, RightArm = { 168, 0, 12 }, RightElbow = { 30, 0, 0 }, LeftArm = { 42, 0, -32 }, Waist = { 14, 18, 0 }, Neck = { 8, -8, 0 }, LeftHip = { 24, 0, 0 }, LeftKnee = { -28, 0, 0 } },
@@ -14507,10 +13003,7 @@ TuskAnimation.Poses = {
 	WindSpin = { Root = { 0, -48, 0, -0.1 }, Waist = { 0, -62, 0 }, Neck = { 0, 40, 0 }, RightArm = { 62, 0, 84 }, LeftArm = { 40, 0, -30 }, LeftHip = { 20, 0, 0 }, LeftKnee = { -24, 0, 0 } },
 	DashPunch = { Root = { -18, -16, 0, -0.3, 0.8 }, Waist = { -22, -28, 0 }, Neck = { 12, 14, 0 }, RightArm = { 92, 0, 0 }, LeftArm = { -32, 0, -22 }, RightHip = { 44, 0, 0 }, RightKnee = { -62, 0, 0 }, LeftHip = { -32, 0, 0 }, LeftKnee = { -8, 0, 0 } },
 
-	-- GYRO: a ball thrower: weight shifts, leg lifts, full follow-through.
 	GyroIdle = { RightArm = { 55, 0, 14 }, RightElbow = { 45, 0, 0 }, LeftArm = { 12, 0, -10 }, Waist = { 0, -6, 0 }, Neck = { 0, 4, 0 } },
-	-- Gyro kneeling in the sand, the Saint's eye in his open palm, head bowed over it.
-	-- The raid's TEAM POSE (RaidUI): the back row standing, the front row sitting on rocks.
 	RaidStand = { Root = { 0, 6, 0 }, Waist = { 2, -4, 0 }, Neck = { 4, 6, 0 }, RightArm = { 6, 0, 10 }, RightElbow = { 12, 0, 0 }, LeftArm = { 4, 0, -10 }, LeftElbow = { 10, 0, 0 }, RightHip = { 0, 0, 6 }, LeftHip = { 2, 0, -6 } },
 	RaidArmsCrossed = { Root = { 0, -8, 0 }, Waist = { -2, 0, 0 }, Neck = { 6, -8, 0 }, RightArm = { 62, 0, -30 }, RightElbow = { 105, 0, 0 }, LeftArm = { 58, 0, 34 }, LeftElbow = { 108, 0, 0 }, RightHip = { 0, 0, 8 }, LeftHip = { 0, 0, -8 } },
 	RaidHip = { Root = { 0, 12, 0 }, Waist = { 0, 6, 4 }, Neck = { 2, -10, 0 }, RightArm = { 20, 0, 50 }, RightElbow = { 95, 0, 0 }, LeftArm = { 14, 0, -6 }, LeftElbow = { 18, 0, 0 }, RightHip = { 0, 0, 4 }, LeftHip = { 6, 0, -10 }, LeftKnee = { -10, 0, 0 } },
@@ -14544,7 +13037,6 @@ TuskAnimation.Poses = {
 	BreakerWindA = { Root = { 0, 0, 0, -0.3 }, RightArm = { 122, 0, 62 }, RightElbow = { 30, 0, 0 }, Waist = { 0, 46, 0 }, Neck = { 0, -30, 0 }, LeftArm = { 60, 0, -40 }, LeftKnee = { -25, 0, 0 }, RightKnee = { -25, 0, 0 } },
 	BreakerWindB = { Root = { 0, 0, 0, -0.35 }, RightArm = { 132, 10, 70 }, RightElbow = { 40, 0, 0 }, Waist = { 0, 52, 0 }, Neck = { 0, -34, 0 }, LeftArm = { 64, 0, -44 }, LeftKnee = { -30, 0, 0 }, RightKnee = { -30, 0, 0 } },
 
-	-- DIEGO: a hunched, clawing predator (human form; the raptor animates itself).
 	DiegoStance = { RightArm = { 38, 0, 18 }, RightElbow = { 55, 0, 0 }, LeftArm = { 38, 0, -18 }, LeftElbow = { 55, 0, 0 }, Waist = { -8, 0, 0 }, Neck = { 6, 0, 0 } },
 	ClawWindR = { Root = { 0, 14, 0, -0.05 }, Waist = { 6, 18, 0 }, RightArm = { 152, 0, 32 }, RightElbow = { 50, 0, 0 }, LeftArm = { 42, 0, -20 }, LeftElbow = { 50, 0, 0 }, Neck = { 0, -10, 0 }, LeftHip = { 14, 0, 0 }, LeftKnee = { -16, 0, 0 } },
 	ClawR = { Root = { -10, -20, 0, -0.15, 0.35 }, Waist = { -16, -24, 0 }, RightArm = { 42, 0, -30 }, RightElbow = { 18, 0, 0 }, LeftArm = { 50, 0, -24 }, LeftElbow = { 45, 0, 0 }, Neck = { 4, 16, 0 }, RightHip = { 24, 0, 0 }, RightKnee = { -30, 0, 0 }, LeftHip = { -12, 0, 0 } },
@@ -14557,7 +13049,6 @@ TuskAnimation.Poses = {
 	PounceLand = { Root = { -18, 0, 0, -0.65, 0.3 }, Waist = { -28, 0, 0 }, Neck = { 22, 0, 0 }, RightArm = { 72, 0, 20 }, LeftArm = { 72, 0, -20 }, RightElbow = { 30, 0, 0 }, LeftElbow = { 30, 0, 0 }, RightHip = { 62, 0, 0 }, LeftHip = { 40, 0, 0 }, RightKnee = { -92, 0, 0 }, LeftKnee = { -60, 0, 0 } },
 	TransformHunch = { Root = { -10, 0, 0, -0.45 }, Waist = { -36, 0, 0 }, Neck = { -22, 0, 0 }, RightArm = { 20, 0, 42 }, LeftArm = { 20, 0, -42 }, RightElbow = { 92, 0, 0 }, LeftElbow = { 92, 0, 0 }, RightKnee = { -52, 0, 0 }, LeftKnee = { -52, 0, 0 }, RightHip = { 32, 0, 0 }, LeftHip = { 32, 0, 0 } },
 	Roar = { Root = { 10, 0, 0, 0.05 }, Waist = { 18, 0, 0 }, Neck = { 32, 0, 0 }, RightArm = { 100, 0, 72 }, LeftArm = { 100, 0, -72 }, RightElbow = { 40, 0, 0 }, LeftElbow = { 40, 0, 0 }, RightHip = { -10, 0, 0 }, LeftHip = { 10, 0, 0 }, LeftKnee = { -14, 0, 0 } },
-	-- PORK PIE HAT KID: a crouched, twitchy kid; the hooks come out of his mouth.
 	PPStance = { Root = { 0, 8, 0, -0.25 }, Waist = { -10, 6, 0 }, Neck = { 10, -6, 0 }, RightArm = { 20, 0, 30 }, RightElbow = { 30, 0, 0 }, LeftArm = { -10, 0, -35 }, LeftElbow = { 20, 0, 0 }, RightHip = { 30, 0, 0 }, RightKnee = { -45, 0, 0 }, LeftHip = { 12, 0, 0 }, LeftKnee = { -25, 0, 0 } },
 	SpitWind = { Root = { 10, 0, 0, -0.1 }, Waist = { 16, 0, 0 }, Neck = { 34, 0, 0 }, RightArm = { 30, 0, 40 }, LeftArm = { 30, 0, -40 }, RightElbow = { 50, 0, 0 }, LeftElbow = { 50, 0, 0 }, RightKnee = { -18, 0, 0 }, LeftKnee = { -18, 0, 0 } },
 	Spit = { Root = { -14, 0, 0, -0.2, 0.4 }, Waist = { -22, 0, 0 }, Neck = { -24, 0, 0 }, RightArm = { -20, 0, 30 }, LeftArm = { -20, 0, -30 }, RightHip = { 30, 0, 0 }, RightKnee = { -36, 0, 0 }, LeftHip = { -16, 0, 0 } },
@@ -14569,9 +13060,6 @@ TuskAnimation.Poses = {
 	FlyKickWind = { Root = { -6, 0, 0, -0.3 }, RightHip = { 60, 0, 0 }, RightKnee = { -100, 0, 0 }, LeftHip = { 40, 0, 0 }, LeftKnee = { -80, 0, 0 }, Waist = { -10, 0, 0 }, RightArm = { 40, 0, 50 }, LeftArm = { 40, 0, -50 } },
 	FlyKick = { Root = { 24, 0, 0, 0.3, 0.6 }, RightHip = { 96, 0, 0 }, RightKnee = { 0, 0, 0 }, LeftHip = { -10, 0, 0 }, LeftKnee = { -70, 0, 0 }, Waist = { 16, 0, 0 }, Neck = { -10, 0, 0 }, RightArm = { 20, 0, 70 }, LeftArm = { 20, 0, -70 } },
 
-	-- M1 POLISH: a coil before every strike (twist away, weight back), a
-	-- strike that drives the hips through with a forward step, then a
-	-- follow-through. Used by every character's M1 combo.
 	FlickRCoil = { Root = { 0, 24, 0, -0.14 }, Waist = { 4, 28, 0 }, RightArm = { 72, 0, -40 }, RightElbow = { 88, 0, 0 }, LeftArm = { 40, 0, -26 }, LeftElbow = { 50, 0, 0 }, Neck = { 0, -18, 0 }, LeftHip = { 18, 0, 0 }, LeftKnee = { -20, 0, 0 }, RightKnee = { -16, 0, 0 } },
 	FlickRStrike = { Root = { -4, -24, 0, -0.1, 0.55 }, RightArm = { 98, -10, 6 }, RightElbow = { 0, 0, 0 }, LeftArm = { 30, 0, -32 }, LeftElbow = { 62, 0, 0 }, Waist = { -6, -30, 0 }, Neck = { 0, 22, 0 }, RightHip = { 28, 0, 0 }, RightKnee = { -28, 0, 0 }, LeftHip = { -18, 0, 0 }, LeftKnee = { -6, 0, 0 } },
 	SlamLeap = { Root = { 14, 18, 0, 0.25, -0.1 }, RightArm = { 178, 0, 14 }, RightElbow = { 36, 0, 0 }, LeftArm = { 120, 0, -30 }, LeftElbow = { 30, 0, 0 }, Waist = { 18, 20, 0 }, Neck = { 12, -8, 0 }, LeftHip = { 40, 0, 0 }, LeftKnee = { -60, 0, 0 }, RightHip = { 20, 0, 0 }, RightKnee = { -30, 0, 0 } },
@@ -14580,25 +13068,20 @@ TuskAnimation.Poses = {
 	ClawRStrike = { Root = { -14, -24, 0, -0.2, 0.55 }, Waist = { -20, -28, 0 }, RightArm = { 36, 0, -36 }, RightElbow = { 14, 0, 0 }, LeftArm = { 52, 0, -26 }, LeftElbow = { 48, 0, 0 }, Neck = { 6, 18, 0 }, RightHip = { 30, 0, 0 }, RightKnee = { -36, 0, 0 }, LeftHip = { -14, 0, 0 } },
 	SlapCoil = { Root = { 0, 26, 0, -0.18 }, Waist = { 0, 30, 0 }, RightArm = { 110, 0, 100 }, RightElbow = { 40, 0, 0 }, LeftArm = { 20, 0, -34 }, Neck = { 0, -14, 0 }, RightKnee = { -22, 0, 0 }, LeftKnee = { -16, 0, 0 } },
 	SlapStrike = { Root = { 0, -32, 0, -0.12, 0.45 }, Waist = { 0, -40, 0 }, RightArm = { 86, -48, -14 }, RightElbow = { 6, 0, 0 }, LeftArm = { 24, 0, -34 }, Neck = { 0, 24, 0 }, LeftHip = { 22, 0, 0 }, LeftKnee = { -22, 0, 0 }, RightHip = { -10, 0, 0 } },
-	-- BLOCK AND DASH (every character)
 	BlockPose = { Root = { 0, 0, 0, -0.2 }, Waist = { -8, 0, 0 }, Neck = { -12, 0, 0 }, RightArm = { 95, 0, -38 }, RightElbow = { 105, 0, 0 }, LeftArm = { 95, 0, 38 }, LeftElbow = { 105, 0, 0 }, RightHip = { 18, 0, 0 }, RightKnee = { -24, 0, 0 }, LeftHip = { -6, 0, 0 }, LeftKnee = { -12, 0, 0 } },
 	DashFwd = { Root = { -24, 0, 0, -0.25, 0.2 }, Waist = { -18, 0, 0 }, Neck = { 18, 0, 0 }, RightArm = { -45, 0, 12 }, LeftArm = { -45, 0, -12 }, RightHip = { 55, 0, 0 }, RightKnee = { -70, 0, 0 }, LeftHip = { -25, 0, 0 }, LeftKnee = { -30, 0, 0 } },
 	DashBack = { Root = { 18, 0, 0, -0.2, -0.2 }, Waist = { 14, 0, 0 }, Neck = { -6, 0, 0 }, RightArm = { 50, 0, 30 }, LeftArm = { 50, 0, -30 }, RightHip = { -20, 0, 0 }, LeftHip = { 45, 0, 0 }, LeftKnee = { -60, 0, 0 } },
 	DashRight = { Root = { 0, 0, -22, -0.3 }, Waist = { 0, 0, -14 }, Neck = { 0, 0, 10 }, RightArm = { 20, 0, 70 }, LeftArm = { 40, 0, -20 }, LeftHip = { 0, 0, -30 }, RightKnee = { -40, 0, 0 }, LeftKnee = { -20, 0, 0 } },
-	-- Block family: brace into it, recoil from blocked hits, sag when the guard is low.
 	BlockBrace = { Root = { 0, 0, 0, -0.35, 0.1 }, Waist = { -14, 0, 0 }, Neck = { -16, 0, 0 }, RightArm = { 105, 0, -30 }, RightElbow = { 115, 0, 0 }, LeftArm = { 105, 0, 30 }, LeftElbow = { 115, 0, 0 }, RightHip = { 30, 0, 0 }, RightKnee = { -40, 0, 0 }, LeftHip = { -10, 0, 0 }, LeftKnee = { -26, 0, 0 } },
 	BlockRecoil = { Root = { -8, 0, 0, -0.25, -0.25 }, Waist = { 8, 0, 0 }, Neck = { 6, 0, 0 }, RightArm = { 80, 0, -46 }, RightElbow = { 125, 0, 0 }, LeftArm = { 80, 0, 46 }, LeftElbow = { 125, 0, 0 }, RightHip = { 10, 0, 0 }, RightKnee = { -30, 0, 0 }, LeftHip = { -20, 0, 0 }, LeftKnee = { -16, 0, 0 } },
 	BlockWeak = { Root = { 6, 0, 0, -0.4 }, Waist = { 14, 0, 0 }, Neck = { 10, 0, 0 }, RightArm = { 70, 0, -30 }, RightElbow = { 95, 0, 0 }, LeftArm = { 70, 0, 30 }, LeftElbow = { 95, 0, 0 }, RightHip = { 26, 0, 0 }, RightKnee = { -44, 0, 0 }, LeftHip = { 6, 0, 0 }, LeftKnee = { -34, 0, 0 } },
 	ParryPose = { Root = { 6, 0, 0, -0.1, -0.15 }, Waist = { 12, 0, 0 }, RightArm = { 140, 0, -20 }, RightElbow = { 30, 0, 0 }, LeftArm = { 60, 0, 30 }, LeftElbow = { 50, 0, 0 }, Neck = { 6, 0, 0 } },
 	GuardBroken = { Root = { 14, 0, 0, -0.35, -0.3 }, Waist = { 22, 0, 0 }, Neck = { 28, 0, 0 }, RightArm = { 60, 0, 60 }, LeftArm = { 60, 0, -60 }, RightElbow = { 20, 0, 0 }, LeftElbow = { 20, 0, 0 }, RightKnee = { -30, 0, 0 }, LeftKnee = { -30, 0, 0 } },
-	-- MOUNTAIN TIM: a cowboy with a lasso.
 	TimStance = { Root = { 0, 6, 0, -0.08 }, Waist = { -4, 6, 0 }, Neck = { 4, -4, 0 }, RightArm = { 18, 0, 22 }, RightElbow = { 40, 0, 0 }, LeftArm = { 10, 0, -18 }, LeftElbow = { 30, 0, 0 }, RightHip = { 6, 0, 0 }, LeftKnee = { -8, 0, 0 } },
 	LassoSpin = { Root = { 0, 10, 0, -0.1 }, Waist = { 4, 12, 0 }, RightArm = { 175, 0, 20 }, RightElbow = { 25, 0, 0 }, LeftArm = { 40, 0, -30 }, LeftElbow = { 40, 0, 0 }, Neck = { 12, -6, 0 }, LeftKnee = { -14, 0, 0 } },
 	RopeWhipWind = { Root = { 0, 34, 0, -0.08 }, Waist = { 0, 34, 0 }, RightArm = { 120, 0, 70 }, RightElbow = { 20, 0, 0 }, LeftArm = { 30, 0, -30 }, Neck = { 0, -18, 0 } },
 	RopeWhip = { Root = { 0, -36, 0, -0.1, 0.35 }, Waist = { 0, -40, 0 }, RightArm = { 90, -40, -30 }, RightElbow = { 0, 0, 0 }, LeftArm = { 24, 0, -36 }, Neck = { 0, 26, 0 }, LeftHip = { 20, 0, 0 }, LeftKnee = { -20, 0, 0 } },
 	SplitPose = { Root = { -16, 0, 0, -0.3, 0.3 }, Waist = { -18, 0, 0 }, Neck = { 12, 0, 0 }, RightArm = { 100, 0, 60 }, LeftArm = { 100, 0, -60 }, RightHip = { 30, 0, 0 }, RightKnee = { -40, 0, 0 }, LeftHip = { -20, 0, 0 } },
-	-- HOT PANTS: quick and sharp, Cream Starter always in her right hand,
-	-- left hand free for jabs (and on her hip at rest).
 	HPStance = { Root = { 0, 10, 0, -0.05 }, Waist = { -2, 8, 0 }, Neck = { 0, -6, 0 }, RightArm = { 70, 0, 25 }, RightElbow = { 95, 0, 0 }, LeftArm = { -5, 0, -35 }, LeftElbow = { 70, 0, 0 }, LeftHip = { 10, 0, 0 }, LeftKnee = { -12, 0, 0 }, RightHip = { -4, 0, 0 } },
 	CanShakeA = { Root = { 0, 6, 0, -0.06 }, Waist = { 0, 6, 0 }, Neck = { 6, -4, 0 }, RightArm = { 80, 0, 18 }, RightElbow = { 85, 0, 0 }, LeftArm = { -5, 0, -35 }, LeftElbow = { 70, 0, 0 }, LeftKnee = { -10, 0, 0 } },
 	CanShakeB = { Root = { 0, 6, 0, -0.08 }, Waist = { 0, 8, 0 }, Neck = { 4, -4, 0 }, RightArm = { 104, 0, 30 }, RightElbow = { 45, 0, 0 }, LeftArm = { -5, 0, -35 }, LeftElbow = { 70, 0, 0 }, LeftKnee = { -10, 0, 0 } },
@@ -14617,12 +13100,10 @@ TuskAnimation.Poses = {
 	StormRaise = { Root = { 8, 0, 0, 0.25 }, Waist = { 16, 0, 0 }, Neck = { 30, 0, 0 }, RightArm = { 175, 0, 15 }, RightElbow = { 10, 0, 0 }, LeftArm = { 60, 0, -60 }, LeftHip = { 30, 0, 0 }, LeftKnee = { -50, 0, 0 } },
 	StormSweepL = { Root = { 0, 30, 0, -0.1, 0.2 }, Waist = { -6, 30, 0 }, Neck = { 0, -20, 0 }, RightArm = { 110, -30, 10 }, RightElbow = { 6, 0, 0 }, LeftArm = { 40, 0, -50 }, RightHip = { 20, 0, 0 }, RightKnee = { -24, 0, 0 } },
 	StormSweepR = { Root = { 0, -30, 0, -0.1, 0.2 }, Waist = { -6, -30, 0 }, Neck = { 0, 24, 0 }, RightArm = { 110, 30, 0 }, RightElbow = { 6, 0, 0 }, LeftArm = { 40, 0, -50 }, RightHip = { 20, 0, 0 }, RightKnee = { -24, 0, 0 } },
-	-- FUNNY VALENTINE: upright and presidential, a hand at his chest.
 	VStance = { Root = { 0, 6, 0, 0.02 }, Waist = { 4, 4, 0 }, Neck = { 8, -6, 0 }, RightArm = { 40, 0, -30 }, RightElbow = { 110, 0, 0 }, LeftArm = { -6, 0, -6 }, LeftElbow = { 10, 0, 0 } },
 	VWrap = { Root = { 0, 30, 0, -0.05 }, Waist = { 0, 30, 0 }, Neck = { 0, -20, 0 }, RightArm = { 60, 0, -60 }, RightElbow = { 90, 0, 0 }, LeftArm = { 60, 0, 60 }, LeftElbow = { 90, 0, 0 } },
 	VPresent = { Root = { 0, -10, 0, 0 }, Waist = { 0, -10, 0 }, Neck = { 6, 10, 0 }, RightArm = { 70, 0, 50 }, RightElbow = { 10, 0, 0 }, LeftArm = { 30, 0, -10 }, LeftElbow = { 40, 0, 0 } },
 	VPledge = { Root = { 6, 0, 0, 0.04 }, Waist = { 8, 0, 0 }, Neck = { 20, 0, 0 }, RightArm = { 50, 0, -40 }, RightElbow = { 120, 0, 0 }, LeftArm = { 150, 0, -20 }, LeftElbow = { 10, 0, 0 } },
-	-- DIEGO (AU): cocky, two fingers at his temple, weight on one leg.
 	DWStance = { Root = { 0, -10, 0, 0 }, Waist = { 2, -8, 4 }, Neck = { 6, 12, -4 }, RightArm = { 100, 0, 30 }, RightElbow = { 135, 0, 0 }, LeftArm = { -4, 0, -16 }, LeftElbow = { 24, 0, 0 }, RightHip = { 6, 0, 0 }, LeftHip = { -6, 0, 0 }, LeftKnee = { -8, 0, 0 } },
 	DWThrowWind = { Root = { 0, 34, 0, -0.04 }, Waist = { -4, 34, 0 }, Neck = { 0, -28, 0 }, RightArm = { 70, 0, -70 }, RightElbow = { 100, 0, 0 }, LeftArm = { 40, 0, -20 }, LeftElbow = { 30, 0, 0 } },
 	DWThrow = { Root = { -4, -34, 0, -0.06, 0.3 }, Waist = { -8, -36, 0 }, Neck = { 0, 26, 0 }, RightArm = { 92, 0, 46 }, RightElbow = { 0, 0, 0 }, LeftArm = { 10, 0, -26 }, LeftElbow = { 20, 0, 0 }, LeftHip = { 20, 0, 0 }, LeftKnee = { -18, 0, 0 } },
@@ -14630,38 +13111,28 @@ TuskAnimation.Poses = {
 	DWAim = { Root = { 0, -20, 0, 0 }, Waist = { 0, -20, 0 }, Neck = { 0, 20, 0 }, RightArm = { 90, 0, 6 }, RightElbow = { 0, 0, 0 }, LeftArm = { 82, 0, -34 }, LeftElbow = { 40, 0, 0 }, RightHip = { 10, 0, 0 }, LeftHip = { -8, 0, 0 } },
 	DWFan = { Root = { 0, -20, 0, 0 }, Waist = { 0, -20, 0 }, Neck = { 0, 20, 0 }, RightArm = { 96, 0, 6 }, RightElbow = { 0, 0, 0 }, LeftArm = { 70, 0, -30 }, LeftElbow = { 56, 0, 0 }, RightHip = { 10, 0, 0 }, LeftHip = { -8, 0, 0 } },
 	DWTwirl = { Root = { 0, -6, 0, 0 }, Waist = { 0, -6, 0 }, Neck = { 4, 10, 0 }, RightArm = { 40, 0, 50 }, RightElbow = { 70, 0, 0 }, LeftArm = { -4, 0, -16 }, LeftElbow = { 24, 0, 0 } },
-	-- JOSUKE (JoJolion): relaxed, hands behind his head; Soft & Wet does the fighting.
 	JStance = { Root = { 0, 4, 0, 0 }, Waist = { -4, 4, 0 }, Neck = { -6, -6, 0 }, RightArm = { 160, 0, 40 }, RightElbow = { 130, 0, 0 }, LeftArm = { 160, 0, -40 }, LeftElbow = { 130, 0, 0 }, LeftHip = { 4, 0, 0 } },
 	JPoint = { Root = { 0, -16, 0, -0.02 }, Waist = { 0, -16, 0 }, Neck = { 4, 16, 0 }, RightArm = { 90, 0, 4 }, RightElbow = { 0, 0, 0 }, LeftArm = { 160, 0, -40 }, LeftElbow = { 130, 0, 0 } },
 	JBlow = { Root = { 0, -10, 0, 0 }, Waist = { 4, -10, 0 }, Neck = { 10, 10, 0 }, RightArm = { 80, 0, 40 }, RightElbow = { 90, 0, 0 }, LeftArm = { 160, 0, -40 }, LeftElbow = { 130, 0, 0 } },
 	JFlick = { Root = { -2, -22, 0, -0.04, 0.3 }, Waist = { -4, -24, 0 }, Neck = { 0, 22, 0 }, RightArm = { 95, 0, 10 }, RightElbow = { 0, 0, 0 }, LeftArm = { 160, 0, -40 }, LeftElbow = { 130, 0, 0 }, LeftHip = { 14, 0, 0 } },
 	JSpread = { Root = { 2, 0, 0, 0.04 }, Waist = { 6, 0, 0 }, Neck = { 10, 0, 0 }, RightArm = { 60, 0, 70 }, RightElbow = { 30, 0, 0 }, LeftArm = { 60, 0, -70 }, LeftElbow = { 30, 0, 0 } },
-	-- GO BEYOND: pointing straight at you, leaning in, left arm hanging loose.
 	JGoPoint = { Root = { 6, -12, 0, -0.04 }, Waist = { 8, -14, 0 }, Neck = { 6, 14, -6 }, RightArm = { 88, 0, 6 }, RightElbow = { 4, 0, 0 }, LeftArm = { -6, 0, -10 }, LeftElbow = { 18, 0, 0 }, RightHip = { -6, 0, 0 }, LeftHip = { 14, 0, 0 }, LeftKnee = { -14, 0, 0 } },
 	JGoJab = { Root = { 10, -14, 0, -0.08, 0.3 }, Waist = { 12, -16, 0 }, Neck = { 8, 16, -6 }, RightArm = { 94, 0, 4 }, RightElbow = { 0, 0, 0 }, LeftArm = { -10, 0, -12 }, LeftElbow = { 18, 0, 0 }, RightHip = { -10, 0, 0 }, LeftHip = { 20, 0, 0 }, LeftKnee = { -18, 0, 0 } },
 	JCharge = { Root = { 6, -20, 0, -0.1 }, Waist = { 10, -20, 0 }, Neck = { 14, 20, 0 }, RightArm = { 70, 0, -10 }, RightElbow = { 100, 0, 0 }, LeftArm = { 60, 0, 10 }, LeftElbow = { 100, 0, 0 }, RightKnee = { -16, 0, 0 }, LeftKnee = { -16, 0, 0 }, RightHip = { 12, 0, 0 }, LeftHip = { 12, 0, 0 } },
-	-- TOORU: loose and unbothered, head tilted; Wonder of U does the fighting.
 	TStance = { Root = { -2, 8, 0, 0 }, Waist = { -4, 6, 2 }, Neck = { -6, -10, 10 }, RightArm = { -8, 0, 12 }, RightElbow = { 34, 0, 0 }, LeftArm = { -8, 0, -12 }, LeftElbow = { 34, 0, 0 }, RightHip = { 4, 0, 0 }, LeftKnee = { -6, 0, 0 } },
 	TFlick = { Root = { 0, -10, 0, 0 }, Waist = { 0, -12, 0 }, Neck = { -4, 12, 6 }, RightArm = { 50, 0, 64 }, RightElbow = { 40, 0, 0 }, LeftArm = { -6, 0, -12 }, LeftElbow = { 30, 0, 0 } },
 	TPoint = { Root = { 0, -16, 0, -0.02 }, Waist = { 0, -16, 0 }, Neck = { 4, 16, 4 }, RightArm = { 90, 0, 4 }, RightElbow = { 0, 0, 0 }, LeftArm = { -8, 0, -12 }, LeftElbow = { 30, 0, 0 } },
 	TOpen = { Root = { -4, 0, 0, 0.04 }, Waist = { -10, 0, 0 }, Neck = { -26, 0, 8 }, RightArm = { 30, 0, 72 }, RightElbow = { 30, 0, 0 }, LeftArm = { 30, 0, -72 }, LeftElbow = { 30, 0, 0 } },
-	-- JODIO: slouched and cocky, one hand behind his head.
 	JDStance = { Root = { -3, 6, 0, -0.02 }, Waist = { -6, 6, 0 }, Neck = { 4, -10, 6 }, LeftArm = { 160, 0, -40 }, LeftElbow = { 130, 0, 0 }, RightArm = { -6, 0, 10 }, RightElbow = { 24, 0, 0 }, RightHip = { 4, 0, 0 }, LeftKnee = { -6, 0, 0 } },
 	JDPoint = { Root = { 0, -14, 0, -0.02 }, Waist = { 0, -14, 0 }, Neck = { 4, 14, 4 }, RightArm = { 90, 0, 4 }, RightElbow = { 0, 0, 0 }, LeftArm = { 160, 0, -40 }, LeftElbow = { 130, 0, 0 } },
 	JDRaise = { Root = { -4, 0, 0, 0.02 }, Waist = { -8, 0, 0 }, Neck = { -20, 0, 0 }, RightArm = { 170, 0, 10 }, RightElbow = { 10, 0, 0 }, LeftArm = { 160, 0, -40 }, LeftElbow = { 130, 0, 0 } },
 	JDSurf = { Root = { 18, -30, 0, -0.2 }, Waist = { 14, -20, 0 }, Neck = { -10, 20, 0 }, RightArm = { 40, 0, 70 }, RightElbow = { 20, 0, 0 }, LeftArm = { 40, 0, -70 }, LeftElbow = { 20, 0, 0 }, RightHip = { 30, 0, 0 }, RightKnee = { -40, 0, 0 }, LeftHip = { -10, 0, 0 }, LeftKnee = { -20, 0, 0 } },
-	-- JOHN ROD's user: hands on hips (like the rod itself); steering it, two fingers at the temple.
 	JRStance = { Root = { 0, 0, 0, 0 }, Waist = { -2, 0, 0 }, Neck = { 2, 0, 0 }, RightArm = { -14, 0, 42 }, RightElbow = { 80, 0, 0 }, LeftArm = { -14, 0, -42 }, LeftElbow = { 80, 0, 0 } },
 	JRFocus = { Root = { 0, -6, 0, 0 }, Waist = { 2, -6, 0 }, Neck = { 8, 8, -4 }, RightArm = { 100, 0, 30 }, RightElbow = { 135, 0, 0 }, LeftArm = { -6, 0, -14 }, LeftElbow = { 20, 0, 0 } },
 	JRFling = { Root = { 0, -18, 0, -0.03 }, Waist = { 0, -18, 0 }, Neck = { 4, 18, 0 }, RightArm = { 92, 0, 10 }, RightElbow = { 0, 0, 0 }, LeftArm = { -14, 0, -42 }, LeftElbow = { 80, 0, 0 } },
-	-- RINGO ROADAGAIN: a gunslinger's ease, right hand by the holster; looking at his watch; the shot.
 	RGStance = { Root = { 0, 4, 0, 0 }, Waist = { -2, 4, 0 }, Neck = { 4, -6, 0 }, RightArm = { -8, 0, 16 }, RightElbow = { 34, 0, 0 }, LeftArm = { -6, 0, -10 }, LeftElbow = { 22, 0, 0 } },
 	RGShoot = { Root = { 0, -20, 0, -0.02 }, Waist = { 0, -16, 0 }, Neck = { 2, 20, 0 }, RightArm = { 90, 0, 6 }, RightElbow = { 0, 0, 0 }, LeftArm = { -10, 0, -12 }, LeftElbow = { 20, 0, 0 } },
 	RGWatch = { Root = { 0, 0, 0, 0 }, Waist = { 4, 0, 0 }, Neck = { 22, -12, 0 }, RightArm = { 70, 0, -36 }, RightElbow = { 70, 0, 0 }, LeftArm = { 74, 0, 40 }, LeftElbow = { 80, 0, 0 } },
-	-- JOTARO: tall, a hand in his pocket; pointing; a tug at his cap brim; a flick.
-	-- DIO: leaning back, one hand at his chest, the other held out; feeding; eyes; knives; ZA WARUDO.
-	-- JOSEPH: easy and ready, a finger raised ("your next line is..."); the grab; the lash; the web.
-	-- POLNAREFF: a fencer's guard; pointing; arms flung out (armour off).
 	PNStance = { Root = { 0, -14, 0, -0.04 }, Waist = { 0, -12, 0 }, Neck = { 2, 12, 0 }, RightArm = { 60, 0, 10 }, RightElbow = { 40, 0, 0 }, LeftArm = { 20, 0, -40 }, LeftElbow = { 90, 0, 0 }, RightHip = { 14, 0, 0 }, RightKnee = { -16, 0, 0 }, LeftHip = { -12, 0, 0 }, LeftKnee = { -10, 0, 0 } },
 	PNPointPose = { Root = { 0, -18, 0, -0.04 }, Waist = { 0, -14, 0 }, Neck = { 2, 18, 0 }, RightArm = { 92, 0, 4 }, RightElbow = { 0, 0, 0 }, LeftArm = { 20, 0, -40 }, LeftElbow = { 90, 0, 0 }, RightHip = { 16, 0, 0 }, RightKnee = { -18, 0, 0 } },
 	PNThrustPose = { Root = { -8, -24, 0, -0.1, 0.5 }, Waist = { -8, -18, 0 }, Neck = { 6, 22, 0 }, RightArm = { 95, 0, 2 }, RightElbow = { 0, 0, 0 }, LeftArm = { -20, 0, -40 }, LeftElbow = { 20, 0, 0 }, RightHip = { 40, 0, 0 }, RightKnee = { -40, 0, 0 }, LeftHip = { -20, 0, 0 } },
@@ -14679,54 +13150,42 @@ TuskAnimation.Poses = {
 	JTPoint = { Root = { 0, -16, 0, 0 }, Waist = { 0, -12, 0 }, Neck = { 2, 16, 0 }, RightArm = { 90, 0, 4 }, RightElbow = { 0, 0, 0 }, LeftArm = { -12, 0, -10 }, LeftElbow = { 34, 0, 0 } },
 	JTCap = { Root = { 0, 0, 0, 0 }, Waist = { 0, 0, 0 }, Neck = { -10, -8, 0 }, RightArm = { 150, 0, 26 }, RightElbow = { 125, 0, 0 }, LeftArm = { -12, 0, -10 }, LeftElbow = { 34, 0, 0 } },
 	JTFlick = { Root = { 0, -14, 0, 0 }, Waist = { 0, -10, 0 }, Neck = { 0, 14, 0 }, RightArm = { 84, 0, 10 }, RightElbow = { 24, 0, 0 }, LeftArm = { -12, 0, -10 }, LeftElbow = { 34, 0, 0 } },
-	-- JOSUKE (Part 4): fists up and loose; both hands to his pompadour when it's insulted.
 	JK4Stance = { Root = { 0, 10, 0, -0.04 }, Waist = { -2, 8, 0 }, Neck = { 4, -8, 0 }, RightArm = { 30, 0, 14 }, RightElbow = { 60, 0, 0 }, LeftArm = { 20, 0, -12 }, LeftElbow = { 50, 0, 0 }, RightHip = { 10, 0, 0 }, RightKnee = { -12, 0, 0 }, LeftHip = { -6, 0, 0 } },
 	JK4Comb = { Root = { 0, 0, 0, 0 }, Waist = { 0, 0, 0 }, Neck = { -14, 0, 0 }, RightArm = { 160, 0, 30 }, RightElbow = { 110, 0, 0 }, LeftArm = { 160, 0, -30 }, LeftElbow = { 110, 0, 0 } },
 	JK4Rage = { Root = { -8, 0, 0, -0.1 }, Waist = { -14, 0, 0 }, Neck = { 18, 0, 0 }, RightArm = { 40, 0, 40 }, RightElbow = { 90, 0, 0 }, LeftArm = { 40, 0, -40 }, LeftElbow = { 90, 0, 0 }, RightHip = { 16, 0, 0 }, RightKnee = { -20, 0, 0 }, LeftHip = { 16, 0, 0 }, LeftKnee = { -20, 0, 0 } },
-	-- KIRA: calm and composed; the thumb comes up for the "click".
 	KiraStance = { Root = { 0, 6, 0, 0 }, Waist = { 0, 4, 0 }, Neck = { 2, -6, 0 }, RightArm = { 20, 0, 8 }, RightElbow = { 30, 0, 0 }, LeftArm = { 6, 0, -6 }, LeftElbow = { 20, 0, 0 } },
 	KiraClick = { Root = { 0, -6, 0, 0 }, Waist = { 0, -6, 0 }, Neck = { 4, 4, 0 }, RightArm = { 75, 0, 10 }, RightElbow = { 70, 0, 0 }, LeftArm = { 6, 0, -6 }, LeftElbow = { 20, 0, 0 } },
 	KiraReach = { Root = { 0, -14, 0, 0 }, Waist = { 4, -12, 0 }, Neck = { 2, 14, 0 }, RightArm = { 88, 0, 4 }, RightElbow = { 6, 0, 0 }, LeftArm = { 6, 0, -6 }, LeftElbow = { 20, 0, 0 } },
 	KiraSummon = { Root = { 6, 0, 0, -0.05 }, Waist = { 14, 0, 0 }, Neck = { 6, 0, 0 }, RightArm = { 40, 0, 20 }, RightElbow = { 10, 0, 0 }, LeftArm = { 6, 0, -6 }, LeftElbow = { 20, 0, 0 } },
 	KiraFace = { Root = { 0, 0, 0, 0 }, Waist = { 2, 0, 0 }, Neck = { -12, 0, 0 }, RightArm = { 130, 0, 20 }, RightElbow = { 115, 0, 0 }, LeftArm = { 30, 0, -10 }, LeftElbow = { 60, 0, 0 } },
-	-- OKUYASU: a tough slouch; big swipes of the right arm (The Hand erasing).
 	OKStance = { Root = { 0, 8, 0, -0.04 }, Waist = { -4, 6, 0 }, Neck = { 6, -6, 0 }, RightArm = { 10, 0, 22 }, RightElbow = { 30, 0, 0 }, LeftArm = { 10, 0, -22 }, LeftElbow = { 30, 0, 0 }, RightHip = { 6, 0, 6 }, LeftHip = { -4, 0, -6 } },
 	OKSwipeWind = { Root = { 0, 30, 0, 0 }, Waist = { 0, 28, 0 }, Neck = { 0, -20, 0 }, RightArm = { 140, 0, 60 }, RightElbow = { 20, 0, 0 }, LeftArm = { 20, 0, -20 }, LeftElbow = { 30, 0, 0 } },
 	OKSwipe = { Root = { 0, -30, 0, -0.1 }, Waist = { 0, -34, 0 }, Neck = { 0, 20, 0 }, RightArm = { 85, -60, -15 }, RightElbow = { 0, 0, 0 }, LeftArm = { 20, 0, -20 }, LeftElbow = { 30, 0, 0 }, LeftHip = { 16, 0, 0 }, LeftKnee = { -16, 0, 0 } },
-	-- ROHAN: posing with his pen raised by his face; quick writing strokes.
-	-- Giorno: hand at his chin, hip cocked (as in his art).
 	GiornoStance = { Root = { 0, 8, 0, 0 }, Waist = { 0, 6, 4 }, Neck = { 6, -8, -4 }, RightArm = { 42, 0, -10 }, RightElbow = { 132, 0, 0 }, LeftArm = { -6, 0, -10 }, LeftElbow = { 14, 0, 0 }, RightHip = { 4, 0, 0 }, LeftHip = { -2, 0, 4 }, LeftKnee = { -8, 0, 0 } },
 	GiornoGround = { Root = { -22, 0, 0, -0.7, 0.3 }, Waist = { -30, 0, 0 }, Neck = { 20, 0, 0 }, RightArm = { 30, 0, 4 }, RightElbow = { 0, 0, 0 }, LeftArm = { 40, 0, -30 }, LeftElbow = { 50, 0, 0 }, RightHip = { 60, 0, 0 }, RightKnee = { -80, 0, 0 }, LeftHip = { -10, 0, 0 }, LeftKnee = { -60, 0, 0 } },
 	GiornoPoint = { Root = { 0, -16, 0, 0 }, Waist = { 0, -14, 0 }, Neck = { 4, 14, 0 }, RightArm = { 92, 0, 6 }, RightElbow = { 6, 0, 0 }, LeftArm = { -10, 0, -14 }, LeftElbow = { 20, 0, 0 }, RightHip = { 10, 0, 0 }, LeftHip = { -8, 0, 0 } },
 	GiornoReveal = { Root = { 4, 0, 0, 0.05 }, Waist = { 8, 0, 0 }, Neck = { -10, 0, 0 }, RightArm = { 60, 0, 70 }, RightElbow = { 20, 0, 0 }, LeftArm = { 60, 0, -70 }, LeftElbow = { 20, 0, 0 } },
 	GiornoZero = { Root = { 0, 0, 0, 0 }, Waist = { 0, 0, 0 }, Neck = { -4, 0, 0 }, RightArm = { 70, 0, -40 }, RightElbow = { 100, 0, 0 }, LeftArm = { 70, 0, 40 }, LeftElbow = { 100, 0, 0 } },
-	-- Johnny, Tusk Act 1's first appearance: sitting on the ground, legs out
-	-- in front (he can't use them), leaning back on his right hand, his left
-	-- forearm lying across his lap.
 	JASit = { Root = { 0, 0, 0, -1.9, 0 }, Waist = { 8, 0, 0 }, Neck = { -24, 0, 0 }, RightHip = { 88, 0, 4 }, RightKnee = { -4, 0, 0 }, LeftHip = { 88, 0, -4 }, LeftKnee = { -4, 0, 0 }, RightArm = { -38, 0, 22 }, RightElbow = { 8, 0, 0 }, LeftArm = { -8, -62, -4 }, LeftElbow = { 96, 0, 0 } },
 	JALook = { Root = { 0, 0, 0, -1.9, 0 }, Waist = { 10, 0, 0 }, Neck = { -2, 0, 0 }, RightHip = { 88, 0, 4 }, RightKnee = { -4, 0, 0 }, LeftHip = { 88, 0, -4 }, LeftKnee = { -4, 0, 0 }, RightArm = { -40, 0, 24 }, RightElbow = { 8, 0, 0 }, LeftArm = { -10, -60, -4 }, LeftElbow = { 94, 0, 0 } },
 	JAShock = { Root = { 0, 0, 0, -1.9, 0 }, Waist = { 20, 0, 0 }, Neck = { 10, 0, 0 }, RightHip = { 88, 0, 4 }, RightKnee = { -4, 0, 0 }, LeftHip = { 88, 0, -4 }, LeftKnee = { -4, 0, 0 }, RightArm = { -55, 0, 30 }, RightElbow = { 4, 0, 0 }, LeftArm = { -12, -55, -10 }, LeftElbow = { 100, 0, 0 } },
 	JAWince = { Root = { 0, 0, 0, -1.9, 0 }, Waist = { 22, 12, 0 }, Neck = { 6, 30, -14 }, RightHip = { 88, 0, 4 }, RightKnee = { -4, 0, 0 }, LeftHip = { 88, 0, -4 }, LeftKnee = { -4, 0, 0 }, RightArm = { -58, 0, 32 }, RightElbow = { 4, 0, 0 }, LeftArm = { -12, -55, -12 }, LeftElbow = { 102, 0, 0 } },
-	-- Pucci: a hand on his hip, the other hand raised, palm up (a priest's poise).
 	PUStance = { Root = { 0, 10, 0, 0 }, Waist = { 0, 8, 2 }, Neck = { -4, -6, 0 }, RightArm = { 30, 0, -14 }, RightElbow = { 100, 0, 0 }, LeftArm = { -10, 0, -46 }, LeftElbow = { 92, 0, 0 } },
 	PUReach = { Root = { -4, -16, 0, 0 }, Waist = { -6, -16, 0 }, Neck = { 4, 16, 0 }, RightArm = { 92, 0, 6 }, RightElbow = { 6, 0, 0 }, LeftArm = { -10, 0, -46 }, LeftElbow = { 92, 0, 0 } },
 	PUPray = { Root = { 4, 0, 0, 0 }, Waist = { 6, 0, 0 }, Neck = { 14, 0, 0 }, RightArm = { 60, 0, -36 }, RightElbow = { 90, 0, 0 }, LeftArm = { 60, 0, 36 }, LeftElbow = { 90, 0, 0 } },
 	PUSpread = { Root = { 4, 0, 0, 0.05 }, Waist = { 8, 0, 0 }, Neck = { -16, 0, 0 }, RightArm = { 40, 0, 70 }, RightElbow = { 20, 0, 0 }, LeftArm = { 40, 0, -70 }, LeftElbow = { 20, 0, 0 } },
 	PUDisc = { Root = { 0, -8, 0, 0 }, Waist = { 0, -6, 0 }, Neck = { -6, 8, 0 }, RightArm = { 120, 0, 10 }, RightElbow = { 40, 0, 0 }, LeftArm = { -10, 0, -46 }, LeftElbow = { 92, 0, 0 } },
-	-- Weather Report: tall and calm, arms loose, chin up.
 	WRStance = { Root = { 0, 6, 0, 0 }, Waist = { -2, 4, 0 }, Neck = { -6, -4, 0 }, RightArm = { 8, 0, 10 }, RightElbow = { 14, 0, 0 }, LeftArm = { 8, 0, -10 }, LeftElbow = { 14, 0, 0 } },
 	WRCall = { Root = { 4, 0, 0, 0 }, Waist = { 6, 0, 0 }, Neck = { -24, 0, 0 }, RightArm = { 165, 0, 10 }, RightElbow = { 10, 0, 0 }, LeftArm = { 20, 0, -20 }, LeftElbow = { 20, 0, 0 } },
 	WRPoint = { Root = { 0, -12, 0, 0 }, Waist = { 0, -10, 0 }, Neck = { 0, 12, 0 }, RightArm = { 95, 0, 4 }, RightElbow = { 0, 0, 0 }, LeftArm = { 4, 0, -14 }, LeftElbow = { 20, 0, 0 } },
 	WRWrap = { Root = { 0, 0, 0, -0.1 }, Waist = { -6, 0, 0 }, Neck = { 8, 0, 0 }, RightArm = { 70, 0, -50 }, RightElbow = { 80, 0, 0 }, LeftArm = { 70, 0, 50 }, LeftElbow = { 80, 0, 0 } },
 	WRSweep = { Root = { -6, 30, 0, -0.1 }, Waist = { -8, 30, 0 }, Neck = { 4, -26, 0 }, RightArm = { 80, 0, 70 }, RightElbow = { 10, 0, 0 }, LeftArm = { 30, 0, -30 }, LeftElbow = { 40, 0, 0 } },
 	WRRainbow = { Root = { 6, 0, 0, 0.05 }, Waist = { 10, 0, 0 }, Neck = { -20, 0, 0 }, RightArm = { 150, 0, 40 }, RightElbow = { 10, 0, 0 }, LeftArm = { 150, 0, -40 }, LeftElbow = { 10, 0, 0 } },
-	-- Jolyne: a boxer's guard, side-on, fists up.
 	JLStance = { Root = { 0, -14, 0, 0 }, Waist = { 0, -10, 0 }, Neck = { 0, 14, 0 }, RightArm = { 62, 0, 12 }, RightElbow = { 104, 0, 0 }, LeftArm = { 74, 0, -8 }, LeftElbow = { 112, 0, 0 }, RightHip = { 6, 0, 0 }, LeftHip = { -8, 0, 0 } },
 	JLLash = { Root = { -4, 18, 0, 0 }, Waist = { -6, 20, 0 }, Neck = { 4, -18, 0 }, RightArm = { 96, 0, 8 }, RightElbow = { 0, 0, 0 }, LeftArm = { 30, 0, -20 }, LeftElbow = { 80, 0, 0 }, RightHip = { 10, 0, 0 }, LeftHip = { -12, 0, 0 } },
 	JLWeb = { Root = { -10, 0, 0, -0.3 }, Waist = { -14, 0, 0 }, Neck = { 10, 0, 0 }, RightArm = { 52, 0, 48 }, RightElbow = { 10, 0, 0 }, LeftArm = { 52, 0, -48 }, LeftElbow = { 10, 0, 0 }, RightHip = { 20, 0, 0 }, RightKnee = { -30, 0, 0 }, LeftHip = { 20, 0, 0 }, LeftKnee = { -30, 0, 0 } },
 	JLUnravel = { Root = { -32, 0, 0, -0.2 }, Waist = { -10, 0, 0 }, Neck = { 22, 0, 0 }, RightArm = { -40, 0, 24 }, RightElbow = { 10, 0, 0 }, LeftArm = { -40, 0, -24 }, LeftElbow = { 10, 0, 0 }, RightHip = { -10, 0, 0 }, LeftHip = { 24, 0, 0 } },
 	JLPoint = { Root = { 0, -10, 0, 0 }, Waist = { 0, -8, 0 }, Neck = { -4, 10, 0 }, RightArm = { 92, 0, 4 }, RightElbow = { 4, 0, 0 }, LeftArm = { -6, 0, -30 }, LeftElbow = { 90, 0, 0 } },
-	-- Diavolo: a hand on his hip, weight on one leg.
 	DIStance = { Root = { 0, 10, 0, 0 }, Waist = { 2, 8, 0 }, Neck = { 4, -6, 0 }, RightArm = { -4, 0, 10 }, RightElbow = { 10, 0, 0 }, LeftArm = { -10, 0, -50 }, LeftElbow = { 95, 0, 0 }, RightHip = { 6, 0, 0 }, LeftHip = { -4, 0, 4 } },
 	DIEpitaph = { Root = { 0, 6, 0, 0 }, Waist = { 0, 4, 0 }, Neck = { -6, 0, 0 }, RightArm = { 150, 0, 10 }, RightElbow = { 120, 0, 0 }, LeftArm = { -10, 0, -50 }, LeftElbow = { 95, 0, 0 } },
 	DIErase = { Root = { 4, 0, 0, 0.05 }, Waist = { 10, 0, 0 }, Neck = { -14, 0, 0 }, RightArm = { 40, 0, 60 }, RightElbow = { 30, 0, 0 }, LeftArm = { 40, 0, -60 }, LeftElbow = { 30, 0, 0 } },
@@ -14735,14 +13194,11 @@ TuskAnimation.Poses = {
 	RohanWrite = { Root = { 0, -10, 0, 0 }, Waist = { 6, -10, 0 }, Neck = { 10, 10, 0 }, RightArm = { 80, 0, 4 }, RightElbow = { 40, 0, 0 }, LeftArm = { 60, 0, -10 }, LeftElbow = { 50, 0, 0 } },
 	RohanWrite2 = { Root = { 0, -14, 0, 0 }, Waist = { 6, -14, 0 }, Neck = { 10, 14, 0 }, RightArm = { 70, 0, -16 }, RightElbow = { 30, 0, 0 }, LeftArm = { 60, 0, -10 }, LeftElbow = { 50, 0, 0 } },
 	RohanCall = { Root = { -4, 0, 0, 0.05 }, Waist = { -8, 0, 0 }, Neck = { -14, 0, 0 }, RightArm = { 150, 0, 40 }, RightElbow = { 10, 0, 0 }, LeftArm = { 100, 0, -50 }, LeftElbow = { 10, 0, 0 } },
-	-- RIDING a horse: astride (legs out round its sides, not through it), leaning in, hands on the reins.
 	Ride = { Root = { 0, 0, 0, 0 }, Waist = { -10, 0, 0 }, Neck = { 10, 0, 0 }, RightHip = { 25, 0, 50 }, RightKnee = { -40, 0, 0 }, LeftHip = { 25, 0, -50 }, LeftKnee = { -40, 0, 0 }, RightArm = { 50, 0, 8 }, RightElbow = { 55, 0, 0 }, LeftArm = { 50, 0, -8 }, LeftElbow = { 55, 0, 0 } },
-	-- AXL RO: slouched and mocking; Civil War does the fighting.
 	AxlStance = { Root = { -4, -8, 0, -0.04 }, Waist = { -6, -6, 4 }, Neck = { -10, 12, 8 }, RightArm = { -6, 0, 8 }, RightElbow = { 10, 0, 0 }, LeftArm = { -4, 0, -8 }, LeftElbow = { 14, 0, 0 }, RightHip = { 4, 0, 0 } },
 	AxlPoint = { Root = { 0, -14, 0, -0.04 }, Waist = { 0, -14, 0 }, Neck = { 6, 14, 0 }, RightArm = { 88, 0, 6 }, RightElbow = { 0, 0, 0 }, LeftArm = { 0, 0, -10 }, LeftElbow = { 20, 0, 0 } },
 	AxlPress = { Root = { 10, -10, 0, -0.2 }, Waist = { 16, -10, 0 }, Neck = { 20, 10, 0 }, RightArm = { 60, 0, 10 }, RightElbow = { 0, 0, 0 }, LeftArm = { 10, 0, -10 }, LeftElbow = { 20, 0, 0 }, RightKnee = { -24, 0, 0 }, LeftKnee = { -24, 0, 0 }, RightHip = { 20, 0, 0 }, LeftHip = { 20, 0, 0 } },
 	AxlSummon = { Root = { -6, 0, 0, 0.05 }, Waist = { -8, 0, 0 }, Neck = { -18, 0, 0 }, RightArm = { 120, 0, 50 }, RightElbow = { 10, 0, 0 }, LeftArm = { 120, 0, -50 }, LeftElbow = { 10, 0, 0 } },
-	-- BLACKMORE: calm and precise; umbrella in his left hand like a cane.
 	BMStance = { Root = { 0, 6, 0, -0.03 }, Waist = { -2, 6, 0 }, Neck = { 2, -4, 0 }, RightArm = { 20, 0, 12 }, RightElbow = { 40, 0, 0 }, LeftArm = { 18, 0, -8 }, LeftElbow = { 20, 0, 0 }, LeftHip = { 4, 0, 0 } },
 	BladesWind = { Root = { 0, 22, 0, -0.08 }, Waist = { 0, 24, 0 }, Neck = { 0, -14, 0 }, RightArm = { 70, 0, 80 }, RightElbow = { 30, 0, 0 }, LeftArm = { 30, 0, -20 }, RightKnee = { -14, 0, 0 } },
 	BladesSweep = { Root = { 0, -26, 0, -0.1, 0.3 }, Waist = { 0, -32, 0 }, Neck = { 0, 18, 0 }, RightArm = { 92, -50, -10 }, RightElbow = { 0, 0, 0 }, LeftArm = { 40, 0, -30 }, LeftHip = { 20, 0, 0 }, LeftKnee = { -20, 0, 0 } },
@@ -14751,7 +13207,6 @@ TuskAnimation.Poses = {
 	CageClose = { Root = { -6, -8, 0, -0.1, 0.3 }, Waist = { -8, -10, 0 }, RightArm = { 100, 0, 30 }, RightElbow = { 70, 0, 0 }, LeftArm = { 30, 0, -20 }, LeftElbow = { 30, 0, 0 }, RightHip = { 20, 0, 0 }, RightKnee = { -22, 0, 0 } },
 	StormCall = { Root = { 8, 0, 0, 0.05 }, Waist = { 14, 0, 0 }, Neck = { 34, 0, 0 }, RightArm = { 165, 0, 30 }, RightElbow = { 20, 0, 0 }, LeftArm = { 150, 0, -10 }, LeftElbow = { 30, 0, 0 } },
 	StormHold = { Root = { 0, 0, 0, 0 }, Waist = { 4, 0, 0 }, Neck = { 10, 0, 0 }, RightArm = { 60, 0, 40 }, RightElbow = { 40, 0, 0 }, LeftArm = { 120, 0, -10 }, LeftElbow = { 60, 0, 0 } },
-	-- SANDMAN: a light-footed runner; knife-hand chops and spinning kicks.
 	SandStance = { Root = { 0, 10, 0, -0.18 }, Waist = { -8, 8, 0 }, Neck = { 8, -6, 0 }, RightArm = { 40, 0, 18 }, RightElbow = { 70, 0, 0 }, LeftArm = { 55, 0, -22 }, LeftElbow = { 60, 0, 0 }, RightHip = { 20, 0, 0 }, RightKnee = { -30, 0, 0 }, LeftHip = { -8, 0, 0 }, LeftKnee = { -14, 0, 0 } },
 	ChopCoil = { Root = { 0, 26, 0, -0.14 }, Waist = { 6, 30, 0 }, RightArm = { 160, 0, 40 }, RightElbow = { 60, 0, 0 }, LeftArm = { 60, 0, -20 }, LeftElbow = { 50, 0, 0 }, Neck = { 0, -14, 0 }, LeftHip = { 14, 0, 0 }, LeftKnee = { -16, 0, 0 }, RightKnee = { -12, 0, 0 } },
 	ChopStrike = { Root = { -12, -26, 0, -0.16, 0.55 }, Waist = { -16, -30, 0 }, RightArm = { 62, 0, -28 }, RightElbow = { 0, 0, 0 }, LeftArm = { 30, 0, -40 }, LeftElbow = { 60, 0, 0 }, Neck = { 4, 20, 0 }, RightHip = { 30, 0, 0 }, RightKnee = { -34, 0, 0 }, LeftHip = { -16, 0, 0 } },
@@ -14766,7 +13221,6 @@ TuskAnimation.Poses = {
 	ConductDown = { Root = { -16, 0, 0, -0.4, 0.3 }, Waist = { -28, 0, 0 }, Neck = { -10, 0, 0 }, RightArm = { 70, 0, 30 }, LeftArm = { 70, 0, -30 }, RightHip = { 40, 0, 0 }, RightKnee = { -50, 0, 0 }, LeftHip = { 30, 0, 0 }, LeftKnee = { -40, 0, 0 } },
 }
 
--- Left-handed version of a pose: swap Right/Left joints and flip Y/Z.
 local function mirror(pose)
 	local out = {}
 	for joint, v in pairs(pose) do
@@ -14787,7 +13241,6 @@ do
 	P.FlickL = mirror(P.FlickR)
 	P.FlickLFollow = mirror(P.FlickRFollow)
 	P.JabLeft = mirror(P.Jab)
-	-- Older names kept so nothing else breaks.
 	P.BarrageA = P.FlickR
 	P.BarrageB = P.FlickL
 	P.SpinPoke = P.FlickR
@@ -14810,12 +13263,8 @@ do
 	P.BladesWindL = mirror(P.BladesWind)
 end
 
---[[
-	Action sequences: { Time, Pose, Ease, Shake }. The last key's Time is the
-	length; the move then holds briefly (HoldExtra) and settles back.
-]]
+
 TuskAnimation.Actions = {
-	-- JOHNNY
 	M1_1 = { { 0, "Rest" }, { 0.07, "FlickRCoil", "In" }, { 0.12, "FlickRStrike", "Back", 4 }, { 0.17, "FlickRStrike", "Linear" }, { 0.3, "FlickRFollow", "Sine" } },
 	M1_2 = { { 0, "FlickRFollow" }, { 0.07, "FlickLCoil", "In" }, { 0.12, "FlickLStrike", "Back", 4 }, { 0.17, "FlickLStrike", "Linear" }, { 0.3, "FlickLFollow", "Sine" } },
 	M1_3 = { { 0, "Rest" }, { 0.06, "FlickRCoil", "In" }, { 0.1, "FingerGun", "Snap" }, { 0.14, "FingerGunRecoil", "Snap", 4 }, { 0.2, "FingerGun", "Out" }, { 0.24, "FingerGunRecoil", "Snap", 3 }, { 0.36, "FingerGun", "Sine" } },
@@ -14834,7 +13283,6 @@ TuskAnimation.Actions = {
 	GoldenSpinNail = { { 0, "Rest" }, { 0.12, "NailRaise", "Out" }, { 0.3, "WindSpin", "In" }, { 0.41, "FingerGunRecoil", "Snap", 6 }, { 0.72, "FingerGun", "Back" } },
 	GoldenPursuit = { { 0, "Rest" }, { 0.12, "SlamWindup", "In" }, { 0.24, "DashPunch", "Snap", 5 }, { 0.7, "DashPunch", "Sine" } },
 
-	-- GYRO
 	G_M1_1 = { { 0, "Rest" }, { 0.06, "JabCoil", "In" }, { 0.11, "JabStrike", "Back", 4 }, { 0.16, "JabStrike", "Linear" }, { 0.28, "JabRecover", "Sine" } },
 	G_M1_2 = { { 0, "JabRecover" }, { 0.07, "GHookWind", "In" }, { 0.13, "GHook", "Back", 5 }, { 0.18, "GHook", "Linear" }, { 0.32, "GHookFollow", "Sine" } },
 	G_M1_3 = { { 0, "Rest" }, { 0.07, "KickChamber", "In" }, { 0.13, "FrontKick", "Back", 5 }, { 0.18, "FrontKick", "Linear" }, { 0.27, "KickRechamber", "Sine" }, { 0.38, "Rest", "Sine" } },
@@ -14848,7 +13296,6 @@ TuskAnimation.Actions = {
 	},
 	SpinningNailRelease = { { 0, "ChargeNail" }, { 0.06, "PointRecoil", "Snap", 6 }, { 0.4, "Point", "Back" } },
 
-	-- DIEGO
 	D_M1_1 = { { 0, "Rest" }, { 0.07, "ClawWindR", "In" }, { 0.12, "ClawRStrike", "Back", 4 }, { 0.17, "ClawRStrike", "Linear" }, { 0.3, "ClawR", "Sine" } },
 	D_M1_2 = { { 0, "ClawR" }, { 0.07, "ClawWindL", "In" }, { 0.12, "ClawLStrike", "Back", 4 }, { 0.17, "ClawLStrike", "Linear" }, { 0.3, "ClawL", "Sine" } },
 	D_M1_3 = { { 0, "Rest" }, { 0.08, "TailWhipWind", "In" }, { 0.17, "TailWhip", "Snap", 5 }, { 0.22, "TailWhip", "Linear" }, { 0.36, "TailWhip", "Sine" } },
@@ -14859,12 +13306,10 @@ TuskAnimation.Actions = {
 	DiegoTransform = { { 0, "Rest" }, { 0.18, "TransformHunch", "In" }, { 0.35, "TransformHunch", "Linear", 4 }, { 0.5, "Roar", "Back", 6 } },
 	DiegoRoar = { { 0, "Rest" }, { 0.2, "BiteWind", "In" }, { 0.35, "Roar", "Back", 6 }, { 0.9, "Roar", "Linear", 4 }, { 1.2, "Roar", "Sine", 2 } },
 
-	-- PORK PIE HAT KID
 	P_M1_1 = { { 0, "Rest" }, { 0.06, "SlapCoil", "In" }, { 0.11, "SlapStrike", "Back", 4 }, { 0.16, "SlapStrike", "Linear" }, { 0.28, "Slap", "Sine" } },
 	P_M1_2 = { { 0, "Slap" }, { 0.06, "SlapCoilL", "In" }, { 0.11, "SlapStrikeL", "Back", 4 }, { 0.16, "SlapStrikeL", "Linear" }, { 0.28, "SlapL", "Sine" } },
 	P_M1_3 = { { 0, "Rest" }, { 0.08, "SpitWind", "In" }, { 0.14, "Spit", "Snap", 5 }, { 0.19, "Spit", "Linear" }, { 0.32, "Spit", "Sine" } },
 	P_M1_4 = { { 0, "Rest" }, { 0.12, "FlyKickWind", "In" }, { 0.2, "FlyKick", "Snap", 7 }, { 0.26, "FlyKick", "Linear" }, { 0.45, "FlyKick", "Sine" }, { 0.58, "FlyKick" } },
-	-- BLOCK AND DASH
 	DashF = { { 0, "Rest" }, { 0.05, "DashFwd", "Snap", 2 }, { 0.22, "DashFwd", "Linear" }, { 0.32, "Rest", "Sine" } },
 	DashB = { { 0, "Rest" }, { 0.05, "DashBack", "Snap", 2 }, { 0.22, "DashBack", "Linear" }, { 0.32, "Rest", "Sine" } },
 	DashR = { { 0, "Rest" }, { 0.05, "DashRight", "Snap", 2 }, { 0.22, "DashRight", "Linear" }, { 0.32, "Rest", "Sine" } },
@@ -14875,7 +13320,6 @@ TuskAnimation.Actions = {
 	Parry = { { 0, "BlockPose" }, { 0.06, "ParryPose", "Snap", 4 }, { 0.3, "ParryPose", "Sine" } },
 	GuardBreak = { { 0, "BlockPose" }, { 0.08, "GuardBroken", "Snap", 6 }, { 0.8, "GuardBroken", "Linear" }, { 1.0, "Rest", "Sine" } },
 
-	-- MOUNTAIN TIM
 	T_M1_1 = { { 0, "Rest" }, { 0.06, "JabCoil", "In" }, { 0.11, "JabStrike", "Back", 4 }, { 0.16, "JabStrike", "Linear" }, { 0.28, "TimStance", "Sine" } },
 	T_M1_2 = { { 0, "JabStrike" }, { 0.06, "JabCoilL", "In" }, { 0.11, "JabStrikeL", "Back", 4 }, { 0.16, "JabStrikeL", "Linear" }, { 0.28, "TimStance", "Sine" } },
 	T_M1_3 = { { 0, "Rest" }, { 0.08, "RopeWhipWind", "In" }, { 0.15, "RopeWhip", "Snap", 5 }, { 0.2, "RopeWhip", "Linear" }, { 0.34, "TimStance", "Sine" } },
@@ -14886,7 +13330,6 @@ TuskAnimation.Actions = {
 	TimPunch = { { 0, "Rest" }, { 0.1, "JabCoil", "In" }, { 0.18, "JabStrike", "Snap", 4 }, { 0.6, "JabStrike", "Linear", 2 }, { 0.75, "TimStance", "Sine" } },
 	TimRoundup = { { 0, "Rest" }, { 0.15, "LassoSpin", "Out" }, { 0.85, "LassoSpin", "Linear", 2 }, { 0.95, "Spread", "Snap", 5 }, { 1.6, "ReelBack", "Snap", 3 }, { 2.2, "ReelBack", "Linear", 2 }, { 2.35, "HoistSlam", "Snap", 8 }, { 2.7, "HoistSlam", "Sine" } },
 
-	-- HOT PANTS
 	H_M1_1 = { { 0, "HPStance" }, { 0.06, "JabCoilL", "In" }, { 0.11, "JabStrikeL", "Back", 4 }, { 0.16, "JabStrikeL", "Linear" }, { 0.28, "HPStance", "Sine" } },
 	H_M1_2 = { { 0, "HPStance" }, { 0.07, "HighKickChamber", "In" }, { 0.13, "HighKick", "Back", 5 }, { 0.19, "HighKick", "Linear" }, { 0.32, "HPStance", "Sine" } },
 	H_M1_3 = { { 0, "HPStance" }, { 0.05, "CanShakeB", "In" }, { 0.11, "SprayThrust", "Snap", 4 }, { 0.17, "SprayThrust", "Linear" }, { 0.3, "HPStance", "Sine" } },
@@ -14896,7 +13339,6 @@ TuskAnimation.Actions = {
 	HPMend = { { 0, "HPStance" }, { 0.12, "SelfSprayHigh", "Out" }, { 0.55, "SelfSprayLow", "Sine", 1 }, { 0.92, "SelfSprayHigh", "Sine", 1 }, { 1.12, "MendRelief", "Back" }, { 1.35, "HPStance", "Sine" } },
 	HPStorm = { { 0, "HPStance" }, { 0.05, "CanShakeA", "Snap" }, { 0.1, "CanShakeB", "Snap", 1 }, { 0.15, "CanShakeA", "Snap", 1 }, { 0.2, "CanShakeB", "Snap", 2 }, { 0.38, "StormRaise", "Back", 4 }, { 0.6, "StormSweepL", "Snap", 3 }, { 0.9, "StormSweepR", "Sine", 2 }, { 1.1, "SprayThrust", "Snap", 5 }, { 1.4, "SprayThrust", "Linear", 2 }, { 1.6, "HPStance", "Sine" } },
 
-	-- FUNNY VALENTINE
 	V_M1_1 = { { 0, "VStance" }, { 0.07, "JabStrike", "Back", 4 }, { 0.15, "JabStrike", "Linear" }, { 0.3, "VStance", "Sine" } },
 	V_M1_2 = { { 0, "VStance" }, { 0.07, "JabStrikeL", "Back", 4 }, { 0.15, "JabStrikeL", "Linear" }, { 0.3, "VStance", "Sine" } },
 	V_M1_3 = { { 0, "VStance" }, { 0.07, "KickChamber", "In" }, { 0.13, "FrontKick", "Back", 5 }, { 0.18, "FrontKick", "Linear" }, { 0.32, "VStance", "Sine" } },
@@ -14906,7 +13348,6 @@ TuskAnimation.Actions = {
 	VMenger = { { 0, "VStance" }, { 0.14, "AxlPoint", "Out" }, { 0.36, "AxlPoint", "Linear" }, { 0.55, "VStance", "Sine" } },
 	VLoveTrain = { { 0, "VStance" }, { 0.3, "VPledge", "Back", 3 }, { 0.9, "VPledge", "Linear", 3 }, { 1.2, "VStance", "Sine" } },
 
-	-- DIEGO (AU)
 	J_M1_1 = { { 0, "JStance" }, { 0.07, "JPoint", "Back", 3 }, { 0.3, "JStance", "Sine" } },
 	J_M1_2 = { { 0, "JStance" }, { 0.07, "JPoint", "Back", 3 }, { 0.3, "JStance", "Sine" } },
 	J_M1_3 = { { 0, "JStance" }, { 0.07, "KickChamber", "In" }, { 0.13, "FrontKick", "Back", 5 }, { 0.18, "FrontKick", "Linear" }, { 0.32, "JStance", "Sine" } },
@@ -14960,7 +13401,6 @@ TuskAnimation.Actions = {
 	DIODrain = { { 0, "DIOStance" }, { 0.15, "DIODrainPose", "Back", 3 }, { 1.5, "DIODrainPose", "Linear" }, { 1.8, "DIOStance", "Sine" } },
 	DIOEyes = { { 0, "DIOStance" }, { 0.2, "DIOEyesPose", "Out" }, { 0.6, "DIOEyesPose", "Linear", 2 }, { 0.85, "DIOStance", "Sine" } },
 	DIOThrow = { { 0, "DIOStance" }, { 0.1, "DIOThrowPose", "Back", 3 }, { 0.4, "DIOThrowPose", "Linear" }, { 0.6, "DIOStance", "Sine" } },
-	-- JOJO POSES: snap into the pose (with an overshoot); EmoteClient then holds it.
 	EmoteJotaro = { { 0, "Idle" }, { 0.16, "EmoteWind", "Sine" }, { 0.24, "EmoteWind", "Linear" }, { 0.42, "PoseJotaro", "Back" } },
 	EmoteJosuke4 = { { 0, "Idle" }, { 0.16, "EmoteWind", "Sine" }, { 0.24, "EmoteWind", "Linear" }, { 0.45, "PoseJosuke4", "Back" } },
 	EmoteJosuke8 = { { 0, "Idle" }, { 0.16, "EmoteWind", "Sine" }, { 0.24, "EmoteWind", "Linear" }, { 0.50, "PoseJosuke8", "Back" } },
@@ -15004,9 +13444,8 @@ TuskAnimation.Actions = {
 	OKPull = { { 0, "OKStance" }, { 0.2, "OKSwipeWind", "Out" }, { 0.32, "OKSwipe", "Back", 3 }, { 0.55, "OKSwipe", "Linear" }, { 0.8, "OKStance", "Sine" } },
 	OKDash = { { 0, "OKStance" }, { 0.08, "OKSwipeWind", "Out" }, { 0.16, "OKSwipe", "Back", 3 }, { 0.35, "OKSwipe", "Linear" }, { 0.55, "OKStance", "Sine" } },
 	OKUlt = { { 0, "OKStance" }, { 0.25, "OKSwipeWind", "Out" }, { 0.72, "OKSwipe", "Linear" }, { 0.96, "OKSwipeWind", "Linear" }, { 1.20, "OKSwipe", "Linear" }, { 1.44, "OKSwipeWind", "Linear" }, { 1.68, "OKSwipe", "Linear" }, { 1.92, "OKSwipeWind", "Linear" }, { 2.29, "OKStance", "Sine" } },
-	-- (Shot times in JohnnyArmCutscene: 3.0, 3.2, 2.8, 1.8, 2.6.)
 	JohnnyFirstTusk = { { 0, "JASit", "Out" }, { 0.25, "JASit", "Linear" }, { 4.4, "JASit", "Linear" }, { 5.2, "JALook", "Sine" }, { 6.2, "JALook", "Linear" }, { 6.45, "JAShock", "Back", 3 }, { 9.0, "JAShock", "Linear" }, { 9.15, "JAWince", "Snap", 4 }, { 10.8, "JAWince", "Linear" }, { 11.1, "JAShock", "Sine" }, { 13.4, "JAShock", "Linear" }, { 14.0, "Rest", "Sine" } },
-	JohnnyStandUp = { { 0, "Rest" }, { 0.45, "Rest", "Sine" } }, -- (from wherever he is, e.g. a skipped cutscene)
+	JohnnyStandUp = { { 0, "Rest" }, { 0.45, "Rest", "Sine" } }, 
 	PU_M1_1 = { { 0, "PUStance" }, { 0.07, "JabStrike", "Back", 4 }, { 0.15, "JabStrike", "Linear" }, { 0.3, "PUStance", "Sine" } },
 	PU_M1_2 = { { 0, "PUStance" }, { 0.07, "JabStrikeL", "Back", 4 }, { 0.15, "JabStrikeL", "Linear" }, { 0.3, "PUStance", "Sine" } },
 	PU_M1_3 = { { 0, "PUStance" }, { 0.07, "JabStrike", "Back", 4 }, { 0.15, "JabStrike", "Linear" }, { 0.3, "PUStance", "Sine" } },
@@ -15071,7 +13510,6 @@ TuskAnimation.Actions = {
 
 	DWRevolver = { { 0, "DWStance" }, { 0.22, "DWAim", "Back", 2 }, { 0.38, "DWFan", "Snap", 3 }, { 0.45, "DWAim", "Out" }, { 0.52, "DWFan", "Snap", 3 }, { 0.59, "DWAim", "Out" }, { 0.66, "DWFan", "Snap", 3 }, { 0.73, "DWAim", "Out" }, { 0.80, "DWFan", "Snap", 3 }, { 0.87, "DWAim", "Out" }, { 0.94, "DWFan", "Snap", 3 }, { 1.01, "DWAim", "Out" }, { 1.08, "DWFan", "Snap", 3 }, { 1.15, "DWAim", "Out" }, { 1.32, "DWTwirl", "Out" }, { 1.62, "DWTwirl", "Linear" }, { 1.85, "DWStance", "Sine" } },
 
-	-- AXL RO
 	A_M1_1 = { { 0, "AxlStance" }, { 0.07, "JabStrike", "Back", 4 }, { 0.16, "JabStrike", "Linear" }, { 0.3, "AxlStance", "Sine" } },
 	A_M1_2 = { { 0, "AxlStance" }, { 0.07, "JabStrikeL", "Back", 4 }, { 0.16, "JabStrikeL", "Linear" }, { 0.3, "AxlStance", "Sine" } },
 	A_M1_3 = { { 0, "AxlStance" }, { 0.07, "KickChamber", "In" }, { 0.13, "FrontKick", "Back", 5 }, { 0.18, "FrontKick", "Linear" }, { 0.32, "AxlStance", "Sine" } },
@@ -15081,7 +13519,6 @@ TuskAnimation.Actions = {
 	AxlMembrane = { { 0, "AxlStance" }, { 0.14, "AxlPoint", "Out" }, { 0.3, "AxlPress", "Snap", 5 }, { 0.5, "AxlPress", "Sine" }, { 0.7, "AxlStance", "Sine" } },
 	AxlCivilWar = { { 0, "AxlStance" }, { 0.4, "AxlSummon", "Back", 3 }, { 1.0, "AxlSummon", "Linear", 3 }, { 1.3, "AxlStance", "Sine" } },
 
-	-- BLACKMORE
 	B_M1_1 = { { 0, "Rest" }, { 0.07, "BladesWind", "In" }, { 0.12, "BladesSweep", "Back", 4 }, { 0.17, "BladesSweep", "Linear" }, { 0.3, "BMStance", "Sine" } },
 	B_M1_2 = { { 0, "BladesSweep" }, { 0.07, "BladesWindL", "In" }, { 0.12, "BladesSweepL", "Back", 4 }, { 0.17, "BladesSweepL", "Linear" }, { 0.3, "BMStance", "Sine" } },
 	B_M1_3 = { { 0, "Rest" }, { 0.07, "KickChamber", "In" }, { 0.13, "FrontKick", "Back", 5 }, { 0.18, "FrontKick", "Linear" }, { 0.32, "BMStance", "Sine" } },
@@ -15091,7 +13528,6 @@ TuskAnimation.Actions = {
 	BMCage = { { 0, "Rest" }, { 0.12, "CagePalm", "Out" }, { 0.24, "CageClose", "Snap", 5 }, { 0.45, "CageClose", "Sine" }, { 0.6, "BMStance", "Sine" } },
 	BMStorm = { { 0, "Rest" }, { 0.3, "StormCall", "Back", 3 }, { 0.8, "StormCall", "Linear", 3 }, { 1.1, "StormHold", "Sine" }, { 1.4, "StormHold" } },
 
-	-- SANDMAN
 	S_M1_1 = { { 0, "Rest" }, { 0.07, "ChopCoil", "In" }, { 0.12, "ChopStrike", "Back", 4 }, { 0.17, "ChopStrike", "Linear" }, { 0.3, "SandStance", "Sine" } },
 	S_M1_2 = { { 0, "ChopStrike" }, { 0.07, "ChopCoilL", "In" }, { 0.12, "ChopStrikeL", "Back", 4 }, { 0.17, "ChopStrikeL", "Linear" }, { 0.3, "SandStance", "Sine" } },
 	S_M1_3 = { { 0, "Rest" }, { 0.08, "SpinKickWind", "In" }, { 0.16, "SpinKick", "Snap", 5 }, { 0.21, "SpinKick", "Linear" }, { 0.36, "SandStance", "Sine" } },
@@ -15117,12 +13553,11 @@ TuskAnimation.Actions = {
 	Throw = { { 0, "Rest" }, { 0.14, "SlamWindup", "In" }, { 0.24, "Point", "Snap", 3 }, { 0.5, "Point", "Sine" } },
 }
 
-local states = setmetatable({}, { __mode = "k" }) -- character -> { Hold, Action, Idle, Tracks }
+local states = setmetatable({}, { __mode = "k" }) 
 local warned = setmetatable({}, { __mode = "k" })
--- Extra time each move holds its last pose before settling (makes moves read clearly).
 TuskAnimation.HoldExtra = 0.1
 TuskAnimation.SettleTime = 0.3
-local OVERSHOOT = 1.14 -- "Back" eases swing this far past the pose, then settle
+local OVERSHOOT = 1.14 
 local SHAKE_TIME = 0.16
 local SHAKE_JOINTS = { "Root", "Waist", "RightArm", "LeftArm", "Neck" }
 
@@ -15175,9 +13610,7 @@ local function motorsOf(character)
 	return motors
 end
 
--- Riders sit up on a horse: their whole body is lifted on the root joint by
--- this many studs, under every pose (TuskAnimation.setLift).
-local lifts = setmetatable({}, { __mode = "k" }) -- [character] = studs
+local lifts = setmetatable({}, { __mode = "k" }) 
 
 local function liftOf(motor)
 	if motor.Name == "Root" or motor.Name == "RootJoint" then
@@ -15187,7 +13620,6 @@ local function liftOf(motor)
 	return 0
 end
 
--- C0 for a pose value (rotation applied in the parent part's space, about the joint).
 local function poseC0(motor, value, scale)
 	local base = JointCache.original(motor)
 	local lift = liftOf(motor)
@@ -15224,7 +13656,6 @@ local function animator(character)
 	return humanoid and humanoid:FindFirstChildOfClass("Animator")
 end
 
--- Real uploaded animation, if one is configured for this name.
 local function playTrack(character, name, looped)
 	local id = TuskConfig.AnimationIds[name]
 	if not id or id == "" then
@@ -15254,7 +13685,6 @@ local function playTrack(character, name, looped)
 	return track
 end
 
--- Smoothly settle every joint toward a target pose.
 local function blendTo(character, pose, duration)
 	local s = getState(character)
 	local motors = motorsOf(character)
@@ -15264,7 +13694,6 @@ local function blendTo(character, pose, duration)
 		to[name] = poseC0(motor, pose[name])
 	end
 	s.SettleUntil = os.clock() + duration
-	-- Only the newest blend runs (an older one finishing later would undo it).
 	VFXLib.cancel(s.Blend)
 	s.Blend = VFXLib.animate(duration, function(a)
 		local e = EASES.Sine(a)
@@ -15277,7 +13706,6 @@ local function blendTo(character, pose, duration)
 	return s.Blend
 end
 
--- Breathing idle layered on a Hold pose (chest rise, head and arm sway).
 local function startIdle(character, s)
 	VFXLib.cancel(s.Idle)
 	local motors = motorsOf(character)
@@ -15326,7 +13754,6 @@ function TuskAnimation.play(character, name)
 	local motors = motorsOf(character)
 	local holdPose = resolvePose(s.Hold)
 	local length = frames[#frames][1]
-	-- Precompute C0 targets per keyframe; frame 1 starts from the current pose.
 	local keys = {}
 	for i, frame in ipairs(frames) do
 		local pose = resolvePose(frame[2])
@@ -15360,7 +13787,6 @@ function TuskAnimation.play(character, name)
 		local nextKey = keys[math.min(k + 1, #keys)]
 		local span = math.max(nextKey.Time - current.Time, 1e-3)
 		local local01 = math.clamp((t - current.Time) / span, 0, 1)
-		-- Impact shake from the most recent key that has one.
 		local shake = 0
 		for i = 1, #keys do
 			local key = keys[i]
@@ -15373,7 +13799,6 @@ function TuskAnimation.play(character, name)
 				local fromC0, toC0 = current.C0[jointName], nextKey.C0[jointName]
 				local c0
 				if nextKey.Over and nextKey ~= current then
-					-- Overshoot: snap past the pose, then settle back onto it.
 					if local01 < 0.6 then
 						c0 = fromC0:Lerp(nextKey.Over[jointName], EASES.Snap(local01 / 0.6))
 					else
@@ -15399,9 +13824,6 @@ function TuskAnimation.play(character, name)
 	s.Action = job
 end
 
--- Sustained pose (e.g. "Sneak", "ChargeNail"). stopHold() releases it.
--- Pose a still copy of a character (a clone in a ViewportFrame) from the
--- real character's joints: every joint is set straight to the pose.
 function TuskAnimation.poseClone(clone, source, poseName)
 	local pose = resolvePose(poseName)
 	local from = motorsOf(source)
@@ -15441,17 +13863,7 @@ function TuskAnimation.hold(character, poseName)
 	startIdle(character, s)
 end
 
----------------------------------------------------------------------------
--- SPRINT: a full-speed running cycle drawn on the joints every frame (no
--- uploads needed), for characters who run like athletes (Sandman). It
--- takes over from the walk/run animation whenever they're moving fast on
--- their own legs: a hard forward lean, high knees, heels kicking up
--- behind, arms pumping from hip to chin with bent elbows, a head that
--- stays level, and a bounce each stride. The stride rate follows how fast
--- they're actually going. Moves (M1s, abilities) still play on top: the
--- cycle steps aside while one runs. Blends in and out smoothly.
----------------------------------------------------------------------------
-local sprinters = setmetatable({}, { __mode = "k" }) -- [character] = { Enabled, K, Phase, Job }
+local sprinters = setmetatable({}, { __mode = "k" }) 
 
 local function mixValue(a, b, k)
 	a = a or {}
@@ -15463,14 +13875,12 @@ local function mixValue(a, b, k)
 	return out
 end
 
--- The sprint pose at stride phase p (radians); `lean` 0..1 = how hard.
 local function sprintPose(p, lean, airborne)
 	local sp = math.sin(p)
-	local kick = 0.5 - 0.5 * math.sin(p + 0.6) -- 1 when that heel is up behind
+	local kick = 0.5 - 0.5 * math.sin(p + 0.6) 
 	local kickL = 0.5 - 0.5 * math.sin(p + math.pi + 0.6)
 	local bounce = math.abs(math.cos(p))
 	if airborne then
-		-- In the air: knees tucked, arms held mid-swing.
 		return {
 			Root = { -10 * lean, 0, 0, 0 },
 			Waist = { -8 * lean, 0, 0 },
@@ -15484,13 +13894,11 @@ local function sprintPose(p, lean, airborne)
 	return {
 		Root = { -16 * lean, sp * 6, 0, -0.12 + bounce * 0.28 },
 		Waist = { -10 * lean, sp * 9, 0 },
-		Neck = { 22 * lean, -sp * 7, 0 }, -- eyes up the track
-		-- Arms pump opposite the legs, elbows ~90 degrees, a little across the body.
+		Neck = { 22 * lean, -sp * 7, 0 }, 
 		RightArm = { -sp * 72 + 8, 0, 10 - sp * 4 },
 		LeftArm = { sp * 72 + 8, 0, -10 - sp * 4 },
 		RightElbow = { 95 + math.max(0, sp) * 25, 0, 0 },
 		LeftElbow = { 95 + math.max(0, -sp) * 25, 0, 0 },
-		-- High knees in front, heels kicking right up behind.
 		RightHip = { sp * 68 + 14, 0, 0 },
 		LeftHip = { -sp * 68 + 14, 0, 0 },
 		RightKnee = { -(18 + 105 * kick), 0, 0 },
@@ -15537,7 +13945,6 @@ function TuskAnimation.sprint(character, enabled)
 		local airborne = humanoid.FloorMaterial == Enum.Material.Air
 		local want = (sp.Enabled and not riding and speed > 14 and humanoid.Health > 0) and 1 or 0
 		sp.K = sp.K + (want - sp.K) * math.min(1, dt * (want > sp.K and 7 or 9))
-		-- Stride rate follows the real speed.
 		local rate = math.clamp(speed / 13, 1.1, 3.6)
 		if not airborne then
 			sp.Phase = (sp.Phase + dt * rate * math.pi * 2) % (math.pi * 2)
@@ -15558,7 +13965,7 @@ function TuskAnimation.sprint(character, enabled)
 		end
 		s.Sprinting = true
 		if s.Action then
-			return -- a move is playing: it gets the joints
+			return 
 		end
 		local lean = math.clamp((speed - 14) / 30, 0.4, 1)
 		local pose = sprintPose(sp.Phase, lean, airborne)
@@ -15568,7 +13975,6 @@ function TuskAnimation.sprint(character, enabled)
 				JointCache.write(motor, poseC0(motor, mixValue(hold[name], pose[name], sp.K)))
 			end
 		end
-		-- Mute the default walk/run animation underneath.
 		if sp.K > 0.5 then
 			local a = animator(character)
 			if a then
@@ -15582,7 +13988,6 @@ function TuskAnimation.sprint(character, enabled)
 	end)
 end
 
--- Lift a character's whole body (e.g. onto a horse's saddle); nil / 0 to stop.
 function TuskAnimation.setLift(character, studs)
 	if not character then
 		return
@@ -15598,7 +14003,6 @@ function TuskAnimation.setLift(character, studs)
 	end
 end
 
--- The pose currently held on a character (so a temporary hold can put it back).
 function TuskAnimation.currentHold(character)
 	return character and getState(character).Hold
 end
@@ -15622,8 +14026,6 @@ function TuskAnimation.stopHold(character, poseName)
 	end
 end
 
--- Swap the local character's idle/walk/run animations while Tusk is equipped
--- (only if ids are configured). Restores the originals on unequip.
 local savedAnimate = {}
 function TuskAnimation.applyLocomotion(character, enabled)
 	local animate = character and character:FindFirstChild("Animate")
@@ -15660,33 +14062,15 @@ end)
 return TuskAnimation
 end
 
--- ======================================================================
--- MODULE: TuskController
--- ======================================================================
 __modules["TuskController"] = function()
---[[
-	TuskController  (StarterPlayerScripts.SpinClient.TuskController)
-	("TuskAbilityController" in the design doc)
 
-	Local input for Tusk, and the router for Tusk visual events.
-	  PC:         M1 = left click (hold to keep attacking), 1 / 2 / 3 = abilities,
-	              G = ultimate, C = sneak, T = Act menu
-	  Controller: RB, X / Y / B, D-pad up, LB, D-pad down
-	  Mobile:     MobileControls (UI/MobileControls): M1, 1/2/3, G, R, Block,
-	              Dash, V and T round the right thumb, with aim assist; the
-	              HUD cards and sneak chip can be tapped too
-
-	Sends only intents + aim direction. The server validates everything.
-	Inputs are bound only while the local character has Tusk equipped, so
-	other movesets keep their keys.
-]]
 
 local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
-local Shared = nil -- (bundled: modules are inlined)
+local Shared = nil 
 local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Registry = __require("TuskActRegistry")
 local Net = __require("Net")
@@ -15715,7 +14099,6 @@ local function aim()
 	end
 	local last = UserInputService:GetLastInputType()
 	if last == Enum.UserInputType.Touch or string.find(last.Name, "Gamepad") then
-		-- Touch: aim assist onto the nearest enemy in front (MobileControls).
 		if MobileControls.wantsAssist(last) then
 			local remote = character:GetAttribute("StandRemotePos")
 			local assisted = MobileControls.assistAim(typeof(remote) == "Vector3" and remote or nil)
@@ -15733,7 +14116,6 @@ local function aim()
 	local hit = workspace:Raycast(ray.Origin, ray.Direction * 600, params)
 	local target = hit and hit.Position or ray.Origin + ray.Direction * 600
 	local origin = (root.CFrame * CFrame.new(0.9, 0.55, -1.5)).Position
-	-- Steering a remote Stand (John Rod): aim from it, not from you.
 	local remote = character:GetAttribute("StandRemotePos")
 	if typeof(remote) == "Vector3" then
 		origin = remote
@@ -15754,8 +14136,6 @@ function TuskController.ability(slot, began)
 		return
 	end
 	local kind = info.AbilityKinds[slot]
-	-- A character's visuals module can take over a key (C-Moon's 1 opens
-	-- the gravity menu instead of firing straight away).
 	local vfx = actVFX[act]
 	if vfx and vfx.ability then
 		local ok, handled = pcall(vfx.ability, slot, began, aim)
@@ -15788,7 +14168,6 @@ local function m1()
 	Request:FireServer("M1", aim())
 end
 
--- Hold / release M1 (the on-screen M1 button uses this, like the mouse).
 function TuskController.setM1Held(held)
 	if held then
 		m1Held = true
@@ -15876,7 +14255,6 @@ function TuskController.init()
 	for act, info in pairs(Registry.Acts) do
 		local name = info.ClientModule or ("Act" .. act)
 		if __hasModule(name) then
-			-- One broken character script must not take the whole UI down.
 			local ok, result = pcall(__require, name)
 			if ok then
 				actVFX[act] = result
@@ -15893,7 +14271,6 @@ function TuskController.init()
 		Select = TuskController.select,
 	})
 
-	-- Phones and tablets: the on-screen layout (same functions as the keys).
 	MobileControls.init({
 		M1 = function(held)
 			if bound or not held then
@@ -15933,7 +14310,6 @@ function TuskController.init()
 		end
 	end)
 
-	-- Act menu key works whether or not Tusk is equipped.
 	ContextActionService:BindAction("TuskActMenu", function(_, state)
 		if state == Enum.UserInputState.Begin and TuskConfig.Progression.ShowSelectionMenu then
 			TuskUI.toggleMenu()
@@ -15970,28 +14346,13 @@ end
 return TuskController
 end
 
--- ======================================================================
--- MODULE: TuskProjectiles
--- ======================================================================
 __modules["TuskProjectiles"] = function()
---[[
-	TuskProjectiles  (StarterPlayerScripts.SpinClient.TuskProjectiles)
 
-	Draws every server "TuskNail" projectile (ProjectileService events on
-	SpinFX). Position follows the server's straight-line path using server
-	time, so all clients agree. Looks depend on Visual.Act / Visual.Style:
-
-	  Style "M1"       short quick nail
-	  Style "Shot"     cyan helix, thin blue trail, launch streak
-	  Style "Barrage"  smaller nails, muzzle flash per nail
-	  Style "Spinning" bigger with charge, 1-3 rotation rings, golden-blue at full
-	  Awakened         extra ring, brighter trails
-]]
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
-local Shared = nil -- (bundled: modules are inlined)
+local Shared = nil 
 local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Net = __require("Net")
 local VFXLib = __require("VFXLib")
@@ -16021,7 +14382,6 @@ local function styleFor(visual)
 		ImpactSize = 0.8,
 		ImpactLayers = 1,
 		Afterimages = false,
-		-- Johnny's nail look: cyan glowing nail, blue Spin whirls always spinning.
 		Glow = true,
 		GlowColor = colors.Cyan,
 		Whirls = 2,
@@ -16047,7 +14407,6 @@ local function styleFor(visual)
 		s.Afterimages = charge > 0.5
 		s.Whirls = 2 + math.floor(charge + 0.01)
 		if charge >= 1 then
-			-- Full charge: golden-blue identity.
 			s.WhirlColor = colors.GoldLight
 			s.WhirlColor2 = colors.Cyan
 			s.RingColor = colors.Gold
@@ -16057,7 +14416,6 @@ local function styleFor(visual)
 	end
 	local act = visual.Act or 1
 	if style == "Wormhole" then
-		-- Act 2 (golden ratio): gold and cyan helix, one golden ring.
 		s.Color = colors.Gold
 		s.Color2 = Color3.fromRGB(80, 210, 255)
 		s.Rings = 1
@@ -16065,7 +14423,6 @@ local function styleFor(visual)
 		s.TrailColor = colors.GoldLight
 		s.ImpactSize = 1
 	elseif style == "Portal" then
-		-- Nails fired through portals (Acts 2 and 3).
 		s.Scale = 0.9
 		s.Color = act == 3 and Color3.fromRGB(30, 20, 120) or colors.Gold
 		s.Color2 = act == 3 and Color3.fromRGB(120, 160, 255) or colors.Cyan
@@ -16074,7 +14431,6 @@ local function styleFor(visual)
 		s.GlowColor = colors.GoldLight
 		s.WhirlColor = colors.GoldLight
 		s.WhirlColor2 = colors.Gold
-		-- Act 4: golden spin nail, three golden rings, layered gold + blue trails.
 		s.Scale = 1.9
 		s.Rings = 3
 		s.RingColor = colors.Gold
@@ -16151,7 +14507,6 @@ local function onSpawn(data)
 	}
 	active[data.Id] = entry
 
-	-- Launch: muzzle flash, small ring, streak (projectile acceleration feel).
 	local axis = CFrame.lookAt(data.Origin, data.Origin + data.Direction) * CFrame.Angles(math.pi / 2, 0, 0)
 	VFXLib.burst(data.Origin, { Count = style == "Barrage" and 5 or 9, Color = s.Color2, Speed = 18, Spread = 22, Direction = data.Direction, Lifetime = 0.2 })
 	VFXLib.shockwave(axis, { StartRadius = 0.2, Radius = 1.2 * s.Scale, Width = 0.12, Duration = 0.18, Color = s.Color2 })
@@ -16185,7 +14540,6 @@ local function onEnd(data)
 		Pitch = style == "Barrage" and 1.25 or 1,
 	})
 	if style == "InfiniteUlt" or style == "Rotation" or style == "Golden" then
-		-- Massive golden shockwave across the battlefield (scaled by style).
 		local big = style == "InfiniteUlt"
 		local ground = data.Position - Vector3.new(0, 1, 0)
 		TuskVFX.CreateRotationalShockwave(CFrame.new(ground), { Radius = big and 40 or (s.ImpactRadius or 6) * 2, Layers = big and 5 or 3, Color = colors.Gold, Color2 = colors.Cyan, Ground = true, Particles = big and 4 or 1.5, Width = big and 1.4 or 0.7, Duration = big and 0.9 or 0.5 })
@@ -16246,31 +14600,14 @@ end
 return TuskProjectiles
 end
 
--- ======================================================================
--- MODULE: TuskSneakController
--- ======================================================================
 __modules["TuskSneakController"] = function()
---[[
-	TuskSneakController  (StarterPlayerScripts.SpinClient.TuskSneakController)
 
-	Client side of Tusk Sneak and the Sneak Attack, for every Act.
-	  Everyone sees: crouch pose, blue ground particles, ground ripples,
-	                 burrow crack, the moving underground trail, the warning
-	                 under the target, emergence and shockwave.
-	  Local player:  lowered camera, slight zoom, blue screen-edge vignette
-	                 (the HUD chip lives in TuskUI).
-	Server state comes from the TuskSneaking / TuskBurrowed attributes and
-	"SneakAttack" TuskFX events.
-	Other players who sneak fade out with distance (TuskConfig.Sneak
-	FadeStart..FadeEnd, up to MaxFade), their Stand too, and their ground
-	ripples only show up close.
-]]
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
-local Shared = nil -- (bundled: modules are inlined)
+local Shared = nil 
 local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local VFXQuality = __require("VFXQuality")
 local VFXLib = __require("VFXLib")
@@ -16284,8 +14621,8 @@ local colors = TuskConfig.Colors
 local sounds = TuskConfig.Sounds
 local localPlayer = Players.LocalPlayer
 
-local sneakers = {} -- [character] = { Emitter, Attachment, NextRipple }
-local hidden = {} -- [character] = true while burrowed
+local sneakers = {} 
+local hidden = {} 
 local vignette
 
 local function setHidden(character, hide)
@@ -16330,7 +14667,6 @@ local function stopSneakFX(character, fx)
 	TuskAnimation.stopHold(character, "Sneak")
 end
 
--- Local-only camera and screen treatment.
 local function setLocalSneak(on)
 	local character = localPlayer.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -16352,7 +14688,6 @@ local function buildVignette()
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = 5
 	gui.Parent = localPlayer:WaitForChild("PlayerGui")
-	-- Four edge gradients instead of an uploaded vignette image.
 	local holder = Instance.new("ImageLabel")
 	holder.BackgroundTransparency = 1
 	holder.ImageTransparency = 1
@@ -16373,7 +14708,6 @@ local function buildVignette()
 		gradient.Parent = edge
 	end
 	vignette = holder
-	-- Drive the edge frames from the holder's ImageTransparency.
 	holder:GetPropertyChangedSignal("ImageTransparency"):Connect(function()
 		for _, edge in ipairs(holder:GetChildren()) do
 			if edge:IsA("Frame") then
@@ -16383,9 +14717,6 @@ local function buildVignette()
 	end)
 end
 
----------------------------------------------------------------------------
--- Sneak Attack choreography
----------------------------------------------------------------------------
 local function groundCrack(position, color, radius)
 	TuskVFX.CreateRotationalShockwave(CFrame.new(position), { Radius = radius, Layers = 2, Color = color, Color2 = colors.DeepBlue, Ground = true, Particles = 0.6, Width = 0.3 })
 	VFXLib.burst(position, {
@@ -16400,7 +14731,6 @@ local function groundCrack(position, color, radius)
 	})
 end
 
--- Moving underground indicator: a ripple ring travelling under the ground.
 local function undergroundTrail(from, target, duration)
 	local targetRoot = target and target:FindFirstChild("HumanoidRootPart")
 	if not targetRoot or not VFXLib.acquire() then
@@ -16434,7 +14764,6 @@ local function onSneakAttack(data)
 		VFXLib.sound(sounds.Burrow, data.Position, 0.7, 1)
 		undergroundTrail(data.Position, data.Target, burrow)
 	elseif data.Phase == "Warning" then
-		-- Clear warning under the target: pulsing ring, distortion, alarm sound.
 		local target = data.Target
 		local isTarget = target == localPlayer.Character
 		local wormhole = TuskVFX.CreateWormhole(CFrame.new(data.Position + Vector3.new(0, 0.1, 0)) * CFrame.Angles(-math.pi / 2, 0, 0), {
@@ -16478,8 +14807,7 @@ function TuskSneakController.handle(name, data)
 	end
 end
 
--- Other players who sneak fade out with distance (their Stand too).
-local faded = {} -- [character] = true while we've changed it
+local faded = {} 
 local function setFade(character, alpha)
 	for _, d in ipairs(character:GetDescendants()) do
 		if d:IsA("BasePart") or d:IsA("Decal") then
@@ -16524,14 +14852,12 @@ function TuskSneakController.init()
 						fx = startSneakFX(character)
 						sneakers[character] = fx or {}
 					end
-					-- Someone else sneaking: they fade out the further away they are.
 					local alpha, dist = 0, 0
 					if player ~= localPlayer then
 						alpha, dist = fadeFor(character)
 						setFade(character, alpha)
 						faded[character] = true
 					end
-					-- Subtle ground ripple every so often (only close up: it'd give them away).
 					if fx and fx.Attachment and now >= fx.NextRipple and dist <= (TuskConfig.Sneak.FadeStart or 12) then
 						fx.NextRipple = now + 0.8
 						VFXLib.shockwave(CFrame.new(fx.Attachment.WorldPosition), { StartRadius = 0.8, Radius = 3, Width = 0.12, Duration = 0.6, Color = colors.Cyan })
@@ -16579,34 +14905,14 @@ end
 return TuskSneakController
 end
 
--- ======================================================================
--- MODULE: TuskStand
--- ======================================================================
 __modules["TuskStand"] = function()
---[[
-	TuskStand  (StarterPlayerScripts.SpinClient.TuskStand)
 
-	Builds and animates the Tusk Stand for every player whose character
-	has the TuskAct attribute. Purely client-side: each client draws all
-	Stands locally, so they cost no server physics or network traffic.
-
-	Idle: floats behind the right shoulder, bobbing, ears flapping, heart
-	feet swinging, leaning with the player's movement. Sneak: drops low.
-	Actions (called by Act choreography):
-	  TuskStand.action(character, "Lunge", { Target = CFrame (root-local), Duration })
-	  TuskStand.action(character, "Manifest")  scale-in flash
-	  TuskStand.action(character, "Emerge")    rise up out of the ground
-	  TuskStand.action(character, "Loom", { Target = CFrame, Duration })
-	                                           rise up behind them and hold
-	                                           there, right hand raised open
-	TuskStand.nailPoint(character) -> world CFrame where nail energy gathers
-]]
 
 local Players = game:GetService("Players")
 local Fighters = __require("Fighters")
 local RunService = game:GetService("RunService")
 
-local Shared = nil -- (bundled: modules are inlined)
+local Shared = nil 
 local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local VFXQuality = __require("VFXQuality")
 local TuskStandModels = __require("TuskStandModels")
@@ -16614,8 +14920,7 @@ local VFXLib = __require("VFXLib")
 
 local TuskStand = {}
 
--- Where each Act's Stand floats (bigger Acts float further back).
-local ATTACHED = {} -- [act] = true: the Stand is fixed to its user's body (Mandom on the shoulder): no float, no bob, no lag
+local ATTACHED = {} 
 local IDLE_OFFSETS = {
 	[1] = CFrame.new(1.9, 1.5, 1.7),
 	[2] = CFrame.new(2.1, 1.6, 2),
@@ -16625,9 +14930,8 @@ local IDLE_OFFSETS = {
 local IDLE_OFFSET = IDLE_OFFSETS[1]
 local SNEAK_OFFSET = CFrame.new(1.5, -1.4, 1.2)
 
-local stands = {} -- [character] = stand
+local stands = {} 
 
--- Pink Spin energy aura around every Tusk Stand.
 local AURA = Color3.fromRGB(255, 105, 205)
 local AURA_LIGHT = Color3.fromRGB(255, 195, 238)
 
@@ -16638,7 +14942,6 @@ local function addAura(model, rig, AURA, AURA_LIGHT)
 	end
 	local quality = VFXQuality.get()
 	local boxCF, size = model:GetBoundingBox()
-	-- Invisible shell around the whole Stand that the aura particles come from.
 	local shell = Instance.new("Part")
 	shell.Name = "TuskAuraShell"
 	shell.Transparency = 1
@@ -16656,7 +14959,6 @@ local function addAura(model, rig, AURA, AURA_LIGHT)
 	weld.Parent = shell
 	shell.Parent = model
 	local emitters = {}
-	-- Soft pink energy rising off the body.
 	local glow = Instance.new("ParticleEmitter")
 	glow.Texture = VFXLib.Textures.Smoke
 	glow.Color = ColorSequence.new(AURA, AURA_LIGHT)
@@ -16674,7 +14976,6 @@ local function addAura(model, rig, AURA, AURA_LIGHT)
 	glow.EmissionDirection = Enum.NormalId.Top
 	glow.Parent = shell
 	table.insert(emitters, glow)
-	-- Little pink sparks orbiting out of it.
 	local sparks = Instance.new("ParticleEmitter")
 	sparks.Texture = VFXLib.Textures.Sparkle
 	sparks.Color = ColorSequence.new(AURA_LIGHT, AURA)
@@ -16700,10 +15001,9 @@ local function addAura(model, rig, AURA, AURA_LIGHT)
 	return { Emitters = emitters, Light = light }
 end
 
--- Distance culling (studs from the camera).
-local FAR = 260 -- beyond this a Stand is hidden and not animated
-local MID = 110 -- beyond this it's animated ~10 times a second instead of every frame
-local GLOW_RANGE = 90 -- only Stands this close keep their Highlight outline
+local FAR = 260 
+local MID = 110 
+local GLOW_RANGE = 90 
 
 local function setVisible(stand, visible)
 	if stand.Visible == visible then
@@ -16735,11 +15035,9 @@ local function build(character, act)
 			transparency[d] = d.Transparency
 		end
 	end
-	-- Pink Spin aura for Tusk; a registered Stand can bring its own colour.
 	local info = TuskStandModels.info and TuskStandModels.info(act) or {}
 	local auraColor, auraLight = info.Aura or AURA, info.AuraLight or AURA_LIGHT
 	local aura = addAura(model, rig, auraColor, auraLight)
-	-- Pink aura glow + outline (pulses in update); flashes brighter on Manifest.
 	local highlight = Instance.new("Highlight")
 	highlight.FillColor = auraColor
 	highlight.FillTransparency = 0.85
@@ -16810,7 +15108,6 @@ local function update(stand, root, dt, now)
 	local awakened = character:GetAttribute("TuskAwakened") == true
 
 	setVisible(stand, not burrowed)
-	-- Pink aura: the glow and outline breathe; Awakened = strong outline; Manifest = flash.
 	local pulse = (math.sin(t * 3) + 1) / 2
 	stand.Highlight.FillTransparency = 0.88 - pulse * 0.06
 	stand.Highlight.OutlineTransparency = awakened and 0.05 or (stand.Action and stand.Action.Kind == "Manifest" and stand.Highlight.OutlineTransparency or (0.45 - pulse * 0.2))
@@ -16818,13 +15115,12 @@ local function update(stand, root, dt, now)
 	local velocity = root.AssemblyLinearVelocity
 	local flat = Vector3.new(velocity.X, 0, velocity.Z)
 	local localVel = root.CFrame:VectorToObjectSpace(flat)
-	local lean = math.clamp(-localVel.Z / 40, -0.4, 0.4) -- lean forward when running
+	local lean = math.clamp(-localVel.Z / 40, -0.4, 0.4) 
 
 	local bob = math.sin(t * 2.2) * (sneaking and 0.08 or 0.22)
 	local offset = (sneaking and SNEAK_OFFSET or (IDLE_OFFSETS[stand.Act] or IDLE_OFFSET)) * CFrame.new(0, bob, 0)
 	local desired = root.CFrame * offset * CFrame.Angles(-lean, math.sin(t * 0.9) * 0.12, math.sin(t * 1.3) * 0.08)
 	if stand.Act == 1 and not sneaking then
-		-- Act 1 is small and restless: quick bounces plus a wandering drift.
 		local bounce = math.abs(math.sin(t * 4.2)) * 0.28
 		local driftX = math.noise(t * 0.9, stand.Phase) * 0.6
 		local driftZ = math.noise(stand.Phase, t * 0.8) * 0.45
@@ -16832,8 +15128,6 @@ local function update(stand, root, dt, now)
 		desired = desired * CFrame.new(driftX, bounce, driftZ) * CFrame.Angles(0, wobble, wobble * 0.4)
 	end
 	local snap = 12
-	-- A remote Stand (John Rod) being steered away from its user: it stands
-	-- where the server says (StandRemotePos / StandRemoteYaw).
 	local remote = character:GetAttribute("StandRemotePos")
 	if typeof(remote) == "Vector3" then
 		desired = CFrame.new(remote) * CFrame.Angles(0, character:GetAttribute("StandRemoteYaw") or 0, 0) * CFrame.new(0, bob * 0.5, 0)
@@ -16841,8 +15135,6 @@ local function update(stand, root, dt, now)
 		stand.Action = nil
 	end
 
-	-- Attached Stands (Mandom) sit fixed on the body: exactly where the
-	-- offset says, every frame, and the move animations don't pull them off.
 	if ATTACHED[stand.Act] and not sneaking and typeof(remote) ~= "Vector3" then
 		desired = root.CFrame * (IDLE_OFFSETS[stand.Act] or IDLE_OFFSET)
 		snap = 1e6
@@ -16855,7 +15147,6 @@ local function update(stand, root, dt, now)
 		if a >= 1 then
 			stand.Action = nil
 		elseif action.Kind == "Lunge" then
-			-- Out fast, hold, return.
 			local target = root.CFrame * (action.Data.Target or CFrame.new(0.6, 0.8, -3.2))
 			local out = a < 0.35 and VFXLib.easeOut(a / 0.35) or (a < 0.6 and 1 or 1 - VFXLib.easeInOut((a - 0.6) / 0.4))
 			desired = desired:Lerp(target, out)
@@ -16865,14 +15156,11 @@ local function update(stand, root, dt, now)
 			desired = desired * CFrame.new(0, (1 - s) * -1.5, 0) * CFrame.Angles(0, (1 - s) * math.pi * 2, 0)
 			snap = 40
 		elseif action.Kind == "Loom" then
-			-- Rise up behind them, hold there, then settle back.
 			local target = root.CFrame * (action.Data.Target or CFrame.new(1.6, 2.4, 2.2))
 			local out = a < 0.25 and VFXLib.easeOut(a / 0.25) or (a < 0.85 and 1 or 1 - VFXLib.easeInOut((a - 0.85) / 0.15))
 			desired = desired:Lerp(target, out)
 			snap = 20
 		elseif action.Kind == "Present" then
-			-- (Cutscenes) From `From` (or where it is) to `Target`, both
-			-- root-local; it holds there, bobbing, and only goes back at the end.
 			local d = action.Data
 			local bob = CFrame.new(0, math.sin(now * 3) * 0.12, 0) * CFrame.Angles(0, 0, math.sin(now * 2.2) * 0.05)
 			local target = root.CFrame * (d.Target or CFrame.new(0, 1, -2.5)) * bob
@@ -16891,9 +15179,7 @@ local function update(stand, root, dt, now)
 	stand.CF = stand.CF:Lerp(desired, 1 - math.exp(-dt * snap))
 	stand.Model:PivotTo(stand.CF)
 
-	-- Secondary motion on the built-in model.
 	local joints = stand.Rig.Joints
-	-- Head: curious little tilts and glances (Act 1 mascot).
 	if joints.Head then
 		local yaw = math.noise(t * 0.7, stand.Phase + 7) * 0.7
 		local tilt = math.noise(stand.Phase + 11, t * 0.9) * 0.3
@@ -16905,7 +15191,6 @@ local function update(stand, root, dt, now)
 		joints.EarL.Weld.C0 = joints.EarL.Base * CFrame.Angles(0, 0, flap) * joints.EarL.Offset
 		joints.EarR.Weld.C0 = joints.EarR.Base * CFrame.Angles(0, 0, -flap) * joints.EarR.Offset
 	end
-	-- Arms: idle sway; thrown forward during a Lunge (punch / nail fire).
 	local punching = stand.Action and stand.Action.Kind == "Lunge"
 	local punchA = 0
 	if punching then
@@ -16914,7 +15199,6 @@ local function update(stand, root, dt, now)
 	end
 	local looming = stand.Action and stand.Action.Kind == "Loom"
 	if joints.ArmR and looming then
-		-- Right hand raised open beside it, left arm loose.
 		local a = (now - stand.Action.Start) / stand.Action.Duration
 		local up = a < 0.25 and VFXLib.easeOut(a / 0.25) or (a < 0.85 and 1 or 1 - (a - 0.85) / 0.15)
 		joints.ArmR.Weld.C0 = joints.ArmR.Base * CFrame.Angles(up * 2.3, 0, -up * 0.7) * joints.ArmR.Offset
@@ -16933,7 +15217,6 @@ local function update(stand, root, dt, now)
 	end
 end
 
--- Rebuild every Stand (e.g. when a custom model finishes loading).
 function TuskStand.rebuildAll()
 	for character, stand in pairs(stands) do
 		stands[character] = nil
@@ -16965,13 +15248,9 @@ function TuskStand.init()
 		local camera = workspace.CurrentCamera
 		for _, player in ipairs(Fighters.list()) do
 			local character = player.Character
-			-- (NoStand: a fighter with no Stand of their own, e.g. the raid's Jonathan, who uses Hamon)
 			local act = character and not character:GetAttribute("NoStand") and character:GetAttribute("TuskAct")
 			local root = character and character:FindFirstChild("HumanoidRootPart")
 			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-			-- How far from the camera: far Stands are hidden and not animated,
-			-- mid-range ones are animated a few times a second (big savings with
-			-- lots of NPCs: each Stand is a model of 70-140 parts).
 			local dist = root and camera and (root.Position - camera.CFrame.Position).Magnitude or 0
 			if act and root and humanoid and humanoid.Health > 0 and dist > FAR then
 				seen[character] = true
@@ -16999,7 +15278,6 @@ function TuskStand.init()
 						update(stand, root, stand.Skip, now)
 						stand.Skip = 0
 					end
-					-- Only nearby Stands keep the outline glow (Highlights are costly to draw).
 					local glow = stand.Visible and dist <= GLOW_RANGE
 					if stand.Highlight.Enabled ~= glow then
 						stand.Highlight.Enabled = glow
@@ -17021,33 +15299,8 @@ end
 return TuskStand
 end
 
--- ======================================================================
--- MODULE: TuskStandModels
--- ======================================================================
 __modules["TuskStandModels"] = function()
---[[
-	TuskStandModels  (ReplicatedStorage.SpinShared.TuskStandModels)
 
-	Builds the Tusk Stand for each Act. Built on each client (visual only),
-	so Stands never cost server physics or replication.
-
-	TuskStandModels.build(act, scale) -> model, rig
-	  rig.Body           root part of the Stand (anchored by the caller)
-	  rig.Joints[name]   = { Weld = Weld, Base = CFrame } for animated pieces
-	                       (EarL, EarR, Leg1..Leg4). Animate with
-	                       Weld.C0 = Base * rotation.
-	  rig.NailPoint      Attachment where Tusk's nail energy gathers
-
-	Act 1 (from the owner's reference): small pink egg-shaped body covered
-	in gold stars, floppy ears, a big forehead star with a gold pin running
-	to a yellow beak, heavy-lidded eyes and four thin legs ending in hearts.
-
-	Using your own model instead: set its asset id in TuskConfig.StandModels
-	(StandAssetLoader loads it into ReplicatedStorage.SpinAssets), or put a
-	Model named "TuskAct1" in ReplicatedStorage.SpinAssets by hand. It is
-	cloned, cleaned of scripts, welded, resized to the configured Height and
-	gets the same floating motion (ears/legs only animate on built-in models).
-]]
 
 local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Blockify = __require("Blockify")
@@ -17074,14 +15327,13 @@ local function part(model, props)
 	end
 	if props.Ellipsoid then
 		local mesh = Instance.new("SpecialMesh")
-		mesh.MeshType = Enum.MeshType.Sphere -- fits the part size, so any Size = ellipsoid
+		mesh.MeshType = Enum.MeshType.Sphere 
 		mesh.Parent = p
 	end
 	p.Parent = model
 	return p
 end
 
--- Weld `p` to `body` at local CFrame `cf` (C0 can be animated later).
 local function attach(body, p, cf)
 	local w = Instance.new("Weld")
 	w.Part0 = body
@@ -17092,8 +15344,6 @@ local function attach(body, p, cf)
 	return w
 end
 
--- Custom Stand model: ReplicatedStorage.SpinAssets.TuskActN (loaded by
--- StandAssetLoader or placed by hand) or SpinShared.Assets.TuskActN.
 local function findCustom(act)
 	local name = "TuskAct" .. act
 	local rs = game:GetService("ReplicatedStorage"):FindFirstChild("SpinAssets")
@@ -17116,7 +15366,6 @@ local function override(act, scale)
 		clone.Parent = wrapper
 		clone = wrapper
 	end
-	-- Safety + visual-only: no scripts, no collisions, no sounds playing.
 	local parts = {}
 	for _, d in ipairs(clone:GetDescendants()) do
 		if d:IsA("LuaSourceContainer") or d:IsA("Sound") then
@@ -17133,7 +15382,6 @@ local function override(act, scale)
 	if #parts == 0 then
 		return nil
 	end
-	-- Root = the PrimaryPart, or the biggest part.
 	local root = clone.PrimaryPart
 	if not root or not root:IsDescendantOf(clone) then
 		root = parts[1]
@@ -17144,7 +15392,6 @@ local function override(act, scale)
 		end
 		clone.PrimaryPart = root
 	end
-	-- Weld every loose part to the root so the model moves as one piece.
 	for _, p in ipairs(parts) do
 		if p ~= root then
 			local w = Instance.new("WeldConstraint")
@@ -17155,7 +15402,6 @@ local function override(act, scale)
 	end
 	root.Anchored = true
 
-	-- Size and facing from TuskConfig.StandModels.
 	local settings = TuskConfig.StandModels and TuskConfig.StandModels[act] or {}
 	local extents = clone:GetExtentsSize()
 	local height = (settings.Height or 3) * scale
@@ -17164,7 +15410,6 @@ local function override(act, scale)
 	end
 	local rot = settings.Rotation or Vector3.new()
 	local boxCF = clone:GetBoundingBox()
-	-- Pivot at the model's centre, facing -Z, plus the configured rotation.
 	clone.WorldPivot = CFrame.new(boxCF.Position) * CFrame.Angles(math.rad(rot.X), math.rad(rot.Y), math.rad(rot.Z))
 
 	local point = Instance.new("Attachment")
@@ -17174,7 +15419,6 @@ local function override(act, scale)
 	return clone, { Body = root, Joints = {}, NailPoint = point, Custom = true }
 end
 
--- Five-point star made of five thin spikes, laid on the surface facing `normal`.
 local function star(model, body, center, normal, size, color)
 	local up = math.abs(normal.Y) > 0.9 and Vector3.new(1, 0, 0) or Vector3.new(0, 1, 0)
 	local base = CFrame.lookAt(center, center + normal, up)
@@ -17190,12 +15434,10 @@ local function star(model, body, center, normal, size, color)
 	end
 end
 
--- Thin isosceles triangle from two mirrored WedgeParts. Lies in the plane
--- whose normal is `normal`; apex points along `dir`.
 local function triangle(model, parent, base, normal, dir, height, width, thickness, color)
 	local n = normal.Unit
 	local up = (dir - n * dir:Dot(n)).Unit
-	local frame = CFrame.fromMatrix(base, n, up) -- X = normal, Y = toward the apex
+	local frame = CFrame.fromMatrix(base, n, up) 
 	for _, side in ipairs({ -1, 1 }) do
 		local w = Instance.new("WedgePart")
 		w.Name = "StarPoint"
@@ -17210,14 +15452,13 @@ local function triangle(model, parent, base, normal, dir, height, width, thickne
 		w.Size = Vector3.new(thickness, height, width / 2)
 		local cf = frame * CFrame.new(0, height / 2, side * width / 4)
 		if side > 0 then
-			cf = cf * CFrame.Angles(0, math.pi, 0) -- mirror so both halves meet on the centre line
+			cf = cf * CFrame.Angles(0, math.pi, 0) 
 		end
 		w.Parent = model
 		attach(parent, w, parent.CFrame:Inverse() * cf)
 	end
 end
 
--- Proper five-pointed star (pentagon centre + five triangle points) on a surface.
 local function star5(model, parent, center, normal, size, color, spin)
 	local n = normal.Unit
 	local helper = math.abs(n.Y) > 0.9 and Vector3.new(1, 0, 0) or Vector3.new(0, 1, 0)
@@ -17236,7 +15477,6 @@ local function star5(model, parent, center, normal, size, color, spin)
 	end
 end
 
--- Tapered cone made of stacked cylinders, pointing along `dir` (parent space).
 local function cone(model, parent, base, dir, length, radius, color, material)
 	dir = dir.Unit
 	local steps = 4
@@ -17252,16 +15492,12 @@ local function cone(model, parent, base, dir, length, radius, color, material)
 	attach(parent, tip, CFrame.new(base + dir * length))
 end
 
--- Point on the surface of an axis-aligned ellipsoid (half sizes `h`) toward `dir`.
 local function onSurface(h, dir, push)
 	local d = dir.Unit
 	local k = 1 / math.sqrt((d.X / h.X) ^ 2 + (d.Y / h.Y) ^ 2 + (d.Z / h.Z) ^ 2)
 	return d * k * (push or 1)
 end
 
----------------------------------------------------------------------------
--- ACT 1 (from the owner's two reference images)
----------------------------------------------------------------------------
 local function buildAct1Classic(scale)
 	local s = scale
 	local pink = Color3.fromRGB(236, 120, 200)
@@ -17276,22 +15512,18 @@ local function buildAct1Classic(scale)
 	local bodySize = Vector3.new(1.65, 2.5, 1.5) * s
 	local h = bodySize / 2
 	local body = part(model, { Name = "Body", Size = bodySize, Color = pink, Ellipsoid = true, Massless = false })
-	-- Leans to its right and tips forward a little, like the drawings.
 	body.CFrame = CFrame.Angles(0.12, 0, -0.2)
 	body.Anchored = true
 	model.PrimaryPart = body
 	local rig = { Body = body, Joints = {} }
 
-	-- Two-tone shading: lighter forehead, darker lower half.
 	local cap = part(model, { Name = "Highlight", Size = bodySize * Vector3.new(0.78, 0.55, 0.72), Color = pinkLight, Ellipsoid = true })
 	attach(body, cap, CFrame.new(0.12 * s, 0.42 * s, -0.22 * s))
 	local belly = part(model, { Name = "Belly", Size = bodySize * Vector3.new(0.92, 0.6, 0.94), Color = pinkDark, Ellipsoid = true })
 	attach(body, belly, CFrame.new(0.04 * s, -0.42 * s, 0.02 * s))
-	-- Pointed bottom: the egg narrows down toward the heart legs.
 	local tip = part(model, { Name = "LowerTip", Size = Vector3.new(0.9, 1.0, 0.85) * s, Color = pinkDark, Ellipsoid = true })
 	attach(body, tip, CFrame.new(-0.05 * s, -1.05 * s, 0.05 * s))
 
-	-- Long chin / snout below the face, with little gold spikes.
 	local chin = part(model, { Name = "Chin", Size = Vector3.new(0.8, 0.95, 0.72) * s, Color = pink, Ellipsoid = true })
 	attach(body, chin, CFrame.new(-0.18 * s, -0.8 * s, -0.2 * s) * CFrame.Angles(0.3, 0, -0.2))
 	for i = 1, 3 do
@@ -17300,7 +15532,6 @@ local function buildAct1Classic(scale)
 	local mouth = part(model, { Name = "Mouth", Size = Vector3.new(0.55, 0.22, 0.2) * s, Color = Color3.fromRGB(90, 20, 50), Ellipsoid = true })
 	attach(body, mouth, CFrame.new(-0.15 * s, -0.42 * s, -0.66 * s) * CFrame.Angles(0, 0, 0.25))
 
-	-- Big forehead star with spiky dark fur around it.
 	local starDir = Vector3.new(0.42, 0.62, -0.66)
 	local starPos = onSurface(h, starDir, 1.02)
 	for i = 0, 11 do
@@ -17316,7 +15547,6 @@ local function buildAct1Classic(scale)
 	end
 	star5(model, body, starPos + starDir.Unit * 0.02 * s, starDir, 1.15 * s, starColor, 0.3)
 
-	-- Eyes: white, black pupil, heavy pink lid, lashes, and wavy tendrils.
 	local eyes = { { Vector3.new(0.38, 0.02, -1), -1 }, { Vector3.new(-0.3, -0.06, -1), 1 } }
 	for _, e in ipairs(eyes) do
 		local pos = onSurface(h, e[1], 0.98)
@@ -17332,7 +15562,6 @@ local function buildAct1Classic(scale)
 			local lash = part(model, { Name = "Lash", Size = Vector3.new(0.025, 0.16, 0.025) * s, Color = Color3.fromRGB(40, 10, 30) })
 			attach(body, lash, CFrame.new(pos + Vector3.new(l * 0.11 * s, 0.2 * s, -0.08 * s)) * CFrame.Angles(0, 0, l * 0.5))
 		end
-		-- Wavy pink tendril from the outer corner of each eye.
 		local outward = -e[2]
 		local prev = pos + Vector3.new(outward * 0.2 * s, 0, 0)
 		for k = 1, 3 do
@@ -17343,7 +15572,6 @@ local function buildAct1Classic(scale)
 		end
 	end
 
-	-- Gold beak (a cone) pointing forward-down, and the gold pin from the star to its tip.
 	local beakBase = onSurface(h, Vector3.new(-0.06, -0.12, -1), 0.95)
 	local beakDir = Vector3.new(-0.35, -0.5, -0.8).Unit
 	local beakLen = 0.6 * s
@@ -17356,7 +15584,6 @@ local function buildAct1Classic(scale)
 	local pinHead = part(model, { Name = "PinHead", Size = Vector3.new(0.09, 0.09, 0.09) * s, Color = gold, Material = Enum.Material.Metal, Ellipsoid = true })
 	attach(body, pinHead, CFrame.new(starPos + starDir.Unit * 0.04 * s))
 
-	-- Orange stars all over the body.
 	local spots = {
 		Vector3.new(0.7, 0.55, -0.3), Vector3.new(0.85, 0.05, -0.2), Vector3.new(-0.9, 0.15, -0.1), Vector3.new(-0.7, -0.45, -0.35),
 		Vector3.new(0.6, -0.55, -0.5), Vector3.new(0.15, 0.95, 0.2), Vector3.new(-0.35, 0.45, 0.8), Vector3.new(0.45, 0.2, 0.85),
@@ -17369,14 +15596,11 @@ local function buildAct1Classic(scale)
 		star5(model, body, p, d, (0.26 + (i % 3) * 0.04) * s, starColor, i)
 	end
 
-	-- Ears: a huge floppy ear sweeping up (its left), a smaller one drooping (its right). Animated.
 	local ears = {
-		-- Right ear sweeps up and out; left ear droops down beside the face.
 		{ Name = "EarL", Base = CFrame.new(-0.4 * s, 1.0 * s, 0.1 * s) * CFrame.Angles(0.3, -0.25, 1.35), Size = Vector3.new(0.9, 1.9, 0.16), Tip = Vector3.new(0.7, 1.25, 0.14), Curl = 0.55 },
 		{ Name = "EarR", Base = CFrame.new(0.72 * s, 0.55 * s, 0.05 * s) * CFrame.Angles(-0.15, 0.3, -2.55), Size = Vector3.new(0.7, 1.55, 0.15), Tip = Vector3.new(0.5, 0.8, 0.13), Curl = -0.5 },
 	}
 	for _, e in ipairs(ears) do
-		-- Leaf-shaped ear: a wide base, a curled tip and a darker pink inside.
 		local ear = part(model, { Name = e.Name, Size = e.Size * s, Color = pink, Ellipsoid = true })
 		local inner = part(model, { Name = e.Name .. "Inner", Size = e.Size * s * Vector3.new(0.62, 0.82, 0.5), Color = pinkDark, Ellipsoid = true })
 		local offset = CFrame.new(0, e.Size.Y * s * 0.45, 0)
@@ -17389,11 +15613,9 @@ local function buildAct1Classic(scale)
 		attach(ear, tipInner, tipCF * CFrame.new(0, 0, -0.04 * s))
 		rig.Joints[e.Name] = { Weld = w, Base = e.Base, Offset = offset }
 	end
-	-- Small spike on top of the head.
 	local topSpike = part(model, { Name = "TopSpike", Size = Vector3.new(0.18, 0.45, 0.14) * s, Color = pink, Ellipsoid = true })
 	attach(body, topSpike, CFrame.new(-0.05 * s, 1.15 * s, 0.1 * s))
 
-	-- Tattered pink fins around the silhouette.
 	local fins = {
 		CFrame.new(-0.82 * s, 0.25 * s, -0.2 * s) * CFrame.Angles(0, 0, 1.3),
 		CFrame.new(0.86 * s, 0.32 * s, -0.25 * s) * CFrame.Angles(0, 0, -1.2),
@@ -17408,7 +15630,6 @@ local function buildAct1Classic(scale)
 		end
 	end
 
-	-- Side appendage (its left) with a gold horn and a star.
 	local side = part(model, { Name = "SideHand", Size = Vector3.new(1.0, 0.55, 0.5) * s, Color = pink, Ellipsoid = true })
 	attach(body, side, CFrame.new(-1.05 * s, -0.15 * s, -0.1 * s) * CFrame.Angles(0, 0, 0.35))
 	local sideTip = part(model, { Name = "SideHand", Size = Vector3.new(0.5, 0.42, 0.4) * s, Color = pinkLight, Ellipsoid = true })
@@ -17416,8 +15637,6 @@ local function buildAct1Classic(scale)
 	cone(model, body, Vector3.new(-1.32 * s, -0.08 * s, -0.1 * s), Vector3.new(-1, 0.5, -0.2), 0.3 * s, 0.07 * s, gold, Enum.Material.Metal)
 	star5(model, body, Vector3.new(-1.02 * s, -0.12 * s, -0.33 * s), Vector3.new(-0.2, 0.1, -1), 0.22 * s, starColor, 0.5)
 
-	-- Five thin legs ending in hearts (four animated).
-	-- Splayed out in a fan under the body, like the drawing.
 	local legX = { -0.4, -0.2, 0.02, 0.24, 0.44 }
 	for i = 1, 5 do
 		local base = CFrame.new(legX[i] * s, -1.35 * s, (i % 2 == 0 and 0.14 or -0.14) * s) * CFrame.Angles((i % 2 == 0 and 0.15 or -0.1), 0, (i - 3) * 0.32)
@@ -17428,7 +15647,6 @@ local function buildAct1Classic(scale)
 		if i <= 4 then
 			rig.Joints["Leg" .. i] = { Weld = w, Base = base, Offset = offset }
 		end
-		-- Heart: two lobes and a point, facing forward.
 		local footCF = CFrame.new(-legLength / 2 - 0.16 * s, 0, 0) * CFrame.Angles(0, 0, -math.pi / 2)
 		for _, sx in ipairs({ -1, 1 }) do
 			local lobe = part(model, { Name = "HeartLobe", Size = Vector3.new(0.32, 0.32, 0.14) * s, Color = heart, Ellipsoid = true })
@@ -17446,14 +15664,8 @@ local function buildAct1Classic(scale)
 	return model, rig
 end
 
----------------------------------------------------------------------------
--- ACT 2 (from the owner's reference images): a pink mechanical Stand with
--- a ribbed visor face, a blue star, a big dotted pod, a pincer claw and two
--- gold rods ending in purple drums.
----------------------------------------------------------------------------
 local function limb(model, parent, rig, name, base, length, thickness, color, handColor)
 	local arm = part(model, { Name = name, Shape = Enum.PartType.Cylinder, Size = Vector3.new(length, thickness, thickness), Color = color })
-	-- Cylinder axis is X; hang it down from the joint.
 	local offset = CFrame.new(0, -length / 2, 0) * CFrame.Angles(0, 0, math.pi / 2)
 	local w = attach(parent, arm, base * offset)
 	rig.Joints[name] = { Weld = w, Base = base, Offset = offset }
@@ -17480,7 +15692,6 @@ local function buildAct2(scale)
 	model.PrimaryPart = torso
 	local rig = { Body = torso, Joints = {} }
 
-	-- Ribbed chest (gills).
 	for i = -2, 2 do
 		local rib = part(model, { Name = "Rib", Size = Vector3.new(0.08, 0.75, 0.1) * s, Color = pinkDark })
 		attach(torso, rib, CFrame.new(i * 0.16 * s, -0.05 * s, -0.44 * s) * CFrame.Angles(0, i * 0.15, 0))
@@ -17488,7 +15699,6 @@ local function buildAct2(scale)
 	local belt = part(model, { Name = "Belt", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.14, 1.05, 1.05) * s, Color = gold, Material = Enum.Material.Metal })
 	attach(torso, belt, CFrame.new(0, -0.55 * s, 0) * CFrame.Angles(0, 0, math.pi / 2))
 
-	-- Head: round, with a ribbed visor face and a blue star.
 	local head = part(model, { Name = "Head", Size = Vector3.new(1.15, 1.1, 1.1) * s, Color = pink, Ellipsoid = true })
 	attach(torso, head, CFrame.new(-0.05 * s, 1.05 * s, -0.05 * s))
 	local hcf = CFrame.new(-0.05 * s, 1.05 * s, -0.05 * s)
@@ -17506,7 +15716,6 @@ local function buildAct2(scale)
 	end
 	star5(model, torso, (hcf * CFrame.new(0.3 * s, 0.3 * s, -0.38 * s)).Position, Vector3.new(0.4, 0.4, -1), 0.4 * s, blueStar, 0.2)
 
-	-- Two gold rods from the back, each ending in a purple drum (animated like ears).
 	for _, d in ipairs({ { "EarL", -1 }, { "EarR", 1 } }) do
 		local base = CFrame.new(d[2] * 0.35 * s, 0.55 * s, 0.4 * s) * CFrame.Angles(-0.35, 0, -d[2] * 0.75)
 		local rodLength = 1.5 * s
@@ -17514,7 +15723,6 @@ local function buildAct2(scale)
 		local offset = CFrame.new(0, rodLength / 2, 0) * CFrame.Angles(0, 0, math.pi / 2)
 		local w = attach(torso, rod, base * offset)
 		rig.Joints[d[1]] = { Weld = w, Base = base, Offset = offset }
-		-- Drum at the far end of the rod (rod axis = its X axis, pointing "up").
 		local drum = part(model, { Name = "Drum", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.28, 0.75, 0.75) * s, Color = purple, Material = Enum.Material.Metal })
 		attach(rod, drum, CFrame.new(rodLength / 2 + 0.1 * s, 0, 0) * CFrame.Angles(0, math.pi / 2, 0))
 		local rim = part(model, { Name = "DrumRim", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, 0.82, 0.82) * s, Color = purpleRim, Material = Enum.Material.Metal })
@@ -17523,7 +15731,6 @@ local function buildAct2(scale)
 		attach(rod, hole, CFrame.new(rodLength / 2 + 0.1 * s, 0, 0) * CFrame.Angles(0, math.pi / 2, 0))
 	end
 
-	-- Arms: right arm reaches out with a pincer claw; left arm tucked.
 	local shoulderR = CFrame.new(0.68 * s, 0.35 * s, -0.05 * s) * CFrame.Angles(1.1, 0, 0.5)
 	local _, handR = limb(model, torso, rig, "ArmR", shoulderR, 1.1 * s, 0.2 * s, pink, gold)
 	for _, side in ipairs({ -1, 1 }) do
@@ -17537,7 +15744,6 @@ local function buildAct2(scale)
 		attach(torso, pad, CFrame.new(side * 0.66 * s, 0.4 * s, 0))
 	end
 
-	-- Big dotted pod (lower body) with a yellow-and-blue star.
 	local podCF = CFrame.new(0.2 * s, -1.25 * s, -0.15 * s)
 	local pod = part(model, { Name = "Pod", Size = Vector3.new(1.55, 1.35, 1.45) * s, Color = pink, Ellipsoid = true })
 	attach(torso, pod, podCF)
@@ -17563,9 +15769,6 @@ local function buildAct2(scale)
 	return model, rig
 end
 
----------------------------------------------------------------------------
--- Humanoid Stands (Act 3, Act 4)
----------------------------------------------------------------------------
 local function buildHumanoid(name, scale, look)
 	local s = scale
 	local model = Instance.new("Model")
@@ -17579,12 +15782,10 @@ local function buildHumanoid(name, scale, look)
 	rig.Body = torso
 	local ty = look.Torso.Y * s / 2
 
-	-- Chest trim and star.
 	local plate = part(model, { Name = "Chest", Size = Vector3.new(look.Torso.X * 0.75, look.Torso.Y * 0.45, 0.12) * s, Color = look.Trim, Material = look.TrimMaterial or Enum.Material.SmoothPlastic, Ellipsoid = true })
 	attach(torso, plate, CFrame.new(0, ty * 0.3, -look.Torso.Z * s * 0.44))
 	star(model, torso, Vector3.new(0, ty * 0.3, -look.Torso.Z * s * 0.52), Vector3.new(0, 0, -1), 0.55 * s, look.Star)
 
-	-- Head with eyes, forehead star and the gold pin.
 	local head = part(model, { Name = "Head", Size = look.Head * s, Color = look.HeadColor or look.Body, Ellipsoid = true })
 	attach(torso, head, CFrame.new(0, ty + look.Head.Y * s * 0.45, -0.05 * s))
 	local hy = look.Head.Y * s
@@ -17593,7 +15794,6 @@ local function buildHumanoid(name, scale, look)
 		attach(head, eye, CFrame.new(side * 0.2 * s, 0.02 * s, -look.Head.Z * s * 0.47) * CFrame.Angles(0, 0, side * -0.25))
 	end
 	star(model, head, Vector3.new(0, hy * 0.32, -look.Head.Z * s * 0.42), Vector3.new(0, 0.5, -1).Unit, 0.4 * s, look.Star)
-	-- Head fins (animated like Act 1's ears).
 	for _, e in ipairs({ { "EarL", -1 }, { "EarR", 1 } }) do
 		local base = CFrame.new(e[2] * look.Head.X * s * 0.45, hy * 0.25, 0.05 * s) * CFrame.Angles(0, 0, -e[2] * 1.1)
 		local fin = part(model, { Name = e[1], Size = Vector3.new(0.22, 0.8, 0.08) * s, Color = look.Trim, Ellipsoid = true })
@@ -17602,7 +15802,6 @@ local function buildHumanoid(name, scale, look)
 		rig.Joints[e[1]] = { Weld = w, Base = base, Offset = offset }
 	end
 
-	-- Shoulders and arms.
 	for _, a in ipairs({ { "ArmL", -1 }, { "ArmR", 1 } }) do
 		local shoulderPos = CFrame.new(a[2] * (look.Torso.X * s * 0.5 + 0.1 * s), ty * 0.7, 0)
 		local pad = part(model, { Name = "Shoulder", Size = Vector3.new(0.6, 0.5, 0.6) * s * look.ArmThickness * 3, Color = look.Trim, Material = look.TrimMaterial or Enum.Material.SmoothPlastic, Ellipsoid = true })
@@ -17616,7 +15815,6 @@ local function buildHumanoid(name, scale, look)
 		end
 	end
 
-	-- Lower body: legs (Act 4) or a swirling tail (Act 3).
 	if look.Legs then
 		for i, side in ipairs({ -1, 1 }) do
 			local base = CFrame.new(side * look.Torso.X * s * 0.25, -ty * 0.85, 0)
@@ -17632,15 +15830,12 @@ local function buildHumanoid(name, scale, look)
 		end
 	end
 
-	-- Scattered stars on the torso.
 	for _, spot in ipairs({ Vector3.new(0.45, -0.3, -0.35), Vector3.new(-0.45, 0.1, -0.35), Vector3.new(0.3, 0.4, 0.4), Vector3.new(-0.35, -0.4, 0.4) }) do
 		star(model, torso, Vector3.new(spot.X * look.Torso.X, spot.Y * look.Torso.Y, spot.Z * look.Torso.Z) * s * 1.05, Vector3.new(spot.X, 0, spot.Z).Unit, 0.22 * s, look.Star)
 	end
 	return model, rig
 end
 
--- Extend a limb: segment hanging further "down" the limb from `from` (a part
--- whose local -X runs along the limb, like limb()'s hand). Returns the end joint.
 local function segment(model, from, length, thickness, color, bend, jointColor)
 	local joint = part(model, { Name = "Joint", Size = Vector3.new(thickness * 1.35, thickness * 1.35, thickness * 1.35), Color = jointColor or color, Material = jointColor and Enum.Material.Metal or Enum.Material.SmoothPlastic, Ellipsoid = true })
 	attach(from, joint, CFrame.new())
@@ -17652,23 +15847,12 @@ local function segment(model, from, length, thickness, color, bend, jointColor)
 	return tip
 end
 
--- Three long metal spikes fanning out from a part, along its local -X.
 local function spikes(model, from, length, color)
 	for i = -1, 1 do
 		cone(model, from, Vector3.new(0, 0, i * 0.06), Vector3.new(-1, 0, i * 0.18), length, 0.045, color, Enum.Material.Metal)
 	end
 end
 
----------------------------------------------------------------------------
--- ACT 3 (from the owner's reference images): big pink bean body with a
--- dark crest, antennae, a slotted face mask, blue shoulder balls with red
--- stars, a purple belly lens, thin limbs with ball joints and spiked claws.
----------------------------------------------------------------------------
----------------------------------------------------------------------------
--- ACT 1 "Mascot" (owner's written description): a small, toy-like blue and
--- cyan humanoid with a big round head, big eyes, mechanical seams, pink
--- accents, short arms and legs, and cyan Spin sparkles on its hands.
----------------------------------------------------------------------------
 local function sparkles(parent, color)
 	local a = Instance.new("Attachment")
 	a.Name = "SpinSparkles"
@@ -17699,7 +15883,6 @@ local function buildAct1Mascot(scale)
 
 	local model = Instance.new("Model")
 	model.Name = "TuskAct1"
-	-- Small torso is the root; the big head sits on top (animated).
 	local torso = part(model, { Name = "Body", Size = Vector3.new(0.85, 0.9, 0.7) * s, Color = blue, Ellipsoid = true, Massless = false })
 	torso.CFrame = CFrame.new()
 	torso.Anchored = true
@@ -17712,14 +15895,12 @@ local function buildAct1Mascot(scale)
 	local belt = part(model, { Name = "Belt", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.1, 0.78, 0.78) * s, Color = navy, Material = Enum.Material.Metal })
 	attach(torso, belt, CFrame.new(0, -0.3 * s, 0) * CFrame.Angles(0, 0, math.pi / 2))
 
-	-- Head: a separate welded group so it can tilt and look around.
 	local headBase = CFrame.new(0, 0.95 * s, -0.02 * s)
 	local head = part(model, { Name = "Head", Size = Vector3.new(1.45, 1.35, 1.35) * s, Color = cyan, Ellipsoid = true })
 	local headWeld = attach(torso, head, headBase)
 	rig.Joints.Head = { Weld = headWeld, Base = headBase, Offset = CFrame.new() }
 	local face = part(model, { Name = "Face", Size = Vector3.new(1.15, 0.95, 0.5) * s, Color = light, Ellipsoid = true })
 	attach(head, face, CFrame.new(0, -0.08 * s, -0.47 * s))
-	-- Mechanical seam ring and side bolts.
 	local seam = part(model, { Name = "Seam", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.06, 1.47, 1.47) * s, Color = navy, Material = Enum.Material.Metal })
 	attach(head, seam, CFrame.Angles(0, math.pi / 2, 0) * CFrame.Angles(0, 0, 0))
 	for _, side in ipairs({ -1, 1 }) do
@@ -17728,12 +15909,10 @@ local function buildAct1Mascot(scale)
 		local cheek = part(model, { Name = "Cheek", Size = Vector3.new(0.18, 0.11, 0.05) * s, Color = pink, Ellipsoid = true })
 		attach(head, cheek, CFrame.new(side * 0.36 * s, -0.3 * s, -0.66 * s))
 	end
-	-- Antenna with a pink star ball.
 	local antenna = part(model, { Name = "Antenna", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.4, 0.05, 0.05) * s, Color = navy, Material = Enum.Material.Metal })
 	attach(head, antenna, CFrame.new(0.15 * s, 0.82 * s, 0) * CFrame.Angles(0, 0, math.pi / 2 - 0.3))
 	local bulb = part(model, { Name = "AntennaBall", Size = Vector3.new(0.18, 0.18, 0.18) * s, Color = pink, Material = Enum.Material.Neon, Ellipsoid = true })
 	attach(head, bulb, CFrame.new(0.21 * s, 1.02 * s, 0))
-	-- Big, slightly mismatched toy eyes.
 	for _, e in ipairs({ { -1, 0.42 }, { 1, 0.38 } }) do
 		local eyePos = CFrame.new(e[1] * 0.3 * s, 0.08 * s, -0.62 * s)
 		local white = part(model, { Name = "Eye", Size = Vector3.new(0.4, e[2] * 1.15, 0.2) * s, Color = Color3.new(1, 1, 1), Ellipsoid = true })
@@ -17748,7 +15927,6 @@ local function buildAct1Mascot(scale)
 	local mouth = part(model, { Name = "Mouth", Size = Vector3.new(0.2, 0.07, 0.04) * s, Color = pink, Ellipsoid = true })
 	attach(head, mouth, CFrame.new(0, -0.38 * s, -0.66 * s))
 
-	-- Short arms (animated) with round hands and cyan Spin sparkles.
 	for _, a in ipairs({ { "ArmL", -1 }, { "ArmR", 1 } }) do
 		local shoulder = CFrame.new(a[2] * 0.45 * s, 0.22 * s, 0) * CFrame.Angles(0, 0, a[2] * 0.45)
 		local _, hand = limb(model, torso, rig, a[1], shoulder, 0.5 * s, 0.2 * s, cyan, light)
@@ -17762,7 +15940,6 @@ local function buildAct1Mascot(scale)
 			rig.NailPoint.Parent = hand
 		end
 	end
-	-- Short stubby legs (animated) with navy boots.
 	for i, side in ipairs({ -1, 1 }) do
 		local hip = CFrame.new(side * 0.2 * s, -0.4 * s, 0)
 		local _, foot = limb(model, torso, rig, "Leg" .. i, hip, 0.4 * s, 0.22 * s, blue, navy)
@@ -17771,15 +15948,6 @@ local function buildAct1Mascot(scale)
 	return model, rig
 end
 
--- Act 1 has two looks: "Mascot" (default) or "Classic" (the pink star
--- creature from the drawings). Switch in TuskConfig.StandModels[1].Style.
--- ACT 1, "Model" style: from the owner's Studio screenshots (front, both
--- sides, back). Smooth lilac creature: a wide domed head with two little
--- antler horns, a gold star with dark rays on the forehead (and one on the
--- back of the head), small blue eyes under a brow ridge, a dark grey beak,
--- big bat-wing ears with gold stars, two spiky fins under each wing,
--- a teardrop body that tapers to a point, stubby arms with a gold star,
--- and four pink balls hanging on thin stalks.
 local function buildAct1Model(scale)
 	local s = scale * 0.82
 	local lilac = Color3.fromRGB(226, 184, 234)
@@ -17807,7 +15975,6 @@ local function buildAct1Model(scale)
 		attach(parent or body, p, cf)
 		return p
 	end
-	-- A star with dark rays around it, on `parent` at `center` facing `normal` (parent space).
 	local function rayStar(parent, center, normal, size)
 		local n = normal.Unit
 		local helper = math.abs(n.Y) > 0.9 and Vector3.new(1, 0, 0) or Vector3.new(0, 1, 0)
@@ -17823,29 +15990,23 @@ local function buildAct1Model(scale)
 		star5(model, parent, center + n * 0.02 * s, n, size, gold, 0)
 	end
 
-	-- Head shading: lighter dome, brow ridge over the eyes.
 	blob("Highlight", Vector3.new(1.75, 1.2, 1.8), CFrame.new(0, 0.3 * s, -0.06 * s), light)
 	blob("Brow", Vector3.new(1.3, 0.3, 0.45), CFrame.new(0, -0.14 * s, -0.86 * s) * CFrame.Angles(-0.2, 0, 0), lilac)
 	for _, side in ipairs({ -1, 1 }) do
 		blob("Eye", Vector3.new(0.22, 0.22, 0.16), CFrame.new(side * 0.34 * s, -0.32 * s, -0.98 * s), eyeBlue)
 		blob("Shine", Vector3.new(0.06, 0.06, 0.03), CFrame.new(side * 0.34 * s + 0.04 * s, -0.28 * s, -1.06 * s), Color3.new(1, 1, 1))
 	end
-	-- Dark grey beak pointing down and forward.
 	cone(model, body, Vector3.new(0, -0.52 * s, -0.9 * s), Vector3.new(0, -0.85, -0.55), 0.55 * s, 0.17 * s, beak, Enum.Material.Metal)
-	-- Stars: forehead and back of the head.
 	local front = Vector3.new(0, 0.5, -1)
 	rayStar(body, onSurface(h, front, 1.0), front, 0.55 * s)
 	local back = Vector3.new(0, 0.25, 1)
 	rayStar(body, onSurface(h, back, 1.0), back, 0.5 * s)
-	-- Two little antler horns on top.
 	for _, side in ipairs({ -1, 1 }) do
 		blob("Horn", Vector3.new(0.34, 0.8, 0.34), CFrame.new(side * 0.36 * s, 1.05 * s, 0.05 * s) * CFrame.Angles(0, 0, -side * 0.22))
 		blob("Horn", Vector3.new(0.24, 0.6, 0.24), CFrame.new(side * 0.52 * s, 1.58 * s, 0.05 * s) * CFrame.Angles(0, 0, -side * 0.45))
 		blob("HornNub", Vector3.new(0.17, 0.36, 0.17), CFrame.new(side * 0.25 * s, 1.42 * s, 0.05 * s) * CFrame.Angles(0, 0, side * 0.5))
 	end
 
-	-- Bat-wing ears (animated: they flap). Pointed blades made of three
-	-- shrinking flat pieces, angled down and out, a gold star near the root.
 	for _, e in ipairs({ { "EarL", -1 }, { "EarR", 1 } }) do
 		local side = e[2]
 		local base = CFrame.new(side * 0.9 * s, 0.35 * s, 0.1 * s)
@@ -17857,14 +16018,12 @@ local function buildAct1Model(scale)
 		blob("WingTip", Vector3.new(1.1, 0.3, 0.11), CFrame.new(side * 1.75 * s, -0.22 * s, 0) * CFrame.Angles(0, 0, -side * 0.15), lilac, root)
 		blob("WingTip", Vector3.new(0.5, 0.1, 0.08), CFrame.new(side * 2.35 * s, -0.3 * s, 0) * CFrame.Angles(0, 0, -side * 0.2), shade, root)
 		star5(model, root, Vector3.new(-side * 0.1 * s, 0.12 * s, -0.1 * s), Vector3.new(0, 0.35, -1), 0.3 * s, gold, 0.2)
-		-- Two spiky fins under the wing; the lower one ends in a gold star.
 		local f1 = blob("Fin", Vector3.new(0.95, 0.16, 0.14), CFrame.new(side * 1.25 * s, -0.25 * s, -0.05 * s) * CFrame.Angles(0, 0, -side * 0.35))
 		local f2 = blob("Fin", Vector3.new(0.9, 0.14, 0.13), CFrame.new(side * 1.15 * s, -0.55 * s, -0.05 * s) * CFrame.Angles(0, 0, -side * 0.15))
 		blob("FinSpike", Vector3.new(0.4, 0.09, 0.09), CFrame.new(side * 0.35 * s, 0.06 * s, 0) * CFrame.Angles(0, 0, side * 0.6), lilac, f1)
 		star5(model, f2, Vector3.new(side * 0.45 * s, 0, -0.06 * s), Vector3.new(0, 0, -1), 0.24 * s, gold, 0)
 	end
 
-	-- Teardrop body under the head, tapering to a point.
 	local torso = blob("Torso", Vector3.new(1.55, 1.7, 1.55), CFrame.new(0, -1.3 * s, 0.15 * s))
 	blob("Belly", Vector3.new(1.1, 1.2, 0.9), CFrame.new(0, -0.05 * s, -0.32 * s), light, torso)
 	rayStar(torso, Vector3.new(0, 0.15 * s, 0.77 * s), Vector3.new(0, 0, 1), 0.45 * s)
@@ -17873,7 +16032,6 @@ local function buildAct1Model(scale)
 	blob("TailTip", Vector3.new(0.22, 0.6, 0.22), CFrame.new(0, -1.15 * s, 0.12 * s), shade, t1)
 	blob("Band", Vector3.new(0.6, 0.07, 0.52), CFrame.new(0, -0.42 * s, 0.03 * s), gold, t1)
 
-	-- Stubby arms (animated) with a gold star; a pink ball hangs under each.
 	for _, a in ipairs({ { "ArmL", -1 }, { "ArmR", 1 } }) do
 		local side = a[2]
 		local base = CFrame.new(side * 0.72 * s, -0.95 * s, 0.05 * s)
@@ -17892,7 +16050,6 @@ local function buildAct1Model(scale)
 			rig.NailPoint.Parent = ball
 		end
 	end
-	-- Two thin legs near the tail with pink balls (animated: they swing).
 	for i, side in ipairs({ -1, 1 }) do
 		local base = CFrame.new(side * 0.34 * s, -2.25 * s, 0.15 * s)
 		local leg = part(model, { Name = "Leg" .. i, Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.6, 0.07, 0.07) * s, Color = stalk })
@@ -17932,7 +16089,7 @@ local function buildAct3(scale)
 	local bodySize = Vector3.new(2.0, 1.8, 2.3) * s
 	local h = bodySize / 2
 	local body = part(model, { Name = "Body", Size = bodySize, Color = pink, Ellipsoid = true, Massless = false })
-	body.CFrame = CFrame.Angles(0.35, 0, 0) -- leans forward like it's about to pounce
+	body.CFrame = CFrame.Angles(0.35, 0, 0) 
 	body.Anchored = true
 	model.PrimaryPart = body
 	local rig = { Body = body, Joints = {} }
@@ -17940,10 +16097,8 @@ local function buildAct3(scale)
 	local back = part(model, { Name = "BackShade", Size = bodySize * Vector3.new(0.9, 0.7, 0.8), Color = pinkDark, Ellipsoid = true })
 	attach(body, back, CFrame.new(0, -0.3 * s, 0.25 * s))
 
-	-- Dark mohawk crest running front to back over the top.
 	local crest = part(model, { Name = "Crest", Size = Vector3.new(0.16, 1.1, 2.0) * s, Color = navy, Ellipsoid = true })
 	attach(body, crest, CFrame.new(0, 0.85 * s, -0.15 * s))
-	-- Antennae with grey balls.
 	for _, side in ipairs({ -1, 1 }) do
 		local base = Vector3.new(side * 0.55 * s, 0.6 * s, -0.7 * s)
 		local tipPos = base + Vector3.new(side * 0.45, 0.45, -0.2) * s
@@ -17953,7 +16108,6 @@ local function buildAct3(scale)
 		attach(body, ball, CFrame.new(tipPos))
 	end
 
-	-- Face mask at the front: plate, two eye slits, slotted mouth.
 	local facePos = onSurface(h, Vector3.new(0, -0.15, -1), 0.96)
 	local mask = part(model, { Name = "Mask", Size = Vector3.new(0.85, 0.8, 0.3) * s, Color = Color3.fromRGB(236, 130, 190), Ellipsoid = true })
 	attach(body, mask, CFrame.new(facePos))
@@ -17965,23 +16119,19 @@ local function buildAct3(scale)
 		local tooth = part(model, { Name = "MouthSlot", Size = Vector3.new(0.09, 0.14, 0.06) * s, Color = Color3.fromRGB(60, 25, 55) })
 		attach(body, tooth, CFrame.new(facePos + Vector3.new(i * 0.13 * s, -0.2 * s, -0.12 * s)))
 	end
-	-- Little gold stars over the body.
 	for i, d in ipairs({ Vector3.new(0.6, 0.6, -0.5), Vector3.new(-0.55, 0.5, -0.6), Vector3.new(0.75, 0.1, 0.4), Vector3.new(-0.7, 0.2, 0.4), Vector3.new(0.3, 0.85, 0.3), Vector3.new(-0.35, 0.8, -0.2), Vector3.new(0.5, -0.3, -0.8) }) do
 		star5(model, body, onSurface(h, d, 1.01), d, 0.22 * s, starGold, i)
 	end
 
-	-- Purple-blue belly lens underneath.
 	local lensPart = part(model, { Name = "BellyLens", Size = Vector3.new(1.0, 1.25, 0.6) * s, Color = lens, Material = Enum.Material.Glass, Reflectance = 0.2, Ellipsoid = true })
 	attach(body, lensPart, CFrame.new(0, -0.95 * s, -0.25 * s) * CFrame.Angles(-0.5, 0, 0))
 	local lensRim = part(model, { Name = "LensRim", Size = Vector3.new(1.1, 1.35, 0.5) * s, Color = pinkDark, Ellipsoid = true })
 	attach(body, lensRim, CFrame.new(0, -0.92 * s, -0.17 * s) * CFrame.Angles(-0.5, 0, 0))
-	-- Hip pistons (springs) from body to hips.
 	for _, side in ipairs({ -1, 1 }) do
 		local piston = part(model, { Name = "Piston", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.7, 0.08, 0.08) * s, Color = steel, Material = Enum.Material.Metal })
 		attach(body, piston, CFrame.new(side * 0.55 * s, -0.95 * s, 0.15 * s) * CFrame.Angles(0, 0, math.pi / 2 + side * 0.3))
 	end
 
-	-- Blue shoulder balls with red stars.
 	for _, side in ipairs({ -1, 1 }) do
 		local center = Vector3.new(side * 1.08 * s, 0.1 * s, -0.15 * s)
 		local ball = part(model, { Name = "ShoulderBall", Size = Vector3.new(0.95, 0.95, 0.95) * s, Color = blue, Material = Enum.Material.SmoothPlastic, Reflectance = 0.1, Ellipsoid = true })
@@ -17991,7 +16141,6 @@ local function buildAct3(scale)
 		star5(model, body, center + starDir.Unit * 0.49 * s, starDir, 0.48 * s, red, 0.2)
 	end
 
-	-- Arms: grey joints, long thin pink segments, three-spike claws.
 	for _, a in ipairs({ { "ArmL", -1 }, { "ArmR", 1 } }) do
 		local shoulder = CFrame.new(a[2] * 1.15 * s, -0.25 * s, -0.25 * s) * CFrame.Angles(0.25, 0, a[2] * 0.25)
 		local _, hand = limb(model, body, rig, a[1], shoulder, 1.0 * s, 0.22 * s, pink, steel)
@@ -18006,7 +16155,6 @@ local function buildAct3(scale)
 		end
 	end
 
-	-- Legs: thighs, knee joints, shins with little stars, pointed spiked feet.
 	for i, side in ipairs({ -1, 1 }) do
 		local hip = CFrame.new(side * 0.5 * s, -1.25 * s, 0.25 * s) * CFrame.Angles(-0.25, 0, side * 0.12)
 		local _, knee = limb(model, body, rig, "Leg" .. i, hip, 0.95 * s, 0.25 * s, pink, steel)
@@ -18018,11 +16166,6 @@ local function buildAct3(scale)
 	return model, rig
 end
 
----------------------------------------------------------------------------
--- ACT 4 (from the owner's reference images): an armoured pink humanoid
--- with a slotted helmet, layered shoulder armour, blue gloves and boots,
--- yellow stars on the legs and a long skirt of hanging pink scales.
----------------------------------------------------------------------------
 local function buildAct4(scale)
 	local s = scale * 1.3
 	local pink = Color3.fromRGB(240, 150, 200)
@@ -18040,7 +16183,6 @@ local function buildAct4(scale)
 	model.PrimaryPart = torso
 	local rig = { Body = torso, Joints = {} }
 
-	-- Chest armour plates and a small emblem.
 	for _, side in ipairs({ -1, 1 }) do
 		local plate = part(model, { Name = "ChestPlate", Size = Vector3.new(0.8, 0.75, 0.3) * s, Color = pinkLight, Ellipsoid = true })
 		attach(torso, plate, CFrame.new(side * 0.38 * s, 0.25 * s, -0.48 * s) * CFrame.Angles(0, side * 0.2, 0))
@@ -18050,7 +16192,6 @@ local function buildAct4(scale)
 	local waist = part(model, { Name = "Waist", Size = Vector3.new(1.2, 0.6, 0.9) * s, Color = pinkDark, Ellipsoid = true })
 	attach(torso, waist, CFrame.new(0, -0.85 * s, 0))
 
-	-- Helmet: dome, slotted visor, side ridges.
 	local head = part(model, { Name = "Head", Size = Vector3.new(0.85, 1.0, 0.9) * s, Color = pink, Ellipsoid = true })
 	attach(torso, head, CFrame.new(0, 1.15 * s, -0.08 * s))
 	local hcf = CFrame.new(0, 1.15 * s, -0.08 * s)
@@ -18062,7 +16203,6 @@ local function buildAct4(scale)
 	end
 	local ridge = part(model, { Name = "HelmetRidge", Size = Vector3.new(0.12, 0.6, 0.9) * s, Color = pinkDark, Ellipsoid = true })
 	attach(torso, ridge, hcf * CFrame.new(0, 0.35 * s, 0.05 * s))
-	-- Head fins animate like ears.
 	for _, e in ipairs({ { "EarL", -1 }, { "EarR", 1 } }) do
 		local base = hcf * CFrame.new(e[2] * 0.4 * s, 0.05 * s, 0.05 * s) * CFrame.Angles(0, 0, -e[2] * 1.2)
 		local fin = part(model, { Name = e[1], Size = Vector3.new(0.18, 0.45, 0.35) * s, Color = pinkDark, Ellipsoid = true })
@@ -18071,13 +16211,11 @@ local function buildAct4(scale)
 		rig.Joints[e[1]] = { Weld = w, Base = base, Offset = offset }
 	end
 
-	-- Layered shoulder armour, armoured arms, blue gloves.
 	for _, a in ipairs({ { "ArmL", -1 }, { "ArmR", 1 } }) do
 		for layer = 0, 2 do
 			local pad = part(model, { Name = "ShoulderPad", Size = Vector3.new(0.8 - layer * 0.12, 0.35, 0.85 - layer * 0.1) * s, Color = layer % 2 == 0 and pink or pinkLight, Ellipsoid = true })
 			attach(torso, pad, CFrame.new(a[2] * (0.95 + layer * 0.05) * s, (0.62 - layer * 0.2) * s, 0) * CFrame.Angles(0, 0, -a[2] * (0.35 + layer * 0.1)))
 		end
-		-- Arms held out from the sides so the blue gloves clear the scale skirt.
 		local shoulder = CFrame.new(a[2] * 1.05 * s, 0.3 * s, 0) * CFrame.Angles(0, 0, a[2] * 0.5)
 		local _, elbow = limb(model, torso, rig, a[1], shoulder, 1.05 * s, 0.34 * s, pink, pinkLight)
 		local wrist = segment(model, elbow, 1.0 * s, 0.3 * s, pink, a[2] * -0.3)
@@ -18090,7 +16228,6 @@ local function buildAct4(scale)
 		end
 	end
 
-	-- Armoured legs, blue boots, yellow stars.
 	for i, side in ipairs({ -1, 1 }) do
 		local hip = CFrame.new(side * 0.4 * s, -1.05 * s, 0) * CFrame.Angles(0, 0, side * 0.05)
 		local _, knee = limb(model, torso, rig, "Leg" .. i, hip, 1.2 * s, 0.42 * s, pink, pinkLight)
@@ -18100,7 +16237,6 @@ local function buildAct4(scale)
 		star5(model, knee, Vector3.new(-0.45 * s, 0, -0.2 * s), Vector3.new(0, 0, -1), 0.4 * s, yellow, i)
 	end
 
-	-- The skirt: rows of hanging pink scales from the chest down to the knees.
 	local rows = 5
 	for row = 0, rows - 1 do
 		local y = (-0.35 - row * 0.42) * s
@@ -18112,7 +16248,6 @@ local function buildAct4(scale)
 			local pos = Vector3.new(dir.X * radius, y, dir.Z * radius * 0.85)
 			local scaleSize = Vector3.new(0.34, 0.5, 0.06) * s
 			local scalePart = part(model, { Name = "Scale", Size = scaleSize, Color = (k + row) % 3 == 0 and pinkLight or pink, Ellipsoid = true })
-			-- Face outward, hang down and flare out a little at the bottom.
 			attach(torso, scalePart, CFrame.lookAt(pos, pos + dir) * CFrame.Angles(-0.25 - row * 0.04, 0, 0))
 		end
 	end
@@ -18126,10 +16261,6 @@ local builders = {
 	[4] = buildAct4,
 }
 
--- Mostly blocky, but each Act keeps the curved pieces that make it read as
--- Tusk smooth (the egg body and ears, the ear discs and drum, the round
--- body and shoulder ball, the helmet). Everything else is boxes and
--- stepped voxel-round shapes.
 local EYES = { Eye = true, Pupil = true, EyeRim = true, Shine = true, Glint = true }
 local function with(list)
 	local out = table.clone and table.clone(EYES) or {}
@@ -18150,10 +16281,6 @@ local SIGNATURE_ROUND = {
 	[4] = with({ "Head", "Visor", "HelmetRidge", "Emblem", "Chest", "ShoulderPad" }),
 }
 
--- Other characters' Stands: a character pack registers its own builder.
---   TuskStandModels.register(act, builder, { Aura = Color3, AuraLight = Color3, Offset = CFrame })
--- builder(scale) -> model, rig (same shape as the Tusk rigs). Registered
--- Stands are built blocky already, so they're not run through Blockify.
 local registered = {}
 function TuskStandModels.register(act, builder, info)
 	builders[act] = builder
@@ -18175,10 +16302,8 @@ function TuskStandModels.build(act, scale)
 		return nil
 	end
 	local built, rig = builder(scale)
-	-- Blocky (classic Roblox) look for the procedural Stands; custom models are
-	-- left as they are. Only the eyes stay round.
 	local style = act == 1 and TuskConfig.StandModels and TuskConfig.StandModels[1] and TuskConfig.StandModels[1].Style
-	local smooth = act == 1 and (style == "Model" or style == nil) -- the Studio-model look is smooth, like the screenshots
+	local smooth = act == 1 and (style == "Model" or style == nil) 
 	if built and Blockify.enabled(TuskConfig) and not smooth and not registered[act] then
 		Blockify.apply(built, { KeepRound = SIGNATURE_ROUND[act] })
 	end
@@ -18188,40 +16313,14 @@ end
 return TuskStandModels
 end
 
--- ======================================================================
--- MODULE: TuskUI
--- ======================================================================
 __modules["TuskUI"] = function()
---[[
-	TuskUI  (StarterPlayerScripts.SpinClient.UI.TuskUI)
 
-	Battlegrounds-style move HUD (shown while a Stand user is equipped),
-	dressed in the bounty-board house style (UITheme): dark wood plaques with
-	planks, grain and nails, aged parchment, Bangers titles, chunky strokes.
-	The Act's own Theme colours still show as an inlay rim, a painted stripe,
-	the key tags and the ready glow, so each character reads at a glance.
-	  * header: a small wooden name sign (theme stripe) + tagline
-	  * hotbar of wooden move cards: M1, 1, 2, 3 and a big ULT card
-	      - key tag, a drawn icon on a dark plate with a brass rim, the move
-	        name on a burnt parchment strip
-	      - cooldown shade that drains with a countdown, greys the icon,
-	        then a golden "ready" flash and pop
-	      - cards bounce on hover and squash when pressed (mouse, touch, keys)
-	      - hold moves show a wood-framed charge bar (FULL when charged)
-	  * ULT card: meter rising up the planks, %, READY glow with a spinning
-	    shine on the rim, LOCKED timer after an awakening
-	  * wooden sneak chip, combo counter, parchment toasts, awakening banner
-	    with menacing "ゴ" letters, wood-framed Awakened timer bar
-	  * scales down on small screens
-	Act menu (T / MOVESET button): Studio test tool; a bracketed wooden
-	board with a hanging sign and one parchment poster per Act.
-]]
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
-local Shared = nil -- (bundled: modules are inlined)
+local Shared = nil 
 local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local Registry = __require("TuskActRegistry")
 local Net = __require("Net")
@@ -18233,7 +16332,7 @@ local TuskUI = {}
 local player = Players.LocalPlayer
 local colors = TuskConfig.Colors
 local C = UITheme.C
-local DARK = C.SHADOW -- icon plates (icon cut-outs are drawn in the same colour)
+local DARK = C.SHADOW 
 local GREY = Color3.fromRGB(128, 116, 100)
 local WHITE = Color3.new(1, 1, 1)
 local FONT = UITheme.Font.Heavy
@@ -18250,7 +16349,7 @@ local sneakChip, sneakHint, comboFrame, comboNumber, comboWord, comboDrain
 local toastFrame, toastLabel, toastAccent, toastStroke
 local bannerBand, banner, bannerSub, bannerGradient, menacing = nil, nil, nil, nil, {}
 local awakenBar, awakenFill
-local slots = {} -- [1..3] abilities, slots.M1, slots.Ult
+local slots = {} 
 local menu
 local shownAct
 local theme = { Primary = colors.Cyan, Secondary = colors.Blue }
@@ -18259,9 +16358,6 @@ local jobs = {}
 local ultShown = 0
 local wasReady = false
 
----------------------------------------------------------------------------
--- Small builders
----------------------------------------------------------------------------
 local function corner(p, r)
 	local c = Instance.new("UICorner")
 	c.CornerRadius = UDim.new(0, r or 8)
@@ -18321,7 +16417,6 @@ local function keyName(slotKey)
 		return ""
 	end
 	if string.find(last.Name, "Gamepad") then
-		-- Short glyph-style names: RB, LT, D↑ ...
 		local pad = { ButtonR1 = "RB", ButtonL1 = "LB", ButtonR2 = "RT", ButtonL2 = "LT", ButtonR3 = "RS", ButtonL3 = "LS", DPadUp = "D↑", DPadDown = "D↓", DPadLeft = "D←", DPadRight = "D→" }
 		local n = keys.Gamepad.Name
 		return pad[n] or (n:gsub("Button", ""))
@@ -18336,9 +16431,6 @@ local function animateJob(key, duration, step, done)
 	jobs[key] = VFXLib.animate(duration, step, done)
 end
 
----------------------------------------------------------------------------
--- Move icons, drawn from UI shapes so no image uploads are needed
----------------------------------------------------------------------------
 local function iconKind(name)
 	name = name or ""
 	local function has(word)
@@ -18544,7 +16636,6 @@ local function iconKind(name)
 	return "spin"
 end
 
--- Every icon part is tagged so recolouring (cooldown grey / theme) is one loop.
 local function iconPart(icon, props, isStroke)
 	local f = frame(icon, props)
 	f:SetAttribute("IconFill", not isStroke)
@@ -18613,7 +16704,6 @@ local function drawIcon(icon, kind)
 		local c = bar(icon, 0.5, 0.5, 0.3, 0.3, 45)
 		corner(c, 999)
 	elseif kind == "golden" then
-		-- Golden rectangle: a 1.618 box split into a square, with a spiral dot.
 		local outer = frame(icon, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.95, 0.59), BackgroundTransparency = 1 })
 		local s1 = stroke(outer, WHITE, 2)
 		s1:SetAttribute("IconStroke", true)
@@ -18623,7 +16713,6 @@ local function drawIcon(icon, kind)
 		local dot = bar(icon, 0.77, 0.6, 0.12, 0.12)
 		corner(dot, 999)
 	elseif kind == "fang" then
-		-- Two rows of fangs.
 		for i = -1, 1 do
 			bar(icon, 0.5 + i * 0.22, 0.34, 0.14, 0.34, 0)
 			bar(icon, 0.5 + i * 0.22 + 0.11, 0.68, 0.12, 0.28, 0)
@@ -18631,7 +16720,6 @@ local function drawIcon(icon, kind)
 		bar(icon, 0.5, 0.16, 0.8, 0.08, 0)
 		bar(icon, 0.5, 0.86, 0.8, 0.08, 0)
 	elseif kind == "dino" then
-		-- Raptor head: skull, long snout, open jaw, crown pins.
 		local skull = bar(icon, 0.34, 0.42, 0.38, 0.34)
 		corner(skull, 999)
 		bar(icon, 0.64, 0.4, 0.5, 0.16, -6)
@@ -18641,29 +16729,25 @@ local function drawIcon(icon, kind)
 		end
 		frame(icon, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.42, 0.36), Size = UDim2.fromScale(0.08, 0.08), BackgroundColor3 = DARK, Rotation = 45 })
 	elseif kind == "hook" then
-		-- Fish hook on a cable: shank, J bend, barbed point.
-		bar(icon, 0.5, 0.08, 0.05, 0.16, 0) -- cable
+		bar(icon, 0.5, 0.08, 0.05, 0.16, 0) 
 		ring(icon, 0.16, 2, UDim2.fromScale(0.5, 0.2))
 		bar(icon, 0.5, 0.48, 0.09, 0.5, 0)
 		bar(icon, 0.38, 0.75, 0.3, 0.09, 0)
 		bar(icon, 0.26, 0.64, 0.09, 0.26, 0)
-		bar(icon, 0.3, 0.55, 0.07, 0.14, -40) -- barb
+		bar(icon, 0.3, 0.55, 0.07, 0.14, -40) 
 	elseif kind == "bait" then
-		-- Pan of water with a feather above it.
 		bar(icon, 0.45, 0.78, 0.7, 0.14, 0)
 		bar(icon, 0.88, 0.72, 0.26, 0.07, -15)
 		bar(icon, 0.45, 0.68, 0.58, 0.06, 0)
 		bar(icon, 0.45, 0.32, 0.12, 0.4, 25)
 		bar(icon, 0.52, 0.28, 0.07, 0.3, 25)
 	elseif kind == "flag" then
-		-- A flag on a pole: stripes and a canton.
 		bar(icon, 0.28, 0.5, 0.06, 0.6, 0)
 		for i = 0, 2 do
 			bar(icon, 0.56, 0.3 + i * 0.1, 0.5, 0.05, 0)
 		end
 		bar(icon, 0.42, 0.3, 0.18, 0.16, 0)
 	elseif kind == "cube" then
-		-- A Menger-sponge face: a ring of eight squares.
 		for i = -1, 1 do
 			for j = -1, 1 do
 				if not (i == 0 and j == 0) then
@@ -18672,25 +16756,21 @@ local function drawIcon(icon, kind)
 			end
 		end
 	elseif kind == "ghost" then
-		-- A ghost: round head, a body that trails off.
 		local head = bar(icon, 0.5, 0.36, 0.34, 0.3, 0)
 		corner(head, 999)
 		bar(icon, 0.5, 0.58, 0.34, 0.24, 0)
 		bar(icon, 0.42, 0.74, 0.1, 0.1, 0)
 		bar(icon, 0.58, 0.74, 0.1, 0.1, 0)
 	elseif kind == "junk" then
-		-- A tumbling crate and a wheel.
 		bar(icon, 0.38, 0.6, 0.3, 0.3, 20)
 		local wheel = bar(icon, 0.64, 0.4, 0.26, 0.26, 0)
 		corner(wheel, 999)
 	elseif kind == "rain" then
-		-- Three falling drops.
 		for i = -1, 1 do
 			local d = bar(icon, 0.5 + i * 0.25, 0.42 + (i % 2) * 0.18, 0.12, 0.3, 0)
 			corner(d, 999)
 		end
 	elseif kind == "spray" then
-		-- Spray can with a mist puff.
 		bar(icon, 0.32, 0.6, 0.26, 0.5, 0)
 		bar(icon, 0.32, 0.3, 0.14, 0.1, 0)
 		for i = 0, 2 do
@@ -18698,22 +16778,18 @@ local function drawIcon(icon, kind)
 			corner(dot, 999)
 		end
 	elseif kind == "seal" then
-		-- A face with its mouth covered.
 		ring(icon, 0.72, 3)
 		bar(icon, 0.38, 0.4, 0.08, 0.08)
 		bar(icon, 0.62, 0.4, 0.08, 0.08)
 		bar(icon, 0.5, 0.64, 0.46, 0.16, 0)
 	elseif kind == "heal" then
-		-- A plus.
 		bar(icon, 0.5, 0.5, 0.2, 0.7, 0)
 		bar(icon, 0.5, 0.5, 0.7, 0.2, 0)
 	elseif kind == "lasso" then
-		-- A lasso loop on a rope.
 		ring(icon, 0.56, 3, UDim2.fromScale(0.42, 0.4))
 		bar(icon, 0.68, 0.72, 0.07, 0.42, -40)
 		bar(icon, 0.6, 0.62, 0.12, 0.12, 45)
 	elseif kind == "word" then
-		-- A written sound effect: three bold blocks with a burst behind.
 		for i = 0, 3 do
 			bar(icon, 0.5, 0.5, 0.06, 0.95, i * 45)
 		end
@@ -18721,33 +16797,28 @@ local function drawIcon(icon, kind)
 			bar(icon, 0.5 + i * 0.24, 0.5 + (i == 0 and -0.04 or 0.04), 0.18, 0.34, i * 8)
 		end
 	elseif kind == "calamity" then
-		-- Something heavy falling: a tilted block, speed lines above, a shadow below.
 		bar(icon, 0.5, 0.48, 0.5, 0.2, -12)
 		for i = -1, 1 do
 			bar(icon, 0.5 + i * 0.16, 0.2, 0.05, 0.22, 0)
 		end
 		bar(icon, 0.5, 0.84, 0.56, 0.07, 0)
 	elseif kind == "spiral" then
-		-- A curse spiral: rings inside rings.
 		ring(icon, 0.72, 3, UDim2.fromScale(0.5, 0.5))
 		ring(icon, 0.46, 3, UDim2.fromScale(0.54, 0.5))
 		ring(icon, 0.2, 3, UDim2.fromScale(0.57, 0.5))
 	elseif kind == "bubble" then
-		-- Bubbles: a big one and two small, with shine spots.
 		ring(icon, 0.6, 3, UDim2.fromScale(0.42, 0.55))
 		ring(icon, 0.3, 2, UDim2.fromScale(0.75, 0.3))
 		ring(icon, 0.2, 2, UDim2.fromScale(0.78, 0.72))
 		local shine = bar(icon, 0.32, 0.42, 0.1, 0.1)
 		corner(shine, 999)
 	elseif kind == "knife" then
-		-- Three knives fanned out: blades and handles.
 		for i = -1, 1 do
 			bar(icon, 0.5 + i * 0.2, 0.38, 0.08, 0.46, i * 18)
 			bar(icon, 0.5 + i * 0.28, 0.72, 0.1, 0.22, i * 18)
 			bar(icon, 0.5 + i * 0.25, 0.62, 0.2, 0.05, i * 18)
 		end
 	elseif kind == "clock" then
-		-- A clock face with its hands stopped.
 		ring(icon, 0.82, 3)
 		bar(icon, 0.5, 0.36, 0.08, 0.3, 0)
 		bar(icon, 0.6, 0.5, 0.24, 0.08, 0)
@@ -18756,7 +16827,6 @@ local function drawIcon(icon, kind)
 			bar(icon, 0.5 + math.sin(a) * 0.32, 0.5 - math.cos(a) * 0.32, 0.06, 0.06, 0)
 		end
 	elseif kind == "grab" then
-		-- An open hand reaching: palm and four fingers, a thumb.
 		bar(icon, 0.5, 0.62, 0.42, 0.3, 0)
 		for i = 0, 3 do
 			bar(icon, 0.34 + i * 0.11, 0.33, 0.08, 0.3, 0)
@@ -18779,9 +16849,6 @@ local function colorIcon(icon, color)
 	end
 end
 
----------------------------------------------------------------------------
--- Move cards
----------------------------------------------------------------------------
 local function buildCard(parent, id, width, order)
 	local button = Instance.new("TextButton")
 	button.Name = "Move_" .. tostring(id)
@@ -18792,9 +16859,7 @@ local function buildCard(parent, id, width, order)
 	button.ClipsDescendants = false
 	button.ZIndex = 1
 	button.Parent = parent
-	-- A dark wooden plaque: two planks with grain inside a dark border.
 	local planks = UITheme.wood(button, { Planks = 2, Border = 4, Radius = 9, Nails = false, Stroke = 3 })
-	-- Theme-coloured inlay on the wooden border (the ULT spins a shine around it).
 	local rim = frame(button, { Name = "Rim", Position = UDim2.fromOffset(2, 2), Size = UDim2.new(1, -4, 1, -4), BackgroundTransparency = 1, ZIndex = 2 })
 	corner(rim, 8)
 	local edge = stroke(rim, WHITE, 1.5)
@@ -18803,30 +16868,25 @@ local function buildCard(parent, id, width, order)
 	scale.Scale = 1
 	scale.Parent = button
 
-	-- Glow behind the card (shown when an ability is ready / ultimate is ready).
 	local glow = frame(button, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, 10, 1, 10), BackgroundTransparency = 1, ZIndex = 0 })
 	corner(glow, 14)
 	local glowStroke = stroke(glow, theme.Primary, 4)
 	glowStroke.Transparency = 1
-	-- Painted theme stripe across the top plank.
 	local accent = frame(button, { Size = UDim2.new(1, -16, 0, 4), Position = UDim2.fromOffset(8, 5), BackgroundColor3 = theme.Primary, ZIndex = 3 })
 	corner(accent, 2)
 	stroke(accent, C.WOOD_EDGE, 1)
 
-	-- Key tag (theme colour, dark stroke, Bangers).
 	local badge = frame(button, { Position = UDim2.fromOffset(4, 4), Size = UDim2.fromOffset(26, 18), BackgroundColor3 = theme.Primary, Rotation = -4, ZIndex = 5 })
 	corner(badge, 5)
 	stroke(badge, C.WOOD_EDGE, 2)
 	local key = text(badge, { Size = UDim2.fromScale(1, 1), Font = TITLE_FONT, TextSize = 15, TextColor3 = C.INK, TextStrokeTransparency = 1, Text = "", ZIndex = 6 })
 
-	-- Dark icon plate with a brass rim; the drawn icon sits on it.
 	local plate = frame(button, { Name = "IconPlate", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 13), Size = UDim2.fromOffset(48, 48), BackgroundColor3 = DARK, ZIndex = 3 })
 	corner(plate, 8)
 	local plateStroke = stroke(plate, C.BRASS, 2)
 	gradient(plate, Color3.fromRGB(255, 235, 210), Color3.fromRGB(150, 130, 115), 90)
 	local icon = frame(button, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 17), Size = UDim2.fromOffset(40, 40), BackgroundTransparency = 1, ZIndex = 4 })
 
-	-- Move name on a burnt parchment strip.
 	local strip = frame(button, { Name = "NameStrip", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -5), Size = UDim2.new(1, -10, 0, 28), ZIndex = 3 })
 	UITheme.paper(strip, { Radius = 4, Stroke = 2 })
 	local name = text(button, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -6), Size = UDim2.new(1, -14, 0, 26), TextScaled = true, TextWrapped = true, TextColor3 = NAME_INK, TextStrokeTransparency = 1, Text = "", ZIndex = 4 })
@@ -18834,7 +16894,6 @@ local function buildCard(parent, id, width, order)
 	nameLimit.MaxTextSize = 12
 	nameLimit.Parent = name
 
-	-- Cooldown shade: drains from the top down; countdown in the middle.
 	local shade = frame(button, { Size = UDim2.fromScale(1, 0), BackgroundColor3 = C.SHADOW, BackgroundTransparency = 0.3, ZIndex = 7 })
 	corner(shade, 9)
 	local shadeEdge = frame(shade, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 2), BackgroundColor3 = theme.Primary, ZIndex = 8 })
@@ -18842,7 +16901,6 @@ local function buildCard(parent, id, width, order)
 	local flash = frame(button, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.GLOW, BackgroundTransparency = 1, ZIndex = 10 })
 	corner(flash, 9)
 
-	-- Wood-framed charge bar above the card (hold moves).
 	local chargeBack, chargeFill = UITheme.bar(button, theme.Primary, { Name = "Charge", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, -5), Size = UDim2.new(1, -4, 0, 12), Visible = false, ZIndex = 4 })
 	chargeFill.Size = UDim2.fromScale(0, 1)
 	local chargeText = text(chargeBack, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, -1), Size = UDim2.fromOffset(80, 16), Font = TITLE_FONT, TextSize = 15, TextColor3 = C.GOLD, TextStrokeTransparency = 0.1, Text = "", ZIndex = 5 })
@@ -18881,9 +16939,6 @@ local function readyFlash(card)
 	end)
 end
 
----------------------------------------------------------------------------
--- Toasts, banner, combo
----------------------------------------------------------------------------
 function TuskUI.toast(message, color)
 	if not toastFrame then
 		return
@@ -18971,9 +17026,6 @@ local function bumpCombo()
 	end)
 end
 
----------------------------------------------------------------------------
--- Act menu (Studio test tool)
----------------------------------------------------------------------------
 local function buildMenu()
 	menu = Instance.new("Frame")
 	menu.Name = "ActMenu"
@@ -18983,7 +17035,6 @@ local function buildMenu()
 	menu.Visible = false
 	menu.ZIndex = 20
 	menu.Parent = gui
-	-- A bracketed wooden board, like the bounty board.
 	UITheme.wood(menu, { Planks = 4, Border = 7, Radius = 10, Brackets = true, BracketSize = 20, Stroke = 4 })
 	local limit = Instance.new("UISizeConstraint")
 	limit.MaxSize = Vector2.new(860, 330)
@@ -19020,7 +17071,6 @@ local function buildMenu()
 	for act = 1, 4 do
 		local info = Registry.get(act)
 		local ready = Registry.isImplemented(act)
-		-- A parchment poster per Act, pinned to the board.
 		local card = Instance.new("Frame")
 		card.Size = UDim2.fromOffset(196, 240)
 		card.ZIndex = 22
@@ -19032,7 +17082,6 @@ local function buildMenu()
 		local pin = frame(card, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 3), Size = UDim2.fromOffset(12, 12), BackgroundColor3 = C.RED, ZIndex = 24 })
 		corner(pin, 99)
 		stroke(pin, C.WOOD_EDGE, 1)
-		-- Theme stripe: the Act's own colours.
 		local stripe = frame(card, { Position = UDim2.fromOffset(8, 18), Size = UDim2.new(1, -16, 0, 5), BackgroundColor3 = ready and info.Theme.Primary or GREY, ZIndex = 23 })
 		corner(stripe, 2)
 		gradient(stripe, WHITE, ready and info.Theme.Secondary:Lerp(WHITE, 0.3) or GREY, 0)
@@ -19047,7 +17096,6 @@ local function buildMenu()
 				menu.Visible = false
 			end)
 		else
-			-- Stamped across the poster.
 			local stamp = text(card, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -12), Size = UDim2.new(1, -30, 0, 34), Font = TITLE_FONT, TextSize = 22, TextColor3 = C.RED, TextStrokeTransparency = 1, Rotation = -6, Text = "IN DEVELOPMENT", ZIndex = 23 })
 			stroke(stamp, C.RED, 2).Transparency = 0.3
 		end
@@ -19055,9 +17103,6 @@ local function buildMenu()
 end
 
 
----------------------------------------------------------------------------
--- Init
----------------------------------------------------------------------------
 function TuskUI.init(cb)
 	callbacks = cb
 	gui = Instance.new("ScreenGui")
@@ -19072,7 +17117,6 @@ function TuskUI.init(cb)
 	hudScale = Instance.new("UIScale")
 	hudScale.Parent = hud
 
-	-- Header: a small wooden name sign with a theme stripe, tagline under it.
 	header = frame(hud, { Size = UDim2.new(1, 0, 0, 44), BackgroundTransparency = 1 })
 	nameSign = frame(header, { Name = "NameSign", Position = UDim2.fromOffset(0, 0), Size = UDim2.fromOffset(230, 32), Rotation = -1.5, ZIndex = 1 })
 	UITheme.wood(nameSign, { Planks = 1, Border = 3, Radius = 6, Nails = true, Stroke = 3 })
@@ -19082,7 +17126,6 @@ function TuskUI.init(cb)
 	actGradient = gradient(actLabel, WHITE, theme.Primary, 90)
 	taglineLabel = text(header, { Position = UDim2.fromOffset(8, 33), Size = UDim2.fromOffset(320, 12), Font = UITheme.Font.Body, TextSize = 11, TextColor3 = C.PAPER, TextStrokeTransparency = 0.2, TextXAlignment = Enum.TextXAlignment.Left, Text = "", ZIndex = 2 })
 
-	-- Sneak chip (every character), right side of the header.
 	sneakChip = Instance.new("TextButton")
 	sneakChip.Name = "Sneak"
 	sneakChip.AnchorPoint = Vector2.new(1, 0)
@@ -19092,7 +17135,6 @@ function TuskUI.init(cb)
 	sneakChip.Text = ""
 	sneakChip.ZIndex = 1
 	sneakChip.Parent = header
-	-- A little wooden plank with a brass key tag.
 	UITheme.wood(sneakChip, { Planks = 1, Border = 2, Radius = 7, Nails = false, Stroke = 2 })
 	local sneakStroke = sneakChip:FindFirstChildOfClass("UIStroke")
 	local sneakKey = frame(sneakChip, { Position = UDim2.fromOffset(4, 4), Size = UDim2.fromOffset(20, 18), BackgroundColor3 = SNEAK_IDLE, ZIndex = 2 })
@@ -19108,7 +17150,6 @@ function TuskUI.init(cb)
 	slots.SneakParts = { Stroke = sneakStroke, Key = sneakKey, KeyText = sneakKeyText, Text = sneakText }
 	sneakHint = text(hud, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, 0, 0, -2), Size = UDim2.fromOffset(240, 16), Font = UITheme.Font.Body, TextSize = 12, TextColor3 = C.GOLD, TextStrokeTransparency = 0.2, TextXAlignment = Enum.TextXAlignment.Right, Text = "", Visible = false })
 
-	-- Hotbar.
 	local row = frame(hud, { Position = UDim2.fromOffset(0, 52), Size = UDim2.new(1, 0, 0, CARD_H), BackgroundTransparency = 1 })
 	local layout = Instance.new("UIListLayout")
 	layout.FillDirection = Enum.FillDirection.Horizontal
@@ -19131,8 +17172,6 @@ function TuskUI.init(cb)
 	end
 	local ult = buildCard(row, "Ult", ULT_W, 4)
 	slots.Ult = ult
-	-- Ultimate meter rises from the bottom of the card.
-	-- (inside the planks, so the wood grain shows through it).
 	ult.Meter = frame(ult.Planks, { Name = "Meter", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.fromScale(1, 0), BackgroundColor3 = WHITE, BackgroundTransparency = 0.4, ZIndex = 2 })
 	ult.MeterGradient = gradient(ult.Meter, theme.Primary, theme.Secondary, 90)
 	frame(ult.Meter, { Name = "Top", Size = UDim2.new(1, 0, 0, 2), BackgroundColor3 = C.GOLD, BackgroundTransparency = 0.2, ZIndex = 2 })
@@ -19146,10 +17185,8 @@ function TuskUI.init(cb)
 		callbacks.Ultimate()
 	end)
 
-	-- Awakened timer bar under the hotbar.
 	awakenBar, awakenFill = UITheme.bar(hud, theme.Primary, { Name = "AwakenBar", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 52 + CARD_H + 4), Size = UDim2.new(1, 0, 0, 10), Visible = false })
 
-	-- Combo counter (right middle of the screen).
 	comboFrame = frame(gui, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -28, 0.42, 0), Size = UDim2.fromOffset(200, 90), BackgroundTransparency = 1, Visible = false })
 	comboNumber = text(comboFrame, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromOffset(200, 60), Font = TITLE_FONT, TextSize = 58, TextStrokeTransparency = 0.15, TextStrokeColor3 = C.WOOD_EDGE, TextXAlignment = Enum.TextXAlignment.Right, Text = "" })
 	comboWord = text(comboFrame, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 58), Size = UDim2.fromOffset(200, 18), Font = TITLE_FONT, TextSize = 21, TextColor3 = C.RED:Lerp(WHITE, 0.15), TextStrokeTransparency = 0.1, TextXAlignment = Enum.TextXAlignment.Right, Text = "HIT COMBO!" })
@@ -19157,9 +17194,7 @@ function TuskUI.init(cb)
 	corner(comboDrain, 2)
 	stroke(comboDrain, C.WOOD_EDGE, 1)
 
-	-- Toast pill above the hotbar.
 	local toastHolder = frame(gui, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -190), Size = UDim2.fromOffset(10, 10), BackgroundTransparency = 1 })
-	-- A torn parchment note with a coloured pin.
 	toastFrame = frame(toastHolder, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 0), Size = UDim2.fromOffset(260, 34), Visible = false })
 	UITheme.paper(toastFrame, { Radius = 5, Stroke = 2 })
 	toastStroke = toastFrame:FindFirstChildOfClass("UIStroke")
@@ -19167,7 +17202,6 @@ function TuskUI.init(cb)
 	corner(toastAccent, 99)
 	toastLabel = text(toastFrame, { Position = UDim2.fromOffset(32, 0), Size = UDim2.new(1, -40, 1, 0), TextSize = 15, TextStrokeTransparency = 1, TextXAlignment = Enum.TextXAlignment.Left, Text = "", ZIndex = 2 })
 
-	-- Awakening banner: black slash band, gradient title, menacing ゴ letters.
 	bannerBand = frame(gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.26), Size = UDim2.new(1.4, 0, 0, 110), BackgroundColor3 = C.SHADOW, BackgroundTransparency = 1, Rotation = -4 })
 	banner = text(gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.26), Size = UDim2.fromOffset(800, 84), Font = TITLE_FONT, TextSize = 78, TextColor3 = WHITE, TextStrokeColor3 = C.SHADOW, TextTransparency = 1, TextStrokeTransparency = 1, Text = "", ZIndex = 3 })
 	bannerGradient = gradient(banner, WHITE, colors.Cyan, 90)
@@ -19179,7 +17213,6 @@ function TuskUI.init(cb)
 		menacing[i] = m
 	end
 
-	-- MOVESET button (opens the Act menu), Studio only in Awaken mode.
 	if TuskUI.menuAllowed() then
 		local moveset = UITheme.button(gui, "TUSK ACTS (T)", C.WOOD_LIGHT, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 192), Size = UDim2.fromOffset(130, 30) })
 		moveset.Activated:Connect(TuskUI.toggleMenu)
@@ -19187,7 +17220,6 @@ function TuskUI.init(cb)
 		buildMenu()
 	end
 
-	-- Scale the HUD down on small screens.
 	local function rescale()
 		local camera = workspace.CurrentCamera
 		local size = camera and camera.ViewportSize or Vector2.new(1280, 720)
@@ -19198,13 +17230,11 @@ function TuskUI.init(cb)
 		workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(rescale)
 	end
 
-	-- Combo counter feeds on the attacker-only Damage event.
 	Net.get("SpinFX").OnClientEvent:Connect(function(name)
 		if name == "Damage" and hud.Visible then
 			bumpCombo()
 		end
 	end)
-	-- M1 card squash on click.
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if not processed and hud.Visible and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.KeyCode == TuskConfig.Keys.M1.Gamepad) then
 			slots.M1.KeyDownAt = os.clock()
@@ -19212,7 +17242,6 @@ function TuskUI.init(cb)
 	end)
 end
 
--- Awaken mode: Acts come from ultimates, so the menu is only a Studio test tool.
 function TuskUI.menuAllowed()
 	local p = TuskConfig.Progression
 	if not p.ShowSelectionMenu then
@@ -19224,7 +17253,6 @@ function TuskUI.menuAllowed()
 	return true
 end
 
--- Ultimate awakened Tusk to the next Act.
 function TuskUI.onEvolve(data)
 	if data.Character ~= player.Character then
 		return
@@ -19241,9 +17269,6 @@ function TuskUI.toggleMenu()
 	end
 end
 
----------------------------------------------------------------------------
--- Per-frame refresh and server messages
----------------------------------------------------------------------------
 local function applyTheme(card)
 	card.EdgeGradient.Color = ColorSequence.new(theme.Primary, theme.Secondary)
 	card.Accent.BackgroundColor3 = theme.Primary
@@ -19280,7 +17305,6 @@ local function refreshAct(act)
 		applyTheme(card)
 	end
 	awakenFill.BackgroundColor3 = theme.Primary
-	-- Slide the hotbar in.
 	animateJob("hudIn", 0.35, function(a)
 		hud.Position = UDim2.new(0.5, 0, 1, -16 + (1 - VFXLib.easeOut(a)) * 60)
 	end)
@@ -19301,7 +17325,6 @@ local function keyHeld(slotKey)
 	return ok and down
 end
 
--- The registry buff (if any) that is running on this slot right now.
 local function buffFor(info, slot, character)
 	local list = info.Buffs or (info.Buff and { info.Buff }) or {}
 	for _, buff in ipairs(list) do
@@ -19320,10 +17343,8 @@ local function setKey(card, keyText)
 end
 
 local function stepCard(card, now, dt, cooling)
-	-- Press squash + ready pop + hover.
 	local target = (card.Pressed and 0.9 or 1) + (card.Pop or 0) + (card.Hover and 0.06 or 0)
 	card.Scale.Scale = card.Scale.Scale + (target - card.Scale.Scale) * math.min(1, dt * 18)
-	-- Cooldown shade.
 	if cooling then
 		local left = card.CooldownEnd - now
 		card.Shade.Size = UDim2.fromScale(1, math.clamp(left / math.max(card.CooldownDur, 0.01), 0, 1))
@@ -19355,12 +17376,10 @@ function TuskUI.step(act)
 	local info = Registry.get(act)
 	local character = player.Character
 
-	-- M1 card.
 	setKey(slots.M1, keyName("M1"))
 	slots.M1.Pressed = (slots.M1.KeyDownAt and now - slots.M1.KeyDownAt < 0.1) or false
 	stepCard(slots.M1, now, dt, false)
 
-	-- Ability cards.
 	local chargeStart = character and character:GetAttribute("TuskCharge")
 	local chargeMove = character and character:GetAttribute("TuskChargeMove")
 	local actCfg = TuskConfig["Act" .. act]
@@ -19375,7 +17394,6 @@ function TuskUI.step(act)
 			card.KeyPressed = false
 		end
 		stepCard(card, now, dt, card.CooldownEnd > now)
-		-- Hold-move charge bar.
 		local cfg = chargeMove and actCfg and actCfg[chargeMove]
 		if chargeStart and card.Kind == "Hold" and cfg then
 			local held = workspace:GetServerTimeNow() - chargeStart
@@ -19402,7 +17420,6 @@ function TuskUI.step(act)
 				card.GlowStroke.Transparency = 1
 			end
 		elseif character and buffFor(info, i, character) then
-			-- Active buff (e.g. Scary Monsters, a commanded dinosaur): draining timer bar + glow.
 			local buff = buffFor(info, i, character)
 			local untilT = character:GetAttribute(buff.Attribute)
 			local left = math.max(0, untilT - workspace:GetServerTimeNow())
@@ -19419,7 +17436,6 @@ function TuskUI.step(act)
 		end
 	end
 
-	-- Ultimate card.
 	local ult = slots.Ult
 	local max = TuskConfig.Ultimate.MaxMeter
 	local meter = player:GetAttribute("TuskUlt") or 0
@@ -19450,7 +17466,7 @@ function TuskUI.step(act)
 		ult.MeterGradient.Color = ColorSequence.new(theme.Primary:Lerp(WHITE, pulse * 0.5), theme.Secondary)
 		ult.GlowStroke.Transparency = 0.5 + pulse * 0.35
 		ult.EdgeGradient.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, theme.Secondary), ColorSequenceKeypoint.new(0.5, WHITE), ColorSequenceKeypoint.new(1, theme.Secondary) })
-		ult.EdgeGradient.Rotation = (now * 240) % 360 -- spinning shine on the border
+		ult.EdgeGradient.Rotation = (now * 240) % 360 
 		ult.Pop = 0.03 + pulse * 0.04
 		colorIcon(ult.Icon, WHITE)
 	else
@@ -19474,13 +17490,10 @@ function TuskUI.step(act)
 		ult.KeyPressed = false
 	end
 	stepCard(ult, now, dt, false)
-	-- The rim stays theme-coloured; the brass plate turns gold when the ULT is ready.
 	ult.PlateStroke.Color = (ready and lockLeft <= 0) and C.GOLD or C.BRASS
 
-	-- Sneak chip.
 	local sneaking = character and character:GetAttribute("TuskSneaking") == true
 	local sp = slots.SneakParts
-	-- Every character can sneak. While sneaking: HIDDEN, or SPOTTED! when an NPC has seen you.
 	sneakChip.Visible = act ~= nil
 	local spotted = sneaking and (character:GetAttribute("SpottedUntil") or 0) > workspace:GetServerTimeNow()
 	local SPOT = Color3.fromRGB(255, 90, 80)
@@ -19496,8 +17509,6 @@ function TuskUI.step(act)
 	sneakHint.Text = Registry.characterOf(act) == "Johnny" and "M1 / TAP: SNEAK ATTACK" or "ATTACK: AMBUSH (+50% FIRST HIT)"
 end
 
--- When an ability slot's cooldown ends (os.clock) and how long it was,
--- for MobileControls' cooldown shade.
 function TuskUI.cooldownInfo(slot)
 	local card = slots[slot]
 	if not card then
@@ -19544,7 +17555,6 @@ local DENY_TEXT = {
 	RaidUnderWay = "A RAID IS UNDER WAY IN THE MANSION",
 }
 
--- Wobble a card (denied input).
 local function nudge(card)
 	if not card then
 		return
@@ -19598,44 +17608,12 @@ end
 return TuskUI
 end
 
--- ======================================================================
--- MODULE: TuskVFX
--- ======================================================================
 __modules["TuskVFX"] = function()
---[[
-	TuskVFX  (StarterPlayerScripts.SpinClient.TuskVFX)
 
-	Reusable procedural VFX framework for every Tusk Act (built on VFXLib).
-	Every function takes an options table; common options:
-	  Duration, Radius/Size, Color, Color2, RotationSpeed (rad/s),
-	  Particles (count multiplier), Transparency, Width
-	Quality comes from VFXQuality automatically (segments, particles,
-	optional layers). Every effect returns a handle with :Destroy() and
-	cleans itself up when its Duration ends.
-
-	  CreateSpinRing(opts)                 rotating energy ring (follows a target)
-	  CreateMagicCircle(cframe, opts)      layered rings + star polygon
-	  CreateEnergyCharge(opts)             growing core, accelerating rings, inward particles
-	  CreateNailProjectile(opts)           nail + helix energy trails + optional rings
-	  CreateRotationalShockwave(cf, opts)  layered spinning rings, ground disc, particles
-	  CreateWormhole(cframe, opts)         opening, concentric rings, distorted interior, collapse
-	  CreateGoldenAura(character, opts)    outline, orbiting rings, rising particles
-	  CreateDistortion(position, opts)     refractive heat-haze sphere (High quality)
-	  CreateImpact(position, normal, opts) staged impact: flash, shockwave, sparks, dust
-	  CreateTuskTransformation(character, opts)  cinematic Act transformation
-	  CreateImpactStar(position, opts)     tapered light rays bursting from a hit
-	  CreateGroundCracks(position, opts)   glowing cracks torn into the ground
-	  CreateEnergyPillar(position, opts)   column of energy shooting upward
-	  CreateCrescent(cframe, opts)         tapered crescent slash that sweeps and fades
-	  ScreenTint(duration, opts)           darken / tint the screen, then release
-	  CreateGoldenSpiral(cframe, opts)     golden-ratio spiral of light, spinning up
-	  CreateGoldenRectangle(cframe, opts)  nested golden rectangles + spiral
-	  CleanupEffect(handle)
-]]
 
 local Debris = game:GetService("Debris")
 
-local Shared = nil -- (bundled: modules are inlined)
+local Shared = nil 
 local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local VFXQuality = __require("VFXQuality")
 local NailModel = __require("NailModel")
@@ -19643,7 +17621,7 @@ local VFXLib = __require("VFXLib")
 
 local TuskVFX = {}
 local colors = TuskConfig.Colors
-local LONG = 1e6 -- "until destroyed"
+local LONG = 1e6 
 
 local function q()
 	return VFXQuality.get()
@@ -19664,9 +17642,6 @@ local function fadeAlpha(a, fadeIn, fadeOut)
 	return 0
 end
 
----------------------------------------------------------------------------
--- Spin ring
----------------------------------------------------------------------------
 function TuskVFX.CreateSpinRing(opts)
 	local ring = VFXLib.ring({
 		CFrame = opts.CFrame or CFrame.new(),
@@ -19706,9 +17681,6 @@ function TuskVFX.CreateSpinRing(opts)
 	return handle
 end
 
----------------------------------------------------------------------------
--- Magic circle: outer ring, inner ring and a star polygon of beams
----------------------------------------------------------------------------
 function TuskVFX.CreateMagicCircle(cframe, opts)
 	opts = opts or {}
 	local radius = opts.Radius or 6
@@ -19768,9 +17740,6 @@ function TuskVFX.CreateMagicCircle(cframe, opts)
 	return handle
 end
 
----------------------------------------------------------------------------
--- Energy charge: core sphere + accelerating rings + particles pulled inward
----------------------------------------------------------------------------
 function TuskVFX.CreateEnergyCharge(opts)
 	local color = opts.Color or colors.Cyan
 	local color2 = opts.Color2 or colors.Ice
@@ -19790,7 +17759,6 @@ function TuskVFX.CreateEnergyCharge(opts)
 		light.Parent = core
 	end
 
-	-- Shell emitter: particles spawn on a sphere surface and fly inward.
 	local shell = VFXLib.part({ Shape = Enum.PartType.Ball, Transparency = 1, Size = Vector3.new(maxRadius * 3, maxRadius * 3, maxRadius * 3) })
 	local emitter = Instance.new("ParticleEmitter")
 	emitter.Texture = VFXLib.Textures.Sparkle
@@ -19843,7 +17811,7 @@ function TuskVFX.CreateEnergyCharge(opts)
 			light.Brightness = 1 + p * 3
 		end
 		for i, ring in ipairs(handle.Rings) do
-			ring.Speed = (3 + i * 1.5) * (1 + p * 3) -- rings accelerate as energy builds
+			ring.Speed = (3 + i * 1.5) * (1 + p * 3) 
 			ring:SetRadius(0.3 + p * maxRadius * (0.55 + i * 0.22))
 		end
 		if handle.OnStep then
@@ -19863,7 +17831,6 @@ function TuskVFX.CreateEnergyCharge(opts)
 	function handle:Destroy()
 		VFXLib.cancel(self.Job)
 	end
-	-- Bright flash + outward burst, then cleanup.
 	function handle:Release(direction)
 		local pos = core.Position
 		VFXLib.burst(pos, { Count = 20, Color = color2, Speed = 22, Lifetime = 0.35, Direction = direction, Spread = direction and 35 or 180 })
@@ -19882,9 +17849,6 @@ function TuskVFX.CreateEnergyCharge(opts)
 	return handle
 end
 
----------------------------------------------------------------------------
--- Nail projectile visual (pooled nails)
----------------------------------------------------------------------------
 local nailPool = {}
 
 local function takeNail(scale)
@@ -19921,8 +17885,6 @@ local function trailBetween(parent, a0, a1, color, color2, lifetime, transparenc
 	return t
 end
 
--- A Spin whirl: spiral arms of beams around an axis (the carrier's local Z),
--- cyan at the centre fading to blue at the tips. Spin it by rotating the carrier.
 local function createWhirl(radius, color, color2, arms, points)
 	local carrier = VFXLib.anchor(CFrame.new())
 	local beams = {}
@@ -19957,19 +17919,12 @@ local function createWhirl(radius, color, color2, arms, points)
 	return carrier
 end
 
---[[
-	opts: Scale, Color, Color2 (helix), TrailColor, Rings (0..3), RingColor,
-	      Whirls (0..3) + WhirlColor / WhirlColor2: spinning Spin whirls
-	      Glow (true): cyan neon glow sleeve around the nail
-	      HelixRadius, Helix (strand count), Afterimages, SpinSpeed
-	visual:Step(cframe, dt)  visual:Destroy()
-]]
+
 function TuskVFX.CreateNailProjectile(opts)
 	local scale = opts.Scale or 1
 	local nail = takeNail(scale)
 	nail.Parent = VFXLib.Folder
 
-	-- Carrier rotates around the flight axis; attachments on it draw helix trails.
 	local carrier = VFXLib.anchor(CFrame.new())
 	local trails = {}
 	local helixRadius = (opts.HelixRadius or 0.35) * scale
@@ -19985,7 +17940,6 @@ function TuskVFX.CreateNailProjectile(opts)
 		a1.Parent = carrier
 		table.insert(trails, trailBetween(carrier, a0, a1, opts.Color2 or colors.Cyan, opts.Color or colors.Blue, 0.22, 0.05))
 	end
-	-- Thin core trail straight behind the nail.
 	local c0 = Instance.new("Attachment")
 	c0.Position = Vector3.new(0, 0.05 * scale, 0)
 	c0.Parent = carrier
@@ -19999,7 +17953,6 @@ function TuskVFX.CreateNailProjectile(opts)
 		rings[i] = VFXLib.ring({ Radius = (0.35 + i * 0.22) * scale, Width = 0.08 * scale, Color = opts.RingColor or colors.Cyan, Transparency = 0.1 })
 	end
 
-	-- Glowing cyan sleeve around the nail.
 	local glow
 	if opts.Glow then
 		glow = VFXLib.part({ Color = opts.GlowColor or colors.Cyan, Transparency = 0.45, Size = Vector3.new(0.32, 0.32, 1.6) * scale })
@@ -20007,7 +17960,6 @@ function TuskVFX.CreateNailProjectile(opts)
 		mesh.MeshType = Enum.MeshType.Sphere
 		mesh.Parent = glow
 	end
-	-- Spin whirls that keep spinning around the flight path.
 	local whirls = {}
 	local whirlCount = opts.Whirls or 0
 	if q().RingSegments <= 12 then
@@ -20027,7 +17979,6 @@ function TuskVFX.CreateNailProjectile(opts)
 			glow.Size = Vector3.new(0.32 * pulse, 0.32 * pulse, 1.6) * scale
 		end
 		for i, whirl in ipairs(whirls) do
-			-- Each whirl sits a little further back and spins the opposite way.
 			local dir = i % 2 == 1 and 1 or -1
 			whirl.CFrame = cframe * CFrame.new(0, 0, (0.15 + (i - 1) * 0.55) * scale) * CFrame.Angles(0, 0, self.Spin * 0.45 * dir)
 		end
@@ -20064,11 +18015,7 @@ function TuskVFX.CreateNailProjectile(opts)
 	return visual
 end
 
----------------------------------------------------------------------------
--- Rotational shockwave
----------------------------------------------------------------------------
---[[ cf: UpVector = shockwave axis. opts: Radius, Color, Color2, Layers,
-     Duration, Spin, Ground (disc), Particles, Width ]]
+
 function TuskVFX.CreateRotationalShockwave(cf, opts)
 	opts = opts or {}
 	local layers = opts.Layers or 2
@@ -20102,9 +18049,6 @@ function TuskVFX.CreateRotationalShockwave(cf, opts)
 	end
 end
 
----------------------------------------------------------------------------
--- Distortion (refraction haze). Glass refracts on higher graphics levels.
----------------------------------------------------------------------------
 function TuskVFX.CreateDistortion(position, opts)
 	opts = opts or {}
 	if not q().ImpactFrames or not VFXLib.acquire() then
@@ -20129,15 +18073,11 @@ function TuskVFX.CreateDistortion(position, opts)
 	end)
 end
 
----------------------------------------------------------------------------
--- Staged impact: flash -> primary shockwave -> sparks -> dust (recovery)
----------------------------------------------------------------------------
 function TuskVFX.CreateImpact(position, normal, opts)
 	opts = opts or {}
 	normal = normal or Vector3.new(0, 1, 0)
 	local color = opts.Color or colors.Cyan
 	local size = opts.Size or 1
-	-- 1. impact flash
 	local flash = VFXLib.part({ Shape = Enum.PartType.Ball, Color = colors.Ice, Size = Vector3.new(0.5, 0.5, 0.5), CFrame = CFrame.new(position) })
 	VFXLib.animate(0.12, function(a)
 		local d = 0.5 + 3 * size * a
@@ -20150,7 +18090,6 @@ function TuskVFX.CreateImpact(position, normal, opts)
 	if opts.Star ~= false then
 		TuskVFX.CreateImpactStar(position, { Size = 2.6 * size, Color = color, Color2 = colors.Ice, Duration = 0.2 + size * 0.05 })
 	end
-	-- 2. primary shockwave around the surface normal
 	local axis = CFrame.lookAt(position, position + normal) * CFrame.Angles(-math.pi / 2, 0, 0)
 	TuskVFX.CreateRotationalShockwave(axis, {
 		Radius = (opts.Radius or 4) * size,
@@ -20161,7 +18100,6 @@ function TuskVFX.CreateImpact(position, normal, opts)
 		Particles = 0,
 		Width = 0.3 * size,
 	})
-	-- 3. secondary sparks
 	VFXLib.burst(position, {
 		Count = math.floor(12 * size),
 		Color = opts.Color2 or colors.Ice,
@@ -20173,7 +18111,6 @@ function TuskVFX.CreateImpact(position, normal, opts)
 		Direction = normal,
 		Spread = 70,
 	})
-	-- 4. recovery dust
 	if normal.Y > 0.6 then
 		VFXLib.burst(position, {
 			Count = math.floor(4 * size),
@@ -20192,11 +18129,7 @@ function TuskVFX.CreateImpact(position, normal, opts)
 	end
 end
 
----------------------------------------------------------------------------
--- Wormhole portal
----------------------------------------------------------------------------
---[[ cframe: portal faces cframe.LookVector. opts: Radius, Color, Color2,
-     Duration (hold time), OpenTime, CloseTime.  handle:Close() ]]
+
 function TuskVFX.CreateWormhole(cframe, opts)
 	opts = opts or {}
 	local radius = opts.Radius or 3
@@ -20204,7 +18137,6 @@ function TuskVFX.CreateWormhole(cframe, opts)
 	local color2 = opts.Color2 or colors.DeepBlue
 	local openTime = opts.OpenTime or 0.25
 	local closeTime = opts.CloseTime or 0.22
-	-- Ring axis must be the portal facing: rotate so the ring's Up = LookVector.
 	local axis = cframe * CFrame.Angles(math.pi / 2, 0, 0)
 
 	local handle = { Scale = 0, Closing = false }
@@ -20215,7 +18147,6 @@ function TuskVFX.CreateWormhole(cframe, opts)
 			rings[i] = TuskVFX.CreateSpinRing({ CFrame = axis, Radius = 0.1, Width = def[3], Color = i == 1 and color or colors.Ice, RotationSpeed = def[2], Transparency = 0.05 })
 		end
 	end
-	-- Distorted interior: ForceField material shimmers; dark core gives depth.
 	local interior = VFXLib.part({
 		Shape = Enum.PartType.Cylinder,
 		Material = Enum.Material.ForceField,
@@ -20229,12 +18160,10 @@ function TuskVFX.CreateWormhole(cframe, opts)
 		Transparency = 0.15,
 		Size = Vector3.new(0.04, 0.1, 0.1),
 	})
-	-- Cylinder axis is X; turn it to face the portal direction.
 	local discCF = cframe * CFrame.Angles(0, math.pi / 2, 0)
 	interior.CFrame = discCF
 	core.CFrame = discCF * CFrame.new(0.05, 0, 0)
 
-	-- Particles pulled inward from the rim.
 	local emitter = Instance.new("ParticleEmitter")
 	emitter.Texture = VFXLib.Textures.Sparkle
 	emitter.Shape = Enum.ParticleEmitterShape.Cylinder
@@ -20274,7 +18203,6 @@ function TuskVFX.CreateWormhole(cframe, opts)
 	handle.Job = VFXLib.animate(LONG, function(a)
 		local t = a * LONG
 		if not handle.Closing then
-			-- Overshoot ease on open, gentle breathing while held.
 			local o = math.min(t / openTime, 1)
 			local s = o < 1 and (1 - (1 - o) ^ 3) * (1 + 0.15 * math.sin(o * math.pi)) or 1 + math.sin(t * 6) * 0.03
 			apply(s)
@@ -20315,9 +18243,6 @@ function TuskVFX.CreateWormhole(cframe, opts)
 	return handle
 end
 
----------------------------------------------------------------------------
--- Aura (gold for Act 4; cyan/blue for Act 1 Awakened)
----------------------------------------------------------------------------
 function TuskVFX.CreateGoldenAura(character, opts)
 	opts = opts or {}
 	local root = character:FindFirstChild("HumanoidRootPart")
@@ -20378,11 +18303,7 @@ function TuskVFX.CreateGoldenAura(character, opts)
 	return handle
 end
 
----------------------------------------------------------------------------
--- Cinematic transformation (used by Act ultimates)
----------------------------------------------------------------------------
---[[ opts: Duration, Color, Color2, OnManifest() called at ~55%,
-     OnBurst() called at the end. ]]
+
 function TuskVFX.CreateTuskTransformation(character, opts)
 	opts = opts or {}
 	local root = character:FindFirstChild("HumanoidRootPart")
@@ -20394,13 +18315,11 @@ function TuskVFX.CreateTuskTransformation(character, opts)
 	local color2 = opts.Color2 or colors.Blue
 	local groundCF = CFrame.new(root.Position - Vector3.new(0, 2.9, 0))
 
-	-- Stage 1: layered magic circles open at the feet.
 	TuskVFX.CreateMagicCircle(groundCF, { Radius = 7, Color = color, Color2 = colors.Ice, Duration = duration + 0.4, RotationSpeed = 1.2, Points = 6 })
 	if q().RingSegments > 12 then
 		TuskVFX.CreateMagicCircle(groundCF * CFrame.new(0, 0.05, 0), { Radius = 4.2, Color = color2, Duration = duration + 0.4, RotationSpeed = -2, Points = 5 })
 	end
 
-	-- Stage 2: rising energy column.
 	local column = VFXLib.part({ Shape = Enum.PartType.Cylinder, Transparency = 1, Size = Vector3.new(0.1, 6, 6), CFrame = groundCF * CFrame.Angles(0, 0, math.pi / 2) })
 	local rise = Instance.new("ParticleEmitter")
 	rise.Texture = VFXLib.Textures.Sparkle
@@ -20411,12 +18330,11 @@ function TuskVFX.CreateTuskTransformation(character, opts)
 	rise.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 0) })
 	rise.Lifetime = NumberRange.new(0.6, 1)
 	rise.Speed = NumberRange.new(8, 14)
-	rise.EmissionDirection = Enum.NormalId.Right -- cylinder X axis = world up here
+	rise.EmissionDirection = Enum.NormalId.Right 
 	rise.Rate = 40 * q().Particles
 	rise.Parent = column
 	Debris:AddItem(column, duration + 1.2)
 
-	-- Stage 3: energy gathers at the chest.
 	local charge = TuskVFX.CreateEnergyCharge({
 		Follow = function()
 			return root.Parent and root.CFrame * CFrame.new(0, 1, -1.2) or nil
@@ -20436,7 +18354,6 @@ function TuskVFX.CreateTuskTransformation(character, opts)
 	task.delay(duration, function()
 		rise.Rate = 0
 		charge:Release()
-		-- Stage 4: burst
 		TuskVFX.CreateRotationalShockwave(groundCF, { Radius = 20, Layers = 3, Color = color, Color2 = colors.Ice, Ground = true, Particles = 2, Width = 0.8, Duration = 0.6 })
 		TuskVFX.CreateDistortion(root.Position, { Radius = 8, Duration = 0.4 })
 		VFXLib.burst(root.Position, { Count = 40, Color = colors.Ice, Speed = 50, Lifetime = 0.6 })
@@ -20447,10 +18364,6 @@ function TuskVFX.CreateTuskTransformation(character, opts)
 	end)
 end
 
----------------------------------------------------------------------------
--- Impact star: tapered rays of light bursting out of a hit point.
----------------------------------------------------------------------------
---[[ opts: Size (ray length), Rays, Color, Color2, Duration, Width ]]
 function TuskVFX.CreateImpactStar(position, opts)
 	opts = opts or {}
 	if not VFXLib.acquire() then
@@ -20467,7 +18380,6 @@ function TuskVFX.CreateImpactStar(position, opts)
 	local beams = {}
 	local color = ColorSequence.new(opts.Color2 or Color3.new(1, 1, 1), opts.Color or colors.Cyan)
 	for i = 1, rays do
-		-- Random direction, biased so most rays splay sideways (reads as a star).
 		local dir = Vector3.new(math.random() * 2 - 1, (math.random() * 2 - 1) * 0.7, math.random() * 2 - 1)
 		if dir.Magnitude < 0.05 then
 			dir = Vector3.new(1, 0, 0)
@@ -20503,10 +18415,6 @@ function TuskVFX.CreateImpactStar(position, opts)
 	end)
 end
 
----------------------------------------------------------------------------
--- Ground cracks: jagged dark fissures with a glowing seam, fading out.
----------------------------------------------------------------------------
---[[ opts: Radius, Count, Color (glow), Duration, Ignore (instances) ]]
 function TuskVFX.CreateGroundCracks(position, opts)
 	opts = opts or {}
 	local params = RaycastParams.new()
@@ -20523,7 +18431,7 @@ function TuskVFX.CreateGroundCracks(position, opts)
 	params.FilterDescendantsInstances = ignore
 	local hit = workspace:Raycast(position + Vector3.new(0, 3, 0), Vector3.new(0, -14, 0), params)
 	if not hit or hit.Normal.Y < 0.6 then
-		return -- no flat ground under the impact
+		return 
 	end
 	local ground = hit.Position + Vector3.new(0, 0.03, 0)
 	local radius = opts.Radius or 8
@@ -20550,7 +18458,6 @@ function TuskVFX.CreateGroundCracks(position, opts)
 			width = width * 0.72
 		end
 	end
-	-- Chunks of debris kicked up from the cracks.
 	VFXLib.burst(ground, {
 		Count = math.floor(radius * 1.5),
 		Texture = VFXLib.Textures.Smoke,
@@ -20567,7 +18474,6 @@ function TuskVFX.CreateGroundCracks(position, opts)
 	VFXLib.animate(duration, function(a)
 		for _, piece in ipairs(pieces) do
 			if piece.Seam then
-				-- The seam glows hot, then cools faster than the crack fades.
 				piece.Part.Transparency = math.min(1, piece.Base + a * 1.4)
 			else
 				piece.Part.Transparency = math.clamp((a - 0.6) / 0.4, 0, 1)
@@ -20580,10 +18486,6 @@ function TuskVFX.CreateGroundCracks(position, opts)
 	end)
 end
 
----------------------------------------------------------------------------
--- Energy pillar: a column of light that shoots up and thins out.
----------------------------------------------------------------------------
---[[ opts: Radius, Height, Color, Color2 (outer sheath), Duration ]]
 function TuskVFX.CreateEnergyPillar(position, opts)
 	opts = opts or {}
 	local radius = opts.Radius or 6
@@ -20615,12 +18517,7 @@ function TuskVFX.CreateEnergyPillar(position, opts)
 	end)
 end
 
----------------------------------------------------------------------------
--- Crescent slash: a tapered arc (thin at both tips, thick in the middle)
--- that sweeps across and fades. Lies in cframe's local XZ plane.
----------------------------------------------------------------------------
---[[ opts: Radius, Width, Arc (radians), Sweep (radians turned while alive),
-     Color, Color2 (inner edge), Duration ]]
+
 function TuskVFX.CreateCrescent(cframe, opts)
 	opts = opts or {}
 	if not VFXLib.acquire() then
@@ -20652,7 +18549,6 @@ function TuskVFX.CreateCrescent(cframe, opts)
 		b.LightInfluence = 0
 		b.FaceCamera = true
 		b.Segments = 1
-		-- sin profile: 0 at the tips, full width in the middle
 		b.Width0 = width * math.sin(math.pi * (i - 1) / points)
 		b.Width1 = width * math.sin(math.pi * i / points)
 		b.Parent = carrier
@@ -20676,11 +18572,7 @@ function TuskVFX.CreateCrescent(cframe, opts)
 	end)
 end
 
----------------------------------------------------------------------------
--- Screen tint: darken/tint the world for a cinematic moment, then release.
----------------------------------------------------------------------------
---[[ opts: Brightness (-0.2), Saturation (-0.3), Contrast (0.15),
-     Tint (Color3), Release (seconds to hold after duration), FadeOut ]]
+
 function TuskVFX.ScreenTint(duration, opts)
 	opts = opts or {}
 	local cc = Instance.new("ColorCorrectionEffect")
@@ -20711,17 +18603,12 @@ function TuskVFX.ScreenTint(duration, opts)
 	return cc
 end
 
--- True if the local camera is within `range` studs of a position.
 function TuskVFX.IsNear(position, range)
 	local camera = workspace.CurrentCamera
 	return camera ~= nil and (camera.CFrame.Position - position).Magnitude < (range or 80)
 end
 
----------------------------------------------------------------------------
--- Golden ratio: logarithmic spiral and the Golden Rectangle
----------------------------------------------------------------------------
---[[ Golden spiral of beams that turns faster and faster.
-     opts: Size, Duration, Color (outer), Color2 (inner/light), Width ]]
+
 function TuskVFX.CreateGoldenSpiral(cframe, opts)
 	opts = opts or {}
 	local size, duration = opts.Size or 3, opts.Duration or 0.6
@@ -20756,9 +18643,7 @@ function TuskVFX.CreateGoldenSpiral(cframe, opts)
 	end)
 end
 
---[[ The Golden Rectangle: nested golden-ratio rectangles with the spiral
-     drawn through them, growing in and turning.
-     opts: Size, Duration, Color (outer), Color2 (inner/light), Turn (radians) ]]
+
 function TuskVFX.CreateGoldenRectangle(cframe, opts)
 	opts = opts or {}
 	local size, duration = opts.Size or 3, opts.Duration or 0.8
@@ -20783,9 +18668,6 @@ function TuskVFX.CreateGoldenRectangle(cframe, opts)
 		beam.Color = ColorSequence.new(color)
 		beam.Parent = carrier
 	end
-	-- Outer rectangle, then squares cut off in turn (left, top, right, bottom...).
-	-- Each square gets a quarter circle centred on its inner corner: together
-	-- they make the golden spiral.
 	local x0, y0, w, h = -size * phi / 2, -size / 2, size * phi, size
 	local arcs = {}
 	for i = 0, 6 do
@@ -20796,19 +18678,19 @@ function TuskVFX.CreateGoldenRectangle(cframe, opts)
 		line(Vector3.new(x0 + w, y0 + h, 0), Vector3.new(x0, y0 + h, 0), width, color)
 		line(Vector3.new(x0, y0 + h, 0), Vector3.new(x0, y0, 0), width, color)
 		local side = i % 4
-		if side == 0 then -- square on the left
+		if side == 0 then 
 			local sq = h
 			table.insert(arcs, { x0 + sq, y0, sq, math.pi, math.pi / 2 })
 			x0, w = x0 + sq, w - sq
-		elseif side == 1 then -- square on top
+		elseif side == 1 then 
 			local sq = w
 			table.insert(arcs, { x0, y0 + h - sq, sq, math.pi / 2, 0 })
 			h = h - sq
-		elseif side == 2 then -- square on the right
+		elseif side == 2 then 
 			local sq = h
 			table.insert(arcs, { x0 + w - sq, y0 + h, sq, 0, -math.pi / 2 })
 			w = w - sq
-		else -- square on the bottom
+		else 
 			local sq = w
 			table.insert(arcs, { x0 + w, y0 + sq, sq, -math.pi / 2, -math.pi })
 			y0, h = y0 + sq, h - sq
@@ -20842,40 +18724,8 @@ end
 return TuskVFX
 end
 
--- ======================================================================
--- MODULE: UITheme
--- ======================================================================
 __modules["UITheme"] = function()
---[[
-	UITheme  (StarterPlayerScripts.SpinClient.UI.UITheme)
 
-	The house style, taken from the bounty board, so every screen matches:
-	dark wood frames with planks, grain, nails and metal corner brackets;
-	aged parchment with burnt edges; Bangers titles; gold, red and green
-	accents; chunky dark strokes; buttons that pop when you hover or press.
-
-	Colours: UITheme.C (WOOD, WOOD_DARK, WOOD_LIGHT, WOOD_EDGE, PAPER,
-	PAPER_DARK, INK, BURNT, RED, GREEN, GOLD, BRASS, NAIL, STEEL, SHADOW).
-	Fonts:   UITheme.Font (Title = Bangers, Heavy = GothamBlack,
-	Body = GothamBold, Plain = GothamMedium).
-
-	Helpers (each returns the instance it makes):
-	  new(class, props, parent)          make an instance with properties
-	  corner(p, radius) / stroke(p, color, thickness, transparency)
-	  label(parent, props)               a scaled text label (ink by default)
-	  wood(frame, opts)                  turn a frame into a framed wooden
-	                                     board: returns the inner plank area.
-	                                     opts: Planks (rows), Brackets (bool),
-	                                     Nails (bool), Border (px), Radius
-	  paper(frame, opts)                 aged parchment: gradient + burnt edge
-	  sign(parent, title, subtitle, props) a hanging wooden title sign
-	  button(parent, text, color, props) a chunky button that pops on hover
-	  chip(parent, text, color, props)   a small rounded tag
-	  bar(parent, color, props)          a wood-framed meter; returns
-	                                     frame, fill (set fill.Size X scale)
-	  pop(guiObject, from)               bounce something in (needs a UIScale)
-	  hover(button, scaleTo)             hover/press bounce on any button
-]]
 
 local TweenService = game:GetService("TweenService")
 
@@ -20941,8 +18791,6 @@ function UITheme.label(parent, props)
 	return l
 end
 
--- Turn `frame` into a framed wooden board. Returns the inner plank area
--- (put content in there, or on top of `frame` with a higher ZIndex).
 function UITheme.wood(frame, opts)
 	opts = opts or {}
 	local border = opts.Border or 6
@@ -20959,7 +18807,6 @@ function UITheme.wood(frame, opts)
 	local tones = { C.WOOD_LIGHT, C.WOOD, C.WOOD_MID }
 	for i = 0, rows - 1 do
 		local plank = new("Frame", { BackgroundColor3 = tones[i % 3 + 1], BorderSizePixel = 0, Position = UDim2.fromScale(0, i / rows), Size = UDim2.new(1, 0, 1 / rows, 0), ZIndex = z }, inner)
-		-- Grain lines that fade at their ends, and a dark seam under each plank.
 		for g = 1, 2 do
 			local line = new("Frame", { BackgroundColor3 = C.GRAIN, BorderSizePixel = 0, BackgroundTransparency = 0.6, Position = UDim2.new(((i * 7 + g * 13) % 10) / 20, 0, 0.25 + g * 0.22, 0), Size = UDim2.new(0.5 + ((i + g) % 4) * 0.1, 0, 0, 2), ZIndex = z }, plank)
 			new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0), NumberSequenceKeypoint.new(0.7, 0), NumberSequenceKeypoint.new(1, 1) }) }, line)
@@ -20974,7 +18821,6 @@ function UITheme.wood(frame, opts)
 			end
 		end
 	end
-	-- Dark edges over the planks.
 	local shade = new("Frame", { Name = "Shade", BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = z }, inner)
 	new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(0.18, 1), NumberSequenceKeypoint.new(0.82, 1), NumberSequenceKeypoint.new(1, 0.6) }), Rotation = opts.ShadeRotation or 0 }, shade)
 	if opts.Brackets then
@@ -20990,7 +18836,6 @@ function UITheme.wood(frame, opts)
 	return inner
 end
 
--- Aged parchment: lighter middle, browner edges, a burnt border.
 function UITheme.paper(frame, opts)
 	opts = opts or {}
 	frame.BackgroundColor3 = C.PAPER
@@ -21002,7 +18847,6 @@ function UITheme.paper(frame, opts)
 	return frame
 end
 
--- A hanging wooden title sign with ropes.
 function UITheme.sign(parent, title, subtitle, props)
 	local sign = new("Frame", { Name = "Sign", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 0), Size = UDim2.fromOffset(240, 44) }, parent)
 	for k, v in pairs(props or {}) do
@@ -21017,7 +18861,6 @@ function UITheme.sign(parent, title, subtitle, props)
 	return sign
 end
 
--- Hover / press bounce on any button (adds a UIScale if it has none).
 function UITheme.hover(b, scaleTo)
 	local s = b:FindFirstChildOfClass("UIScale") or new("UIScale", { Scale = 1 }, b)
 	b.MouseEnter:Connect(function()
@@ -21035,7 +18878,6 @@ function UITheme.hover(b, scaleTo)
 	return s
 end
 
--- A chunky button: bold colour, dark stroke, Bangers text, pops on hover.
 function UITheme.button(parent, text, color, props)
 	color = color or C.RED
 	local b = new("TextButton", { AutoButtonColor = false, BackgroundColor3 = color, Text = text, Font = UITheme.Font.Title, TextScaled = true, TextColor3 = C.WHITE, TextStrokeTransparency = 0.6 }, parent)
@@ -21050,7 +18892,6 @@ function UITheme.button(parent, text, color, props)
 	return b
 end
 
--- A small rounded tag.
 function UITheme.chip(parent, text, color, props)
 	color = color or C.GOLD
 	local f = new("Frame", { BackgroundColor3 = color, Size = UDim2.fromOffset(80, 22) }, parent)
@@ -21065,7 +18906,6 @@ function UITheme.chip(parent, text, color, props)
 	return f
 end
 
--- A wood-framed meter. Returns the frame and the fill (size its X scale 0..1).
 function UITheme.bar(parent, color, props)
 	local frame = new("Frame", { Name = "Bar", BackgroundColor3 = C.WOOD_DARK, Size = UDim2.fromOffset(200, 16) }, parent)
 	for k, v in pairs(props or {}) do
@@ -21079,12 +18919,10 @@ function UITheme.bar(parent, color, props)
 	local fill = new("Frame", { Name = "Fill", BackgroundColor3 = color or C.GREEN, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = z }, well)
 	UITheme.corner(fill, 3)
 	new("UIGradient", { Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(170, 170, 170)), Rotation = 90 }, fill)
-	-- A shine along the top.
 	new("Frame", { Name = "Shine", BackgroundColor3 = C.WHITE, BackgroundTransparency = 0.75, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0.35, 0), ZIndex = z }, fill)
 	return frame, fill
 end
 
--- Bounce something in from `from` (default 0.6) to full size.
 function UITheme.pop(obj, from)
 	local s = obj:FindFirstChildOfClass("UIScale") or new("UIScale", { Scale = 1 }, obj)
 	s.Scale = from or 0.6
@@ -21095,27 +18933,13 @@ end
 return UITheme
 end
 
--- ======================================================================
--- MODULE: VFXLib
--- ======================================================================
 __modules["VFXLib"] = function()
---[[
-	VFXLib  (StarterPlayerScripts.SpinClient.VFXLib)
 
-	Reusable procedural VFX building blocks. Built for Spin first, and meant
-	to be reused by Tusk nails, wormholes and Wrecking Balls later.
-
-	Rules every effect follows:
-	  * lives in workspace.SpinClientFX (client-only, never replicated)
-	  * has a fixed duration and destroys itself (animate() + Debris)
-	  * reads VFXQuality for particle counts / detail
-	  * skips optional detail when too many effects are already active
-]]
 
 local Debris = game:GetService("Debris")
 local RunService = game:GetService("RunService")
 
-local Shared = nil -- (bundled: modules are inlined)
+local Shared = nil 
 local VFXQuality = __require("VFXQuality")
 
 local VFXLib = {}
@@ -21134,12 +18958,7 @@ if not folder then
 end
 VFXLib.Folder = folder
 
----------------------------------------------------------------------------
--- Projectile clock: server projectiles can be paused (The World's time
--- stop). Every projectile visual asks flight(id, serverTime) how long it has
--- been flying instead of (now - serverTime), and adds held(id) to its expiry.
----------------------------------------------------------------------------
-local clocks = {} -- [projectile id] = { Frozen = flight seconds } or { Base, At }
+local clocks = {} 
 
 function VFXLib.flight(id, serverTime)
 	local now = workspace:GetServerTimeNow()
@@ -21153,7 +18972,6 @@ function VFXLib.flight(id, serverTime)
 	return c.Base + (now - c.At)
 end
 
--- Seconds this projectile has spent paused (push its expiry back by this).
 function VFXLib.held(id, serverTime)
 	local c = id and clocks[id]
 	if not c then
@@ -21182,7 +19000,6 @@ do
 					clocks[id] = { Base = data.Flights and data.Flights[i] or 0, At = workspace:GetServerTimeNow(), Spawned = c and c.Spawned or (data.Spawned and data.Spawned[i]) }
 				end
 			elseif name == "ProjectileEnd" and data.Id then
-				-- (Ended a moment later, so the visual's last step still uses it.)
 				local id = data.Id
 				task.delay(0.5, function()
 					clocks[id] = nil
@@ -21192,9 +19009,6 @@ do
 	end
 end
 
----------------------------------------------------------------------------
--- Frame scheduler: one RenderStepped connection drives every animation.
----------------------------------------------------------------------------
 local jobs = {}
 
 RunService.RenderStepped:Connect(function(dt)
@@ -21223,7 +19037,6 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 end)
 
--- step(alpha 0..1, dt); done() always runs exactly once, even if cancelled.
 function VFXLib.animate(duration, step, done)
 	local job = { Start = os.clock(), Duration = math.max(duration, 1e-3), Step = step, Done = done }
 	table.insert(jobs, job)
@@ -21244,12 +19057,8 @@ function VFXLib.easeInOut(a)
 	return a < 0.5 and 4 * a * a * a or 1 - ((-2 * a + 2) ^ 3) / 2
 end
 
----------------------------------------------------------------------------
--- Effect budget
----------------------------------------------------------------------------
 local activeEffects = 0
 
--- Returns true if an optional effect may spawn; call VFXLib.release() after.
 function VFXLib.acquire()
 	if activeEffects >= VFXQuality.get().MaxActiveEffects then
 		return false
@@ -21266,9 +19075,6 @@ function VFXLib.particleCount(n)
 	return math.max(1, math.floor(n * VFXQuality.get().Particles + 0.5))
 end
 
----------------------------------------------------------------------------
--- Primitives
----------------------------------------------------------------------------
 local warnedProps = {}
 local function badProp(k, v, err)
 	local key = tostring(k) .. ":" .. typeof(v)
@@ -21279,10 +19085,6 @@ local function badProp(k, v, err)
 	warn(string.format("[Spin VFX] skipped a bad effect setting %s = %s (%s)\n%s", tostring(k), tostring(v), tostring(err), debug.traceback("", 3)))
 end
 
--- Runaway guard: an effect stuck in a loop building parts (e.g. a trail to
--- someone at a broken, infinite position) would freeze the client until the
--- script timed out. Past a sane number of parts in one frame it warns once
--- and yields, so the game keeps running.
 local partsThisFrame, warnedRunaway = 0, false
 local PARTS_PER_FRAME = 3000
 RunService.Heartbeat:Connect(function()
@@ -21308,9 +19110,6 @@ function VFXLib.part(props)
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
 	p.Size = Vector3.new(0.2, 0.2, 0.2)
-	-- (Each property is set safely: one bad value from an effect, e.g. a
-	-- missing colour, is skipped and reported once in Output instead of
-	-- stopping the whole client script.)
 	local parent
 	for k, v in pairs(props or {}) do
 		if k == "Parent" then
@@ -21328,7 +19127,6 @@ function VFXLib.part(props)
 	return p
 end
 
--- Invisible anchored carrier for attachments, emitters and lights.
 function VFXLib.anchor(cframe, lifetime)
 	local p = VFXLib.part({ Transparency = 1, Size = Vector3.new(0.1, 0.1, 0.1), CFrame = cframe })
 	if lifetime then
@@ -21337,12 +19135,7 @@ function VFXLib.anchor(cframe, lifetime)
 	return p
 end
 
---[[
-	Energy ring made of straight Beams between attachments on a circle.
-	Ring lies in the carrier part's local XZ plane (axis = local Y).
-	ring:SetRadius(r), ring:SetWidth(w), ring:SetTransparency(t),
-	ring:SetCFrame(cf), ring:Destroy()
-]]
+
 function VFXLib.ring(opts)
 	local segments = opts.Segments or VFXQuality.get().RingSegments
 	local carrier = VFXLib.anchor(opts.CFrame or CFrame.new())
@@ -21406,7 +19199,6 @@ function VFXLib.ring(opts)
 	return ring
 end
 
--- Expanding, fading ring (shockwave). axisCFrame: ring axis = its UpVector.
 function VFXLib.shockwave(axisCFrame, opts)
 	if not VFXLib.acquire() then
 		return
@@ -21434,13 +19226,11 @@ function VFXLib.shockwave(axisCFrame, opts)
 	end)
 end
 
--- Flat neon disc that expands along the ground.
 function VFXLib.groundDisc(position, normal, opts)
 	if not VFXLib.acquire() then
 		return
 	end
 	local radius = opts.Radius or 8
-	-- Cylinder axis is X: point it along the surface normal.
 	local up = math.abs(normal.Y) > 0.95 and Vector3.new(0, 0, 1) or Vector3.new(0, 1, 0)
 	local right = normal.Unit
 	local back = right:Cross(up).Unit
@@ -21462,7 +19252,6 @@ function VFXLib.groundDisc(position, normal, opts)
 	end)
 end
 
--- One-shot particle burst.
 function VFXLib.burst(position, opts)
 	local carrier = VFXLib.anchor(CFrame.new(position), (opts.Lifetime or 0.6) + 0.5)
 	local e = Instance.new("ParticleEmitter")
@@ -21489,7 +19278,6 @@ function VFXLib.burst(position, opts)
 	return carrier
 end
 
--- Short point-light flash.
 function VFXLib.flash(position, color, brightness, range, duration)
 	if not VFXQuality.get().Lights then
 		return
@@ -21508,7 +19296,6 @@ function VFXLib.flash(position, color, brightness, range, duration)
 	end)
 end
 
--- Fading ghost copy of a sphere (afterimage), High quality only.
 function VFXLib.afterimage(cframe, size, color)
 	if not VFXQuality.get().Afterimages or not VFXLib.acquire() then
 		return
@@ -21530,9 +19317,6 @@ function VFXLib.afterimage(cframe, size, color)
 	end)
 end
 
----------------------------------------------------------------------------
--- Sound
----------------------------------------------------------------------------
 function VFXLib.sound(soundId, parentOrPosition, volume, pitch, looped)
 	if not soundId or soundId == "" then
 		return nil
@@ -21558,26 +19342,18 @@ end
 return VFXLib
 end
 
--- ======================================================================
--- MODULE: VFXQuality
--- ======================================================================
 __modules["VFXQuality"] = function()
---[[
-	VFXQuality  (ReplicatedStorage.SpinShared.VFXQuality)
 
-	Per-player visual quality. Purely client-side: it never changes gameplay.
-	Every effect asks VFXQuality.get() before spawning detail.
-]]
 
 local VFXQuality = {}
 
 VFXQuality.Presets = {
 	Low = {
-		Particles = 0.3, -- multiplier on particle counts
-		RingSegments = 12, -- beam segments per energy ring
-		Grooves = false, -- steel ball surface grooves
+		Particles = 0.3, 
+		RingSegments = 12, 
+		Grooves = false, 
 		Afterimages = false,
-		ScreenEffects = false, -- speed lines, FOV punch
+		ScreenEffects = false, 
 		ImpactFrames = false,
 		Lights = false,
 		MaxActiveEffects = 12,
@@ -21637,28 +19413,15 @@ end
 return VFXQuality
 end
 
--- ======================================================================
--- MODULE: WeatherClient
--- ======================================================================
 __modules["WeatherClient"] = function()
---[[
-	WeatherClient  (StarterPlayerScripts.SpinClient.WeatherClient)
 
-	Draws the server's rain (WeatherService sets ReplicatedStorage
-	SpinRaining): falling streaks around your camera, a grey-blue tint and
-	fog, an optional looping rain sound (TuskConfig.Sounds.Rain), and a
-	banner when it starts and stops: a nailed wooden sign in the bounty
-	board's style (UI.UITheme) that pops in and fades out. Everything fades
-	in and out. Blackmore players get a hint on a pinned parchment strip
-	under it: double-jump to walk on the raindrops.
-]]
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Lighting = game:GetService("Lighting")
 
-local Shared = nil -- (bundled: modules are inlined)
+local Shared = nil 
 local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
 local UITheme = __require("UITheme")
 
@@ -21666,18 +19429,18 @@ local WeatherClient = {}
 
 local player = Players.LocalPlayer
 local STREAKS = 160
-local AREA = 70 -- streaks fall within this many studs of the camera
-local FALL = 95 -- studs per second
+local AREA = 70 
+local FALL = 95 
 local RAIN_COLOR = Color3.fromRGB(200, 215, 235)
 
 local folder
 local pool = {}
-local intensity = 0 -- 0 = clear, 1 = full rain
+local intensity = 0 
 local tint, sound
-local clear -- the lighting before the rain (restored after)
+local clear 
 local banner, bannerTitle, bannerSub, bannerHint
 local bannerToken
-local bannerParts = {} -- { Object, Property, Base } faded together
+local bannerParts = {} 
 
 function WeatherClient.isRaining()
 	return ReplicatedStorage:GetAttribute("SpinRaining") == true
@@ -21732,7 +19495,6 @@ local function showBanner(title, sub)
 		else
 			alpha = math.max(0, 1 - (t - 3.6) / 0.6)
 		end
-		-- The whole sign (wood, parchment, text, strokes) fades as one.
 		for _, e in ipairs(bannerParts) do
 			e[1][e[2]] = e[3] + (1 - e[3]) * (1 - alpha)
 		end
@@ -21763,7 +19525,6 @@ end
 
 function WeatherClient.step(dt)
 	local target = WeatherClient.isRaining() and 1 or 0
-	-- Fade over about 3 seconds.
 	if intensity ~= target then
 		if intensity == 0 then
 			clear = { FogEnd = Lighting.FogEnd, FogStart = Lighting.FogStart, FogColor = Lighting.FogColor }
@@ -21789,7 +19550,6 @@ function WeatherClient.step(dt)
 		end
 		return
 	end
-	-- Grey-blue sky and fog.
 	tint.Enabled = true
 	tint.Saturation = -0.3 * intensity
 	tint.Brightness = -0.07 * intensity
@@ -21805,7 +19565,6 @@ function WeatherClient.step(dt)
 		end
 		sound.Volume = 0.5 * intensity
 	end
-	-- The streaks follow the camera; how many show depends on the intensity.
 	local camera = workspace.CurrentCamera
 	if not camera then
 		return
@@ -21820,7 +19579,6 @@ function WeatherClient.step(dt)
 				reset(s, center, false)
 			end
 			local pos = Vector3.new(center.X + s.Offset.X, s.Y, center.Z + s.Offset.Z)
-			-- Keep them around the camera as it moves.
 			if (Vector3.new(pos.X - center.X, 0, pos.Z - center.Z)).Magnitude > AREA then
 				reset(s, center, true)
 			end
@@ -21870,8 +19628,6 @@ function WeatherClient.init()
 		sound.Parent = game:GetService("SoundService")
 	end
 
-	-- Banner at the top of the screen: a nailed wooden sign with the news,
-	-- and (for Blackmore) a pinned parchment hint under it.
 	local new = UITheme.new
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "WeatherBanner"
@@ -21889,7 +19645,6 @@ function WeatherClient.init()
 	local pin = new("Frame", { BackgroundColor3 = UITheme.C.RED, Size = UDim2.fromOffset(10, 10), Position = UDim2.new(0, 8, 0, -3), ZIndex = 3 }, bannerHint)
 	UITheme.corner(pin, 99)
 	bannerSub = UITheme.label(bannerHint, { Name = "Text", Position = UDim2.fromOffset(22, 3), Size = UDim2.new(1, -30, 1, -6), Text = "", Font = UITheme.Font.Body, TextColor3 = UITheme.C.INK, ZIndex = 2 })
-	-- Remember every visible bit's resting transparency, to fade them together.
 	for _, d in ipairs(banner:GetDescendants()) do
 		if d:IsA("TextLabel") then
 			table.insert(bannerParts, { d, "TextTransparency", d.TextTransparency or 0 })
@@ -21911,31 +19666,20 @@ end
 return WeatherClient
 end
 
--- ======================================================================
--- MODULE: WorldClient
--- ======================================================================
 __modules["WorldClient"] = function()
---[[
-	WorldClient  (StarterPlayerScripts.SpinClient.WorldClient)
-	Client side of the SBR map:
-	  * NPC speech bubbles (from NPCService "NPCSay"), shown within 60 studs
-	  * drifting desert dust around the camera when the SBRMap is present
-	    (particle count follows VFXQuality)
-	  * map life (client-only, no server cost): spinning windmills (tag
-	    "SpinWindmill"), circling vultures, rolling tumbleweeds, dust devils
-]]
+
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
-local Shared = nil -- (bundled: modules are inlined)
+local Shared = nil 
 local VFXQuality = __require("VFXQuality")
 local Net = __require("Net")
 local VFXLib = __require("VFXLib")
 
 local WorldClient = {}
-local bubbles = {} -- [npc model] = BillboardGui
+local bubbles = {} 
 
 local function showBubble(npc, text)
 	local head = npc and npc:FindFirstChild("Head")
@@ -21999,7 +19743,7 @@ local function startDust()
 	emitter.Lifetime = NumberRange.new(5, 8)
 	emitter.Speed = NumberRange.new(1, 3)
 	emitter.SpreadAngle = Vector2.new(20, 20)
-	emitter.EmissionDirection = Enum.NormalId.Right -- drift with the wind
+	emitter.EmissionDirection = Enum.NormalId.Right 
 	emitter.Acceleration = Vector3.new(2, 0, 0)
 	emitter.Shape = Enum.ParticleEmitterShape.Box
 	emitter.Parent = carrier
@@ -22017,14 +19761,10 @@ local function startDust()
 	end)
 end
 
----------------------------------------------------------------------------
--- Map life
----------------------------------------------------------------------------
 local function startLife(map)
 	local origin = map:GetAttribute("Origin") or Vector3.new()
 	local quality = VFXQuality.get()
 
-	-- Vultures circling high over the desert.
 	local vultures = {}
 	for i = 1, (quality.Particles >= 0.6 and 5 or 2) do
 		local bird = Instance.new("Model")
@@ -22040,7 +19780,6 @@ local function startLife(map)
 		vultures[i] = { Model = bird, Center = origin + Vector3.new(math.random(-200, 200), 0, math.random(-200, 200)), Radius = math.random(30, 70), Height = math.random(90, 130), Speed = 0.15 + math.random() * 0.1, Phase = math.random() * 6 }
 	end
 
-	-- Tumbleweeds rolling with the wind near the camera.
 	local weeds = {}
 	local function newWeed()
 		local camera = workspace.CurrentCamera
@@ -22054,7 +19793,6 @@ local function startLife(map)
 		weeds[i].Pos = weeds[i].Pos + Vector3.new(math.random(0, 160), 0, 0)
 	end
 
-	-- Dust devils: a swirling smoke column drifting slowly.
 	local devils = {}
 	if quality.Particles >= 0.6 then
 		for i = 1, 2 do
@@ -22081,13 +19819,11 @@ local function startLife(map)
 
 	RunService.RenderStepped:Connect(function(dt)
 		local t = os.clock()
-		-- Windmills
 		for _, hub in ipairs(CollectionService:GetTagged("SpinWindmill")) do
 			if hub:IsA("BasePart") and hub:IsDescendantOf(workspace) then
 				hub.CFrame = hub.CFrame * CFrame.Angles(0, 0, dt * 1.4)
 			end
 		end
-		-- Vultures
 		for _, v in ipairs(vultures) do
 			local a = t * v.Speed + v.Phase
 			local pos = v.Center + Vector3.new(math.cos(a) * v.Radius, v.Height + math.sin(t * 0.7 + v.Phase) * 4, math.sin(a) * v.Radius)
@@ -22105,7 +19841,6 @@ local function startLife(map)
 				end
 			end
 		end
-		-- Tumbleweeds
 		for i, w in ipairs(weeds) do
 			w.Life = w.Life + dt
 			w.Pos = w.Pos + Vector3.new(w.Speed * dt, 0, math.sin(t + i) * dt * 2)
@@ -22119,7 +19854,6 @@ local function startLife(map)
 				weeds[i] = newWeed()
 			end
 		end
-		-- Dust devils
 		for _, d in ipairs(devils) do
 			d.Pos = d.Pos + d.Dir * dt * 4
 			if (d.Pos - origin).Magnitude > 450 then
@@ -22148,20 +19882,14 @@ end
 return WorldClient
 end
 
--- ======================================================================
 -- START
--- ======================================================================
 
--- Only ONE Spin_Client may run (a second copy draws every Stand and effect
--- twice and lags the game).
 if _G.__SpinClientRunning then
 	warn("[Spin] Another Spin_Client is already running (" .. tostring(_G.__SpinClientRunning) .. "). This copy (" .. script:GetFullName() .. ") is NOT starting. Delete the extra copy.")
 	return
 end
 _G.__SpinClientRunning = script:GetFullName()
 
--- Tell the server this Spin_Client is running (if it never hears this, the
--- server puts a "Spin_Client is not running" notice on screen).
 local function __clientCheck(kind, info)
 	task.spawn(function()
 		pcall(function()
@@ -22174,8 +19902,6 @@ local function __clientCheck(kind, info)
 	end)
 end
 __clientCheck("Started", script:GetFullName())
--- Each system starts on its own: if one fails, the rest (HUD, menus, bounty
--- board) still work, and the Output window says what went wrong.
 local __starting, __startFailed = {}, {}
 local function __start(name)
 	__starting[name] = true
@@ -22190,16 +19916,12 @@ local function __start(name)
 		end
 	end)
 end
--- The watchdog: anything that failed or is still stuck after 15 s is named
--- in Output and on screen (so a broken part never just leaves a blank UI).
 task.delay(15, function()
 	local stuck = {}
 	for name in pairs(__starting) do
 		table.insert(stuck, name)
 	end
 	table.sort(stuck)
-	-- Report to the server (printed in Output there): what's stuck or
-	-- failed, and which screens exist in PlayerGui.
 	pcall(function()
 		local pg = game:GetService("Players").LocalPlayer:FindFirstChild("PlayerGui")
 		local screens, hidden = {}, 0
@@ -22255,12 +19977,8 @@ task.delay(15, function()
 	end
 end)
 
--- Character scripts: each character is its own ModuleScript named like
--- "Gyro_Server" / "Gyro_Client". They're found by name anywhere in the usual
--- places (a SpinCharacters folder is tidy but not required), and anything
--- set up wrong is explained in the Output window.
 local __packsLoaded = {}
-local __packProblems = {} -- plain-English setup problems (shown on screen too)
+local __packProblems = {} 
 local function __problem(text)
 	table.insert(__packProblems, text)
 	warn("[Spin] " .. text)
@@ -22270,8 +19988,6 @@ local function __loadPacks(side)
 	local roots = side == "server"
 		and { game:GetService("ServerScriptService"), game:GetService("ServerStorage"), game:GetService("ReplicatedStorage") }
 		or { game:GetService("ReplicatedStorage"), game:GetService("ReplicatedFirst") }
-	-- Only the real character scripts are loaded (e.g. "Gyro_Server"); other
-	-- scripts in the game that happen to end in _Server / _Client are ignored.
 	local allowed = {}
 	for id in pairs(__require("TuskActRegistry").StartAct) do
 		allowed[string.lower(id) .. suffix] = id
@@ -22280,14 +19996,12 @@ local function __loadPacks(side)
 	for _, root in ipairs(roots) do
 		for _, pack in ipairs(root:GetDescendants()) do
 			local name = string.lower(pack.Name):gsub("%.lua$", ""):gsub("%s", "")
-			local builtIn = name == "johnny" .. suffix or name == "map" .. suffix -- (now inside Spin_Server / Spin_Client)
+			local builtIn = name == "johnny" .. suffix or name == "map" .. suffix 
 			if builtIn and pack:IsA("LuaSourceContainer") and not __packsLoaded[name] then
 				__packsLoaded[name] = true
 				print("[Spin] " .. pack:GetFullName() .. " isn't needed any more (it's built into Spin_" .. (side == "server" and "Server" or "Client") .. "). You can delete it.")
 			elseif not allowed[name] and not __packsLoaded[name] and pack:IsA("ModuleScript")
 				and pack.Parent and pack.Parent.Name == "SpinCharacters" and name:match("^%w+" .. suffix .. "$") then
-				-- A character script this copy of the game doesn't know about:
-				-- Spin_Server / Spin_Client is older than the character.
 				__packsLoaded[name] = true
 				__problem(pack.Name .. " is a character this Spin_" .. (side == "server" and "Server" or "Client")
 					.. " doesn't know yet. Replace Spin_" .. (side == "server" and "Server" or "Client") .. " (and TuskConfig) with the newest version.")
@@ -22312,7 +20026,6 @@ local function __loadPacks(side)
 		end
 	end
 	if side == "server" then
-		-- A _Client script the server can see but players can't.
 		for _, where in ipairs({ game:GetService("ServerScriptService"), game:GetService("ServerStorage") }) do
 			for _, pack in ipairs(where:GetDescendants()) do
 				local lname = string.lower(pack.Name):gsub("%.lua$", ""):gsub("%s", "")
@@ -22331,12 +20044,9 @@ local function __loadPacks(side)
 	return found
 end
 
--- No waiting on the folder (it's optional): just make sure the game has loaded.
 if not game:IsLoaded() then
 	game.Loaded:Wait()
 end
--- (Counted by the watchdog too: a character script that hangs or breaks
--- while loading is named on screen instead of leaving a blank UI.)
 __starting["character scripts (_Client)"] = true
 do
 	local ok, err = pcall(__loadPacks, "client")
@@ -22346,10 +20056,6 @@ do
 	end
 end
 __starting["character scripts (_Client)"] = nil
--- Is anything the server plays missing here? (e.g. DIO is installed on the
--- server but Dio_Client isn't in ReplicatedStorage > SpinCharacters, or this
--- Spin_Client is older than the character): then that character would have
--- no Stand, effects or animations. Say so in Output and on screen.
 task.spawn(function()
 	local rs = game:GetService("ReplicatedStorage")
 	local list
@@ -22365,7 +20071,6 @@ task.spawn(function()
 	end
 	local Registry = __require("TuskActRegistry")
 	local problems = {}
-	-- What went wrong loading the scripts, on the server and here.
 	local serverProblems = rs:GetAttribute("SpinServerProblems")
 	if type(serverProblems) == "string" then
 		for line in string.gmatch(serverProblems, "[^\n]+") do
@@ -22384,7 +20089,6 @@ task.spawn(function()
 			table.insert(problems, id .. ": " .. id .. "_Client is missing or didn't load. Put it in ReplicatedStorage > SpinCharacters (as a ModuleScript).")
 		end
 	end
-	-- A character the menu would call NOT INSTALLED: why.
 	for id, act in pairs(Registry.StartAct) do
 		local found = false
 		for listed in string.gmatch(list, "[^,]+") do
@@ -22401,8 +20105,6 @@ task.spawn(function()
 	end
 	if #problems > 0 then
 		local text = #problems <= 2 and table.concat(problems, "  |  ") or (problems[1] .. "  |  (+" .. (#problems - 1) .. " more in the Output window)")
-		-- Our own notice (not StarterGui:SetCore, which errors until Roblox's
-		-- CoreScripts are ready and stops Studio's debugger).
 		local playerGui = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui", 10)
 		if playerGui then
 			local gui = Instance.new("ScreenGui")
