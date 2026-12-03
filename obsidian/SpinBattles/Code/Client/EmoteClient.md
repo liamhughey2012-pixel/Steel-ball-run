@@ -169,7 +169,7 @@ local function startPose(character, id)
 	TuskAnimation.play(character, entry.Seq)
 	local letters, labels = menacing(root, entry.Color or PURPLE)
 	posing[character] = { Entry = entry, Prev = prev, Start = os.clock(), Letters = letters, Labels = labels, Root = root }
-	task.delay(entry.Rise and 3.6 or 0.3, function()
+	task.delay(entry.Rise and 5.0 or 0.3, function()
 		if posing[character] and posing[character].Letters == letters then
 			line(character, entry.Line, entry.Color or PURPLE)
 		end
@@ -186,7 +186,7 @@ local function stepPoses()
 		else
 			-- The letters fade in (after the rise for Kars) and throb.
 			local since = t - p.Start
-			local delay = p.Entry.Rise and 3.4 or 0.2
+			local delay = p.Entry.Rise and 4.8 or 0.2
 			local show = math.clamp((since - delay) / 0.5, 0, 1)
 			for k, l in ipairs(p.Labels) do
 				l.Label.TextTransparency = 1 - show

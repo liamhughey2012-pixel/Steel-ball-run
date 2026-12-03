@@ -7879,7 +7879,7 @@ local function startPose(character, id)
 	TuskAnimation.play(character, entry.Seq)
 	local letters, labels = menacing(root, entry.Color or PURPLE)
 	posing[character] = { Entry = entry, Prev = prev, Start = os.clock(), Letters = letters, Labels = labels, Root = root }
-	task.delay(entry.Rise and 3.6 or 0.3, function()
+	task.delay(entry.Rise and 5.0 or 0.3, function()
 		if posing[character] and posing[character].Letters == letters then
 			line(character, entry.Line, entry.Color or PURPLE)
 		end
@@ -7895,7 +7895,7 @@ local function stepPoses()
 			stopPose(character)
 		else
 			local since = t - p.Start
-			local delay = p.Entry.Rise and 3.4 or 0.2
+			local delay = p.Entry.Rise and 4.8 or 0.2
 			local show = math.clamp((since - delay) / 0.5, 0, 1)
 			for k, l in ipairs(p.Labels) do
 				l.Label.TextTransparency = 1 - show
@@ -13848,8 +13848,9 @@ TuskAnimation.Poses = {
 	PoseGiorno = { Root = { 0, -30, -8, -0.1 }, Waist = { 6, -26, 14 }, Neck = { 8, 30, -10 }, RightArm = { 140, -30, -30 }, RightElbow = { 130, 0, 0 }, LeftArm = { 176, 0, -30 }, LeftElbow = { 60, 0, 0 }, RightHip = { -8, 0, 6 }, RightKnee = { -6, 0, 0 }, LeftHip = { 26, 0, -10 }, LeftKnee = { -40, 0, 0 } },
 	PoseDio = { Root = { 12, 18, 0, -0.25, 0.2 }, Waist = { 30, 10, -8 }, Neck = { 26, -14, 0 }, RightArm = { 158, 10, -24 }, RightElbow = { 132, 0, 0 }, LeftArm = { 34, 0, -70 }, LeftElbow = { 14, 0, 0 }, RightHip = { -20, 0, 14 }, RightKnee = { -20, 0, 0 }, LeftHip = { 22, 0, -16 }, LeftKnee = { -30, 0, 0 } },
 	PosePucci = { Root = { 0, 14, 0, 0 }, Waist = { 10, 6, 0 }, Neck = { 34, 8, 0 }, RightArm = { 178, 0, 6 }, RightElbow = { 0, 0, 0 }, LeftArm = { 60, 0, 48 }, LeftElbow = { 104, 0, 0 }, RightHip = { -2, 0, 6 }, LeftHip = { 10, 0, -4 }, LeftKnee = { -14, 0, 0 } },
-	KarsProne = { Root = { -86, 0, 0, -2.3, 0.3 }, Waist = { -4, 0, 0 }, Neck = { 30, 0, 0 }, RightArm = { 40, 0, 70 }, RightElbow = { 20, 0, 0 }, LeftArm = { 40, 0, -70 }, LeftElbow = { 20, 0, 0 }, RightHip = { 0, 0, 0 }, LeftHip = { 0, 0, 0 } },
-	KarsPushUp = { Root = { -55, 0, 0, -1.7, 0.2 }, Waist = { -10, 0, 0 }, Neck = { 26, 0, 0 }, RightArm = { 70, 0, 18 }, RightElbow = { 30, 0, 0 }, LeftArm = { 70, 0, -18 }, LeftElbow = { 30, 0, 0 }, RightHip = { 70, 0, 0 }, RightKnee = { -100, 0, 0 }, LeftHip = { 40, 0, 0 }, LeftKnee = { -90, 0, 0 } },
+	KarsSupine = { Root = { 88, 0, 0, -2.35, -0.2 }, Waist = { 0, 0, 0 }, Neck = { -8, 0, 0 }, RightArm = { 40, 0, -34 }, RightElbow = { 95, 0, 0 }, LeftArm = { 40, 0, 34 }, LeftElbow = { 95, 0, 0 }, RightHip = { 0, 0, 2 }, LeftHip = { 0, 0, -2 } },
+	KarsSitUp = { Root = { 20, 0, 0, -1.95, -0.3 }, Waist = { -14, 0, 0 }, Neck = { -10, 0, 0 }, RightArm = { -30, 0, 14 }, RightElbow = { 10, 0, 0 }, LeftArm = { -30, 0, -14 }, LeftElbow = { 10, 0, 0 }, RightHip = { 100, 0, 4 }, RightKnee = { -40, 0, 0 }, LeftHip = { 100, 0, -4 }, LeftKnee = { -60, 0, 0 } },
+	KarsTuck = { Root = { -14, 0, 0, -1.7, -0.1 }, Waist = { -20, 0, 0 }, Neck = { 0, 0, 0 }, RightArm = { 50, 0, 16 }, RightElbow = { 40, 0, 0 }, LeftArm = { 50, 0, -16 }, LeftElbow = { 40, 0, 0 }, RightHip = { 120, 0, 8 }, RightKnee = { -130, 0, 0 }, LeftHip = { 110, 0, -8 }, LeftKnee = { -140, 0, 0 } },
 	KarsKneelUp = { Root = { -10, 0, 0, -1.1, 0.1 }, Waist = { -16, 0, 0 }, Neck = { -10, 0, 0 }, RightArm = { 20, 0, 20 }, RightElbow = { 40, 0, 0 }, LeftArm = { 20, 0, -20 }, LeftElbow = { 40, 0, 0 }, RightHip = { 92, 0, 0 }, RightKnee = { -95, 0, 0 }, LeftHip = { -12, 0, 0 }, LeftKnee = { -100, 0, 0 } },
 	KarsStandTall = { Root = { 4, 0, 0, 0.1 }, Waist = { 8, 0, 0 }, Neck = { 6, 0, 0 }, RightArm = { 8, 0, 22 }, RightElbow = { 12, 0, 0 }, LeftArm = { 8, 0, -22 }, LeftElbow = { 12, 0, 0 } },
 	KarsHeadBack = { Root = { 6, 0, 0, 0.15 }, Waist = { 18, 0, 0 }, Neck = { 40, 0, 0 }, RightArm = { 26, 0, 42 }, RightElbow = { 22, 0, 0 }, LeftArm = { 26, 0, -42 }, LeftElbow = { 22, 0, 0 }, RightHip = { -6, 0, 8 }, LeftHip = { -6, 0, -8 } },
@@ -14286,7 +14287,7 @@ TuskAnimation.Actions = {
 	EmoteGiorno = { { 0, "Idle" }, { 0.22, "EmoteWind", "Smooth" }, { 0.3, "EmoteWind", "Linear" }, { 0.82, "PoseGiorno", "Soft" } },
 	EmoteDio = { { 0, "Idle" }, { 0.22, "EmoteWind", "Smooth" }, { 0.3, "EmoteWind", "Linear" }, { 0.90, "PoseDio", "Soft" } },
 	EmotePucci = { { 0, "Idle" }, { 0.22, "EmoteWind", "Smooth" }, { 0.3, "EmoteWind", "Linear" }, { 0.86, "PosePucci", "Soft" } },
-	KarsRise = { { 0, "KarsProne" }, { 0.15, "KarsProne", "Out" }, { 1.0, "KarsProne", "Linear" }, { 1.8, "KarsPushUp", "Sine" }, { 2.7, "KarsKneelUp", "Sine" }, { 3.6, "KarsStandTall", "Sine" }, { 4.4, "KarsHeadBack", "Smooth" }, { 5.1, "PoseKars", "Soft" } },
+	KarsRise = { { 0, "KarsSupine" }, { 0.25, "KarsSupine", "Smooth" }, { 1.1, "KarsSupine", "Linear" }, { 2.0, "KarsSitUp", "Flow" }, { 2.75, "KarsTuck", "Flow" }, { 3.45, "KarsKneelUp", "Flow" }, { 4.2, "KarsStandTall", "Flow" }, { 4.8, "KarsHeadBack", "Flow" }, { 5.5, "PoseKars", "Soft" } },
 	DIOZaWarudo = { { 0, "DIOStance" }, { 0.25, "DIOWorldPose", "Out" }, { 1.1, "DIOWorldPose", "Linear" }, { 1.4, "DIOStance", "Sine" } },
 	JT_M1_1 = { { 0, "JTStance" }, { 0.07, "JabStrike", "Back", 4 }, { 0.15, "JabStrike", "Linear" }, { 0.3, "JTStance", "Sine" } },
 	JT_M1_2 = { { 0, "JTStance" }, { 0.07, "JabStrikeL", "Back", 4 }, { 0.15, "JabStrikeL", "Linear" }, { 0.3, "JTStance", "Sine" } },
@@ -14629,6 +14630,33 @@ local function stopIdle(s)
 	s.Idle = nil
 end
 
+local ZERO = { 0, 0, 0, 0, 0 }
+local function valueAt(key, jointName)
+	return key.Val[jointName] or ZERO
+end
+local function tangent(keys, i, jointName, n)
+	local key, nxt = keys[i], keys[i + 1]
+	if i <= 1 or not nxt or key.Ease ~= "Flow" or nxt.Ease ~= "Flow" then
+		return 0
+	end
+	local prev = keys[i - 1]
+	return ((valueAt(nxt, jointName)[n] or 0) - (valueAt(prev, jointName)[n] or 0)) / math.max(nxt.Time - prev.Time, 1e-3)
+end
+local function flowValue(keys, k, jointName, t)
+	local a, b = keys[k], keys[k + 1]
+	local h = math.max(b.Time - a.Time, 1e-3)
+	local u = math.clamp((t - a.Time) / h, 0, 1)
+	local u2, u3 = u * u, u * u * u
+	local h00, h10, h01, h11 = 2 * u3 - 3 * u2 + 1, u3 - 2 * u2 + u, -2 * u3 + 3 * u2, u3 - u2
+	local va, vb = valueAt(a, jointName), valueAt(b, jointName)
+	local out = {}
+	for n = 1, 5 do
+		local p0, p1 = va[n] or 0, vb[n] or 0
+		out[n] = h00 * p0 + h10 * h * tangent(keys, k, jointName, n) + h01 * p1 + h11 * h * tangent(keys, k + 1, jointName, n)
+	end
+	return out
+end
+
 function TuskAnimation.play(character, name)
 	if not character then
 		return
@@ -14666,7 +14694,11 @@ function TuskAnimation.play(character, name)
 				end
 			end
 		end
-		keys[i] = { Time = frame[1], C0 = c0s, Over = over, Ease = ease, Shake = frame[4] }
+		local vals = {}
+		for jointName in pairs(motors) do
+			vals[jointName] = pose[jointName] or holdPose[jointName] or false
+		end
+		keys[i] = { Time = frame[1], C0 = c0s, Over = over, Ease = ease, Shake = frame[4], Val = vals }
 	end
 	local total = length + TuskAnimation.HoldExtra
 	local job
@@ -14691,7 +14723,9 @@ function TuskAnimation.play(character, name)
 			if motor.Parent then
 				local fromC0, toC0 = current.C0[jointName], nextKey.C0[jointName]
 				local c0
-				if nextKey.Ease == "Soft" and nextKey ~= current then
+				if nextKey.Ease == "Flow" and nextKey ~= current and k > 1 then
+					c0 = poseC0(motor, flowValue(keys, k, jointName, t))
+				elseif nextKey.Ease == "Soft" and nextKey ~= current then
 					local base = fromC0:Lerp(toC0, softMain(local01))
 					local offset = toC0:Inverse() * nextKey.Over[jointName]
 					c0 = base * CFrame.identity:Lerp(offset, softBump(local01) * 0.6)

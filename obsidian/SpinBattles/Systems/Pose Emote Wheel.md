@@ -19,7 +19,7 @@ Client: `UI/EmoteClient`. Server: `EmoteService`. Remote: `Emote`. Poses: `TuskA
 | JOSUKE (PART 4) | leaning back, one hand fixing the pompadour, the other arm swept down and out | WHAT DID YOU SAY ABOUT MY HAIR?! |
 | **JOHNNY** | down on one knee (his legs), right arm aimed straight out like a Nail Shot, the left hand steadying it | I'M STILL AT MINUS... I WANT TO GET BACK TO ZERO! |
 | JOSEPH | leaning in, finger thrust at you, fist on his hip, knees bent | YOUR NEXT LINE IS... |
-| **KARS RISES** | the clip: face down, pushing up, kneeling, standing, head back, then **arms flung wide and up** | I HAVE BECOME THE ULTIMATE LIFE FORM! |
+| **KARS RISES** | the clip: **flat on his back** with his arms crossed (asleep, like in the pillar), sits up, draws his knees in, kneels, stands, head back, then **arms flung wide and up**, all in one flowing motion | I HAVE BECOME THE ULTIMATE LIFE FORM! |
 | GIORNO | twisted, back of the hand at his face, the other arm up over his head, hip out | I, GIORNO GIOVANNA, HAVE A DREAM. |
 | DIO | arched far back, a hand over his face, the other arm thrown down and out | IT WAS ME, DIO! |
 | PUCCI | one arm straight up to heaven, a hand on his chest, head raised | COUNT THE PRIME NUMBERS... 2, 3, 5, 7, 11, 13... |
@@ -41,7 +41,8 @@ Johnny replaced Josuke (Part 8) on 2026-12-03 (the user asked for a Johnny pose)
 - The blend into the held pose no longer fights the emote clip frame by frame (that caused jitter at the start).
 - The breathing on a held pose fades in over 0.8 s instead of popping on.
 - Ending a pose (moving, jumping, a move) cuts the clip short, even Kars mid-rise, and glides out over 0.35 s.
-- All blends now use smootherstep (no sudden start or stop). The colours in the renders below are only for reading them: red is the right arm, blue the left.
+- All blends now use smootherstep (no sudden start or stop).
+- **Kars rise (v2):** he now starts on his back, not face down. The rise is about 5.5 s and uses the new **"Flow"** ease: one unbroken curve (Hermite spline on the pose values) through sit-up, tuck, kneel, stand and head back, so he never stops at each step. The letters come in at 4.8 s and his line at 5.0 s. The colours in the renders below are only for reading them: red is the right arm, blue the left.
 
 ![[emote_poses_1.png]]
 ![[emote_poses_2.png]]
