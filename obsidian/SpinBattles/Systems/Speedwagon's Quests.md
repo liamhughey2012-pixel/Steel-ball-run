@@ -6,7 +6,7 @@ updated: 2026-12-03
 # Speedwagon's Quests
 Server: `QuestService`. Client: `UI/QuestUI`. Remote: `Quest`. Numbers and lines: `TuskConfig.Quests`. (From the idea [[Quests from the NPCs]].)
 
-**Robert E. O. Speedwagon** stands by the bounty board. Nobody can hurt him. He's stood **on the ground**: the server raycasts down from his spot (ignoring him and the board) and puts the bottom of his boots on the floor. Before 2026-12-03 he was placed from the board's pivot plus 3 studs, so he floated.
+**Robert E. O. Speedwagon** stands by the bounty board. Nobody can hurt him. He's stood **on the ground**: the server raycasts down from his spot (ignoring him and the board) and puts the bottom of his boots on the floor. Before 2026-12-03 he was placed from the board's pivot plus 3 studs, so he floated. **When you talk to him he turns to face you** (a smooth 0.3 s turn, on the spot). After 10 s (`TuskConfig.Quests.FaceBackAfter`) with no one else talking to him, he turns back to his spot by the board.
 - **His look (Part 1):** a bowler hat with a blade in its brim, the scar across his face, an open brown vest over a striped shirt, a white scarf and boots.
 - **The marker over his head** is per player: a gold **!** when he has a quest for you, a green **?** when you can hand one in, and nothing while you're on one or once you've done them all.
 

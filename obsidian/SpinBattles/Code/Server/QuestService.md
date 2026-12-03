@@ -262,6 +262,38 @@ local function standSpot()
 	return CFrame.new(cfg.FallbackPosition or Vector3.new(12, 3, 12))
 end
 
+-- Turn him on the spot (yaw only) to look at a point, smoothly. Each new turn
+-- cancels the one before. He's anchored, so this moves the whole model.
+local turnToken = 0
+local function turnTo(model, cf, seconds)
+	turnToken = turnToken + 1
+	local token = turnToken
+	local from = model:GetPivot()
+	task.spawn(function()
+		local t0 = os.clock()
+		while token == turnToken and model.Parent do
+			local a = math.clamp((os.clock() - t0) / seconds, 0, 1)
+			local e = a * a * (3 - 2 * a)
+			model:PivotTo(from:Lerp(cf, e))
+			if a >= 1 then
+				break
+			end
+			task.wait()
+		end
+	end)
+	return token
+end
+
+local function faceTowards(model, position)
+	local from = model:GetPivot()
+	local flat = Vector3.new(position.X, from.Position.Y, position.Z)
+	if (flat - from.Position).Magnitude < 0.1 then
+		return nil
+	end
+	return turnTo(model, CFrame.lookAt(from.Position, flat), 0.3)
+end
+QuestService.faceTowards = faceTowards
+
 local function spawnSpeedwagon()
 	if npc and npc.Parent then
 		return npc
@@ -294,6 +326,7 @@ local function spawnSpeedwagon()
 		root.Anchored = true
 	end
 	dress(model)
+	local home -- (his resting pivot, set once he's on the ground)
 	-- Stand him on the actual ground (the board's pivot can be up in the air):
 	-- find the floor under the spot and put the bottom of his boots on it.
 	local params = RaycastParams.new()
@@ -305,6 +338,7 @@ local function spawnSpeedwagon()
 		local bottom = box.Position.Y - size.Y / 2
 		model:PivotTo(model:GetPivot() + Vector3.new(0, hit.Position.Y - bottom, 0))
 	end
+	home = model:GetPivot()
 	-- A quest marker over his head (a gold "!", or "?" when you've done it).
 	local head = model:FindFirstChild("Head")
 	if head then
@@ -335,6 +369,20 @@ local function spawnSpeedwagon()
 		prompt.RequiresLineOfSight = false
 		prompt.Parent = root or head
 		prompt.Triggered:Connect(function(player)
+			-- Turn to look at whoever's talking to him, then back to his
+			-- spot by the board after a while if nobody else does.
+			local char = player.Character
+			local theirs = char and char:FindFirstChild("HumanoidRootPart")
+			if theirs then
+				local token = faceTowards(model, theirs.Position)
+				if token then
+					task.delay(cfg.FaceBackAfter or 10, function()
+						if token == turnToken and model.Parent then
+							turnTo(model, home, 0.6)
+						end
+					end)
+				end
+			end
 			sync(player, "Open")
 		end)
 	end
