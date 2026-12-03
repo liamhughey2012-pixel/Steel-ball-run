@@ -288,11 +288,23 @@ local function spawnSpeedwagon()
 	model:SetAttribute("NoBounty", true)
 	model:SetAttribute("QuestGiver", "Speedwagon")
 	local root = model:FindFirstChild("HumanoidRootPart")
-	model:PivotTo(standSpot() + Vector3.new(0, 3, 0))
+	local spot = standSpot()
+	model:PivotTo(spot + Vector3.new(0, 3, 0))
 	if root then
 		root.Anchored = true
 	end
 	dress(model)
+	-- Stand him on the actual ground (the board's pivot can be up in the air):
+	-- find the floor under the spot and put the bottom of his boots on it.
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { model, workspace:FindFirstChild("BountyBoard", true) }
+	local hit = workspace:Raycast(spot.Position + Vector3.new(0, 8, 0), Vector3.new(0, -80, 0), params)
+	if hit then
+		local box, size = model:GetBoundingBox()
+		local bottom = box.Position.Y - size.Y / 2
+		model:PivotTo(model:GetPivot() + Vector3.new(0, hit.Position.Y - bottom, 0))
+	end
 	-- A quest marker over his head (a gold "!", or "?" when you've done it).
 	local head = model:FindFirstChild("Head")
 	if head then

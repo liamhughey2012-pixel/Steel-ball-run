@@ -1,19 +1,19 @@
 ---
 tags: [system, server, client, quests, npc]
 status: built
-updated: 2026-11-29
+updated: 2026-12-03
 ---
 # Speedwagon's Quests
 Server: `QuestService`. Client: `UI/QuestUI`. Remote: `Quest`. Numbers and lines: `TuskConfig.Quests`. (From the idea [[Quests from the NPCs]].)
 
-**Robert E. O. Speedwagon** stands by the bounty board. Nobody can hurt him.
+**Robert E. O. Speedwagon** stands by the bounty board. Nobody can hurt him. He's stood **on the ground**: the server raycasts down from his spot (ignoring him and the board) and puts the bottom of his boots on the floor. Before 2026-12-03 he was placed from the board's pivot plus 3 studs, so he floated.
 - **His look (Part 1):** a bowler hat with a blade in its brim, the scar across his face, an open brown vest over a striped shirt, a white scarf and boots.
 - **The marker over his head** is per player: a gold **!** when he has a quest for you, a green **?** when you can hand one in, and nothing while you're on one or once you've done them all.
 
 **Talking to him (E)** opens his dialogue panel.
 - **The panel:** his name plate, what he says (typed out), and the quest's name, goal, reward and number (QUEST 2 OF 7).
 - **The buttons:** **ACCEPT**, **TURN IN** or **GOODBYE**. Walking away closes it.
-- **The tracker:** on the left of the screen while you're on a quest, it shows the goal, a progress bar and the reward, then "DONE! RETURN TO SPEEDWAGON". Hand it in within 18 studs of him.
+- **The tracker:** top left, **just under the character card and its CHARACTERS tab** (at 12, 146; it used to be centred on the left side and rode up over the card on short screens). It hides while the character list is open. While you're on a quest, it shows the goal, a progress bar and the reward, then "DONE! RETURN TO SPEEDWAGON". Hand it in within 18 studs of him.
 
 ## The quests (in order)
 | # | Quest | Goal | Reward |

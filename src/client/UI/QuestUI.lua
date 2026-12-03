@@ -176,7 +176,8 @@ local function build()
 		typing = nil
 	end)
 	-- The tracker.
-	tracker = new("Frame", { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 12, 0.5, -150), Size = UDim2.fromOffset(250, 78), BackgroundColor3 = C.WOOD_DARK, BackgroundTransparency = 0.15, Visible = false, ZIndex = 40 }, gui)
+	-- (top left, just under the character card and its CHARACTERS tab, so it never covers them)
+	tracker = new("Frame", { AnchorPoint = Vector2.new(0, 0), Position = UDim2.fromOffset(12, 146), Size = UDim2.fromOffset(250, 78), BackgroundColor3 = C.WOOD_DARK, BackgroundTransparency = 0.15, Visible = false, ZIndex = 40 }, gui)
 	UITheme.corner(tracker, 8)
 	UITheme.stroke(tracker, GOLD, 2)
 	UITheme.label(tracker, { Position = UDim2.fromOffset(10, 4), Size = UDim2.new(1, -20, 0, 14), Text = "SPEEDWAGON'S QUEST", Font = F.Body, TextColor3 = C.PAPER, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 41 })
