@@ -28,17 +28,16 @@ Johnny replaced Josuke (Part 8) on 2026-12-03 (the user asked for a Johnny pose)
 
 ![[emote_kars_rise.png]]
 
-**The Ultimate Life Form aura** (2026-12-03, from the user's clip of the anime reveal). It starts at 4.75 s, as Kars throws his head back. Code: `ultimateLife()` in `UI/EmoteClient`, switched on by `Aura = "UltimateLife"` on the Kars entry in `TuskConfig.Emotes`.
-- **A blinding sun** made of 5 glowing layers, from a white-hot core out to an orange haze, with a warm PointLight. It grows in over 0.7 s and throbs. Each viewer's client places it on **the far side of Kars from that viewer's camera** and follows the camera round, so it always backlights him.
-- **16 rainbow light rays** turn slowly round the sun. Their colours cycle and their lengths pulse.
-- **22 crystal spikes** (a glass shell with a glowing core, in icy cyan, lilac, mint and pink) burst out of the ground in the foreground. They come in from the edges, with a gap in the middle so you can still see him.
-- **A rainbow outline** (Highlight) on Kars, with a faint green fill.
-- **A bright warm flash** on the screen for anyone watching from within 140 studs.
-- His ゴ letters and his line are green now, like the kana in the clip.
-- Ending the pose fades it all out over 0.45 s; the crystals sink back into the ground.
-- His end pose changed from arms up to **arms spread down and out, chest up and head raised**, as in the clip.
-
-![[emote_kars_aura.png]]
+**The Ultimate Life Form glow** (2026-12-03, from the user's clip of the anime reveal; the user then asked for **the body to glow instead** of a sun, rays and crystals in the scene). It starts at 4.75 s, as Kars throws his head back. Code: `ultimateLife()` in `UI/EmoteClient`, switched on by `Aura = "UltimateLife"` on the Kars entry in `TuskConfig.Emotes`.
+- **His body glows:** a Highlight fills him with white-gold light that pulses toward green, with a **rainbow outline** that keeps cycling through the colours.
+- **A warm light on his torso** (a PointLight, range 18) that throbs with the glow.
+- **Rainbow sparkles** drift up off his body (a ParticleEmitter using the built-in sparkle texture).
+- **14 short rainbow rays** fan out from just behind his body and turn slowly. Each viewer's client places them on the far side of him from that viewer's camera, so he always looks lit from behind.
+- **A soft warm flash** on the screen for anyone watching from within 100 studs.
+- His ゴ letters and his line are green, like the kana in the clip.
+- Ending the pose fades it all out over 0.45 s.
+- His end pose is **arms spread down and out, chest up and head raised**, as in the clip.
+- (The first version had a giant sun, big rays and crystal spikes in the scene. It was replaced the same day.)
 
 **How it plays:**
 - The server checks you're alive and not posing more than once a second, then tells **every** client.
