@@ -7795,7 +7795,10 @@ local function stopPose(character)
 		return
 	end
 	posing[character] = nil
-	pcall(TuskAnimation.stopHold, character, p.Entry.Pose)
+	if TuskAnimation.cancel then
+		pcall(TuskAnimation.cancel, character, p.Entry.Seq, 0.35)
+	end
+	pcall(TuskAnimation.stopHold, character, p.Entry.Pose, 0.35)
 	if p.Prev and p.Prev ~= p.Entry.Pose then
 		pcall(TuskAnimation.hold, character, p.Prev)
 	end
@@ -14276,14 +14279,14 @@ TuskAnimation.Actions = {
 	DIODrain = { { 0, "DIOStance" }, { 0.15, "DIODrainPose", "Back", 3 }, { 1.5, "DIODrainPose", "Linear" }, { 1.8, "DIOStance", "Sine" } },
 	DIOEyes = { { 0, "DIOStance" }, { 0.2, "DIOEyesPose", "Out" }, { 0.6, "DIOEyesPose", "Linear", 2 }, { 0.85, "DIOStance", "Sine" } },
 	DIOThrow = { { 0, "DIOStance" }, { 0.1, "DIOThrowPose", "Back", 3 }, { 0.4, "DIOThrowPose", "Linear" }, { 0.6, "DIOStance", "Sine" } },
-	EmoteJotaro = { { 0, "Idle" }, { 0.16, "EmoteWind", "Sine" }, { 0.24, "EmoteWind", "Linear" }, { 0.42, "PoseJotaro", "Back" } },
-	EmoteJosuke4 = { { 0, "Idle" }, { 0.16, "EmoteWind", "Sine" }, { 0.24, "EmoteWind", "Linear" }, { 0.45, "PoseJosuke4", "Back" } },
-	EmoteJohnny = { { 0, "Idle" }, { 0.16, "EmoteWind", "Sine" }, { 0.24, "EmoteWind", "Linear" }, { 0.55, "PoseJohnny", "Back" } },
-	EmoteJoseph = { { 0, "Idle" }, { 0.16, "EmoteWind", "Sine" }, { 0.24, "EmoteWind", "Linear" }, { 0.42, "PoseJoseph", "Back" } },
-	EmoteGiorno = { { 0, "Idle" }, { 0.16, "EmoteWind", "Sine" }, { 0.24, "EmoteWind", "Linear" }, { 0.45, "PoseGiorno", "Back" } },
-	EmoteDio = { { 0, "Idle" }, { 0.16, "EmoteWind", "Sine" }, { 0.24, "EmoteWind", "Linear" }, { 0.55, "PoseDio", "Back" } },
-	EmotePucci = { { 0, "Idle" }, { 0.16, "EmoteWind", "Sine" }, { 0.24, "EmoteWind", "Linear" }, { 0.50, "PosePucci", "Back" } },
-	KarsRise = { { 0, "KarsProne" }, { 0.15, "KarsProne", "Out" }, { 1.0, "KarsProne", "Linear" }, { 1.8, "KarsPushUp", "Sine" }, { 2.7, "KarsKneelUp", "Sine" }, { 3.6, "KarsStandTall", "Sine" }, { 4.4, "KarsHeadBack", "Out" }, { 4.9, "PoseKars", "Back" } },
+	EmoteJotaro = { { 0, "Idle" }, { 0.22, "EmoteWind", "Smooth" }, { 0.3, "EmoteWind", "Linear" }, { 0.78, "PoseJotaro", "Soft" } },
+	EmoteJosuke4 = { { 0, "Idle" }, { 0.22, "EmoteWind", "Smooth" }, { 0.3, "EmoteWind", "Linear" }, { 0.80, "PoseJosuke4", "Soft" } },
+	EmoteJohnny = { { 0, "Idle" }, { 0.22, "EmoteWind", "Smooth" }, { 0.3, "EmoteWind", "Linear" }, { 0.90, "PoseJohnny", "Soft" } },
+	EmoteJoseph = { { 0, "Idle" }, { 0.22, "EmoteWind", "Smooth" }, { 0.3, "EmoteWind", "Linear" }, { 0.78, "PoseJoseph", "Soft" } },
+	EmoteGiorno = { { 0, "Idle" }, { 0.22, "EmoteWind", "Smooth" }, { 0.3, "EmoteWind", "Linear" }, { 0.82, "PoseGiorno", "Soft" } },
+	EmoteDio = { { 0, "Idle" }, { 0.22, "EmoteWind", "Smooth" }, { 0.3, "EmoteWind", "Linear" }, { 0.90, "PoseDio", "Soft" } },
+	EmotePucci = { { 0, "Idle" }, { 0.22, "EmoteWind", "Smooth" }, { 0.3, "EmoteWind", "Linear" }, { 0.86, "PosePucci", "Soft" } },
+	KarsRise = { { 0, "KarsProne" }, { 0.15, "KarsProne", "Out" }, { 1.0, "KarsProne", "Linear" }, { 1.8, "KarsPushUp", "Sine" }, { 2.7, "KarsKneelUp", "Sine" }, { 3.6, "KarsStandTall", "Sine" }, { 4.4, "KarsHeadBack", "Smooth" }, { 5.1, "PoseKars", "Soft" } },
 	DIOZaWarudo = { { 0, "DIOStance" }, { 0.25, "DIOWorldPose", "Out" }, { 1.1, "DIOWorldPose", "Linear" }, { 1.4, "DIOStance", "Sine" } },
 	JT_M1_1 = { { 0, "JTStance" }, { 0.07, "JabStrike", "Back", 4 }, { 0.15, "JabStrike", "Linear" }, { 0.3, "JTStance", "Sine" } },
 	JT_M1_2 = { { 0, "JTStance" }, { 0.07, "JabStrikeL", "Back", 4 }, { 0.15, "JabStrikeL", "Linear" }, { 0.3, "JTStance", "Sine" } },
@@ -14452,7 +14455,17 @@ local EASES = {
 	Sine = function(a)
 		return 0.5 - 0.5 * math.cos(a * math.pi)
 	end,
+	Smooth = function(a)
+		return a * a * a * (a * (a * 6 - 15) + 10)
+	end,
 }
+local function softMain(a)
+	return 1 - (1 - a) ^ 4
+end
+local function softBump(a)
+	local b = math.sin(math.pi * math.clamp((a - 0.15) / 0.85, 0, 1))
+	return b * b
+end
 
 local function rigOf(character)
 	if character:FindFirstChild("UpperTorso") then
@@ -14571,7 +14584,7 @@ local function blendTo(character, pose, duration)
 	s.SettleUntil = os.clock() + duration
 	VFXLib.cancel(s.Blend)
 	s.Blend = VFXLib.animate(duration, function(a)
-		local e = EASES.Sine(a)
+		local e = EASES.Smooth(a)
 		for name, motor in pairs(motors) do
 			if motor.Parent then
 				JointCache.write(motor, from[name]:Lerp(to[name], e))
@@ -14587,15 +14600,18 @@ local function startIdle(character, s)
 	local seed = math.random() * 10
 	s.Idle = VFXLib.animate(1e6, function()
 		if s.Action or not s.Hold or os.clock() < s.SettleUntil or s.Sprinting then
+			s.IdleSince = nil
 			return
 		end
+		s.IdleSince = s.IdleSince or os.clock()
+		local amp = EASES.Smooth(math.clamp((os.clock() - s.IdleSince) / 0.8, 0, 1))
 		local pose = resolvePose(s.Hold)
 		local t = os.clock() + seed
-		local breath = math.sin(t * 2.2)
-		local sway = math.sin(t * 1.1)
+		local breath = math.sin(t * 2.2) * amp
+		local sway = math.sin(t * 1.1) * amp
 		local extra = {
 			Waist = CFrame.Angles(math.rad(breath * 1.6), math.rad(sway * 1.2), 0),
-			Neck = CFrame.Angles(math.rad(-breath * 1.2), math.rad(math.sin(t * 0.7) * 3), 0),
+			Neck = CFrame.Angles(math.rad(-breath * 1.2), math.rad(math.sin(t * 0.7) * 3 * amp), 0),
 			RightArm = CFrame.Angles(math.rad(breath * 2.2), 0, math.rad(sway * 1.5)),
 			LeftArm = CFrame.Angles(math.rad(breath * 2.2), 0, math.rad(-sway * 1.5)),
 		}
@@ -14626,6 +14642,8 @@ function TuskAnimation.play(character, name)
 	end
 	local s = getState(character)
 	VFXLib.cancel(s.Action)
+	VFXLib.cancel(s.Blend)
+	s.Blend = nil
 	local motors = motorsOf(character)
 	local holdPose = resolvePose(s.Hold)
 	local length = frames[#frames][1]
@@ -14634,7 +14652,7 @@ function TuskAnimation.play(character, name)
 		local pose = resolvePose(frame[2])
 		local ease = frame[3] or "Out"
 		local c0s, over = {}, nil
-		if ease == "Back" then
+		if ease == "Back" or ease == "Soft" then
 			over = {}
 		end
 		for jointName, motor in pairs(motors) do
@@ -14673,7 +14691,11 @@ function TuskAnimation.play(character, name)
 			if motor.Parent then
 				local fromC0, toC0 = current.C0[jointName], nextKey.C0[jointName]
 				local c0
-				if nextKey.Over and nextKey ~= current then
+				if nextKey.Ease == "Soft" and nextKey ~= current then
+					local base = fromC0:Lerp(toC0, softMain(local01))
+					local offset = toC0:Inverse() * nextKey.Over[jointName]
+					c0 = base * CFrame.identity:Lerp(offset, softBump(local01) * 0.6)
+				elseif nextKey.Over and nextKey ~= current then
 					if local01 < 0.6 then
 						c0 = fromC0:Lerp(nextKey.Over[jointName], EASES.Snap(local01 / 0.6))
 					else
@@ -14697,6 +14719,21 @@ function TuskAnimation.play(character, name)
 		end
 	end)
 	s.Action = job
+	s.ActionName = name
+end
+
+function TuskAnimation.cancel(character, name, duration)
+	if not character then
+		return
+	end
+	local s = getState(character)
+	if not s.Action or (name and s.ActionName ~= name) then
+		return
+	end
+	VFXLib.cancel(s.Action)
+	s.Action = nil
+	s.ActionName = nil
+	blendTo(character, resolvePose(s.Hold), duration or TuskAnimation.SettleTime)
 end
 
 function TuskAnimation.poseClone(clone, source, poseName)
@@ -14882,7 +14919,7 @@ function TuskAnimation.currentHold(character)
 	return character and getState(character).Hold
 end
 
-function TuskAnimation.stopHold(character, poseName)
+function TuskAnimation.stopHold(character, poseName, duration)
 	if not character then
 		return
 	end
@@ -14897,7 +14934,7 @@ function TuskAnimation.stopHold(character, poseName)
 	s.Hold = nil
 	stopIdle(s)
 	if not s.Action then
-		blendTo(character, {}, TuskAnimation.SettleTime)
+		blendTo(character, {}, duration or TuskAnimation.SettleTime)
 	end
 end
 

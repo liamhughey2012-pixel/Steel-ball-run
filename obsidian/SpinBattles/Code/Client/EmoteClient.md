@@ -84,7 +84,11 @@ local function stopPose(character)
 		return
 	end
 	posing[character] = nil
-	pcall(TuskAnimation.stopHold, character, p.Entry.Pose)
+	-- Cut the pose's own clip short (e.g. Kars still rising) and glide out.
+	if TuskAnimation.cancel then
+		pcall(TuskAnimation.cancel, character, p.Entry.Seq, 0.35)
+	end
+	pcall(TuskAnimation.stopHold, character, p.Entry.Pose, 0.35)
 	if p.Prev and p.Prev ~= p.Entry.Pose then
 		pcall(TuskAnimation.hold, character, p.Prev)
 	end

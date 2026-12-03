@@ -36,7 +36,12 @@ Johnny replaced Josuke (Part 8) on 2026-12-03 (the user asked for a Johnny pose)
 
 **The poses, reworked again (v3, 2026-12-03):** every pose was redone with the preview renders, with stronger silhouettes: one clear line per arm, a real stance, and the body turned three-quarters. Kars got his own end pose (`PoseKars`) after the rise.
 
-Every emote now winds up first, with a quick crouch and the arms drawn in, then snaps into the pose with an overshoot. The colours in the renders below are only for reading them: red is the right arm, blue the left.
+**Smoother animation (2026-12-03):**
+- Every emote winds up with a slower crouch (Smooth ease), then **glides** into the pose (about 0.5 s) with a gentle drift past it that eases back. This is the new "Soft" ease: the overshoot fades in and out with the motion, so there is no snap or stop-start.
+- The blend into the held pose no longer fights the emote clip frame by frame (that caused jitter at the start).
+- The breathing on a held pose fades in over 0.8 s instead of popping on.
+- Ending a pose (moving, jumping, a move) cuts the clip short, even Kars mid-rise, and glides out over 0.35 s.
+- All blends now use smootherstep (no sudden start or stop). The colours in the renders below are only for reading them: red is the right arm, blue the left.
 
 ![[emote_poses_1.png]]
 ![[emote_poses_2.png]]
