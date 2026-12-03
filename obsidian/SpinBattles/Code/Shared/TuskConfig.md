@@ -2917,7 +2917,7 @@ TuskConfig.Emotes = {
 		{ Id = "Josuke4", Name = "JOSUKE (PART 4)", Line = "WHAT DID YOU SAY ABOUT MY HAIR?!", Seq = "EmoteJosuke4", Pose = "PoseJosuke4", Color = Color3.fromRGB(150, 110, 220) },
 		{ Id = "Johnny", Name = "JOHNNY", Line = "I'M STILL AT MINUS... I WANT TO GET BACK TO ZERO!", Seq = "EmoteJohnny", Pose = "PoseJohnny", Color = Color3.fromRGB(236, 120, 190) },
 		{ Id = "Joseph", Name = "JOSEPH", Line = "YOUR NEXT LINE IS...", Seq = "EmoteJoseph", Pose = "PoseJoseph", Color = Color3.fromRGB(160, 90, 200) },
-		{ Id = "Kars", Name = "KARS RISES", Line = "I HAVE BECOME THE ULTIMATE LIFE FORM!", Seq = "KarsRise", Pose = "PoseKars", Color = Color3.fromRGB(230, 50, 60), Rise = true },
+		{ Id = "Kars", Name = "KARS RISES", Line = "I HAVE BECOME THE ULTIMATE LIFE FORM!", Seq = "KarsRise", Pose = "PoseKars", Color = Color3.fromRGB(110, 240, 130), Rise = true, Aura = "UltimateLife" },
 		{ Id = "Giorno", Name = "GIORNO", Line = "I, GIORNO GIOVANNA, HAVE A DREAM.", Seq = "EmoteGiorno", Pose = "PoseGiorno", Color = Color3.fromRGB(240, 200, 80) },
 		{ Id = "Dio", Name = "DIO", Line = "IT WAS ME, DIO!", Seq = "EmoteDio", Pose = "PoseDio", Color = Color3.fromRGB(255, 210, 70) },
 		{ Id = "Pucci", Name = "PUCCI", Line = "COUNT THE PRIME NUMBERS... 2, 3, 5, 7, 11, 13...", Seq = "EmotePucci", Pose = "PosePucci", Color = Color3.fromRGB(176, 172, 200) },

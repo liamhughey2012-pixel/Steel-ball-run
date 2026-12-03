@@ -368,7 +368,7 @@ TuskConfig.Emotes = {
 		{ Id = "Josuke4", Name = "JOSUKE (PART 4)", Line = "WHAT DID YOU SAY ABOUT MY HAIR?!", Seq = "EmoteJosuke4", Pose = "PoseJosuke4", Color = Color3.fromRGB(150, 110, 220) },
 		{ Id = "Johnny", Name = "JOHNNY", Line = "I'M STILL AT MINUS... I WANT TO GET BACK TO ZERO!", Seq = "EmoteJohnny", Pose = "PoseJohnny", Color = Color3.fromRGB(236, 120, 190) },
 		{ Id = "Joseph", Name = "JOSEPH", Line = "YOUR NEXT LINE IS...", Seq = "EmoteJoseph", Pose = "PoseJoseph", Color = Color3.fromRGB(160, 90, 200) },
-		{ Id = "Kars", Name = "KARS RISES", Line = "I HAVE BECOME THE ULTIMATE LIFE FORM!", Seq = "KarsRise", Pose = "PoseKars", Color = Color3.fromRGB(230, 50, 60), Rise = true },
+		{ Id = "Kars", Name = "KARS RISES", Line = "I HAVE BECOME THE ULTIMATE LIFE FORM!", Seq = "KarsRise", Pose = "PoseKars", Color = Color3.fromRGB(110, 240, 130), Rise = true, Aura = "UltimateLife" },
 		{ Id = "Giorno", Name = "GIORNO", Line = "I, GIORNO GIOVANNA, HAVE A DREAM.", Seq = "EmoteGiorno", Pose = "PoseGiorno", Color = Color3.fromRGB(240, 200, 80) },
 		{ Id = "Dio", Name = "DIO", Line = "IT WAS ME, DIO!", Seq = "EmoteDio", Pose = "PoseDio", Color = Color3.fromRGB(255, 210, 70) },
 		{ Id = "Pucci", Name = "PUCCI", Line = "COUNT THE PRIME NUMBERS... 2, 3, 5, 7, 11, 13...", Seq = "EmotePucci", Pose = "PosePucci", Color = Color3.fromRGB(176, 172, 200) },
@@ -7758,6 +7758,7 @@ __modules["EmoteClient"] = function()
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
+local Lighting = game:GetService("Lighting")
 
 local Shared = nil 
 local TuskConfig = __withTuskDefaults(require(game:GetService("ReplicatedStorage"):WaitForChild("TuskConfig")))
@@ -7795,6 +7796,9 @@ local function stopPose(character)
 		return
 	end
 	posing[character] = nil
+	if p.Aura then
+		pcall(p.Aura)
+	end
 	if TuskAnimation.cancel then
 		pcall(TuskAnimation.cancel, character, p.Entry.Seq, 0.35)
 	end
@@ -7867,6 +7871,168 @@ local function line(character, text, color)
 	end)
 end
 
+local function part(props)
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	for k, v in pairs(props) do
+		p[k] = v
+	end
+	p.Parent = VFXLib.Folder
+	return p
+end
+
+local function ultimateLife(character, root)
+	local parts, alive = {}, true
+	local function add(p)
+		table.insert(parts, p)
+		return p
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { character, VFXLib.Folder }
+	local hit = workspace:Raycast(root.Position, Vector3.new(0, -12, 0), params)
+	local groundY = hit and hit.Position.Y or (root.Position.Y - 3)
+	local cam = workspace.CurrentCamera
+	local function toward()
+		local d = cam and (root.Position - cam.CFrame.Position) or root.CFrame.LookVector
+		d = Vector3.new(d.X, 0, d.Z)
+		if d.Magnitude < 0.01 then
+			d = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
+		end
+		return d.Magnitude > 0.01 and d.Unit or Vector3.new(0, 0, -1)
+	end
+	local feet = Vector3.new(root.Position.X, groundY, root.Position.Z)
+	local base = CFrame.lookAt(feet, feet - toward())
+	local function sunFrame()
+		return CFrame.lookAt(feet, feet - toward()) * CFrame.new(2, 8.5, 11)
+	end
+
+	local sunAt = sunFrame()
+	local layers = {
+		{ 5, Color3.fromRGB(255, 255, 250), 0 },
+		{ 9, Color3.fromRGB(255, 250, 215), 0.35 },
+		{ 15, Color3.fromRGB(255, 226, 140), 0.6 },
+		{ 20, Color3.fromRGB(255, 190, 110), 0.8 },
+		{ 28, Color3.fromRGB(255, 150, 120), 0.9 },
+	}
+	local suns = {}
+	for _, l in ipairs(layers) do
+		local b = add(part({ Shape = Enum.PartType.Ball, Size = Vector3.one * 0.1, Material = Enum.Material.Neon, Color = l[2], Transparency = 1, CFrame = sunAt }))
+		table.insert(suns, { Part = b, Size = l[1], T = l[3] })
+	end
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(255, 236, 190)
+	light.Range = 40
+	light.Brightness = 0
+	light.Shadows = false
+	light.Parent = suns[1].Part
+
+	local rays = {}
+	for i = 1, 16 do
+		local len = 18 + (i % 3) * 7
+		local r = add(part({ Size = Vector3.new(0.5 + (i % 2) * 0.5, len, 0.1), Material = Enum.Material.Neon, Color = Color3.fromHSV((i / 16) % 1, 0.55, 1), Transparency = 1, CFrame = sunAt }))
+		table.insert(rays, { Part = r, Angle = (i / 16) * math.pi * 2, Len = len, Hue = i / 16 })
+	end
+
+	local crystals = {}
+	local rng = Random.new()
+	for i = 1, 22 do
+		local side = (i / 22) * 2 - 1
+		local ang = (side < 0 and -1 or 1) * (0.5 + math.abs(side) * 1.3)
+		local dist = rng:NextNumber(6, 11)
+		local h = rng:NextNumber(1.8, 4.8)
+		local w = rng:NextNumber(0.7, 1.4)
+		local tint = ({ Color3.fromRGB(200, 245, 255), Color3.fromRGB(235, 210, 255), Color3.fromRGB(190, 255, 230), Color3.fromRGB(255, 230, 245) })[i % 4 + 1]
+		local at = base * CFrame.new(math.sin(ang) * dist, 0, -math.cos(ang) * dist)
+		local tilt = CFrame.Angles(rng:NextNumber(-0.3, 0.3), rng:NextNumber(0, math.pi), rng:NextNumber(-0.35, 0.35)) * CFrame.Angles(0, math.pi / 4, 0)
+		local shell = add(part({ Size = Vector3.new(w, h, w), Material = Enum.Material.Glass, Color = tint, Transparency = 0.35, Reflectance = 0.25, CFrame = at * CFrame.new(0, -h, 0) }))
+		local core = add(part({ Size = Vector3.new(w * 0.35, h * 0.92, w * 0.35), Material = Enum.Material.Neon, Color = tint, Transparency = 0.25, CFrame = at * CFrame.new(0, -h, 0) }))
+		table.insert(crystals, { Shell = shell, Core = core, At = at, Tilt = tilt, H = h, Delay = math.abs(side) * 0.35 + rng:NextNumber(0, 0.15) })
+	end
+
+	local glow = Instance.new("Highlight")
+	glow.FillColor = Color3.fromRGB(120, 255, 150)
+	glow.FillTransparency = 1
+	glow.OutlineTransparency = 1
+	glow.DepthMode = Enum.HighlightDepthMode.Occluded
+	glow.Adornee = character
+	glow.Parent = VFXLib.Folder
+
+	local flash
+	if cam and (cam.CFrame.Position - root.Position).Magnitude < 140 then
+		flash = Instance.new("ColorCorrectionEffect")
+		flash.TintColor = Color3.fromRGB(255, 244, 220)
+		flash.Parent = Lighting
+	end
+
+	local start, fade = os.clock(), nil
+	local job = VFXLib.animate(1e6, function()
+		local t = os.clock() - start
+		local out = fade and math.clamp(1 - (os.clock() - fade) / 0.45, 0, 1) or 1
+		local grow = 1 - (1 - math.clamp(t / 0.7, 0, 1)) ^ 3
+		local throb = 1 + math.sin(t * 5) * 0.04
+		sunAt = sunAt:Lerp(sunFrame(), 0.12)
+		for k, sb in ipairs(suns) do
+			sb.Part.CFrame = sunAt * CFrame.new(0, 0, (k - 1) * 0.6)
+			sb.Part.Size = Vector3.one * sb.Size * grow * throb
+			sb.Part.Transparency = 1 - (1 - sb.T) * grow * out
+		end
+		light.Brightness = 6 * grow * out
+		local spin = t * 0.35
+		for _, r in ipairs(rays) do
+			local a = r.Angle + spin
+			local len = r.Len * grow * (1 + math.sin(t * 3 + r.Angle * 3) * 0.12)
+			r.Part.Size = Vector3.new(r.Part.Size.X, math.max(len, 0.1), r.Part.Size.Z)
+			r.Part.CFrame = sunAt * CFrame.Angles(0, 0, a) * CFrame.new(0, len / 2 + 2, 0)
+			r.Part.Color = Color3.fromHSV((r.Hue + t * 0.25) % 1, 0.5, 1)
+			r.Part.Transparency = 1 - 0.55 * grow * out * (0.75 + 0.25 * math.sin(t * 6 + r.Angle * 5))
+		end
+		for _, c in ipairs(crystals) do
+			local e = math.clamp((t - c.Delay) / 0.22, 0, 1)
+			e = 1 - (1 - e) ^ 3
+			local sink = (1 - e) + (1 - out)
+			local cf = c.At * CFrame.new(0, -c.H * sink + c.H / 2 - 0.4, 0) * c.Tilt
+			c.Shell.CFrame = cf
+			c.Core.CFrame = cf
+			c.Shell.Transparency = 0.35 + 0.65 * (1 - out)
+			c.Core.Transparency = 0.25 + 0.75 * (1 - out) + math.sin(t * 4 + c.Delay * 20) * 0.1
+		end
+		glow.OutlineColor = Color3.fromHSV((t * 0.5) % 1, 0.7, 1)
+		glow.OutlineTransparency = 1 - grow * out
+		glow.FillTransparency = 1 - 0.18 * grow * out
+		if flash then
+			local f = math.clamp(1 - t / 1.1, 0, 1)
+			flash.Brightness = 0.45 * f * f
+			flash.Contrast = 0.15 * f
+		end
+		if fade and out <= 0 then
+			alive = false
+		end
+	end)
+	task.spawn(function()
+		while alive and character.Parent do
+			task.wait(0.2)
+		end
+		VFXLib.cancel(job)
+		for _, p in ipairs(parts) do
+			p:Destroy()
+		end
+		glow:Destroy()
+		if flash then
+			flash:Destroy()
+		end
+	end)
+	return function()
+		fade = fade or os.clock()
+	end
+end
+
 local function startPose(character, id)
 	local entry = entryOf(id)
 	local root = character and character:FindFirstChild("HumanoidRootPart")
@@ -7879,6 +8045,19 @@ local function startPose(character, id)
 	TuskAnimation.play(character, entry.Seq)
 	local letters, labels = menacing(root, entry.Color or PURPLE)
 	posing[character] = { Entry = entry, Prev = prev, Start = os.clock(), Letters = letters, Labels = labels, Root = root }
+	if entry.Aura == "UltimateLife" then
+		task.delay(4.75, function()
+			local p = posing[character]
+			if p and p.Letters == letters then
+				local ok, stop = pcall(ultimateLife, character, root)
+				if ok then
+					p.Aura = stop
+				else
+					warn("[Spin] Ultimate life form aura: " .. tostring(stop))
+				end
+			end
+		end)
+	end
 	task.delay(entry.Rise and 5.0 or 0.3, function()
 		if posing[character] and posing[character].Letters == letters then
 			line(character, entry.Line, entry.Color or PURPLE)
@@ -13843,7 +14022,7 @@ TuskAnimation.Poses = {
 	PoseJotaro = { Root = { 0, -38, 0, -0.05 }, Waist = { -4, 22, 0 }, Neck = { -10, 22, 0 }, RightArm = { 88, -14, 0 }, RightElbow = { 4, 0, 0 }, LeftArm = { 150, 0, -4 }, LeftElbow = { 128, 0, 0 }, RightHip = { 12, 0, 10 }, RightKnee = { -8, 0, 0 }, LeftHip = { -14, 0, -12 }, LeftKnee = { -6, 0, 0 } },
 	PoseJosuke4 = { Root = { 0, 24, 0, -0.12 }, Waist = { 14, -20, -10 }, Neck = { -6, -14, 8 }, RightArm = { 168, 0, 22 }, RightElbow = { 110, 0, 0 }, LeftArm = { 4, -10, -26 }, LeftElbow = { 6, 0, 0 }, RightHip = { -8, 0, 18 }, RightKnee = { -10, 0, 0 }, LeftHip = { 22, 0, -4 }, LeftKnee = { -34, 0, 0 } },
 	PoseJohnny = { Root = { 0, -12, 0, -1.15 }, Waist = { -14, 8, 0 }, Neck = { 10, -6, 0 }, RightArm = { 92, -4, -4 }, RightElbow = { 0, 0, 0 }, LeftArm = { 84, 0, 34 }, LeftElbow = { 62, 0, 0 }, RightHip = { 92, 0, 6 }, RightKnee = { -92, 0, 0 }, LeftHip = { -14, 0, -6 }, LeftKnee = { -96, 0, 0 } },
-	PoseKars = { Root = { 0, 0, 0, 0.1 }, Waist = { 20, 0, 0 }, Neck = { 46, 0, 0 }, RightArm = { 30, 0, 118 }, RightElbow = { 12, 0, 0 }, LeftArm = { 30, 0, -118 }, LeftElbow = { 12, 0, 0 }, RightHip = { -4, 0, 12 }, LeftHip = { -4, 0, -12 } },
+	PoseKars = { Root = { 0, 8, 0, 0.1 }, Waist = { 14, -6, 0 }, Neck = { 16, -10, 0 }, RightArm = { -6, 0, 44 }, RightElbow = { 10, 0, 0 }, LeftArm = { -6, 0, -40 }, LeftElbow = { 14, 0, 0 }, RightHip = { -6, 0, 8 }, RightKnee = { -4, 0, 0 }, LeftHip = { 10, 0, -6 }, LeftKnee = { -10, 0, 0 } },
 	PoseJoseph = { Root = { -10, 26, 0, -0.3 }, Waist = { -16, -14, 0 }, Neck = { -2, -18, -8 }, RightArm = { 100, -20, 0 }, RightElbow = { 6, 0, 0 }, LeftArm = { -6, 0, -40 }, LeftElbow = { 96, -60, 0 }, RightHip = { 34, 0, 8 }, RightKnee = { -36, 0, 0 }, LeftHip = { -18, 0, -14 }, LeftKnee = { -20, 0, 0 } },
 	PoseGiorno = { Root = { 0, -30, -8, -0.1 }, Waist = { 6, -26, 14 }, Neck = { 8, 30, -10 }, RightArm = { 140, -30, -30 }, RightElbow = { 130, 0, 0 }, LeftArm = { 176, 0, -30 }, LeftElbow = { 60, 0, 0 }, RightHip = { -8, 0, 6 }, RightKnee = { -6, 0, 0 }, LeftHip = { 26, 0, -10 }, LeftKnee = { -40, 0, 0 } },
 	PoseDio = { Root = { 12, 18, 0, -0.25, 0.2 }, Waist = { 30, 10, -8 }, Neck = { 26, -14, 0 }, RightArm = { 158, 10, -24 }, RightElbow = { 132, 0, 0 }, LeftArm = { 34, 0, -70 }, LeftElbow = { 14, 0, 0 }, RightHip = { -20, 0, 14 }, RightKnee = { -20, 0, 0 }, LeftHip = { 22, 0, -16 }, LeftKnee = { -30, 0, 0 } },
