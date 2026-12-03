@@ -364,14 +364,14 @@ TuskConfig.Emotes = {
 	Key = Enum.KeyCode.B, Gamepad = Enum.KeyCode.ButtonSelect,
 	Cooldown = 1,
 	List = { 
-		{ Id = "Jotaro", Name = "JOTARO", Line = "YARE YARE DAZE", Seq = "EmoteJotaro", Pose = "PoseJotaro", Color = Color3.fromRGB(150, 120, 255) },
-		{ Id = "Josuke4", Name = "JOSUKE (PART 4)", Line = "DON'T TALK ABOUT MY HAIR", Seq = "EmoteJosuke4", Pose = "PoseJosuke4", Color = Color3.fromRGB(150, 110, 220) },
-		{ Id = "Josuke8", Name = "JOSUKE (PART 8)", Line = "WHO AM I?", Seq = "EmoteJosuke8", Pose = "PoseJosuke8", Color = Color3.fromRGB(120, 200, 240) },
+		{ Id = "Jotaro", Name = "JOTARO", Line = "YARE YARE DAZE.", Seq = "EmoteJotaro", Pose = "PoseJotaro", Color = Color3.fromRGB(150, 120, 255) },
+		{ Id = "Josuke4", Name = "JOSUKE (PART 4)", Line = "WHAT DID YOU SAY ABOUT MY HAIR?!", Seq = "EmoteJosuke4", Pose = "PoseJosuke4", Color = Color3.fromRGB(150, 110, 220) },
+		{ Id = "Johnny", Name = "JOHNNY", Line = "I'M STILL AT MINUS... I WANT TO GET BACK TO ZERO!", Seq = "EmoteJohnny", Pose = "PoseJohnny", Color = Color3.fromRGB(236, 120, 190) },
 		{ Id = "Joseph", Name = "JOSEPH", Line = "YOUR NEXT LINE IS...", Seq = "EmoteJoseph", Pose = "PoseJoseph", Color = Color3.fromRGB(160, 90, 200) },
-		{ Id = "Kars", Name = "KARS RISES", Line = "THE ULTIMATE BEING", Seq = "KarsRise", Pose = "KarsHeadBack", Color = Color3.fromRGB(230, 50, 60), Rise = true },
-		{ Id = "Giorno", Name = "GIORNO", Line = "I HAVE A DREAM", Seq = "EmoteGiorno", Pose = "PoseGiorno", Color = Color3.fromRGB(240, 200, 80) },
-		{ Id = "Dio", Name = "DIO", Line = "WRYYYYY!", Seq = "EmoteDio", Pose = "PoseDio", Color = Color3.fromRGB(255, 210, 70) },
-		{ Id = "Pucci", Name = "PUCCI", Line = "HEAVEN IS NEAR", Seq = "EmotePucci", Pose = "PosePucci", Color = Color3.fromRGB(176, 172, 200) },
+		{ Id = "Kars", Name = "KARS RISES", Line = "I HAVE BECOME THE ULTIMATE LIFE FORM!", Seq = "KarsRise", Pose = "PoseKars", Color = Color3.fromRGB(230, 50, 60), Rise = true },
+		{ Id = "Giorno", Name = "GIORNO", Line = "I, GIORNO GIOVANNA, HAVE A DREAM.", Seq = "EmoteGiorno", Pose = "PoseGiorno", Color = Color3.fromRGB(240, 200, 80) },
+		{ Id = "Dio", Name = "DIO", Line = "IT WAS ME, DIO!", Seq = "EmoteDio", Pose = "PoseDio", Color = Color3.fromRGB(255, 210, 70) },
+		{ Id = "Pucci", Name = "PUCCI", Line = "COUNT THE PRIME NUMBERS... 2, 3, 5, 7, 11, 13...", Seq = "EmotePucci", Pose = "PosePucci", Color = Color3.fromRGB(176, 172, 200) },
 	},
 }
 TuskConfig.Horses = {
@@ -7840,7 +7840,7 @@ local function line(character, text, color)
 		return
 	end
 	local bb = Instance.new("BillboardGui")
-	bb.Size = UDim2.fromOffset(300, 50)
+	bb.Size = UDim2.fromOffset(420, 70) 
 	bb.StudsOffset = Vector3.new(0, 3.4, 0)
 	bb.AlwaysOnTop = true
 	bb.Adornee = head
@@ -7849,6 +7849,7 @@ local function line(character, text, color)
 	t.Size = UDim2.fromScale(1, 1)
 	t.Font = Enum.Font.Bangers
 	t.TextScaled = true
+	t.TextWrapped = true
 	t.Text = text
 	t.TextColor3 = color
 	t.TextStrokeTransparency = 0.1
@@ -7940,7 +7941,7 @@ local function buildWheel()
 	UITheme.corner(hub, 75)
 	UITheme.stroke(hub, C.GOLD, 3)
 	centerName = UITheme.label(hub, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromOffset(130, 34), Text = "POSE", Font = F.Title, TextColor3 = C.GOLD, ZIndex = 51 })
-	centerLine = UITheme.label(hub, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.66), Size = UDim2.fromOffset(120, 22), Text = "PICK ONE", Font = F.Body, TextColor3 = C.PAPER, ZIndex = 51 })
+	centerLine = UITheme.label(hub, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.68), Size = UDim2.fromOffset(124, 40), Text = "PICK ONE", Font = F.Body, TextWrapped = true, TextColor3 = C.PAPER, ZIndex = 51 })
 	for i, e in ipairs(cfg.List or {}) do
 		local a = (i - 1) / #cfg.List * math.pi * 2
 		local x, y = math.sin(a) * 150, -math.cos(a) * 150
@@ -13836,13 +13837,14 @@ local JOINTS = {
 
 TuskAnimation.Poses = {
 	EmoteWind = { Root = { 0, 0, 0, -0.3 }, Waist = { -12, 0, 0 }, Neck = { -14, 0, 0 }, RightArm = { 24, 0, -12 }, RightElbow = { 70, 0, 0 }, LeftArm = { 24, 0, 12 }, LeftElbow = { 70, 0, 0 }, RightHip = { 16, 0, 0 }, RightKnee = { -26, 0, 0 }, LeftHip = { 16, 0, 0 }, LeftKnee = { -26, 0, 0 } },
-	PoseJotaro = { Root = { 0, -28, 0, -0.1 }, Waist = { 6, 14, 0 }, Neck = { -8, 18, 0 }, RightArm = { 92, 22, 14 }, RightElbow = { 4, 0, 0 }, LeftArm = { 150, 0, -24 }, LeftElbow = { 122, 0, 0 }, RightHip = { -10, 0, 14 }, RightKnee = { -6, 0, 0 }, LeftHip = { 18, 0, -16 }, LeftKnee = { -18, 0, 0 } },
-	PoseJosuke4 = { Root = { 0, -22, 0, -0.15 }, Waist = { -4, -14, 12 }, Neck = { -6, 22, -6 }, RightArm = { 162, 0, 34 }, RightElbow = { 124, 0, 0 }, LeftArm = { 74, 0, -46 }, LeftElbow = { 38, 0, 0 }, RightHip = { 20, 0, 6 }, RightKnee = { -28, 0, 0 }, LeftHip = { -12, 0, -20 }, LeftKnee = { -6, 0, 0 } },
-	PoseJosuke8 = { Root = { -6, 34, 0, -0.65 }, Waist = { 14, 30, -12 }, Neck = { -14, -26, 4 }, RightArm = { 172, 0, 30 }, RightElbow = { 72, 0, 0 }, LeftArm = { 92, 0, 22 }, LeftElbow = { 112, 0, 0 }, RightHip = { 62, 0, 4 }, RightKnee = { -84, 0, 0 }, LeftHip = { -26, 0, -10 }, LeftKnee = { -44, 0, 0 } },
-	PoseJoseph = { Root = { -8, 22, 0, -0.1 }, Waist = { -6, 12, 0 }, Neck = { 16, -16, 0 }, RightArm = { 118, 0, 16 }, RightElbow = { 0, 0, 0 }, LeftArm = { 12, 0, -52 }, LeftElbow = { 104, 0, 0 }, RightHip = { 24, 0, 4 }, RightKnee = { -22, 0, 0 }, LeftHip = { -14, 0, -12 }, LeftKnee = { -4, 0, 0 } },
-	PoseGiorno = { Root = { 0, -32, 0, -0.1 }, Waist = { 4, -22, 8 }, Neck = { 10, 26, -8 }, RightArm = { 122, 0, -62 }, RightElbow = { 112, 0, 0 }, LeftArm = { 166, 0, -34 }, LeftElbow = { 70, 0, 0 }, LeftHip = { 18, 0, 16 }, LeftKnee = { -22, 0, 0 }, RightHip = { -6, 0, 4 } },
-	PoseDio = { Root = { 8, 12, 0, -0.2 }, Waist = { 22, 0, -6 }, Neck = { 34, 0, 0 }, RightArm = { 142, 0, 62 }, RightElbow = { 30, 0, 0 }, LeftArm = { 62, 0, -82 }, LeftElbow = { 40, 0, 0 }, RightHip = { 16, 0, 12 }, RightKnee = { -34, 0, 0 }, LeftHip = { -16, 0, -16 }, LeftKnee = { -4, 0, 0 } },
-	PosePucci = { Root = { 0, 16, 0 }, Waist = { 8, 8, 0 }, Neck = { 30, 10, 0 }, RightArm = { 176, 0, 14 }, RightElbow = { 8, 0, 0 }, LeftArm = { 82, 0, 32 }, LeftElbow = { 112, 0, 0 }, RightHip = { -4, 0, 8 }, LeftHip = { 10, 0, -6 }, LeftKnee = { -16, 0, 0 } },
+	PoseJotaro = { Root = { 0, -38, 0, -0.05 }, Waist = { -4, 22, 0 }, Neck = { -10, 22, 0 }, RightArm = { 88, -14, 0 }, RightElbow = { 4, 0, 0 }, LeftArm = { 150, 0, -4 }, LeftElbow = { 128, 0, 0 }, RightHip = { 12, 0, 10 }, RightKnee = { -8, 0, 0 }, LeftHip = { -14, 0, -12 }, LeftKnee = { -6, 0, 0 } },
+	PoseJosuke4 = { Root = { 0, 24, 0, -0.12 }, Waist = { 14, -20, -10 }, Neck = { -6, -14, 8 }, RightArm = { 168, 0, 22 }, RightElbow = { 110, 0, 0 }, LeftArm = { 4, -10, -26 }, LeftElbow = { 6, 0, 0 }, RightHip = { -8, 0, 18 }, RightKnee = { -10, 0, 0 }, LeftHip = { 22, 0, -4 }, LeftKnee = { -34, 0, 0 } },
+	PoseJohnny = { Root = { 0, -12, 0, -1.15 }, Waist = { -14, 8, 0 }, Neck = { 10, -6, 0 }, RightArm = { 92, -4, -4 }, RightElbow = { 0, 0, 0 }, LeftArm = { 84, 0, 34 }, LeftElbow = { 62, 0, 0 }, RightHip = { 92, 0, 6 }, RightKnee = { -92, 0, 0 }, LeftHip = { -14, 0, -6 }, LeftKnee = { -96, 0, 0 } },
+	PoseKars = { Root = { 0, 0, 0, 0.1 }, Waist = { 20, 0, 0 }, Neck = { 46, 0, 0 }, RightArm = { 30, 0, 118 }, RightElbow = { 12, 0, 0 }, LeftArm = { 30, 0, -118 }, LeftElbow = { 12, 0, 0 }, RightHip = { -4, 0, 12 }, LeftHip = { -4, 0, -12 } },
+	PoseJoseph = { Root = { -10, 26, 0, -0.3 }, Waist = { -16, -14, 0 }, Neck = { -2, -18, -8 }, RightArm = { 100, -20, 0 }, RightElbow = { 6, 0, 0 }, LeftArm = { -6, 0, -40 }, LeftElbow = { 96, -60, 0 }, RightHip = { 34, 0, 8 }, RightKnee = { -36, 0, 0 }, LeftHip = { -18, 0, -14 }, LeftKnee = { -20, 0, 0 } },
+	PoseGiorno = { Root = { 0, -30, -8, -0.1 }, Waist = { 6, -26, 14 }, Neck = { 8, 30, -10 }, RightArm = { 140, -30, -30 }, RightElbow = { 130, 0, 0 }, LeftArm = { 176, 0, -30 }, LeftElbow = { 60, 0, 0 }, RightHip = { -8, 0, 6 }, RightKnee = { -6, 0, 0 }, LeftHip = { 26, 0, -10 }, LeftKnee = { -40, 0, 0 } },
+	PoseDio = { Root = { 12, 18, 0, -0.25, 0.2 }, Waist = { 30, 10, -8 }, Neck = { 26, -14, 0 }, RightArm = { 158, 10, -24 }, RightElbow = { 132, 0, 0 }, LeftArm = { 34, 0, -70 }, LeftElbow = { 14, 0, 0 }, RightHip = { -20, 0, 14 }, RightKnee = { -20, 0, 0 }, LeftHip = { 22, 0, -16 }, LeftKnee = { -30, 0, 0 } },
+	PosePucci = { Root = { 0, 14, 0, 0 }, Waist = { 10, 6, 0 }, Neck = { 34, 8, 0 }, RightArm = { 178, 0, 6 }, RightElbow = { 0, 0, 0 }, LeftArm = { 60, 0, 48 }, LeftElbow = { 104, 0, 0 }, RightHip = { -2, 0, 6 }, LeftHip = { 10, 0, -4 }, LeftKnee = { -14, 0, 0 } },
 	KarsProne = { Root = { -86, 0, 0, -2.3, 0.3 }, Waist = { -4, 0, 0 }, Neck = { 30, 0, 0 }, RightArm = { 40, 0, 70 }, RightElbow = { 20, 0, 0 }, LeftArm = { 40, 0, -70 }, LeftElbow = { 20, 0, 0 }, RightHip = { 0, 0, 0 }, LeftHip = { 0, 0, 0 } },
 	KarsPushUp = { Root = { -55, 0, 0, -1.7, 0.2 }, Waist = { -10, 0, 0 }, Neck = { 26, 0, 0 }, RightArm = { 70, 0, 18 }, RightElbow = { 30, 0, 0 }, LeftArm = { 70, 0, -18 }, LeftElbow = { 30, 0, 0 }, RightHip = { 70, 0, 0 }, RightKnee = { -100, 0, 0 }, LeftHip = { 40, 0, 0 }, LeftKnee = { -90, 0, 0 } },
 	KarsKneelUp = { Root = { -10, 0, 0, -1.1, 0.1 }, Waist = { -16, 0, 0 }, Neck = { -10, 0, 0 }, RightArm = { 20, 0, 20 }, RightElbow = { 40, 0, 0 }, LeftArm = { 20, 0, -20 }, LeftElbow = { 40, 0, 0 }, RightHip = { 92, 0, 0 }, RightKnee = { -95, 0, 0 }, LeftHip = { -12, 0, 0 }, LeftKnee = { -100, 0, 0 } },
@@ -14276,12 +14278,12 @@ TuskAnimation.Actions = {
 	DIOThrow = { { 0, "DIOStance" }, { 0.1, "DIOThrowPose", "Back", 3 }, { 0.4, "DIOThrowPose", "Linear" }, { 0.6, "DIOStance", "Sine" } },
 	EmoteJotaro = { { 0, "Idle" }, { 0.16, "EmoteWind", "Sine" }, { 0.24, "EmoteWind", "Linear" }, { 0.42, "PoseJotaro", "Back" } },
 	EmoteJosuke4 = { { 0, "Idle" }, { 0.16, "EmoteWind", "Sine" }, { 0.24, "EmoteWind", "Linear" }, { 0.45, "PoseJosuke4", "Back" } },
-	EmoteJosuke8 = { { 0, "Idle" }, { 0.16, "EmoteWind", "Sine" }, { 0.24, "EmoteWind", "Linear" }, { 0.50, "PoseJosuke8", "Back" } },
+	EmoteJohnny = { { 0, "Idle" }, { 0.16, "EmoteWind", "Sine" }, { 0.24, "EmoteWind", "Linear" }, { 0.55, "PoseJohnny", "Back" } },
 	EmoteJoseph = { { 0, "Idle" }, { 0.16, "EmoteWind", "Sine" }, { 0.24, "EmoteWind", "Linear" }, { 0.42, "PoseJoseph", "Back" } },
 	EmoteGiorno = { { 0, "Idle" }, { 0.16, "EmoteWind", "Sine" }, { 0.24, "EmoteWind", "Linear" }, { 0.45, "PoseGiorno", "Back" } },
 	EmoteDio = { { 0, "Idle" }, { 0.16, "EmoteWind", "Sine" }, { 0.24, "EmoteWind", "Linear" }, { 0.55, "PoseDio", "Back" } },
 	EmotePucci = { { 0, "Idle" }, { 0.16, "EmoteWind", "Sine" }, { 0.24, "EmoteWind", "Linear" }, { 0.50, "PosePucci", "Back" } },
-	KarsRise = { { 0, "KarsProne" }, { 0.15, "KarsProne", "Out" }, { 1.0, "KarsProne", "Linear" }, { 1.8, "KarsPushUp", "Sine" }, { 2.7, "KarsKneelUp", "Sine" }, { 3.6, "KarsStandTall", "Sine" }, { 4.4, "KarsHeadBack", "Out" } },
+	KarsRise = { { 0, "KarsProne" }, { 0.15, "KarsProne", "Out" }, { 1.0, "KarsProne", "Linear" }, { 1.8, "KarsPushUp", "Sine" }, { 2.7, "KarsKneelUp", "Sine" }, { 3.6, "KarsStandTall", "Sine" }, { 4.4, "KarsHeadBack", "Out" }, { 4.9, "PoseKars", "Back" } },
 	DIOZaWarudo = { { 0, "DIOStance" }, { 0.25, "DIOWorldPose", "Out" }, { 1.1, "DIOWorldPose", "Linear" }, { 1.4, "DIOStance", "Sine" } },
 	JT_M1_1 = { { 0, "JTStance" }, { 0.07, "JabStrike", "Back", 4 }, { 0.15, "JabStrike", "Linear" }, { 0.3, "JTStance", "Sine" } },
 	JT_M1_2 = { { 0, "JTStance" }, { 0.07, "JabStrikeL", "Back", 4 }, { 0.15, "JabStrikeL", "Linear" }, { 0.3, "JTStance", "Sine" } },

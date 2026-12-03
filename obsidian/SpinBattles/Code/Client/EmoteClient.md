@@ -12,7 +12,7 @@ updated: 2026-11-22
 | **Put it in** | `StarterPlayer › StarterPlayerScripts › SpinClient › UI` |
 | **Exact name** | `EmoteClient` (capitals matter) |
 
-**What it does:** THE JOJO POSE EMOTE WHEEL (server: EmoteService, remote "Emote"; the poses: TuskConfig.Emotes.List, TuskAnimation "Pose..." / "KarsRise"). hold B (or tap POSES at the top right; ButtonSelect on a gamepad): a wheel of 8 poses: JOTARO, JOSUKE (PART 4), JOSUKE (PART 8), JOSEPH, KARS RISES, GIORNO, DIO, PUCCI. Point at one and let go (or click / tap it) the pose plays on your character for everyone: a snap into the pose with an overshoot. KARS RISES is the whole clip: face down on the ground, pushing up, kneeling, standing tall, head back ゴゴゴゴ letters float round whoever is posing, and their line shows over their head ("YARE YARE DAZE") moving, jumping or attacking ends it (their old stance comes back)
+**What it does:** THE JOJO POSE EMOTE WHEEL (server: EmoteService, remote "Emote"; the poses: TuskConfig.Emotes.List, TuskAnimation "Pose..." / "KarsRise"). hold B (or tap POSES at the top right; ButtonSelect on a gamepad): a wheel of 8 poses: JOTARO, JOSUKE (PART 4), JOHNNY, JOSEPH, KARS RISES, GIORNO, DIO, PUCCI. Point at one and let go (or click / tap it) the pose plays on your character for everyone: a snap into the pose with an overshoot. KARS RISES is the whole clip: face down on the ground, pushing up, kneeling, standing tall, head back ゴゴゴゴ letters float round whoever is posing, and their line shows over their head ("YARE YARE DAZE") moving, jumping or attacking ends it (their old stance comes back)
 
 ## How to add it
 1. In Studio's Explorer, find **UI** (StarterPlayer › StarterPlayerScripts › SpinClient › UI).
@@ -30,7 +30,7 @@ Back to [[Where To Put Code]]
 	THE JOJO POSE EMOTE WHEEL (server: EmoteService, remote "Emote";
 	the poses: TuskConfig.Emotes.List, TuskAnimation "Pose..." / "KarsRise").
 	  * hold B (or tap POSES at the top right; ButtonSelect on a gamepad):
-	    a wheel of 8 poses: JOTARO, JOSUKE (PART 4), JOSUKE (PART 8), JOSEPH,
+	    a wheel of 8 poses: JOTARO, JOSUKE (PART 4), JOHNNY, JOSEPH,
 	    KARS RISES, GIORNO, DIO, PUCCI. Point at one and let go (or click /
 	    tap it)
 	  * the pose plays on your character for everyone: a snap into the pose
@@ -129,7 +129,7 @@ local function line(character, text, color)
 		return
 	end
 	local bb = Instance.new("BillboardGui")
-	bb.Size = UDim2.fromOffset(300, 50)
+	bb.Size = UDim2.fromOffset(420, 70) -- (room for the full quotes, two lines)
 	bb.StudsOffset = Vector3.new(0, 3.4, 0)
 	bb.AlwaysOnTop = true
 	bb.Adornee = head
@@ -138,6 +138,7 @@ local function line(character, text, color)
 	t.Size = UDim2.fromScale(1, 1)
 	t.Font = Enum.Font.Bangers
 	t.TextScaled = true
+	t.TextWrapped = true
 	t.Text = text
 	t.TextColor3 = color
 	t.TextStrokeTransparency = 0.1
@@ -234,7 +235,7 @@ local function buildWheel()
 	UITheme.corner(hub, 75)
 	UITheme.stroke(hub, C.GOLD, 3)
 	centerName = UITheme.label(hub, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromOffset(130, 34), Text = "POSE", Font = F.Title, TextColor3 = C.GOLD, ZIndex = 51 })
-	centerLine = UITheme.label(hub, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.66), Size = UDim2.fromOffset(120, 22), Text = "PICK ONE", Font = F.Body, TextColor3 = C.PAPER, ZIndex = 51 })
+	centerLine = UITheme.label(hub, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.68), Size = UDim2.fromOffset(124, 40), Text = "PICK ONE", Font = F.Body, TextWrapped = true, TextColor3 = C.PAPER, ZIndex = 51 })
 	for i, e in ipairs(cfg.List or {}) do
 		local a = (i - 1) / #cfg.List * math.pi * 2
 		local x, y = math.sin(a) * 150, -math.cos(a) * 150
