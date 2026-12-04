@@ -13,7 +13,7 @@ import markdown
 
 VAULT = "obsidian/SpinBattles"
 OUT = "second_brain_page"
-ORDER = ["Home", "Project", "Install", "Characters", "Ideas", "Systems", "World", "Assets", "Log", "Code"]
+ORDER = ["Home", "Project", "Install", "Characters", "Ideas", "Systems", "World", "Assets", "Log", "Searchblox", "Code"]
 
 
 def slug(title):

@@ -450,3 +450,4 @@ The user asked for it to be easier to get.
 | 2026-12-03 | Kars Ultimate Life Form: the user wanted their own body to glow instead of the scene effects. Sun, big rays and crystals removed; now a pulsing white-gold/green fill, a rainbow outline, a torso light, rainbow sparkles and short rays from behind the body (camera-relative), plus a soft flash |
 | 2026-12-03 | Speedwagon no longer floats (raycast to the ground, boots on the floor); quest tracker pinned top-left under the character card + tab so it never overlaps it |
 | 2026-12-03 | Speedwagon turns to face whoever talks to him (0.3 s yaw turn, server-side PivotTo), then back to his resting facing after 10 s |
+| 2026-12-04 | Second Brain: added a Searchblox tab (the user's other game, a search engine inside Roblox) with 4 notes; summarised from its own Claude Code session |

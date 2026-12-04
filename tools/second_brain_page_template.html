@@ -623,6 +623,10 @@ figure.vid figcaption{padding:10px 14px;font:600 11px var(--mono);letter-spacing
 :root[data-theme="dark"] .idea-meta .imp-high{color:#f1c232}
 :root[data-theme="dark"] .idea-meta .imp-medium{color:#c7a0f2}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .idea-meta .imp-high{color:#f1c232}:root:not([data-theme="light"]) .idea-meta .imp-medium{color:#c7a0f2}}
+.nhero[data-cat="searchblox"]{--c1:#8ab4ff;--c2:#f9ab00;background:linear-gradient(135deg,#0b1f4d,#1a3fa0 45%,#5a2db8 75%,#8a1f3a)}
+.nhero[data-cat="searchblox"]::before{opacity:.55;background:radial-gradient(circle at 82% 28%,rgba(66,133,244,.55),transparent 36%),radial-gradient(circle at 18% 88%,rgba(234,67,53,.35),transparent 42%),radial-gradient(circle at 60% 95%,rgba(251,188,5,.3),transparent 40%)}
+.prim a.game{color:#cfe0ff}
+.prim a.game .gtag{font:700 8.5px/1 var(--mono);letter-spacing:.12em;font-style:normal;margin-left:6px;padding:3px 5px;border-radius:4px;color:#0b1f4d;background:linear-gradient(90deg,#8ab4ff,#f9ab00)}
 .nhero[data-cat="ideas"]{--c1:#f1c232;--c2:#e0662f;background:linear-gradient(135deg,#2a1440,#4a1f3a 55%,#7a3a1a)}
 .nhero[data-cat="ideas"]::before{opacity:.5;background:radial-gradient(circle at 85% 25%,rgba(241,194,50,.45),transparent 38%),radial-gradient(circle at 15% 90%,rgba(224,102,47,.35),transparent 45%),repeating-radial-gradient(circle at 85% 25%,rgba(255,255,255,.05) 0 2px,transparent 2px 26px)}
 
@@ -1142,10 +1146,11 @@ body.galmode .mp-hint{display:none}
     Assets: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-5-5-9 8"/>',
     Log: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     Code: '<path d="m8 8-4 4 4 4M16 8l4 4-4 4M14 5l-4 14"/>',
-    Ideas: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>'
+    Ideas: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
+    Searchblox: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5.5 5.5"/>'
   };
   function icon(folder){ return '<svg viewBox="0 0 24 24">' + (ICONS[folder] || ICONS.Home) + "</svg>"; }
-  var CAT = { Characters: "char", Systems: "systems", World: "world", Code: "code", Log: "log", Install: "install", Project: "project", Home: "project", Assets: "world", Ideas: "ideas" };
+  var CAT = { Characters: "char", Systems: "systems", World: "world", Code: "code", Log: "log", Install: "install", Project: "project", Home: "project", Assets: "world", Ideas: "ideas", Searchblox: "searchblox" };
   var HOME = "__HOME_ID__";
   var notes = null, byId = {}, order = [];
   NAV.forEach(function(n, i){ byId[n.id] = n; n.i = i; });
@@ -1157,6 +1162,7 @@ body.galmode .mp-hint{display:none}
     { key: "systems", folder: "Systems", label: "Systems", lede: "How the game works under the fights: combat, raids, races, crews, saving and every other system.", nav: true, bg: "linear-gradient(135deg,#1d4f8a,#081a33)" },
     { key: "ideas", folder: "Ideas", label: "Ideas", lede: "What could come next. Every idea is built on systems the game already has; the ones already made are marked Built.", nav: true, bg: "linear-gradient(135deg,#4a1f3a,#7a3a1a)" },
     { key: "code", folder: "Code", label: "Code", lede: "Every script in the game, with where it goes in Studio and which file ships it.", nav: true, bg: "linear-gradient(135deg,#121a26,#0a0e14)" },
+    { key: "searchblox", folder: "Searchblox", label: "Searchblox", game: true, lede: "My other game: a web browser and search engine inside Roblox, with built-in sites, Wikipedia results, Images, and two video apps, ClipBox and Loopz.", nav: true, bg: "linear-gradient(135deg,#1a73e8 0%,#7b3fe4 40%,#e8453c 75%,#f9ab00)" },
     { key: "updates", folder: "Log", label: "Updates", lede: "The Decision Log and the project's running notes: what changed, when, and why.", nav: true, bg: "linear-gradient(135deg,#5c1f3c,#1d0a1f)" },
     { key: "install", folder: "Install", label: "Install", lede: "Getting the game into Roblox Studio: the files, where they go, and how to check it works.", bg: "linear-gradient(135deg,#0f6e5a,#082721)" },
     { key: "project", folder: "Project", label: "Project", lede: "The plan: goals, roadmap, known issues and how the project is run.", bg: "linear-gradient(135deg,#3a1d5c,#140824)" },
@@ -1558,7 +1564,7 @@ body.galmode .mp-hint{display:none}
   }
   // The header's site links, the Install button, the footer, and home's explore tiles.
   function buildChrome(){
-    document.getElementById("prim").innerHTML = '<a href="#/" data-sec="home">Home</a>' + SECTIONS.filter(function(x){ return x.nav; }).map(function(x){ return '<a href="#/' + x.key + '" data-sec="' + x.key + '">' + esc(x.label) + "</a>"; }).join("") + '<a href="#/gallery" data-sec="gallery">Gallery</a>';
+    document.getElementById("prim").innerHTML = '<a href="#/" data-sec="home">Home</a>' + SECTIONS.filter(function(x){ return x.nav; }).map(function(x){ return '<a href="#/' + x.key + '" data-sec="' + x.key + '"' + (x.game ? ' class="game" title="Another game"' : "") + ">" + esc(x.label) + (x.game ? '<i class="gtag">GAME</i>' : "") + "</a>"; }).join("") + '<a href="#/gallery" data-sec="gallery">Gallery</a>';
     var qi = byTitle("Quick Install");
     var hcta = document.getElementById("hcta");
     if (qi) hcta.setAttribute("href", route(qi.id)); else hcta.setAttribute("href", "#/install");
